@@ -3,6 +3,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
   waitFor,
 } from "@testing-library/react";
 import { readFileSync } from "node:fs";
@@ -10,7 +11,8 @@ import { resolve } from "node:path";
 import type { PropsWithChildren } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { TopbarDashboard } from "./TopbarDashboard";
-import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
+import { ecouterNotificationsDashboard, publierNotificationDashboard } from "@/lib/dashboard-notifications";
+import { DashboardToastHost } from "./DashboardToastHost";
 
 const recupererAnnoncesViewer = vi.fn();
 const compterAnnoncesNonLuesViewer = vi.fn();
@@ -104,6 +106,8 @@ const profil = {
 const stockageLocal = new Map<string, string>();
 
 beforeEach(() => {
+  const unsubscribe = ecouterNotificationsDashboard(() => undefined);
+  unsubscribe();
   recupererAnnoncesViewer.mockReset();
   compterAnnoncesNonLuesViewer.mockReset();
   compterAnnoncesNonLuesViewer.mockImplementation(
@@ -194,6 +198,21 @@ test("charge la première page à chaque ouverture et actualise le compteur", as
   expect(
     notificationList.querySelectorAll('button[aria-label^="Maintenance,"]'),
   ).toHaveLength(1);
+});
+
+test("présente l’échec de chargement en popup et garde une reprise compacte", async () => {
+  recupererAnnoncesViewer
+    .mockRejectedValueOnce(new Error("service indisponible"))
+    .mockRejectedValueOnce(new Error("service indisponible"))
+    .mockResolvedValueOnce({ items: [{ id: "announcement-1", titre: "Maintenance", texte: "Retour à 18 h" }], nextCursor: null });
+  render(<><DashboardToastHost langue="fr" /><TopbarDashboard profil={profil} /></>);
+
+  expect((await screen.findByRole("alert")).textContent).toContain("Impossible de charger les annonces.");
+  fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+  const region = screen.getByRole("region", { name: "Notifications" });
+  expect(within(region).queryByText("Impossible de charger les annonces.")).toBeNull();
+  fireEvent.click(await within(region).findByRole("button", { name: "Réessayer" }));
+  expect(await within(region).findByRole("button", { name: /^Maintenance,/ })).toBeTruthy();
 });
 
 test("compte toutes les publications au-delà de la première page", async () => {
@@ -301,7 +320,7 @@ test("ferme le popover et ouvre le modal lorsqu’une annonce est choisie", asyn
 
 test("conserve les abonnements temps réel et affiche un événement reçu", async () => {
   recupererAnnoncesViewer.mockResolvedValue({ items: [], nextCursor: null });
-  const { unmount } = render(<TopbarDashboard profil={profil} />);
+  const { unmount } = render(<><DashboardToastHost langue="fr" /><TopbarDashboard profil={profil} /></>);
   expect(tempsReel.connect).toHaveBeenCalledTimes(1);
   expect(tempsReel.on.mock.calls.map(([event]) => event)).toEqual([
     "raffle:status",
@@ -315,6 +334,19 @@ test("conserve les abonnements temps réel et affiche un événement reçu", asy
   unmount();
   expect(tempsReel.off).toHaveBeenCalledTimes(1);
   expect(tempsReel.disconnect).toHaveBeenCalledTimes(1);
+});
+
+test("affiche les erreurs du Viewer et de l’Admin en toast accessible et fermable", async () => {
+  render(<><DashboardToastHost langue="fr" /><TopbarDashboard admin profil={profil} /></>);
+
+  publierNotificationDashboard("Erreur de test", "Le service est indisponible.", "error");
+
+  const toast = await screen.findByRole("alert");
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(toast.classList.contains("is-error")).toBe(true);
+  expect(toast.getAttribute("aria-live")).toBe("assertive");
+  fireEvent.click(screen.getByRole("button", { name: "Fermer la notification" }));
+  expect(screen.queryByRole("alert")).toBeNull();
 });
 
 test("rafraîchit les annonces quand un tirage change", async () => {
@@ -340,8 +372,8 @@ test("le dialogue annonce applique le focus initial, Tab et Shift+Tab", async ()
     new URL(
       closeButton.querySelector("img")?.getAttribute("src") ?? "",
       "http://localhost",
-    ).searchParams.get("url")?.replace(/#.*$/, ""),
-  ).toBe("/assets/icons/ui/close.png");
+    ).searchParams.get("url")?.replace(/[?#].*$/, ""),
+  ).toBe("/assets/dashboard/icons/close.png");
   expect(document.activeElement).toBe(dialog);
   const controls = dialog.querySelectorAll<HTMLButtonElement>(
     "button:not([disabled])",
@@ -444,13 +476,13 @@ test("charge et ajoute la page suivante dans la liste défilante", async () => {
 
 test("la cible CSS conserve une fermeture de modal de 44×44 CSS px", () => {
   const css = readFileSync(
-    resolve(process.cwd(), "src/app/globals.css"),
+    resolve(process.cwd(), "src/app/dashboard-shell.css"),
     "utf8",
   );
   const rule =
     css.match(/\.skuup-viewer-announcement-close\s*\{([^}]+)\}/)?.[1] ?? "";
-  expect(rule).toMatch(/width\s*:\s*44px/);
-  expect(rule).toMatch(/height\s*:\s*44px/);
+  expect(rule).toMatch(/width\s*:\s*2\.75rem/);
+  expect(rule).toMatch(/height\s*:\s*2\.75rem/);
 });
 
 test("positionne le popover viewer sous la cloche et le borne au viewport", async () => {

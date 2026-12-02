@@ -1,0 +1,44 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const tokens = readFileSync(resolve(process.cwd(), "src/app/design-tokens.css"), "utf8");
+const adminShared = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/admin/admin-shared.css"), "utf8");
+const announcements = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/admin/(admin)/announcements/page.css"), "utf8");
+
+describe("Admin announcements consumes shared dashboard tokens", () => {
+  it("defines role-neutral compact and prominent KPI sizes", () => {
+    expect(tokens).toContain("--dashboard-kpi-icon-size-compact: 3rem;");
+    expect(tokens).toContain("--dashboard-kpi-icon-size-wide: 3.25rem;");
+    expect(tokens).toContain("--dashboard-kpi-label-size-compact: .78rem;");
+    expect(tokens).toContain("--dashboard-kpi-label-size-prominent: 1rem;");
+    expect(tokens).toContain("--dashboard-kpi-value-size-compact: 1.5rem;");
+    expect(tokens).toContain("--dashboard-kpi-value-size-prominent: 2rem;");
+  });
+
+  it("uses the shared KPI tokens at compact Admin breakpoints", () => {
+    expect(adminShared).toContain("grid-template-columns: var(--dashboard-kpi-icon-size-compact) minmax(0, 1fr);");
+    expect(adminShared).toContain("gap: var(--dashboard-kpi-copy-gap-compact);");
+    expect(adminShared).toContain(".skuup-announcement-kpi-icon > :is(img, svg)");
+    expect(adminShared).toContain("width: var(--dashboard-kpi-icon-size-compact);");
+    expect(adminShared).toContain("font-size: var(--dashboard-kpi-label-size-compact);");
+    expect(adminShared).toContain("font-size: var(--dashboard-kpi-value-size-compact);");
+    expect(adminShared).toContain("font-size: var(--dashboard-kpi-value-size-condensed);");
+  });
+
+  it("uses shared KPI sizing and table alignment in the wide announcement layout", () => {
+    expect(announcements).toContain("grid-template-columns: var(--dashboard-kpi-icon-size-wide) minmax(0, 1fr);");
+    expect(announcements).toContain(".skuup-announcement-kpi-icon > :is(img, svg)");
+    expect(announcements).toContain("width: var(--dashboard-kpi-icon-size-wide);");
+    expect(announcements).toContain("font-size: var(--dashboard-kpi-label-size-prominent);");
+    expect(announcements).toContain("font-size: var(--dashboard-kpi-value-size-prominent);");
+    expect(announcements).toContain("justify-content: var(--dashboard-table-action-align);");
+    expect(announcements).toContain("text-align: var(--dashboard-table-cell-align);");
+  });
+
+  it("preserves the six-filter KPI strip and the twelve-row table viewport", () => {
+    expect(announcements).toContain("grid-template-columns: repeat(6, minmax(0, 1fr));");
+    expect(announcements).toContain("calc(2.8rem + 12 * 3rem + 1.5rem + 2px)");
+    expect(announcements).toContain("overflow: auto;");
+  });
+});

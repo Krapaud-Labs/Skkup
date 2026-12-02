@@ -13,7 +13,7 @@ export interface NotificationDashboard {
 
 const iconByType: Record<NotificationDashboard["type"], SkkupIconName> = {
   points: "points",
-  streak: "flame",
+  streak: "trendingUp",
   "scratch-card": "scratchCard",
   extension: "extension",
 };

@@ -50,3 +50,39 @@ densité attendu :
 Ces images sont des références de conception. Les données affichées dans le
 produit doivent provenir des contrats backend et afficher un état vide,
 chargement ou erreur lorsqu’elles ne sont pas disponibles.
+
+
+## Maquettes Viewer approuvées le 20 novembre 2026
+
+- [Récompenses](viewer-2026-11-20/recompenses.png)
+- [Boutique](viewer-2026-11-20/boutique.png)
+- [Tirages](viewer-2026-11-20/tirages.png)
+- [Règlement](viewer-2026-11-20/reglement.png)
+- [Extension](viewer-2026-11-20/extension.png)
+- [Mon compte](viewer-2026-11-20/mon-compte.png)
+
+La validation porte sur le design des six pages. Pour l’intégration, le code d’association se génère sur le site et se saisit dans l’extension. Les statuts des tirages suivent les dates réelles, et le règlement reprend les douze articles du dépôt.
+
+
+## Maquettes Admin et accueils approuvés le 20 novembre 2026
+
+- [Accueil Viewer](viewer-2026-11-20/accueil.png)
+- [Accueil Admin avec la modale Nouvelle annonce](admin-2026-11-20/accueil.png)
+- [Tirages Admin](admin-2026-11-20/tirages.png)
+- [Boutique Admin](admin-2026-11-20/boutique.png)
+- [Annonces Admin](admin-2026-11-20/annonces.png)
+- [Signalements Admin](admin-2026-11-20/signalements.png)
+- [Utilisateurs Admin](admin-2026-11-20/utilisateurs.png)
+
+Les données montrées sont fictives. Pour l’intégration, Utilisateurs reprend uniquement les rôles existants et affiche l’action adaptée à l’état du compte. Signalements présente les alertes de fraude prises en charge par le produit.
+
+## Maquettes des modales
+
+- [Viewer · Gratter une carte](modales/viewer-grattage.png)
+- [Viewer · Confirmer un échange](modales/viewer-confirmer-echange.png)
+- [Admin · Nouvelle annonce](modales/admin-nouvelle-annonce.png)
+- [Admin · Modifier un article](modales/admin-modifier-article.png)
+- [Admin · Importer des codes](modales/admin-importer-codes.png)
+- [Admin · Détail du signalement](modales/admin-detail-signalement.png)
+
+La modale Signalements illustre une alerte technique. Le contenu fictif en arrière-plan ne décrit pas le périmètre fonctionnel.

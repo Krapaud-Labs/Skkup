@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
   // Nécessaire pour une image Docker de production allégée (voir
   // Dockerfile) : Next.js ne copie que le strict nécessaire au runtime.
   output: "standalone",
+  images: {
+    // Les PNG locaux versionnés portent `?v=<empreinte>` pour contourner
+    // l’encodage des fragments par l’optimiseur Next Image.
+    localPatterns: [{ pathname: "/assets/**" }],
+  },
   async redirects() {
     return [
       { source: "/branding/skkup-wordmark-transparent.png", destination: "/assets/brand/logos/skkup-wordmark-transparent.png", permanent: true },

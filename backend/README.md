@@ -54,6 +54,13 @@ transaction `SHOP_PURCHASE` négative dans la même transaction PostgreSQL que
 l'achat et l'attribution du code ou du ticket. La clé d'idempotence par compte
 évite les doubles débits; le stock, la limite par compte et la fenêtre du
 tirage sont revérifiés côté serveur.
+Les endpoints de boutique personnelle `GET /shop/items`, `POST /shop/purchase`,
+`GET /me/shop/purchases` et `GET /me/shop/purchases/:id/code` utilisent
+`ShopAccessGuard`, qui relit le rôle en base et autorise uniquement `VIEWER` et
+`ADMIN`. Cette autorisation limitée
+permet à un compte Admin d’utiliser son propre catalogue et ses achats; les
+routes de gestion `/admin/shop/*` restent protégées séparément par
+`AdminGuard`. Le guard global `ViewerGuard` reste inchangé.
 Les imports de codes, le changement de type/tirage d'un article et les achats
 sérialisent leurs opérations en verrouillant la ligne de l'article avec
 `SELECT ... FOR UPDATE`. Cela empêche une modification du type de se glisser
@@ -349,7 +356,13 @@ des DTO :
   sont modifiables ou supprimables que tant que le tirage est ouvert et qu'ils
   n'ont pas de gagnant.
 - `GET /admin/users?search=...`, `GET /admin/users/:id` : liste bornée et
-  détail sans mot de passe ni secret.
+  détail sans mot de passe ni secret. La liste fournit le solde de points et
+  les compteurs agrégés `_count.raffleTickets` et `_count.scratchCards`; aucun
+  détail des cartes à gratter n'est renvoyé.
+- `GET /admin/users/summary` : compte sans PII le nombre total de comptes,
+  ceux actifs, désactivés et créés dans les sept dernières périodes de 24 h
+  (UTC). La route reste protégée par `AdminGuard`; aucun agrégat n'est calculé
+  à partir de la liste des 100 utilisateurs.
 - `PATCH /admin/users/:id/status` avec `{ "actif": boolean }` : activation
   ou désactivation. Une désactivation incrémente `sessionVersion` et invalide
   immédiatement les sessions existantes.
@@ -423,6 +436,17 @@ comportement en une requête. Le seuil visuel de 90 % est appliqué par
 l'interface; les gains et leur attribution restent calculés et validés par
 l'API. Si le tirage réservé n'est plus ouvert au moment de la validation, la
 carte est convertie en points selon son palier.
+
+Les sessions invalidées par le détecteur déjà configuré des cinq intervalles
+heartbeat identiques consécutifs créent dans la même transaction un signalement
+`HEARTBEAT_INTERVAL_IDENTIQUE` ouvert. Son détail ne contient que le compte
+d'intervalles et la durée mesurée. La contrainte unique `(watchSessionId, type)`
+et l'insertion `skipDuplicates` protègent contre les doublons concurrents. Le
+signalement apparaît dans le compteur `openFraudFlags` et dans
+`GET /admin/fraud/flags`; son statut reste ouvert jusqu'à décision de
+l'administrateur via le service existant, qui conserve l'audit trail.
+Le changement de statut et l'événement `FRAUD_FLAG_STATUS_UPDATED` sont validés
+dans une transaction commune; une erreur d'audit annule la résolution.
 
 ## Fixture locale de recette DASH-V3
 

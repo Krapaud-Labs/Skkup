@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { SkkupIcon } from "@/components/ui/SkkupIcon";
 
 interface DashboardFrameProps {
   admin?: boolean;
@@ -30,6 +31,22 @@ export function DashboardFrame({
   children,
 }: DashboardFrameProps) {
   const reduceMotion = useReducedMotion();
+  const [mobileNavigation, setMobileNavigation] = useState(false);
+  const mobileNavigationRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 900px)");
+    const update = () => setMobileNavigation(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  const closeAfterNavigation = (event: MouseEvent<HTMLDivElement>) => {
+    if (mobileNavigation && (event.target as HTMLElement).closest("a")) {
+      if (mobileNavigationRef.current) mobileNavigationRef.current.open = false;
+    }
+  };
 
   return (
     <div className="skuup-dashboard-host">
@@ -41,7 +58,19 @@ export function DashboardFrame({
           aria-label={navigationLabel}
         >
           {brand}
-          {navigation}
+          <details
+            ref={mobileNavigationRef}
+            className="skuup-dashboard-mobile-navigation"
+            open={!mobileNavigation}
+          >
+            <summary aria-label={navigationLabel}>
+              <span>{navigationLabel}</span>
+              <SkkupIcon name="chevronDown" size={18} />
+            </summary>
+            <div className="skuup-dashboard-mobile-navigation-content" onClick={closeAfterNavigation}>
+              {navigation}
+            </div>
+          </details>
         </aside>
         <motion.main
           className="skuup-premium-dashboard-content"

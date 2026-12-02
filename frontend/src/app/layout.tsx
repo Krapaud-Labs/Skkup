@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./storefront.css";
+import "./auth/auth-pages.css";
+import "./dashboard-shell.css";
 import { NavigationGlobale } from "@/components/navigation/NavigationGlobale";
 import { LanguageProvider } from "@/components/i18n/LanguageProvider";
+import { DashboardToastRuntime } from "@/components/dashboard/DashboardToastRuntime";
 
 // ─── Métadonnées de la page (titre d'onglet, SEO) ────────────────────────────
 export const metadata: Metadata = {
@@ -48,6 +52,7 @@ export default function RootLayout({
     <html lang="fr" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <LanguageProvider>
+          <DashboardToastRuntime />
           <NavigationGlobale />
           {children}
         </LanguageProvider>

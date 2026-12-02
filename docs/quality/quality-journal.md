@@ -21,7 +21,145 @@ Une entrée `fixed` n est pas résolue tant qu une preuve de vérification indé
 | QJ-002 | 2026-10-06 | QA initialisation | validation/readiness | high | parcours d'initialisation | Les preuves QA et de livraison sont maintenant présentes, mais la readiness de conception reste refusée par l'audit indépendant à cause de preuves P0, conformité et exploitation manquantes | rapports QA et d'audit datés du 2026-10-06 et 2026-10-07; validations GitHub `37632019552`, `37634055573` | Coordination du projet | initialisation; PR #215 `b1cb523`; PR #216 `193958a`; PR #219 `4693294` | traiter les écarts P0 et de conception, puis faire relire indépendamment la readiness | PR #215 à #219 fusionnées dans `dev`; CI PR #219 6/6 réussie; design-gate `needs-review` et audit-gate `pending` restent ouverts à juste titre | in-progress | |
 | QJ-003 | 2026-10-23 | audit indépendant lot dashboard | identité visuelle | medium | icônes PNG ticket/tirages | Les icônes runtime ticket et tirages ne respectaient pas la demande d'utiliser le S officiel plutôt qu'une étoile ou des coutures; le glyphe était difficile à reconnaître à 24 px | rapports locaux QA et d'audit datés du 2026-10-23; empreintes consignées dans les preuves de session | Équipe frontend | 2026-10-23-admin-dashboard-theme | Composer le S officiel agrandi dans `ticket.png` et `draws.png`, sans le redessiner et sans étoile | QA et revue indépendante acceptées sur les hashes courants; format PNG RGBA 96x96 et lisibilité vérifiés à 24/96 px | verified | 2026-10-23 |
 | QJ-004 | 2026-11-19 | revue architecture Skkup 1.0 | conception | medium | modules NestJS Auth/Realtime | `AuthModule` et `RealtimeModule` se référençaient mutuellement via `forwardRef`, ce qui couplait leurs frontières de module et compliquait leur composition indépendante | `backend/src/auth/auth.module.ts`, `backend/src/realtime/realtime.module.ts` et implémentation documentée dans [`ADR-017`](../design/adr-017-auth-realtime-module-boundary.md) | Backend / Concepteur | architecture-docs-cleanup-2026-11-19 | Correction ciblée implémentée localement selon la portée minimale d'ADR-017 : `AuthRuntimeModule` partage la configuration JWT et l'unique provider de révocation, sans cycle `forwardRef` | QA : 5 suites/40 tests PASS, `typecheck` et `build` PASS; composition Nest sans base ni socket; revue indépendante PASS. `design-readiness` global reste `review`, sans approbation globale; garder l'entrée `in-progress` jusqu'à PR et fusion dans `dev` | in-progress | |
+| QJ-005 | 2026-11-28 | QA visuelle Docker fraîcheur Viewer | état de fraîcheur | medium | `/dashboard` Socket.IO/REST | Après une coupure Socket.IO, le retour par `focus`/`online` actualisait le solde via REST mais laissait l'indicateur de données périmées visible; la connexion socket seule n'est pas une preuve de fraîcheur | rapports `.codex/work-items/2026-11-21-dashboard-refonte-design-freeze/reports/qa-live-freshness-visual.md`, `auditeur-live-freshness.md`; six captures desktop/mobile; image `sha256:8e8d813965781769f7a7c7d91c2e7f5a5e843459c9b32449bb2df757546ee4d0` | Frontend / QA / Auditeur | `2026-11-21-dashboard-refonte-design-freeze` | Retirer l'état stale seulement dans le succès complet des quatre GET REST canoniques, quel que soit le déclencheur; garder valeur et statut en cas d'échec ou succès partiel | Composant `TableauDeBord.test.tsx` 38 PASS, 6 skipped; ESLint et diff-check PASS; QA Docker 1280×900 et 390×844 vérifie disconnect, 503 puis GET 200, timestamps, solde actualisé, statut retiré, sans overflow; revue indépendante PASS | verified | 2026-11-28 |
+| QJ-006 | 2026-11-28 | QA visuelle Admin Annonces | interface / modal | medium | dialogues Admin partagés | L’éditeur Annonces manquait initialement de backdrop/centrage/fond opaque. Le détail Tirages avait des chevauchements pré-fix à 320×844. Après le second correctif, les sections visibles ne se chevauchent plus à 320×844; le scroll clavier atteint Traçabilité aux presets 320×844 et 390×844. Les autres viewports/dialogues restent ouverts. | Annonces: refs `qa-admin-modal-render.md`, opacité mobile 375×667/393×852 auditée; captures 390×844/320×844 champs/CTA visibles; desktop 1280×900 relu sans DOM. Modération: détail 375×667/393×852 lisible, header séparé, Escape/focus confirmé; audit PASS limité. Tirages: build `sha256:59712751657492f2d4927655df326a1b608ae680459d9badc863040ca6886aca`, healthy, HTTP 200. Capture layout 320×844 `.codex/work-items/2026-11-21-dashboard-refonte-design-freeze/reports/captures/admin-raffles-detail-320x844-final.png` (SHA `857a98ccf453c39212781d4cf139f0c631d32b675b038eeb8ca3df8ab5c8117d`), audit PASS limité. Page Down vers Traçabilité à 320×844: capture `.codex/work-items/2026-11-21-dashboard-refonte-design-freeze/reports/captures/admin-raffles-detail-320x844-keyboard-bottom.png` (SHA `d95161dc381742f3ac2a9300fea2ad01a5bb147480aadcb6a9fbed9a89128bd4`); audit indépendant PASS limité. Page Down vers Traçabilité à 390×844: capture `.codex/work-items/2026-11-21-dashboard-refonte-design-freeze/reports/captures/admin-raffles-detail-390x844-keyboard-bottom.png` (SHA `506b9a76bc8f68a26ce03f97344431cc9b96644e7cef8685bdc20513194e63e7`); audit indépendant PASS visuel limité; la séquence Page Down reste une observation attribuée à QA. Desktop 1280×900: listes Modération/Utilisateurs visuellement saines selon coordinateur. Fiche QA Target Admin ouverte via `.skuup-user-select`; capture permanente `.codex/work-items/2026-11-21-dashboard-refonte-design-freeze/reports/captures/skkup-admin-users-detail-1280x900-postbuild.png` (2560×1800 DPR2, SHA-256 `6000e582467bdfb75c3409b50bb2615b046afb2ea6a15a0232f0151e205050a6`). Audit indépendant: PASS conditionnel limité à la lisibilité et contenance desktop; contenu empilé à gauche dans un dialogue large avec grand vide à droite, composition à revoir. Aucun champ édité ni désactivation. Modération desktop 1280×900: le coordinateur a ouvert le dialogue « Détails du signalement » depuis la ligne synthétique #261128 / QA Target Admin. Nom, e-mail, motif, priorité, date, preuve synthétique et chronologie complète visibles; panneau opaque/centré et bouton fermer présent. Aucune action statut/ignorance/soumission. Capture permanente `.codex/work-items/2026-11-21-dashboard-refonte-design-freeze/reports/captures/skkup-admin-moderation-detail-1280x900-postbuild.png` (2560×1800 DPR2, SHA-256 `fd532880aa2b06baf1117571b21aa42f2b04eda49e985e683952cc5dfe32ba04`); audit indépendant de cette capture encore à faire. JSX expose `.skuup-moderation-record` pour ouvrir en lecture seule. Aucun CTA mutation. Tests combinés: Raffles 8/8 PASS, CSS 4/5 FAIL anciennes assertions; Raffles isolé 8/8 PASS, ESLint/diff-check PASS. | Frontend / QA / Auditeur | `2026-11-21-dashboard-refonte-design-freeze` | Faire relire indépendamment la capture permanente du détail Modération desktop. Poursuivre les viewports/états Tirages et Annonces encore non couverts selon `qa-admin-modal-render.md`; ne pas répéter le parcours déjà capturé. Compléter les autres portes QJ-006 avant clôture. | Annonces: opacité/layout seulement sur presets/captures cités, sans submit. Modération: détails mobiles 375×667/393×852 et Escape/focus confirmés; audit PASS limité. Tirages: PASS limité au layout et au scroll clavier Page Down jusqu’à Traçabilité aux presets 320×844 et 390×844; captures montrent journal entièrement visible et champs vides. Audits indépendants PASS limités sur les deux captures; séquence Page Down attribuée à QA. Scroll clavier Tirages mobile 320×844/390×844 et audits PASS limités. Desktop 1280×900: fiche Utilisateurs visible via `.skuup-user-select`, capture exportée, aucune édition/désactivation; PASS limité à cette fiche et viewport. Modération desktop: détail #261128 ouvert en lecture seule; capture permanente conservée, audit indépendant encore requis. Verdict QA limité à 1280×900; aucun changement statut/ignore/soumission. Gate QJ-006 reste ouvert. Autres états et viewports restent ouverts. Suite CSS historique 4/5 FAIL, hors scope; Raffles seul 8/8 PASS, ESLint/diff-check PASS. QJ-006 in-progress. | in-progress |  |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+### Complément QJ-006 — captures post-build Modération/Utilisateurs / 2026-11-28
+
+QA a vérifié le build isolé `sha256:585f1c04d03709b9dc337a27e23ba5ba0f24b90e47ab4290df30569aed224920`; services QA healthy et routes Modération, Utilisateurs, `/health` HTTP 200. Trois PNG post-build sont conservés dans `reports/captures/`: Modération 1280×900 CSS (SHA `518bd9311340edf8758f1afb0de121543a303da980d399728c156da46f401f26`), Modération 390×844 (`6ab40293db7cb87e847d264adbbb33cf38a516b8e72773e41a163e0241feeca9`) et Utilisateurs 390×844 (`0ec7e239e722145f8d6581bef62de1a264e7560c5f2963d8d5a612188b87cbc5`). Lecture visuelle: fiche Utilisateurs mobile contenue et complète. Modération desktop n’a pas les deux colonnes attendues; sur Modération mobile le bouton de fermeture est visible au-dessus du panneau, hors cadre. Aucun contrôle mutatif effectué. Après capture, Chrome natif a échoué à se rattacher (`cgWindowNotFound`), empêchant la capture post-build Utilisateurs desktop; il n’y a pas eu de nouvelle session ni de nouvelle donnée. **QJ-006 reste in-progress** en attente de revue indépendante, fiche Utilisateurs desktop post-build, et correction/revalidation des écarts Modération. QA n’a pas mesuré DOM/scroll clavier dans ce lot.
+
+### Grille Viewer desktop, écart de shell confirmé / 2026-11-29
+
+L’ordre propriétaire est Viewer desktop, puis Admin. L’auditeur a ouvert les
+sept maquettes Viewer approuvées et ajouté une grille route par route à
+`reports/auditeur-qj006-consolidated.md`. Les preuves QA historiques sont
+référencées, sans les refaire ni les convertir en verdict sur le lot courant.
+Les sept PNG desktop finals du build QA
+`sha256:f7b22ddb12af3c4399330d7ee1a6354ee65d109e3245a190cfb93605366ef9b8`
+ont été ouverts indépendamment à 1280×900 DPR 1 et leurs SHA-256 recoupés avec
+la table QA. Le rail à 208 px et les libellés complets sont conformes. Un écart
+reste prouvé sur les sept routes : la signature néon violette du logo latéral
+ne correspond pas au logotype Skkup blanc épais souligné des maquettes
+approuvées. Statut : `in-progress`, correction Frontend et recapture desktop
+du shell attendues. Cette note ne couvre ni mobile, ni fonctions, ni Admin.
+L’inventaire V3 et l’inventaire média prouvent seulement la provenance du
+wordmark violet du 25 octobre, pas une exception à la maquette approuvée plus
+récente du 20 novembre. Sans ADR ou approbation postérieure contraire, ce
+REWORK reste applicable.
+
+La recapture QA finale du shell
+`captures/skkup-viewer-dashboard-1280x900-lockup-final.png`, 1280×900,
+SHA-256 `a7ff0412a1ed1ba8f7be8c14abf8e0708316fa3d6c4ff64ad62f5999bfc6eea8`,
+a été relue indépendamment face à `viewer-2026-11-20/accueil.png`. Le lockup
+blanc épais est centré dans le rail de 208 px, avec un écart mesuré de 0,508 px,
+et le swoosh violet incurvé est visible sous le mot-symbole. L’écart de shell
+Viewer est `verified`; cette clôture ne couvre ni mobile, ni fonctions, ni
+Admin.
+
+### Addendum QJ-006 - revue indépendante Admin desktop r4 / 2026-11-29
+
+L’Auditeur a ouvert les six routes Admin et les quatre dialogues du build QA
+`sha256:8d808fb51dad69d59c254e88d65b6342322dd38eee0960d3fdd3d5b5345fc07c`
+à 1280×900 et a vérifié les dix SHA du rapport QA. Le statut de la revue reste
+`in-progress`, verdict visuel `REWORK ciblé`.
+
+La géométrie principale des listes, des KPI calculés et les actions disponibles
+est présente. Les sections sparse de Boutique, Annonces, Modération et
+Utilisateurs restent plus courtes que les proportions des maquettes malgré un
+seul item réel; elles peuvent être étendues sans inventer de données. Raffles
+reprend maintenant les KPI GET et l’action Nouveau tirage. Le rail de 194 px
+est proportionnellement correct, mais le lockup Admin demeure trop petit.
+
+Écarts bloquants ciblés: la création d’annonce conserve des onglets non prévus
+par la référence et omet le bouton Annuler; le dialogue Modération n’affiche
+plus le motif/type et la date reçue qui apparaissaient dans les preuves
+antérieures; les pages sparse n’atteignent pas la hauteur des compositions
+approuvées. Les dialogues création de tirage et fiche utilisateur sont
+visuellement lisibles, mais ne disposent pas de maquette dédiée pour conclure
+à une fidélité exacte. Les détails, les verdicts par surface et les dix
+empreintes sont consignés dans
+[`auditeur-qj006-consolidated.md`](../../.codex/work-items/2026-11-21-dashboard-refonte-design-freeze/reports/auditeur-qj006-consolidated.md),
+section « Relecture indépendante Admin desktop r4 ».
+
+Suite: Frontend corrige les écarts signalés, QA recapture uniquement les pages
+et dialogues touchés depuis le nouveau build isolé, puis Auditeur vérifie les
+captures sans rejouer les écrans déjà conformes. Aucune revue mobile,
+responsive ou fonctionnelle n’a été effectuée ici. QJ-006 reste `in-progress`.
+
+### Addendum QJ-006 - revue indépendante Admin desktop r5 / 2026-11-29
+
+Revue des dix PNG r5 ouverte face aux références, empreintes vérifiées et
+résultats QA associés au build `sha256:5670a3911799d3d2d356a4803fc600a0d60f23948e51be4975dfb18382ec7471`.
+Verdict indépendant: `REWORK` ciblé. Dashboard, Tirages, Boutique, Users et
+création d’annonce passent visuellement. La page Annonces conserve un écart
+de hiérarchie: son ruban de petits onglets ne restitue pas la taille et la
+présence d’icônes/nombres des segments KPI de la maquette. La page Modération
+doit conserver liste et aperçu sélectionné en deux colonnes; r5 place des
+onglets, quatre cartes indépendantes et une liste pleine largeur. Son dialogue
+détail fait environ 640×385 px pour une cible normalisée de 491×380 px et
+omet le type/motif et la date du signalement affichés dans la référence. Les
+dialogues création Tirage et fiche Utilisateur sont des PASS limités à la
+lisibilité et aux champs visibles, faute de maquette dédiée.
+
+Les verdicts par surface, bornes mesurées et empreintes des dix captures sont
+consignés dans
+[`auditeur-qj006-consolidated.md`](../../.codex/work-items/2026-11-21-dashboard-refonte-design-freeze/reports/auditeur-qj006-consolidated.md),
+section « Relecture indépendante Admin desktop r5 ». QA rapporte HTTP 200,
+aucune erreur console/page/réponse, fixture synthétique et mutations
+interceptées. Le statut QJ-006 reste `in-progress`; cette relecture ne couvre
+ni mobile, ni responsive, ni les interactions métier.
+
+### Addendum QJ-006 - revue ciblée Admin desktop r8 / 2026-11-29
+
+Relecture des routes Annonces et Modération, plus des deux états du dialogue
+Signalement. Les PASS r5 des autres surfaces restent réutilisés. Modération
+page passe après le r6: KPI segmentés puis master-detail liste/aperçu. Le
+dialogue r8 mesure environ 488×384 px, conforme à la cible ~491×380; son état
+initial garde utilisateur/e-mail, note et actions visibles. Dans l’état
+scrolé, le champ API `type` s’affiche comme motif « fraude », priorité et date
+reçue sont lisibles avec le pied sticky et les actions; le REWORK du dialogue
+est levé. Aucun second type n’est disponible dans le DTO et aucune valeur
+n’est à inventer. Le ruban KPI Annonces r6 montre ses six
+segments et comptes, mais reste ~80 px contre ~94 px normalisés, avec icônes
+et valeurs trop réduites. Son REWORK reste ciblé et constitue la seule réserve
+visuelle de cette passe Admin ciblée.
+
+Empreintes et observations sont détaillées dans la section « Relecture ciblée
+Admin desktop r8 » du rapport Auditeur. Build du dialogue:
+`sha256:9a1398b22896cb3c43c4a2c848a42e1047481a2d1108ae2bbc449dade8466a99`.
+Cette relecture r8 ne couvrait pas mobile, responsive ou interactions métier.
+
+### Addendum QJ-006 - verdict indépendant Admin desktop r9 / 2026-11-29
+
+La capture Annonces r9 a été ouverte face à la référence et contrôlée à
+1280×900. La bande des six KPI mesure environ 85 px, cohérent avec les ~86 px
+normalisés de la maquette, et restitue icônes, libellés et comptes sans
+déborder ni couper le toolbar. Son REWORK est levé. Les réserves Admin desktop
+signalées en r5/r8 sont donc visuellement résolues: Annonces KPI PASS,
+Modération master-detail PASS et dialogue Signalement haut/scroll PASS. Les
+autres surfaces conservent les PASS r5. La preuve détaillée et les SHA figurent
+dans la section « Relecture indépendante ciblée Admin r9 » du rapport Auditeur.
+
+Une réouverture immédiate du PNG Signalement scrolé r9 montre toutefois que la
+ligne `Reçu le` est coupée par le bas du corps. Le PASS du dialogue est
+suspendu, avec un REWORK limité à la visibilité de la date. Les PASS KPI
+Annonces et page Modération restent valides. QA recapture le scroll modal après
+le correctif CSS; seul ce PNG déterminera la levée finale. Ce verdict ne vaut
+pas validation responsive, fonctionnelle ou globale; QJ-006 reste
+`in-progress`.
+
+### Addendum QJ-006 - levée finale du REWORK Signalement r10 / 2026-11-29
+
+Le PNG scrollé r10 a été ouvert indépendamment: la date reçue complète est
+lisible au-dessus de la limite du corps, tandis que le footer Note et les deux
+actions restent visibles. Le dialogue mesure 488×384 px face à une cible
+d’environ 491×380. Verdict `PASS`; l’erratum r9 est corrigé, sans effacer la
+preuve historique du clipping r9. Avec Annonces KPI r9 et Modération
+master-detail r6, l’audit Admin desktop visuel est PASS. Il ne valide pas le
+responsive, les interactions métier ni les autres portes globales de QJ-006.
+Build QA r10 `sha256:bcd2ce4ef8cdc967326f478bc20b6d30e271866160a14686a5497fae933eff39`,
+capture scroll `1a33ea69a87ce7d9537d16a1cfe2f0be7217ea8b375a779aba37768da7fcb973`.
 
 ## Note de preuves QA ciblées — 18 novembre 2026
 
@@ -62,3 +200,50 @@ Ces preuves sont limitées aux cinq parcours backend ciblés et au smoke desktop
 - Tests de non régression : run GitHub `37632019552` réussi 6/6; audit local Docker conservé; la relance backend hors Docker atteint 244/247 avec trois échecs `EPERM` d'écoute réseau, donc le résultat historique 247/247 n'est pas présenté comme reproduit
 - Vérification indépendante : Plato et les trois audits spécialisés du 2026-10-07 concluent `REWORK`; nouvelle relecture requise après corrections
 - Risque résiduel et décision humaine éventuelle : readiness refusée jusqu'à preuve complète; la décision métier de conformité et l'approbation finale de conception restent explicitement attendues
+
+### Addendum QJ-006 - revue indépendante responsive r5/r7 / 2026-11-29
+
+- Verdict visuel indépendant : `PASS` sur les surfaces responsives corrigées et ouvertes aux 320×844, 390×844 et 768×1024; shells bureau 1280×900 et 1440×900 restent cohérents avec les PASS desktop précédents.
+- Pages revues : Viewer dashboard et Règlement; Admin home, Shop, Users et Modération. Les navigation, débordements tabulaires et panneau master-detail sont lisibles; les consignes Shop/Règlement indiquent l’accès au contenu masqué.
+- Dialogues r7 : création annonce et détail Signalement `PASS` aux trois tailles. Backdrop et contenu restent dans le viewport; Type/motif, priorité, date, note et actions sont accessibles.
+- Navigation clavier non mutante : Shop ArrowRight puis Shift+ArrowRight atteint `scrollLeft=340` (max); Règlement ArrowDown puis End atteint `scrollTop=406` (max); Tab cible les éléments sans les activer. Détails et SHA dans `reports/auditeur-qj006-consolidated.md` et `reports/qa-responsive-final-20261129.md`.
+- Limite : suite Vitest complète en échec (75 fichiers, 330 PASS, 84 FAIL, 6 SKIP), ESLint a 1 erreur `prefer-const` dans un spec QA temporaire et `tsc --noEmit` local lit des `.next/dev/types` obsolètes; le build QA r7 génère toutefois 29 routes et passe sa validation TypeScript. Le verdict responsive visuel ne vaut pas approbation fonctionnelle globale.
+- Triage indépendant conservé dans le rapport Auditeur: 30 assertions lisent l’ancien `globals.css` au lieu des CSS route/composant; tests de parcours Admin/Viewer attendent des déclencheurs antérieurs (ligne→dialogue au lieu de master-preview-CTA); tests Règlement ne sélectionnent pas l’article actif du lecteur à sommaire; chemins d’icônes/caches obsolètes. Aucune failure n’est déclarée historique sans run de référence. Tests légal fallback: contenu de clause FR/EN observé dans le composant, échec d’interaction/assertion de duplication plutôt que preuve de texte juridique manquant.
+
+### Addendum QJ-006 - réconciliation suite ciblée et Vitest complet / 2026-11-29
+
+- QA rapporte `47/47 PASS` sur la suite ciblée r5 `AdminSectionPage`, Modération, Tirages et Annonces; ces anciennes réserves de tests sont levées.
+- La nouvelle suite complète r2 rapporte 75 fichiers, 44 PASS et 31 FAIL; sur 420 tests: 352 PASS, 62 FAIL, 6 SKIP. Le log est `/private/tmp/skkup-frontend-vitest-full-r2-20261129.log`.
+- Les tests CSS dashboard restant en échec doivent être migrés pour lire les feuilles propriétaires de route/composant (`dashboard-rules-top-space`, `dashboard-shared-background`, `dashboard-top-spacing`, `raffles-scroll`, `rewards-collection-height`, `rewards-selected-content`, `viewer-v3`) tout en conservant assertions de styles, breakpoints et séparation Viewer/public. Ne pas réintroduire les règles dans `globals.css` ni supprimer les assertions.
+- Les échecs Admin restants concernent `LotsAdminV3` anglais, `UsersAdminV3` déclencheur de dialogue, et deux attentes cockpit sur les indicateurs/icônes. Vérifier mapping d’icônes avec la maquette avant correction; conserver assertions des faits contractuels.
+- Les autres échecs r2 sont à traiter par leurs propriétaires, hors scope dashboard. Aucun statut historique attribué faute de baseline antérieure. Suite globale `REWORK / non validée`; PASS ciblé et visuel ne valent pas clôture globale.
+
+### Addendum QJ-006 - suite finale r4 et périmètre Git / 2026-11-29
+
+- Dernière suite QA complète: 75 fichiers, 68 PASS / 7 FAIL; 417 tests, 394 PASS, 17 FAIL, 6 SKIP. Suites ciblées dashboard toutes PASS: Admin 47/47, Viewer dashboard 44/44, Users/Lots/helper 8/8, CSS/cockpit 32/32, CSS dashboard 24/24. Le journal antérieur r2 `352/62/6` est dépassé.
+- Les 17 échecs restants sont hors dashboard: icône trophy homepage (1); assertions CSS Vitrine hero et scroll-snap qui lisent l’ancien `globals.css` (9); Auth, titre Article 1 ambigu et anciens PNG d’état password (2); Confidentialité, attente PNG shield remplacée par `SkkupIcon` (1); Règlement public, titre dupliqué sommaire/contenu et tests Article 3 sans activation du panneau (3); Wheel Snap homepage, ancienne lecture CSS (1). Aucun n’établit une omission de contenu légal: Article 3 existe dans le sommaire et le code insère la clause FR/EN dans son rendu. Cette suite de contenu public reste hors périmètre du dashboard et n’est pas une revue juridique.
+- Revue de branche: HEAD `e405b939` est identique à `dev`/`origin/dev`, sans commits nouveaux. Le diff local suivi contre `dev` compte 124 fichiers (+3 237 / -7 968); le worktree comporte 152 chemins incluant fichiers non suivis. Les changements sont principalement la migration multi-route App Router Viewer/Admin, CSS et composants scoppés, assets/références, tests et documentation. L’extension backend points/récompenses est explicitement approuvée dans le brief; Shop/guard est adjacent mais reste à relire avant intégration. Auth/FAQ/Règlement/Confidentialité sont hors surface visuelle, probablement touchés par la migration partagée; ils ne doivent pas étendre le scope métier. Pas de preuve d’un objectif indépendant mélangé. Laisser les specs QA temporaires non suivies intactes mais les exclure du commit produit.
+- README racine, backend, frontend et docs modifiés. `git diff --check` PASS pour le rapport Auditeur et ce journal. QA/Coordinateur rapporte le rebuild frontend Docker propriétaire sain, six services healthy, `/dashboard`, `/admin` et backend `/health` HTTP 200, image `sha256:5c84565f7f6b2a0027bb35cee5e5d1782c6389273f0f57d8f1a2c12a2aafd56b`; preuve rapportée, non reproduite par l’Auditeur.
+- Conclusion indépendante: aucun risque dashboard ouvert dans les suites ciblées ou visuelles examinées; les 17 échecs restent une dette hors périmètre et la suite globale n’est pas entièrement verte. Attendre l’essai visuel propriétaire et son feu vert avant Git Flow vers `dev`; ne pas inclure les artefacts QA temporaires.
+
+### Addendum QJ-006 - revue indépendante desktop et diff depuis dev / 2026-11-29
+
+- Affectation finale `admin-visual-20261129` réactivée pour le worktree à HEAD `e405b939`. Références desktop du 20 novembre et PNG QA Viewer/Admin réouverts et SHA confirmés. Verdict par page et par dialogue conservé dans `reports/auditeur-admin-visual-20261129.md`; pas de répétition responsive.
+- Verdicts desktop: Viewer 7 routes PASS, états vides qualifiés; Admin 6 routes PASS; annonce create et signalement detail PASS, tirage create et fiche user PASS limités faute de référence dédiée. Le lockup Viewer est corrigé sur `/dashboard`; les captures des six sous-pages sont antérieures à cette recapture, mais le même `DashboardSas` est leur layout commun.
+- Diff complet: HEAD égale à `dev`/`origin/dev`, aucun commit; 124 fichiers suivis (+3 237/-7 968), 152 chemins incluant non suivis. Route/CSS/componentes et assets Viewer/Admin sont scope. Shop guard suit l’extension rewards explicitement autorisée mais nécessite revue avant intégration. Auth/FAQ/confidentialité/règlement/site public sont scope-adjacent, pas audités visuellement; le changement de texte public du règlement doit être rattaché à la règle déjà approuvée, sans être présenté comme revue juridique. Aucun objectif indépendant mélangé n’est prouvé par le diff seul.
+- Temp QA à exclure du commit sans suppression: `frontend/e2e/qa-docker-dashboard-final.temp.spec.ts` et `frontend/e2e/qa-viewer-reprise.temp.spec.ts`. Image non suivie `frontend/public/assets/brand/logos/Image ChatGPT 27 nov. 2026, 08_47_03.png` non référencée, garder locale et exclure jusqu’à usage établi.
+- Limites: pas de rebuild, test ni recapture responsive; full Vitest r4 394/417 PASS, 17 FAIL, 6 SKIP. Diff-check des rapports Auditeur/QJ requis après cet addendum. Aucun commit/PR; le gate d’essai visuel propriétaire reste applicable.
+
+### Addendum QJ-006 - revue Admin desktop 1440×900 sur digest e093 / 2026-11-29
+
+- Cinq captures 1440×900 ouvertes indépendamment face aux références Admin exactes; hashes recalculés et consignés dans `reports/auditeur-admin-visual-20261129.md`.
+- Verdict: corps de page Tirages, Boutique, Annonces, Signalements, Utilisateurs visuellement PASS limité, sans overflow/coupe; états à une ligne ou vides honnêtes. Toutes les cinq routes globalement `REWORK` à 1440 pour un défaut commun: le rail montre un lockup script violet néon, contre le mot-symbole blanc épais et swoosh violet discret dans les cinq maquettes. Le titre « Annonces et contenus » diffère de « Annonces » dans la référence, noté mais secondaire.
+- Digest QA `sha256:e093014d38cd32c6cf981b721422bc9dd5366916109d90fa11dfc1c0ff70d2e5`. Aucun build, test, interaction ni revue responsive relancé. Les PASS des pages à 1280 et responsive déjà consignés ne sont pas remplacés par cette nouvelle résolution desktop.
+
+### Addendum QJ-006 - requalification stricte Admin 1440×900 / 2026-11-29
+
+- Le propriétaire précise que seule l'identité des logos/icônes officiels est exemptée; le texte, les données de fixture, les cartes/lignes et la composition doivent reprendre les maquettes. Cet addendum remplace pour les cinq captures e093 les anciens verdicts « PASS composition » et « NOT PROVEN ».
+- Les références 1585×992 ont été réduites proportionnellement à 1440 px de large (`sips --resampleWidth 1440`, sortie 1440×901), puis recadrées d'un pixel en bas vers 1440×900. Aucune déformation non proportionnelle. Comparaison Swift/ImageIO sur 1 296 000 pixels, distance RGB L1, seuils bruts avant masque. Le masque exact des assets n'étant pas fourni, aucun taux ajusté après exclusion n'est affirmé.
+- Verdicts stricts: `/admin/raffles`, `/admin/shop`, `/admin/announcements`, `/admin/moderation`, `/admin/users` **REWORK**. Les deltas bruts L1>30 sont respectivement 522 562, 583 297, 615 151, 591 529 et 641 740 pixels; les écarts non exemptés observés sont les contenus/densités, valeurs et textes différents. Annonces a en plus « Annonces et contenus » au lieu de « Annonces ». Fichier et preuve détaillée: `reports/auditeur-admin-visual-20261129.md`, section requalification stricte.
+- Limite: aucune région d'exclusion logo/icônes n'a été inventée; les mesures comprennent ces zones. L'évaluation REWORK repose sur des différences visibles hors asset et non sur le score brut seul. Aucun audit responsive ni rebuild relancé.
+- Relecture de structure Admin ajoutée au rapport canonique: Tirages, Boutique, Annonces, Signalements, Utilisateurs comparés chacun à leur propre maquette pour sections, champs, libellés, CTA et densité. Aucun screenshot Viewer n'a été utilisé comme référence. Annonces ressemble à une carte éditoriale au lieu de la table Admin de 12 entrées; Users montre des champs typés profil Viewer (points, participations, rôle VIEWER) au lieu des contrôles d'activation Admin. Tirages utilise une liste d'opérations API plutôt que la table de pilotage. Shop et Modération conservent davantage la structure Admin, mais leurs fixtures et champs/actions restent distincts des maquettes. Verdict structure REWORK sur les cinq. Le rendu seul ne prouve pas la réutilisation littérale d'un composant Viewer.

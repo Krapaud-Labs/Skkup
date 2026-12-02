@@ -8,6 +8,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import {
   PointsTransactionType,
+  FraudFlagStatus,
   WatchSessionSource,
   WatchSessionStatus,
 } from '../../generated/prisma/enums';
@@ -262,11 +263,11 @@ export class WatchSessionsService {
       const memeIntervalleQuePrecedemment =
         session.dernierIntervalleSecondes !== null &&
         session.dernierIntervalleSecondes === intervalleSecondes;
-      const intervallesIdentiquesConsecutifs = memeIntervalleQuePrecedemment
-        ? session.intervallesIdentiquesConsecutifs + 1
-        : intervalleValide
-          ? 1
-          : 0;
+      const intervallesIdentiquesConsecutifs = intervalleValide
+        ? memeIntervalleQuePrecedemment
+          ? session.intervallesIdentiquesConsecutifs + 1
+          : 1
+        : 0;
 
       // Verrou optimiste : la mise à jour ne s'applique que si
       // dernierHeartbeatAt n'a pas changé depuis la lecture ci-dessus. Si
@@ -290,6 +291,18 @@ export class WatchSessionsService {
             'Heartbeat concurrent détecté, réessayer.',
           );
         }
+        await tx.fraudFlag.createMany({
+          data: [
+            {
+              userId,
+              watchSessionId: sessionId,
+              type: 'HEARTBEAT_INTERVAL_IDENTIQUE',
+              details: `${intervallesIdentiquesConsecutifs} intervalles consécutifs de ${intervalleSecondes} s; session invalidée.`,
+              statut: FraudFlagStatus.OUVERTE,
+            },
+          ],
+          skipDuplicates: true,
+        });
         return {
           session: null,
           pointsCredites: 0,

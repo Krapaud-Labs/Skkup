@@ -23,7 +23,7 @@ test('affiche chaque statistique avec sa valeur et son libellé', () => {
 test('rend le PNG décoratif du dashboard seulement dans le bandeau intégré', () => {
   const { container } = render(<BandeauStats embedded statistiques={[{ valeur: '1', libelle: 'Série' }]} />);
 
-  expect(imagesForSource(container, '/assets/icons/ui/sparkle.png')).not.toHaveLength(0);
+  expect(imagesForSource(container, '/assets/dashboard/icons/activity.png')).not.toHaveLength(0);
 });
 
 test('affiche les icônes KPI points, série et ticket à 48px sans cadre', () => {
@@ -32,14 +32,19 @@ test('affiche les icônes KPI points, série et ticket à 48px sans cadre', () =
       embedded
       statistiques={[
         { valeur: '120', libelle: 'Points', icone: 'points' },
-        { valeur: '3 j', libelle: 'Série', icone: 'flame' },
+        { valeur: '3 j', libelle: 'Série', icone: 'trendingUp' },
         { valeur: '2', libelle: 'Tickets', icone: 'ticket' },
       ]}
     />,
   );
 
-  for (const icon of ['points', 'flame', 'ticket'] as const) {
-    const image = imagesForSource(container, `/assets/icons/ui/${icon}.png`)[0];
+  const sources = {
+    points: '/assets/icons/ui/points.png',
+    trendingUp: '/assets/dashboard/icons/trending-up.png',
+    ticket: '/assets/dashboard/icons/raffle-ticket.png',
+  } as const;
+  for (const icon of ['points', 'trendingUp', 'ticket'] as const) {
+    const image = imagesForSource(container, sources[icon])[0];
 
     expect(image, icon).toBeDefined();
     expect(image?.getAttribute('width'), icon).toBe('48');

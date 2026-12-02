@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-19
+last_updated: 2026-11-30
 ---
 
 # Journal des décisions
@@ -23,6 +23,11 @@ last_updated: 2026-11-19
 | ADR-018 | 2026-11-19 | baseline prudente pour boutique, tirages et gagnants                                                            | instruction explicite du propriétaire de retenir des choix cohérents et prudents; détails dans la demande de readiness                 | points réservés aux récompenses garanties; aucun ticket ou avantage de hasard vendu contre des points; tirages et jeux à gratter désactivés publiquement jusqu'à validation juridique écrite; participation gratuite unique seulement comme option conditionnelle; résultat privé par défaut. Cette baseline n'est pas une validation juridique ni une approbation globale. | propriétaire / produit; conformité / juriste pour revue | avant activation publique                        |
 | ADR-019 | 2026-11-19 | approbation owner de la proposition de frontière Auth/Realtime ADR-017                                      | relecture indépendante ciblée `PASS` limitée à l'ADR-017; approbation explicite du propriétaire | ADR-017 approuvée pour la décision documentée; `design-readiness` reste `review`; aucune implémentation structurelle avant approbation globale | Mickael MUR | après fermeture du design gate global |
 | ADR-020 | 2026-10-29 | autoriser ADMIN à lire son propre résumé dashboard personnel                                                 | commit owner-authored [`2cb202ee7028cadf3cd7a99191e09697bd0e5817`](https://github.com/Krapaud-Labs/Skkup/commit/2cb202ee7028cadf3cd7a99191e09697bd0e5817); le test E2E source remplace l'attente ADMIN 403 par 200 et vérifie l'identité bornée | `GET /me/dashboard/summary` accepte VIEWER et ADMIN, chacun limité aux données de sa propre identité; supersède la cible historique VIEWER-only du 2026-10-18 pour ce seul résumé; ne modifie pas les routes admin ni leur autorisation. Une preuve HTTP/CI au SHA de livraison reste requise; ACT-04/11 et la readiness globale restent ouverts. | Mickael MUR | changement explicite du parcours résumé personnel |
+| ADR-021 | 2026-11-20 | cadrage de refonte complète des dashboards Viewer et Admin | le propriétaire confirme le périmètre complet, le sans-scroll desktop avec mobile fluide, et les modals pour création/consultation/modification avec éditeurs complexes plein écran | documenter le design partagé et les critères; réutiliser WebSocket existant, ajouter rattrapage/repli REST après conception technique; préserver APIs, permissions et règles métier; les améliorations complémentaires restent proposées. Cette décision de cadrage ne vaut ni approbation des wireframes ni fermeture de `design-readiness`. | Mickael MUR | revue du lot de design et fermeture des portes applicables |
+| ADR-022 | 2026-11-23 | règles de points, parrainage et tickets Classic/Premium | instruction explicite du propriétaire via `docs/design/systeme-points-recompenses-owner-2026-11-23.png`; Premium confirmé aux jours 14 et 30 consécutifs; gain Classic «1 ticket» confirmé comme une carte Classic supplémentaire; parrainage crédité après vérification e-mail; le gain Premium et l'article à 2 500 points sont confirmés comme le même droit, non expirant, utilisable une fois sur un tirage ouvert choisi | appliquer les barèmes et probabilités transcrits dans `docs/01-features.md`; ticket concours à 2 500 points. Baselines techniques: droit concours Premium et boutique unifié, lié au tirage lors de l'utilisation; jour métier `Europe/Paris`; referral unique après vérification avec contrôles existants, rate-limit et revue manuelle sans nouvelle collecte. Cette décision remplace ADR-018 uniquement sur le prix d'échange, pas sur l'activation. Parcours publics fermés avant validation juridique écrite; readiness globale inchangée. | Mickael MUR | revue de conception ciblée puis validation juridique avant activation publique |
+| ADR-023 | 2026-11-24 | activer l'action de grattage des cartes gratuites | instruction explicite du propriétaire : aucun paiement n'est en jeu sur le projet | l'interface permet de gratter les cartes de série et affiche le résultat API; cette décision produit ne constitue pas un avis juridique ni une approbation générale. Elle ne modifie pas l'accès aux tirages ou l'achat de tickets. | Mickael MUR | changement produit explicite |
+| ADR-024 | 2026-11-28 | retirer le blocage artificiel des parcours de tirage | instruction explicite du propriétaire : aucun blocage juridique ne doit être imposé dans le produit | rétablir les écrans et appels API Viewer/public existants, sans écran de suspension; conserver permissions, contrôles d’éligibilité, limites et règles de participation déjà implémentés. Cette décision n’affirme pas qu’un avis juridique a été rendu. | Mickael MUR | instruction explicite du propriétaire |
+| ADR-025 | 2026-11-30 | créer un signalement automatique pour le détecteur heartbeat existant | instruction explicite du propriétaire d’activer de vrais signalements automatiques anti-fraude | au seuil existant de cinq intervalles heartbeat identiques consécutifs, invalider la session et persister atomiquement un `FraudFlag` ouvert lié au compte et à la session; l’admin consulte l’alerte et décide du statut via le flux audité existant. Une pause ou un intervalle invalide ne complète pas le seuil. Aucun détecteur supplémentaire, formulaire/preuve/chat demandé à l’utilisateur, bannissement automatique ou nouvelle donnée n’est introduit. | Mickael MUR | revue du signalement par un administrateur |
 
 ADR-013 remplace uniquement le calendrier de revue juridique indiqué dans
 ADR-002. L'hypothèse produit d'un âge cible de 18 ans demeure distincte et
@@ -38,6 +43,13 @@ initial sans revue juridique, aucun tirage ou parcours de carte à gratter ne
 sera activé publiquement avant une revue juridique ciblée du mécanisme et de
 son règlement. Cette condition ne vaut ni avis obtenu ni validation acquise;
 les autres éléments MVP suivent leurs propres portes de readiness.
+
+ADR-022 remplace la clause d'ADR-018 qui interdisait l'échange de
+points contre le ticket d'accès au concours. ADR-023 remplace la suspension de
+l'action de grattage pour les cartes gratuites de série. ADR-024 remplace la
+condition de suspension des tirages publics. Les parcours utilisent les API
+existantes et conservent leurs vérifications de rôle, d'éligibilité et de
+participation.
 
 ## ADR-009 - Baseline produit initiale (2026-10-08)
 

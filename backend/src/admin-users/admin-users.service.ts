@@ -7,12 +7,30 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { SessionRevocationService } from '../auth/session-revocation.service';
 
+export interface AdminUsersSummary {
+  total: number;
+  actifs: number;
+  desactives: number;
+  nouveaux7Jours: number;
+}
+
 @Injectable()
 export class AdminUsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly sessionRevocation: SessionRevocationService,
   ) {}
+
+  async resume(): Promise<AdminUsersSummary> {
+    const nouveauxDepuis = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const [total, actifs, desactives, nouveaux7Jours] = await Promise.all([
+      this.prisma.user.count(),
+      this.prisma.user.count({ where: { actif: true } }),
+      this.prisma.user.count({ where: { actif: false } }),
+      this.prisma.user.count({ where: { createdAt: { gte: nouveauxDepuis } } }),
+    ]);
+    return { total, actifs, desactives, nouveaux7Jours };
+  }
 
   lister(search?: string) {
     const terme = search?.trim();
@@ -36,7 +54,13 @@ export class AdminUsersService {
         soldePoints: true,
         streakActuel: true,
         createdAt: true,
-        _count: { select: { raffleTickets: true, watchSessions: true } },
+        _count: {
+          select: {
+            raffleTickets: true,
+            scratchCards: true,
+            watchSessions: true,
+          },
+        },
       },
     });
   }

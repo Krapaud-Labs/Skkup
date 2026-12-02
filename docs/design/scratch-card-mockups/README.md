@@ -1,24 +1,22 @@
 ---
-last_updated: 2026-11-06
+last_updated: 2026-11-30
 ---
 
-# Illustrations des tickets à gratter
+# Assets autorisés des cartes à gratter
 
-Les illustrations sont des PNG transparents en format paysage. Chacune montre
-un ticket à gratter avec ses encoches, une large zone argentée et un seul motif
-de streaming principal. Le S est généré dans le médaillon en suivant la
-référence de marque Skkup; le PNG du logo n’est pas collé sur le rendu.
+Le produit utilise uniquement les deux images de ticket déjà livrées. Elles
+servent à l’inventaire Home et au modal interactif de grattage. Le code ne crée
+pas de variante d’illustration par palier et n’utilise pas de masque PNG dédié.
 
-| Palier | Seuil de série | Couleur distinctive | Fichier |
-| --- | --- | --- | --- |
-| Bronze | 3 jours | cuivre et bronze | `asset/dashboard/rewards/scratch-tier-03.png` |
-| Silver | 7 jours | argent | `asset/dashboard/rewards/scratch-tier-07.png` |
-| Gold | 14 jours | or champagne | `asset/dashboard/rewards/scratch-tier-14.png` |
-| Platinum | 30, 40 et 50 jours | platine | `asset/dashboard/rewards/scratch-tier-platinum.png` |
-| Émeraude | plus de 50 jours | émeraude, rose et violet | `asset/dashboard/rewards/scratch-tier-emerald.png` |
+| Palier | Asset | Fichier |
+| --- | --- | --- |
+| 3–13 jours | Classic | `frontend/public/assets/dashboard/rewards/scratch-ticket-classic.png` |
+| 14 jours et plus | Premium | `frontend/public/assets/dashboard/rewards/scratch-ticket-premium.png` |
 
-La planche réunit les cinq variantes : [tiers-proposal-sheet.png](tiers-proposal-sheet.png).
-Le titre et le palier restent du texte d’interface; les PNG ne contiennent pas
-de texte généré. Le modal utilise toujours son calque interactif pour le vrai
-grattage; la zone argentée de ces illustrations sert à identifier visuellement
-la carte dans la liste.
+`frontend/src/lib/scratch-card-reward.ts` associe le palier au PNG Classic ou
+Premium. La feuille argentée du modal utilise une zone géométrique commune:
+`left: 11%`, `top: 48%`, `width: 78%`, `height: 28%`. Le canvas calcule le
+pourcentage gratté dans cette zone et conserve la validation du gain par l’API.
+Home montre au plus les trois premières cartes disponibles, dans l’ordre
+retourné par l’inventaire; chaque vignette utilise l’asset de son palier. Le CTA
+garde l’action réelle de grattage.

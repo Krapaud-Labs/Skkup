@@ -1,6 +1,7 @@
 import { CarteGlow } from "./CarteGlow";
 import { SkkupIcon, type SkkupIconName } from "./SkkupIcon";
 import Image from "next/image";
+import type { ReactNode } from "react";
 
 export interface ProgressionStatistique {
   valeur: number;
@@ -12,7 +13,11 @@ export interface Statistique {
   valeur: string;
   libelle: string;
   icone?: SkkupIconName;
+  iconElement?: ReactNode;
   imageSrc?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  imageSizes?: string;
   progression?: ProgressionStatistique;
   activite?: boolean;
 }
@@ -26,18 +31,18 @@ interface BandeauStatsProps {
 // réalisés, cadeaux gagnés), pattern repris de la référence SKUP.
 export function BandeauStats({ statistiques, embedded = false }: BandeauStatsProps) {
   const contenu = (
-    <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-0">
+    <div className="skuup-viewer-kpi-segments grid w-full grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-0">
       {statistiques.map((stat) => (
-        <div key={stat.libelle} className="skuup-stat-card min-w-0 px-3 text-left">
-          {embedded && <SkkupIcon name="sparkle" size={16} className="skuup-stat-sparkle" />}
-          {(stat.icone || stat.imageSrc) && <span className={`skuup-stat-icon${stat.imageSrc || stat.icone === "points" || stat.icone === "flame" || stat.icone === "ticket" ? " skuup-stat-icon-image" : ""}${stat.icone === "flame" ? " skuup-stat-icon-flame" : stat.icone === "ticket" ? " skuup-stat-icon-ticket" : ""}`} aria-hidden="true">
-            {stat.imageSrc ? <Image src={stat.imageSrc} alt="" width={48} height={48} priority /> : stat.icone ? <SkkupIcon
+        <div key={stat.libelle} className="skuup-stat-card skuup-viewer-kpi-segment min-w-0 px-3 text-left">
+          {embedded && <SkkupIcon name="activity" size={16} className="skuup-stat-sparkle" />}
+          {(stat.icone || stat.imageSrc || stat.iconElement) && <span className={`skuup-stat-icon skuup-viewer-kpi-icon${stat.imageSrc || stat.icone === "points" || stat.icone === "trendingUp" || stat.icone === "ticket" ? " skuup-stat-icon-image" : ""}${stat.icone === "ticket" ? " skuup-stat-icon-ticket" : ""}`} aria-hidden="true">
+            {stat.imageSrc ? <Image src={stat.imageSrc} alt="" width={stat.imageWidth ?? 48} height={stat.imageHeight ?? 48} sizes={stat.imageSizes} className="skuup-generated-icon" priority /> : stat.iconElement ?? (stat.icone ? <SkkupIcon
               name={stat.icone}
-              size={stat.icone === "flame" || stat.icone === "ticket" || stat.icone === "points" ? 48 : 22}
-              sizes={stat.icone === "flame" || stat.icone === "ticket" || stat.icone === "points" ? "48px" : undefined}
-            /> : null}
+              size={stat.icone === "trendingUp" || stat.icone === "ticket" || stat.icone === "points" ? 48 : 22}
+              sizes={stat.icone === "trendingUp" || stat.icone === "ticket" || stat.icone === "points" ? "48px" : undefined}
+            /> : null)}
           </span>}
-          <div className="skuup-stat-content">
+          <div className="skuup-stat-content skuup-viewer-kpi-copy">
             <p className="text-sm leading-5 text-foreground-muted">{stat.libelle}</p>
             <p className="text-3xl font-extrabold text-foreground">{stat.valeur}</p>
           </div>

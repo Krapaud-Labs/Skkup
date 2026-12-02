@@ -106,7 +106,18 @@ export interface UtilisateurAdmin {
   soldePoints: number;
   streakActuel: number;
   createdAt: string;
-  _count: { raffleTickets: number; watchSessions: number };
+  _count: { raffleTickets: number; scratchCards: number; watchSessions: number };
+}
+
+export interface ResumeUtilisateursAdmin {
+  total: number;
+  actifs: number;
+  desactives: number;
+  nouveaux7Jours: number;
+}
+
+export function recupererResumeUtilisateursAdmin(): Promise<ResumeUtilisateursAdmin> {
+  return fetchAuthentifie<ResumeUtilisateursAdmin>("/admin/users/summary");
 }
 
 export function listerUtilisateursAdmin(search?: string): Promise<UtilisateurAdmin[]> {
@@ -161,6 +172,8 @@ export interface TirageAdminInput {
     valeurEstimee: string;
     quantite: number;
     fournisseur: string;
+    sponsorId?: string;
+    imageUrl?: string;
   }>;
 }
 
@@ -236,7 +249,7 @@ export interface TirageAdmin {
   dateOuverture: string;
   dateTirage: string;
   statut: string;
-  lots: Array<{ id: string; nom: string; valeurEstimee: string; quantite: number; fournisseur: string; imageUrl?: string | null }>;
+  lots: Array<{ id: string; nom: string; valeurEstimee: string; quantite: number; fournisseur: string; sponsorId?: string | null; imageUrl?: string | null }>;
   audits: Array<{ id: string; executedAt: string; resultHash: string; seedCommitment: string }>;
   _count: { tickets: number; winners: number };
 }
@@ -264,7 +277,7 @@ export function executerTirage(id: string, graineExploitant: string, entropiePub
   });
 }
 
-export function modifierTirage(id: string, data: Partial<Pick<TirageAdmin, "titre" | "description" | "dateTirage" | "lots">>) {
+export function modifierTirage(id: string, data: Partial<Pick<TirageAdmin, "titre" | "description" | "dateTirage">> & { lots?: TirageAdminInput["lots"] }) {
   return fetchAuthentifie<TirageAdmin>(`/admin/raffles/${encodeURIComponent(id)}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },

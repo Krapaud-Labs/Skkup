@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ErreurApi } from "@/lib/api";
 import { ListeStreams } from "./ListeStreams";
-import { nextImageSource } from "@/test-utils/next-image";
 
 const langueTest = vi.hoisted(() => ({ value: "fr" as "fr" | "en" }));
 vi.mock("@/components/i18n/LanguageProvider", async () => {
@@ -173,7 +172,7 @@ describe("ListeStreams", () => {
     });
   });
 
-  test("localise les filtres et rend les deux états PNG du favori en anglais", async () => {
+  test("localise les filtres et conserve les états accessibles du favori en anglais", async () => {
     langueTest.value = "en";
     vi.mocked(listerStreams).mockResolvedValue([{
       id: "en-1", plateforme: "TWITCH", identifiantChaine: "alpha", nomAffiche: "Alpha",
@@ -185,10 +184,11 @@ describe("ListeStreams", () => {
     expect(screen.getByRole("combobox", { name: "Sort streams" })).toBeDefined();
     const favorite = screen.getByRole("button", { name: "Add to favorites : Alpha" });
     expect(favorite.getAttribute("aria-pressed")).toBe("false");
-    expect(nextImageSource(favorite.querySelector<HTMLImageElement>("img"))).toBe("/assets/icons/ui/favorite-heart.png");
+    expect(favorite.querySelector("img")).toBeNull();
     await userEvent.click(favorite);
-    expect(screen.getByRole("button", { name: "Remove from favorites : Alpha" }).getAttribute("aria-pressed")).toBe("true");
-    expect(nextImageSource(screen.getByRole("button", { name: "Remove from favorites : Alpha" }).querySelector<HTMLImageElement>("img"))).toBe("/assets/icons/ui/favorite-heart-active.png");
+    const activeFavorite = screen.getByRole("button", { name: "Remove from favorites : Alpha" });
+    expect(activeFavorite.getAttribute("aria-pressed")).toBe("true");
+    expect(activeFavorite.querySelector("img")).toBeNull();
     expect(screen.getByRole("link", { name: "Open stream" })).toBeDefined();
     expect(screen.getByText("Published channels")).toBeDefined();
     expect(screen.queryByText("Chaînes publiées")).toBeNull();

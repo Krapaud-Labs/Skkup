@@ -525,7 +525,7 @@ model FraudFlag {
   watchSession WatchSession? @relation(fields: [watchSessionId], references: [id], onDelete: SetNull)
 
   @@index([userId, statut])
-  @@index([watchSessionId])
+  @@unique([watchSessionId, type], map: "fraud_flags_watchSessionId_type_key")
   @@map("fraud_flags")
 }
 

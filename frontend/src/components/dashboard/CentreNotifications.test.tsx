@@ -17,7 +17,7 @@ describe("CentreNotifications", () => {
     render(<CentreNotifications notifications={[]} ouvert onClose={vi.fn()} onMarkAllRead={vi.fn()} />);
 
     expect(screen.getByRole("dialog", { name: "Notifications" })).not.toBeNull();
-    expect(nextImageSource(screen.getByRole("button", { name: "Fermer les notifications" }).querySelector<HTMLImageElement>("img"))).toBe("/assets/icons/ui/close.png");
+    expect(nextImageSource(screen.getByRole("button", { name: "Fermer les notifications" }).querySelector<HTMLImageElement>("img"))).toBe("/assets/dashboard/icons/close.png");
     expect(screen.getByText("Aucune notification")).not.toBeNull();
     expect(screen.queryByText("Espace personnel")).toBeNull();
     expect(screen.queryByText("Voir le tableau de bord")).toBeNull();

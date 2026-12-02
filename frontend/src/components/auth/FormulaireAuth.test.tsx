@@ -55,7 +55,7 @@ describe("mode connexion", () => {
   ] as const)("affiche le titre de carte sans icône de compte en mode %s", (mode, title) => {
     const { container } = render(<FormulaireAuth mode={mode} />);
     const heading = screen.getByRole("heading", { level: 2, name: title });
-    expect(imagesForSource(heading, "/assets/icons/ui/users.png")).toHaveLength(0);
+    expect(imagesForSource(heading, "/assets/dashboard/icons/user-group.png")).toHaveLength(0);
     expect(container.querySelectorAll("h1")).toHaveLength(0);
   });
 
@@ -205,7 +205,7 @@ describe("mode inscription", () => {
     const ferme = render(<FormulaireAuth mode="inscription" />);
 
     const closeButton = screen.getByRole("button", { name: "Fermer le règlement" });
-    expect(nextImageSource(closeButton.querySelector<HTMLImageElement>("img"))).toBe("/assets/icons/ui/close.png");
+    expect(nextImageSource(closeButton.querySelector<HTMLImageElement>("img"))).toBe("/assets/dashboard/icons/close.png");
     await utilisateur.click(closeButton);
 
     expect(push).toHaveBeenCalledWith("/");
@@ -234,9 +234,9 @@ describe("mode inscription", () => {
     const { container } = render(<FormulaireAuth mode="inscription" />);
 
     await accepterLeReglement(utilisateur);
-    expect(imagesForSource(container, "/assets/icons/ui/status-pending.png")).toHaveLength(5);
+    expect(imagesForSource(container, "/assets/dashboard/icons/clock.png")).toHaveLength(5);
     await utilisateur.type(screen.getByLabelText("Mot de passe"), "Motdepasse123!");
-    expect(imagesForSource(container, "/assets/icons/ui/check.png")).toHaveLength(5);
+    expect(imagesForSource(container, "/assets/dashboard/icons/check-status.png")).toHaveLength(5);
   });
 
   test("refuse l'inscription si les mots de passe ne correspondent pas", async () => {

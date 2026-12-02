@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CarteGlow } from "@/components/ui/CarteGlow";
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
@@ -8,12 +8,17 @@ import { ChangerMotDePasse } from "@/components/auth/ChangerMotDePasse";
 import { ErreurApi } from "@/lib/api";
 import { recupererProfil, type Profil } from "@/lib/dashboard";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
+import { useViewerDataFreshness } from "./useViewerDataFreshness";
+import { ViewerFreshnessStatus } from "./ViewerFreshnessStatus";
+import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
 
 export function CompteViewer() {
   const { langue } = useLanguage();
   const anglais = langue === "en";
   const [profil, setProfil] = useState<Profil | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [chargement, setChargement] = useState(true);
+  const [freshness, setFreshness] = useState<boolean | null>(null);
 
   useEffect(() => {
     document.title = anglais
@@ -27,80 +32,73 @@ export function CompteViewer() {
       ? anglais
         ? "Date unavailable"
         : "Date indisponible"
-      : valeur.toLocaleDateString(anglais ? "en-US" : "fr-FR");
+      : valeur.toLocaleDateString(anglais ? "en-US" : "fr-FR", { dateStyle: "long" });
   };
 
-  useEffect(() => {
-    recupererProfil()
-      .then(setProfil)
-      .catch((exception: unknown) =>
-        setErreur(
-          exception instanceof ErreurApi
-            ? exception.message
-            : anglais
-              ? "Your account is unavailable."
-              : "Ton compte est indisponible.",
-        ),
-      );
+  const actualiserProfil = useCallback(async () => {
+    try {
+      const valeur = await recupererProfil();
+      setProfil(valeur);
+      setErreur(null);
+      setChargement(false);
+      setFreshness(true);
+      return true;
+    } catch (exception: unknown) {
+      setFreshness(false);
+      const message = exception instanceof ErreurApi
+        ? exception.message
+        : anglais
+          ? "Your account is unavailable."
+          : "Ton compte est indisponible.";
+      setErreur(message);
+      publierNotificationDashboard(anglais ? "Account" : "Compte", message, "error");
+      setChargement(false);
+      return false;
+    }
   }, [anglais]);
+  const { refreshNow } = useViewerDataFreshness(actualiserProfil);
+
+  const reessayer = () => {
+    setChargement(true);
+    setErreur(null);
+    void refreshNow();
+  };
 
   return (
-    <div className="skuup-viewer-page">
-      <header className="skuup-dashboard-page-header">
-        <p className="skuup-kicker">
-          {anglais ? "Personal space" : "Espace personnel"}
-        </p>
-        <h1 className="skuup-dashboard-page-title flex items-center gap-3">
-          <SkkupIcon name="users" size={38} />
-          {anglais ? "My account" : "Mon compte"}
-        </h1>
-        <p>
-          {anglais
-            ? "Manage your profile and security without exposing any private data in the interface."
-            : "Gère ton profil et ta sécurité sans exposer de donnée privée inutile dans l’interface."}
-        </p>
+    <div className="skuup-viewer-page skuup-secondary-dashboard-page skuup-secondary-account">
+      <ViewerFreshnessStatus fresh={freshness} english={anglais} />
+      <header className="skuup-dashboard-page-header skuup-secondary-page-title">
+        <h1 className="skuup-dashboard-page-title">{anglais ? "My account" : "Mon compte"}</h1>
       </header>
       {erreur && (
-        <p role="alert" className="skuup-viewer-error">
-          {erreur}
-        </p>
+        <div className="skuup-viewer-error skuup-account-error"><button type="button" onClick={reessayer}>{anglais ? "Try again" : "Réessayer"}</button></div>
       )}
       {profil && (
-        <div className="skuup-viewer-account-grid">
-          <CarteGlow className="skuup-viewer-section">
-            <p className="skuup-kicker">{anglais ? "Profile" : "Profil"}</p>
-            <h2>{profil.pseudo}</h2>
-            <dl className="skuup-viewer-profile-list">
-              <div>
-                <dt>{anglais ? "Email" : "E-mail"}</dt>
-                <dd>{profil.email}</dd>
-              </div>
-              <div>
-                <dt>{anglais ? "Points balance" : "Solde de points"}</dt>
-                <dd>{profil.soldePoints}</dd>
-              </div>
-              <div>
-                <dt>{anglais ? "Current streak" : "Série actuelle"}</dt>
-                <dd>
-                  {profil.streakActuel} {anglais ? "days" : "jours"}
-                </dd>
-              </div>
-              <div>
-                <dt>{anglais ? "Member since" : "Membre depuis"}</dt>
-                <dd>{formaterDate(profil.createdAt)}</dd>
-              </div>
-            </dl>
-            <Link
-              className="skuup-button skuup-button-outline mt-5 inline-flex"
-              href="/dashboard/extension"
-            >
-              {anglais ? "Manage extension" : "Gérer l’extension"}
-            </Link>
-          </CarteGlow>
-          <ChangerMotDePasse />
+        <div className="skuup-account-layout">
+            <CarteGlow tabIndex={0} className="skuup-account-profile-hero"><span className="skuup-account-avatar"><SkkupIcon name="userAvatar" size={56} /></span><div><h2>{anglais ? "Profile" : "Profil"}</h2><p>{anglais ? "Manage your account information and security." : "Gérez vos informations de compte et votre sécurité."}</p><small>{anglais ? "Username" : "Pseudo"}</small><strong>{profil.pseudo}</strong></div></CarteGlow>
+          <div className="skuup-account-detail-grid">
+            <CarteGlow tabIndex={0} className="skuup-viewer-section skuup-account-details">
+              <h2>{anglais ? "Account information" : "Informations du compte"}</h2>
+              <p>{anglais ? "View your account details." : "Consultez les détails de votre compte."}</p>
+              <dl className="skuup-account-facts">
+                <div><SkkupIcon name="envelope" size={28} /><span><dt>{anglais ? "Email" : "E-mail"}</dt><dd>{profil.email}</dd></span></div>
+                <div><SkkupIcon name="points" size={28} /><span><dt>{anglais ? "Points balance" : "Solde de points"}</dt><dd>{new Intl.NumberFormat(anglais ? "en-US" : "fr-FR", { maximumFractionDigits: 0, useGrouping: "always" }).format(profil.soldePoints)} {anglais ? "pts" : "pts"}</dd></span></div>
+                <div><SkkupIcon name="calendar" size={28} /><span><dt>{anglais ? "Member since" : "Membre depuis"}</dt><dd>{formaterDate(profil.createdAt)}</dd></span></div>
+              </dl>
+            </CarteGlow>
+            <CarteGlow tabIndex={0} className="skuup-viewer-section skuup-account-activity-extension"><h2>{anglais ? "Activity and extension" : "Activité et extension"}</h2><p>{anglais ? "Track your progress and manage the extension." : "Suivez votre progression et gérez l’extension."}</p><div className="skuup-account-streak"><SkkupIcon name="analytics" size={34} /><span><strong>{anglais ? "Current streak" : "Série actuelle"}</strong><small>{profil.streakActuel} {anglais ? "days" : "jours"}</small></span></div><div className="skuup-account-extension"><SkkupIcon name="extension" size={38} /><span><strong>{anglais ? "Manage the extension" : "Gérer l’extension"}</strong><small>{anglais ? "Configure and sync your Skkup extension." : "Configurez et synchronisez l’extension Skkup."}</small></span><Link className="skuup-button skuup-button-outline" href="/dashboard/extension">{anglais ? "Manage" : "Gérer"}</Link></div></CarteGlow>
+          </div>
+          <section className="skuup-account-password" aria-labelledby="account-password-title">
+            <div className="skuup-account-password-heading">
+              <h2 id="account-password-title">{anglais ? "Change your password" : "Changer le mot de passe"}</h2>
+              <p>{anglais ? "Update your account password." : "Mettez à jour le mot de passe de votre compte."}</p>
+            </div>
+            <span className="skuup-account-password-icon" aria-hidden="true"><SkkupIcon name="lock" size={78} /></span>
+            <div className="skuup-account-password-form" tabIndex={0}><ChangerMotDePasse embedded /></div>
+          </section>
         </div>
       )}
-      {profil === null && !erreur && (
+      {profil === null && chargement && !erreur && (
         <p role="status" className="skuup-viewer-state">
           {anglais ? "Loading account…" : "Chargement du compte…"}
         </p>

@@ -73,7 +73,6 @@ export function MenuCompteDashboard({ profil }: MenuCompteDashboardProps) {
   }
 
   const pseudo = profil?.pseudo ?? "Compte";
-  const initiale = (profil?.pseudo?.trim().charAt(0) || "S").toUpperCase();
 
   function choisirLangue(nouvelleLangue: "fr" | "en") {
     if (nouvelleLangue === langue) return;
@@ -105,7 +104,6 @@ export function MenuCompteDashboard({ profil }: MenuCompteDashboardProps) {
             setOuvert((etat) => !etat);
           }}
         >
-          <span className="skuup-account-avatar" aria-hidden="true">{initiale}</span>
           <span className="skuup-account-label">{pseudo}</span>
         </button>
 

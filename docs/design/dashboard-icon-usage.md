@@ -1,13 +1,26 @@
 ---
-last_updated: 2026-11-20
+last_updated: 2026-12-02
 owner: Mickael MUR
-status: mixed-owner-supplied-neon-and-neutral
+status: owner-supplied-neon-v1
 work_item: UI-ICON-001 (#450)
 ---
 
 # Icônes Skkup: spécification propriétaire, audit et règles de contraste
 
 ## Source de référence et rendu accepté
+
+État courant au 2026-12-02: le lot propriétaire néon V1 remplace les anciennes
+icônes dashboard lorsque le motif sémantique correspondant est fourni. Ses 53
+PNG contiennent 52 icônes, copiées sans retouche dans
+`frontend/public/assets/dashboard/icons/`, et `points.png`, volontairement
+exclu et conservé inchangé. La série emploie le glyphe V1 `trendingUp`, et les accents ainsi que la FAQ
+utilisent `activity`. Aucun PNG flamme ou éclat n’est conservé. Les boutons
+favoris de `/streams` gardent leur état accessible sans ornement PNG, car le lot
+ne comporte pas de cœur. Le registre conserve les aliases métier
+et associe les contrôles génériques (chevrons, plus, fermeture, information,
+édition et avertissement) aux glyphes V1. La page Extension utilise ses deux
+illustrations fournies séparément. Les données de capture, logos et cartes
+Classic/Premium ne sont pas modifiés.
 
 La grille initiale documente le pack historique de 29 pictogrammes de
 `frontend/assets/icons/ui/`. Le 2026-11-19, 28 entrées du registre ont reçu des
@@ -27,9 +40,9 @@ bordures des composants restent ceux de l'interface et sont décrits séparémen
 ![Référence propriétaire des 29 pictogrammes Skkup](ui-icon-style-owner-reference.png)
 
 La planche initiale reste une référence historique des formes antérieures.
-Le pack runtime courant contient 31 PNG RGBA transparents sous les chemins du
-registre; les 14 dernières icônes ont des dimensions variées et conservent leur
-fichier source fourni. Le pack neutre antérieur est archivé dans
+Au 2026-11-20, le pack runtime contenait 31 PNG RGBA transparents. Ce relevé est
+historique et a été remplacé par le lot V1 le 2026-12-02. Le pack neutre
+antérieur est archivé dans
 `../archive/design/ui-icons-before-neutral-2026-11-09.tar.gz`.
 
 Exception propriétaire pour le glyphe `points`: la pièce
@@ -101,12 +114,12 @@ session de production.
 
 ## Pack courant et usages du registre
 
-Le registre runtime contient 31 PNG. Vingt-neuf entrées utilisent des sources
-fournies par le propriétaire; `gift` et `chevronDown` restent
-issus du pack historique, car aucun fichier correspondant n’a été fourni.
-Les nouveaux assets ne sont pas recolorés ni recadrés.
-La planche propriétaire initiale décrit les formes antérieures; le mapping
-ci-dessous décrit les fonctions actuellement utilisées.
+Le registre runtime utilise les 52 PNG du lot V1; seul `points.png` reste à part.
+Les anciens PNG fonctionnels remplacés ont été supprimés; `frontend/public/assets/icons/ui/`
+ne contient plus que `points.png`.
+Le bouton favori de `/streams` conserve son accessibilité sans image décorative. Les nouveaux assets ne
+sont pas recolorés ni recadrés. La planche initiale décrit les formes
+antérieures; le mapping ci-dessous décrit les fonctions actuellement utilisées.
 
 | Position | Nom du registre | Usages/pages constatés dans le code et les routes |
 |---|---|---|
@@ -132,13 +145,13 @@ ci-dessous décrit les fonctions actuellement utilisées.
 | R4C4 | `bell` | Barre de navigation et notifications |
 | R4C5 | `scratchCard` | Cartes à gratter et historique d'activité |
 | R5C1 | `ticket` | Tickets de tirage, panneau KPI et résumé |
-| R5C2 | `flame` | KPI « Série actuelle » du viewer et notification de série |
+| R5C2 | `flame` | Ancien pictogramme de série, retiré en 2026-12-02 au profit de `trendingUp` |
 | R5C3 | `close` | Fermeture de dialogue et formulaire |
-| R5C4 | `favoriteHeart` | Favori inactif dans les streams |
-| R5C5 | `favoriteHeartActive` | Favori actif dans les streams |
+| R5C4 | `favoriteHeart` | Ancien ornement PNG du favori, retiré en 2026-12-02 |
+| R5C5 | `favoriteHeartActive` | Ancien ornement PNG du favori, retiré en 2026-12-02 |
 | R6C1 | `statusPending` | État en attente/non validé |
 | R6C2 | `warning` | Signalement/avertissement admin |
-| R6C3 | `sparkle` | État vide ou accent décoratif |
+| R6C3 | `sparkle` | Ancien glyphe décoratif, remplacé par `activity` en 2026-12-02 |
 | R6C4 | `arrowUpRight` | CTA d’installation de l’extension et lien externe dans la page tirages admin |
 | R6C5 | `free` | Quatrième indicateur de confiance sur la page d'accueil |
 ### Illustrations métier, hors grille des pictogrammes
@@ -147,8 +160,8 @@ Le registre contient aussi `extensionIllustration` et le `ticketIllustration`
 réutilisé. `rewardIllustration` et son PNG dédié ont été retirés du runtime le
 2026-11-03, car aucun composant ne les utilisait; l’interface récompenses garde
 le pictogramme compact `scratchCard`. Le KPI « Série actuelle » utilise le
-pictogramme `flame`; l'ancienne illustration de série a été retirée du
-registre, de la route d'assets et du dépôt. Le PNG métier d'extension n'est pas
+pictogramme `trendingUp`; les PNG flamme et sparkle ont été retirés du registre
+et du dépôt. Le PNG métier d'extension n'est pas
 un glyphe de navigation et n'est pas régénéré par cette planche. Sa palette et
 son contraste devront être examinés séparément si le propriétaire souhaite le
 remplacer.
@@ -191,10 +204,10 @@ leur état rendu, sans prétendre à une mesure pixel par pixel. La copie des
 assets suit la référence du propriétaire; elle ne remplace pas la QA finale
 des états et tailles d'usage, ni les preuves de contraste dans chaque contexte.
 
-**Statut : pack mixte depuis le 2026-11-19.** La QA responsive Docker et ses
-captures de fixture mockée ci-dessus portent sur le pack antérieur et ne
-prouvent pas le rendu des nouvelles sources ni celui authentifié en production.
-La QA du premier lot et celle du second lot doivent être consignées séparément.
+**Statut : pack néon V1 intégré le 2026-12-02.** Les captures Docker antérieures
+et les audits des anciens lots ne prouvent pas le rendu du pack V1. La QA visuelle
+post-build des pages affectées reste à consigner séparément; elle ne fait pas
+partie du contrôle ciblé de cette intégration.
 Consulter la comparaison historique des assets
 Docker/production dans
 [dashboard-v3-assets.md](dashboard-v3-assets.md) pour les hashes d'images, qui

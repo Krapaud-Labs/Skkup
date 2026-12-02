@@ -12,7 +12,7 @@ interface NavigationDashboardProps {
 
 const actions = [
   { href: "/dashboard/recompenses", icon: "gift", key: "rewards" },
-  { href: "/dashboard/boutique", icon: "shop", key: "shop" },
+  { href: "/dashboard/boutique", icon: "shoppingCart", key: "shop" },
   { href: "/dashboard/tirages", icon: "draws", key: "draws" },
   { href: "/dashboard/reglement", icon: "rules", key: "rules" },
   { href: "/dashboard/extension", icon: "extension", key: "extension" },
@@ -25,7 +25,7 @@ export function NavigationDashboard({ profil }: NavigationDashboardProps) {
   const { langue } = useLanguage();
   const t = traductions[langue];
   const liens = [
-    { href: "/dashboard", icon: "analytics", label: t.dashboard, description: "" },
+    { href: "/dashboard", icon: "home", label: t.dashboard, description: "" },
     ...actions.map((action) => action.key === "extension"
       ? { ...action, label: langue === "en" ? "Extension" : "Extension", description: langue === "en" ? "Pair your browser for validated viewing." : "Associe ton navigateur pour valider tes vues." }
       : action.key === "rewards"

@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-14
+last_updated: 2026-11-23
 ---
 
 # 03. Modèle de données
@@ -141,6 +141,8 @@ erDiagram
   désignation du premier administrateur.
 - streak_actuel, streak_max, derniere_visite_at
 - solde_points
+- Extension proposée ADR-022, non implémentée: `emailVerifiedAt` pour la
+  vérification du compte avant crédit de parrainage.
 
 ### LinkedPlatformAccount
 
@@ -205,6 +207,9 @@ erDiagram
 - `montant` est positif pour un crédit, négatif pour un achat boutique et nul
   pour une activité sans crédit. Le plafond journalier de visionnage somme
   uniquement les transactions `WATCH_TIME`.
+- Extension proposée ADR-022: une clé d'idempotence unique nullable assure
+  qu'une récompense métier ne peut créer deux crédits lors d'une reprise.
+  Les anciens enregistrements gardent une clé nulle.
 
 ### ShopItem (article du catalogue)
 
@@ -258,6 +263,11 @@ erDiagram
 - Un ticket peut provenir d'un gain de `ScratchCard` ou de l'achat d'une offre
   liée au tirage ouvert. Pour un ticket acheté, l'inscription au tirage et le
   débit de points sont atomiques.
+- Contrat d'accès ADR-022, baseline réversible: accès Premium gagné ou acquis
+  pour 2 500 points enregistré comme droit générique, non expirant et à usage
+  unique. Le droit est lié au tirage ouvert au moment de sa consommation, qui
+  crée atomiquement le `RaffleTicket`; aucun ticket orphelin. La sémantique
+  doit être confirmée avant activation publique.
 
 ### RaffleWinner
 
@@ -267,6 +277,42 @@ erDiagram
 
 - id, user_id, streak_palier (palier de streak ayant débloqué la carte)
 - grattee (booléen), gain_type, gain_montant, created_at, grattee_at
+- Modèle cible proposé ADR-022: `classe` (`LEGACY`, `CLASSIC`, `PREMIUM`),
+  `origine` (`LEGACY`, `DAILY`, `STREAK_BONUS`, `CARD_REWARD`),
+  `grantKey` unique nullable, `rulesetVersion`, et `sourceCardId` unique
+  nullable pour l'attribution d'une carte Classic gagnée par une autre.
+  Les cartes existantes restent `LEGACY`; aucune récompense historique n'est
+  requalifiée ni réattribuée.
+- Préparation du résultat persistée avant révélation, comme aujourd'hui; les
+  appels répétés révèlent le résultat réservé et ne relancent pas le hasard.
+
+### Referral (parrainage, proposition ADR-022)
+
+- Code de parrainage conservé sous forme d'empreinte, relation unique entre le
+  compte inscrit et son parrain, date de vérification d'e-mail et date de
+  récompense.
+- Attribution: un seul parrain choisi lors de l'inscription; +15 points à
+  chaque compte uniquement après vérification de l'adresse e-mail du nouveau
+  compte; écritures et soldes idempotents dans une transaction.
+- Auto-parrainage et attribution à un compte existant refusés. Les abus
+  multi-comptes suivent les contrôles anti-fraude existants, avec limitation
+  de débit et revue manuelle; aucune empreinte d'appareil/IP n'est collectée.
+- Le flux d'envoi/vérification e-mail et la politique anti-abus doivent être
+  implémentés/configurés avant activation; sans cela, le referral reste fermé.
+- Baseline technique: code vérifié à l'inscription, un seul parrain par
+  compte; finaliser les crédits exactement une fois quand le filleul passe à
+  `emailVerifiedAt`. Ne pas ajouter de détection multi-comptes sans règle
+  approuvée; les protections existantes restent applicables.
+- Modèle cible de vérification e-mail, non implémenté: `emailVerifiedAt`
+  nullable sur `User`; `EmailVerificationToken` stocke `userId`, l'adresse
+  normalisée visée, le hash unique du jeton, `expiresAt`, `consumedAt` et
+  `createdAt`. Le jeton brut n'est jamais persisté; il est à usage unique,
+  limité dans le temps et lié au compte/adresse. Baseline proposée: 32 octets
+  CSPRNG, 24 h, invalidation de l'ancien jeton au renvoi et suppression du hash
+  après consommation; purge quotidienne des expirés. Les durées sont à valider
+  selon la matrice de conservation avant migration.
+- L'inscription et l'usage du compte restent possibles avant vérification;
+  aucun crédit de parrainage n'est attribué avant `emailVerifiedAt`.
 
 ### Announcement
 

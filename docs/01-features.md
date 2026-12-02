@@ -1,14 +1,19 @@
 ---
-last_updated: 2026-11-19
+last_updated: 2026-11-23
 ---
 
 # 01. Spécifications fonctionnelles V1
 
 Ce document intègre le premier jet de cahier des charges transmis par le
 client (document "SKUP", juin 2026), réconcilié avec le cadrage initial.
-La baseline de streak ci-dessous reprend les règles du cahier accepté. Les
-valeurs de récompense et de prix qui n’y figurent pas restent à décider; elles
-ne sont pas déduites de tableaux antérieurs.
+Les règles de récompenses précisées par le propriétaire le 2026-11-23 sont
+transcrites ci-dessous depuis `docs/design/systeme-points-recompenses-owner-2026-11-23.png`.
+Elles remplacent les valeurs antérieures uniquement pour leur périmètre. Leur
+transcription ne vaut pas validation juridique. Par décision produit du
+propriétaire le 2026-11-24, les cartes gratuites obtenues par la série de
+connexion peuvent être grattées sans blocage d'interface; aucun paiement n'est
+en jeu selon le propriétaire. Cette décision n'active pas les inscriptions aux
+tirages ni les achats de tickets.
 
 ## Périmètre V1.0 (MVP, objectif environ 1 mois) vs V1.1 (juste après)
 
@@ -69,13 +74,46 @@ Le cahier accepté fixe la baseline métier du streak :
 - un jour manqué remet le compteur à zéro ;
 - les récompenses déjà obtenues restent acquises.
 
-Le cahier ne précise ni la nature ni le montant des bonus, ni une
-correspondance entre palier et type de récompense. Ces choix, les prix des
-tickets ou récompenses et les probabilités d’éventuels gains aléatoires
-restent explicitement hors MVP jusqu’à une décision du responsable produit.
-Aucune règle détaillée de carte à gratter ne doit être déduite de cette
-baseline. L’expérience visuelle d’une éventuelle récompense reste également
-à concevoir après décision de périmètre.
+Chaque première connexion de la journée attribue un ticket à gratter Classic,
+en plus du crédit fixe de points de visite déjà en vigueur. Les bonus de
+tickets sont attribués au jour de série correspondant :
+
+| Jour consécutif | Tickets Classic supplémentaires | Tickets Premium supplémentaires | Total attribué ce jour, ticket quotidien inclus |
+| --- | ---: | ---: | --- |
+| Chaque jour | 0 | 0 | 1 Classic |
+| 3 | 1 | 0 | 2 Classic |
+| 7 | 2 | 0 | 3 Classic |
+| 14 | 2 | 1 | 3 Classic et 1 Premium |
+| 30 | 2 | 2 | 3 Classic et 2 Premium |
+
+Les jours 14 et 30 désignent le 14e et le 30e jour consécutif de la série.
+Une journée manquée remet la série à zéro; les récompenses déjà acquises
+restent au compte. Aucun bonus après le 30e jour n'est défini par la source.
+
+Résultats d'une carte Classic :
+
+| Résultat | Probabilité |
+| --- | ---: |
+| Aucun gain | 30 % |
+| +5 points | 15 % |
+| +10 points | 10 % |
+| +15 points | 5 % |
+| 1 carte Classic à gratter supplémentaire | 40 % |
+
+Résultats d'une carte Premium :
+
+| Résultat | Probabilité |
+| --- | ---: |
+| +30 points | 90 % |
+| +40 points | 5 % |
+| +50 points | 4 % |
+| Accès au concours | 1 % |
+
+Le prix produit du ticket d'accès au concours est de 2 500 points. Cette
+décision remplace l'interdiction précédente d'échanger des points contre ce
+ticket. Le grattage des cartes gratuites de série est permis par la décision
+produit du propriétaire; cela ne vaut pas avis juridique ni activation des
+inscriptions aux tirages ou des achats de tickets, qui restent séparés.
 
 ## 3. Points de visionnage (watch time)
 
@@ -126,11 +164,17 @@ client) :
 | 7 heures | 70 pts | +5 pts | 75 pts |
 | 8 heures (plafond) | 80 pts | +10 pts | 90 pts |
 
-Les bonus de palier sont cumulés : +5 points à partir de 3 heures, puis
-5 points supplémentaires à 8 heures. Le bonus de stream éventuel s'ajoute
-aux points horaires, dans la limite du plafond quotidien de 90 points.
+Les montants du tableau sont les totaux cumulés crédités aux seuils indiqués.
 Au-delà de 8 heures de visionnage validé, aucun point de visionnage
 supplémentaire n'est crédité ce jour-là.
+
+### Parrainage
+
+Le programme de parrainage attribue 15 points à la personne qui parraine et
+15 points à la personne qui s'inscrit avec son lien reçu par courriel, après
+vérification de l'adresse e-mail du nouveau compte. La protection contre
+l'auto-parrainage, les comptes multiples et les attributions dupliquées doit
+être définie et validée avant l'activation de ce parcours.
 
 ## 4. Boutique de récompenses
 
@@ -167,9 +211,10 @@ ne constitue pas une validation juridique. Voir
 - **Tirage mensuel (V1.1)** : un seul gagnant par mois, lot plus
   important. Repoussé juste après le lancement, en même temps que la
   boutique.
-- Les tickets peuvent aussi être obtenus par achat en points dans la boutique
-  selon la décision du propriétaire du 14 novembre 2026; seuls les tirages
-  ouverts associés sont éligibles.
+- Les tickets d'accès au concours peuvent aussi être obtenus pour 2 500 points
+  selon ADR-022; le droit est lié à un tirage ouvert à son utilisation. Cet
+  échange peut être développé mais reste désactivé publiquement jusqu'à la
+  validation juridique écrite requise.
 - Chaque tirage affiche : les lots en jeu, la date de tirage, le nombre de
   tickets déjà distribués, les règles de participation.
 - Le tirage lui-même doit être vérifiable (graine aléatoire et algorithme
@@ -263,6 +308,7 @@ les endpoints `/admin/*` dans
 - Cash-out en argent réel.
 - Programme d'affiliation streamer.
 - Récompenses physiques (repoussées en Phase 2).
-- Nature et montant des récompenses de streak, prix des tickets ou
-  récompenses et probabilités de gains éventuels; ces paramètres restent
-  hors MVP jusqu’à décision explicite du responsable produit.
+- Les règles produit de streak et de cartes Classic/Premium sont définies à
+  la section 2 et dans ADR-022; le grattage gratuit des cartes de série suit
+  l'exception produit ADR-023. Les achats de tickets et inscriptions aux
+  tirages gardent leurs portes distinctes.
