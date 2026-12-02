@@ -38,27 +38,39 @@ soumission externe restent hors du contrôle du build.
 ## Design system
 
 Les icônes d'interface sont servies au format PNG par le registre
-`src/components/ui/SkkupIcon.tsx`; leurs sources sont dans
-[`public/assets/icons/ui/`](public/assets/icons/ui/). L'illustration Skkup de l'extension se
-trouve dans [`public/assets/dashboard/illustrations/`](public/assets/dashboard/illustrations/).
+`src/components/ui/SkkupIcon.tsx`; les 52 sources néon V1 sont dans
+[`public/assets/dashboard/icons/`](public/assets/dashboard/icons/). L'unique
+exception volontaire est la pièce `points.png`, conservée sans modification
+dans [`public/assets/icons/ui/`](public/assets/icons/ui/). Les deux illustrations
+Extension du lot propriétaire sont servies depuis
+[`public/assets/dashboard/illustrations/`](public/assets/dashboard/illustrations/).
 L'illustration de récompense qui figurait auparavant dans ce dossier a été
 retirée du runtime le 2026-11-03; les vues récompenses utilisent le pictogramme
 `scratchCard` et les visuels propres aux cartes.
-Le composant n'ajoute pas de calque S aux icônes. Exception propriétaire,
-`points.png` est la monnaie fournie avec son emblème S déjà intégré; les autres
-pictogrammes ne reçoivent pas de marque superposée. Le pack runtime comprend
-31 PNG du registre. Depuis le 2026-11-20, 29 entrées utilisent des sources
-fournies (15 images du premier lot, dont `points` et `free`, puis 13 du second
-lot, puis `shop.png`), sans transformation. Un check redondant du second lot n’est pas installé.
-`gift.png` et `chevronDown.png` gardent le traitement neutre blanc/argent appliqué
-le 2026-11-09. Le S intégré à `points.png` est préservé.
-Les liens Boutique Viewer et Admin utilisent `SkkupIcon name="shop"`, servi
-depuis `public/assets/icons/ui/shop.png` à l'URL `/assets/icons/ui/shop.png`.
+Le pictogramme `draws` est partagé par les navigations Viewer et Admin. `points.png`
+est la monnaie fournie avec son emblème S déjà intégré et reste inchangée. Le
+pack V1 apporte 53 fichiers, dont `points.png`; les 52 autres sont copiés sans
+retouche dans le dossier officiel des icônes dashboard. Les aliases du registre
+réutilisent ces sources lorsqu'elles décrivent le même motif. Le bouton favoris de `/streams` conserve ses libellés accessibles et son état
+`aria-pressed`; faute de motif cœur V1, il ne rend plus de PNG décoratif. La
+série utilise `trendingUp`, et les accents décoratifs et la FAQ utilisent
+`activity`. Les anciens PNG remplacés ont été supprimés; `points.png` est le
+seul fichier qui reste dans `public/assets/icons/ui/`.
+Les empreintes de cache sont transmises en paramètre `?v=` aux sources de
+`next/image`; un fragment `#v=` est retiré du src HTML, car l’optimiseur le
+encode dans le chemin local et ne peut alors plus ouvrir le PNG. Cela garde
+l’optimisation et le rechargement des actifs versionnés.
+Les chevrons, boutons fermer/ajouter, information, édition et avertissement
+utilisent désormais leurs motifs V1 dédiés. Le S intégré à `points.png` est
+préservé. Les liens Boutique Viewer et Admin utilisent `SkkupIcon name="shop"`,
+servi depuis `public/assets/dashboard/icons/store-bag.png`.
 Les KPI Viewer Série actuelle et Tickets de tirage affichent leurs pictogrammes
-feu et ticket à la hauteur de la pièce, en conservant le ratio des PNG et en
+`trendingUp` et ticket à la hauteur de la pièce, en conservant le ratio des PNG et en
 fournissant à Next Image leur largeur d’affichage pour éviter le suragrandissement
 d’une variante optimisée trop petite. Les icônes restent centrées au-dessus de
 leur libellé et valeur.
+Sous 680 px, le KPI Tickets de tirage repasse lui aussi à une colonne avec une
+icône de 1,8 rem, afin de préserver la largeur du libellé sur mobile.
 La cloche de notification de la topbar Viewer s’affiche en 28 px dans sa zone
 cliquable de 44 px.
 La topbar des dashboards reste transparente pendant le défilement et utilise
@@ -97,7 +109,7 @@ recoloration. La boîte alpha ≥16 passe de `x=173..1179, y=96..1253` à
 pixels d'alpha 1/255 au bord sortent de la toile. Le favicon ICO conserve sa
 toile 64 × 64; son mark a été translaté de `dx=-2, dy=-2` et seuls deux pixels
 d'alpha 1/255 sont coupés. La palette violet/rose de cette marque est
-conservée et reste distincte des 31 pictogrammes fonctionnels du registre, dont
+conservée et reste distincte des 33 pictogrammes fonctionnels du registre, dont
 les nouvelles sources violet/rose ou or sont conservées telles quelles. Les
 quatre anciens actifs sont archivés dans
 `../docs/archive/design/brand-marks-before-owner-art-2026-11-09.tar.gz`.

@@ -1,25 +1,25 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { SkkupIcon, type SkkupVisualName } from "./SkkupIcon";
 
 const pngIcons: SkkupVisualName[] = [
   "analytics", "streams", "draws", "extension", "rules", "audit", "arrow",
-  "users", "gift", "megaphone", "flag", "trophy", "shield",
+  "users", "gift", "shop", "megaphone", "flag", "trophy", "shield",
   "check", "eye", "free", "points", "chevronDown", "timer", "bell", "scratchCard",
-  "ticket", "flame", "close", "favoriteHeart", "favoriteHeartActive",
-  "statusPending", "warning", "sparkle", "arrowUpRight",
+  "ticket", "close", "statusPending", "warning", "arrowUpRight", "calendar", "cube", "userGroup", "statusCheck", "play", "clock", "shoppingCart", "storeBag", "magnifier", "lock", "envelope", "userAvatar", "extensionDownload", "inventoryStack", "priceTag", "archiveBox", "checkeredFlag", "userDisabled", "giftVoucher", "discountCoupon", "home", "notificationBell", "userNew",
+  "activity", "ban", "cardStack", "checkStatus", "checkIcon", "chevronLeft", "chevronRight", "chevronUp", "cloudUpload", "coinsStack", "edit", "externalLink", "giftBox", "giftVoucherIcon", "idCard", "info", "key", "pause", "plus", "power", "settings", "sliders", "trendingUp",
   "extensionIllustration", "ticketIllustration",
 ];
 const sharedIconCss = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
-const ticketSource = "/assets/icons/ui/ticket.png#v=" +
+const ticketSource = "/assets/dashboard/icons/raffle-ticket.png?v=" +
   createHash("sha256")
-    .update(readFileSync(resolve(process.cwd(), "public/assets/icons/ui/ticket.png")))
+    .update(readFileSync(resolve(process.cwd(), "public/assets/dashboard/icons/raffle-ticket.png")))
     .digest("hex")
     .slice(0, 8);
-const pointsSource = "/assets/icons/ui/points.png#v=" +
+const pointsSource = "/assets/icons/ui/points.png?v=" +
   createHash("sha256")
     .update(readFileSync(resolve(process.cwd(), "public/assets/icons/ui/points.png")))
     .digest("hex")
@@ -39,19 +39,17 @@ describe("registre PNG des pictogrammes Skkup", () => {
       );
       expect(optimizedImageUrl.pathname, name).toBe("/_next/image");
       expect(optimizedImageUrl.searchParams.get("url"), name).toMatch(
-        /^\/assets\/.+\.png(?:#.*)?$/,
+        /^\/assets\/.+\.png(?:\?v=.*)?$/,
       );
       expect(image?.getAttribute("aria-hidden"), name).toBe("true");
       expect(image?.getAttribute("alt"), name).toBe("");
       expect(container.querySelector("[data-brand-mark]"), name).toBeNull();
       const source = optimizedImageUrl.searchParams.get("url") ?? "";
-      const relativeAsset = source.replace(/^\/assets\//, "").replace(/#.*$/, "");
+      const relativeAsset = source.replace(/^\/assets\//, "").replace(/\?.*$/, "");
       const assetPath = resolve(process.cwd(), "public/assets", relativeAsset);
       expect(existsSync(assetPath), name).toBe(true);
-      if (name !== "extensionIllustration") {
-        const hash = createHash("sha256").update(readFileSync(assetPath)).digest("hex").slice(0, 8);
-        expect(source, name).toBe(`${source.split("#")[0]}#v=${hash}`);
-      }
+      const hash = createHash("sha256").update(readFileSync(assetPath)).digest("hex").slice(0, 8);
+      expect(source, name).toBe(`${source.split("?")[0]}?v=${hash}`);
       unmount();
     }
   });
@@ -70,7 +68,7 @@ describe("registre PNG des pictogrammes Skkup", () => {
   });
 
   it.each([
-    ["draws", "/assets/icons/ui/draws-v2.png#v=" + createHash("sha256").update(readFileSync(resolve(process.cwd(), "public/assets/icons/ui/draws-v2.png"))).digest("hex").slice(0, 8)],
+    ["draws", ticketSource],
     ["ticket", ticketSource],
     ["points", pointsSource],
     ["ticketIllustration", ticketSource],
@@ -87,7 +85,34 @@ describe("registre PNG des pictogrammes Skkup", () => {
     expect(container.querySelector("[data-brand-mark='official-s']")).toBeNull();
   });
 
-  it("ne conserve pas les PNG métier retirés du registre partagé", () => {
+  it("supports eager loading for the visible Admin KPI strip", () => {
+    const { container } = render(<SkkupIcon name="flag" loading="eager" />);
+    const image = container.querySelector("img.skuup-generated-icon");
+
+    expect(image?.getAttribute("loading")).toBe("eager");
+    expect(image?.getAttribute("src")).toContain(encodeURIComponent("/assets/dashboard/icons/flag.png?v="));
+  });
+
+  it("ne conserve que la pièce dans l'ancien dossier et retire les PNG remplacés", () => {
+    const legacyIconDir = resolve(process.cwd(), "public/assets/icons/ui");
+    expect(readdirSync(legacyIconDir).sort()).toEqual(["points.png"]);
+    for (const filename of [
+      "analytics.png", "arrow-up-right.png", "arrow.png", "audit.png",
+      "bell.png", "check.png", "chevronDown.png", "close.png",
+      "draws-v2.png", "extension.png", "eye.png", "favorite-heart.png",
+      "favorite-heart-active.png", "flag.png", "flame.png", "free.png",
+      "gift.png", "megaphone.png", "rules.png", "scratchCard.png",
+      "shield.png", "shop.png", "sparkle.png", "status-pending.png",
+      "streams.png", "ticket.png", "timer.png", "trophy.png", "users.png",
+      "warning.png", "globe.png", "price-tag.png", "ticket-kpi.png",
+      "skkup-icon-extension-dashboard.png",
+    ]) {
+      expect(existsSync(resolve(process.cwd(), "public/assets/icons/ui", filename)), filename).toBe(false);
+    }
+    for (const filename of ["globe.png", "shield.png", "price-tag.png", "ticket-kpi.png", "skkup-icon-extension-dashboard.png"]) {
+      expect(existsSync(resolve(process.cwd(), "public/assets/dashboard/icons", filename)), filename).toBe(false);
+    }
+    expect(existsSync(resolve(process.cwd(), "public/assets/dashboard/illustrations/skkup-icon-extension-dashboard.png"))).toBe(false);
     for (const filename of ["skkup-icon-daily-visit.png", "skkup-icon-scratch-card.png", "skkup-icon-ticket-s.png", "skkup-icon-points.png", "skkup-icon-streak.png"]) {
       expect(
         existsSync(resolve(process.cwd(), "public/assets/dashboard/illustrations", filename)),
