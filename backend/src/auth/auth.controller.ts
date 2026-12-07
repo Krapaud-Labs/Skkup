@@ -60,9 +60,21 @@ export class AuthController {
     @Body() dto: RegisterDto,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const { accessToken, pseudo } = await this.authService.register(dto);
+    const { accessToken, pseudo, codeParrainage } =
+      await this.authService.register(dto);
     this.poserCookieSession(response, accessToken);
-    return { pseudo };
+    return { pseudo, codeParrainage };
+  }
+
+  @Get('referral-code')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async codeParrainage(@Req() req: RequeteAuthentifiee) {
+    return {
+      codeParrainage: await this.authService.obtenirCodeParrainage(
+        req.user.userId,
+      ),
+    };
   }
 
   @Post('login')

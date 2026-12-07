@@ -744,8 +744,9 @@ contrôle est un gate humain (agent) en plus du gate automatisé.
 - État courant: `AuthController` expose `POST /auth/password-reset/request`,
   `/auth/password-reset/confirm`, `/auth/email-verification/confirm` et
   `/auth/email-verification/resend`; `ContactController` expose `POST /contact`.
-  Le schéma contient les deux tables de jetons. Aucun referral relationnel,
-  ledger referral ni outbox n'est implémenté.
+  Le schéma contient les deux tables de jetons et une relation de parrainage
+  facultative, liée une seule fois à l'inscription par un code public unique.
+  Aucun ledger de récompense ni outbox n'est implémenté.
 - `MailModule` injecte `HostingerMailTransport`, adaptateur Hostinger Mail API
   implémenté et activé seulement si `HOSTINGER_MAIL_API_TOKEN` et
   `HOSTINGER_MAIL_MAILBOX_RESOURCE_ID` sont configurés côté serveur. Sans
@@ -791,16 +792,16 @@ contrôle est un gate humain (agent) en plus du gate automatisé.
   l'adresse utilisée comme clé.
 - Consommation d'un jeton de reset, mise à jour du hash de mot de passe et
   incrément de `sessionVersion` atomiques. La confirmation e-mail renseigne
-  actuellement `emailVerifiedAt`; la baseline de crédits +15, d'écritures
-  ledger, de lien de parrainage idempotent et de protections anti-abus est
-  documentée dans ADR-022 et `docs/01-features.md` / `docs/03-data-model.md`.
-  Seule son implémentation dans une feature referral distincte reste à faire.
+  `emailVerifiedAt`. Le lien de parrainage est facultatif, unique par filleul
+  et écrit lors de son inscription; les codes invalides et l'auto-parrainage
+  sont refusés. Les notifications ne révèlent pas l'adresse e-mail du filleul
+  au parrain. Aucun crédit ni bonus n'est appliqué.
 - Enregistrer les messages reset/vérification dans une outbox chiffrée dans la
   transaction avant envoi asynchrone. Limiter à trois tentatives. Après échec
   définitif, retirer la charge utile et garder uniquement un code fournisseur
-  expurgé et l'identifiant de requête. Le compte reste créé et utilisable;
-  le parrainage reste en attente si la vérification n'a pas abouti. Une
-  nouvelle demande crée un nouveau jeton.
+  expurgé et l'identifiant de requête. Le compte reste créé et utilisable. Une
+  nouvelle demande crée un nouveau jeton. L'envoi des notifications de
+  parrainage est actuellement synchrone et sans reprise après échec.
 - Le contact borne le nom à 100 caractères, l'adresse e-mail à 254, le sujet
   à 120 caractères et le message à 5 000 caractères, avec minima 2/3/10 pour
   nom/sujet/message, ainsi que sa cadence. Ne jamais accepter de destinataire,

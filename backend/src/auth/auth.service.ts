@@ -90,10 +90,21 @@ export class AuthService {
       throw new BadRequestException('Le règlement du jeu doit être accepté.');
     }
     const passwordHash = await bcrypt.hash(dto.motDePasse, NOMBRE_TOURS_HASH);
+    let parrain: { id: string; email: string; pseudo: string } | null = null;
+    if (dto.codeParrainage) {
+      parrain = await this.prisma.user.findUnique({
+        where: { codeParrainage: dto.codeParrainage.toUpperCase() },
+        select: { id: true, email: true, pseudo: true },
+      });
+      if (!parrain || parrain.email.toLowerCase() === dto.email.toLowerCase()) {
+        throw new BadRequestException('Code de parrainage invalide.');
+      }
+    }
     let utilisateur: {
       id: string;
       email: string;
       pseudo: string;
+      codeParrainage: string;
       sessionVersion?: number;
     };
     try {
@@ -102,6 +113,8 @@ export class AuthService {
           email: dto.email,
           passwordHash,
           pseudo: dto.pseudo,
+          codeParrainage: randomBytes(6).toString('hex').toUpperCase(),
+          ...(parrain ? { parrainId: parrain.id } : {}),
         },
       });
     } catch (erreur) {
@@ -118,7 +131,52 @@ export class AuthService {
 
     await this.realtime?.notifierNombreUtilisateurs();
     await this.envoyerVerificationSiDisponible(utilisateur);
-    return this.genererSession(utilisateur);
+    if (parrain) await this.notifierParrainage(utilisateur, parrain);
+    return {
+      ...(await this.genererSession(utilisateur)),
+      codeParrainage: utilisateur.codeParrainage,
+    };
+  }
+
+  async obtenirCodeParrainage(userId: string): Promise<string> {
+    const utilisateur = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { codeParrainage: true },
+    });
+    if (!utilisateur) throw new UnauthorizedException();
+    return utilisateur.codeParrainage;
+  }
+
+  /** Notification best-effort, une seule fois car le lien est posé à l'inscription. */
+  private async notifierParrainage(
+    filleul: { email: string; pseudo: string },
+    parrain: { email: string; pseudo: string },
+  ): Promise<void> {
+    if (!this.mail) return;
+    const pseudoFilleul = echapperHtml(filleul.pseudo);
+    const pseudoParrain = echapperHtml(parrain.pseudo);
+    const notifications = [
+      {
+        to: filleul.email,
+        subject: 'Ton inscription avec un code de parrainage Skkup',
+        text: `Ton inscription a été effectuée avec le code de parrainage de ${parrain.pseudo}. Aucun bonus ni crédit de points n'est associé à ce parrainage.`,
+        html: `<p>Ton inscription a été effectuée avec le code de parrainage de <strong>${pseudoParrain}</strong>.</p><p>Aucun bonus ni crédit de points n'est associé à ce parrainage.</p>`,
+      },
+      {
+        to: parrain.email,
+        subject: 'Une personne a utilisé ton code de parrainage Skkup',
+        text: `Le compte ${filleul.pseudo} vient d'utiliser ton code de parrainage. Aucun bonus ni crédit de points n'est associé à ce parrainage.`,
+        html: `<p>Le compte <strong>${pseudoFilleul}</strong> vient d'utiliser ton code de parrainage.</p><p>Aucun bonus ni crédit de points n'est associé à ce parrainage.</p>`,
+      },
+    ];
+    for (const message of notifications) {
+      try {
+        await this.mail.send(message);
+      } catch {
+        // Le lien unique en base empêche de créer une seconde association.
+        // Aucun message n'est déclaré distribué si le transport échoue.
+      }
+    }
   }
 
   /** Une inscription reste possible même si l'envoi transactionnel est indisponible. */

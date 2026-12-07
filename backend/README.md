@@ -38,13 +38,27 @@ npm run typecheck
 
 Les routes présentes sont `POST /auth/password-reset/request`,
 `POST /auth/password-reset/confirm`, `POST /auth/email-verification/confirm`,
-`POST /auth/email-verification/resend` (session requise) et `POST /contact`.
+`POST /auth/email-verification/resend` (session requise),
+`GET /auth/referral-code` (session requise) et `POST /contact`.
 Le schéma conserve les jetons reset/vérification sous forme de hash. La
 confirmation reset révoque les sessions, appariements de l'extension et
 sessions de suivi. La demande reset répond de façon neutre même lorsque le
 transport échoue. L'inscription reste possible si le message de vérification
 ne part pas. Le formulaire contact ne journalise ni ne persiste son corps et
 retourne une erreur générique si l’API refuse la demande.
+
+Le parrainage est facultatif à l'inscription via `codeParrainage`, un code
+unique de 12 caractères hexadécimaux. Chaque compte reçoit un code; la route
+authentifiée `GET /auth/referral-code` permet au titulaire de le retrouver.
+Un code inconnu ou un auto-parrainage est refusé avec un message générique avant
+la création du compte. L'association `parrainId` est inscrite lors de la
+création du filleul et un compte ne peut avoir qu'un seul parrain. L'inscription
+déclenche une notification transactionnelle adressée au filleul et au parrain;
+le message destiné au parrain ne contient que le pseudo du filleul, jamais son
+adresse e-mail. Aucun crédit, bonus ni transaction de points n'est associé.
+Les deux envois sont best-effort et synchrones; le lien en base évite une
+nouvelle association lors d'une inscription rejouée, mais aucun mécanisme de
+reprise des e-mails échoués n'est implémenté.
 
 `HostingerMailTransport` utilise le contrat officiel `POST
 /api/v1/mailboxes/{mailboxResourceId}/send`, avec jeton Bearer, délai maximal de
@@ -64,8 +78,8 @@ destinataire fixe du formulaire; l’adresse du visiteur est incluse dans le
 contenu et n’est pas utilisée en Reply-To, champ absent du contrat Mail API.
 La réponse Hostinger `204` signifie seulement « accepté pour distribution »;
 elle ne confirme pas la remise finale au destinataire. Le code courant ne
-contient ni outbox transactionnelle ni attribution de points de parrainage à
-la vérification. Le token Mail API `skkup-local-dev` a été créé pour la mailbox
+contient ni outbox transactionnelle. Le parrainage est associé à l'inscription
+par code, sans bonus ni crédit de points. Le token Mail API `skkup-local-dev` a été créé pour la mailbox
 autorisée, mais `GET /api/v1/me` a répondu HTTP 403; le `resourceId` n’est pas
 confirmé. Le runtime mail n’a pas été vérifié et aucun e-mail réel n’a été
 envoyé. Les limites de débit utilisent le stockage mémoire NestJS par processus:

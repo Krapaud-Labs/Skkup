@@ -148,6 +148,7 @@ describe("mode inscription", () => {
 
     await accepterLeReglement(utilisateur);
     await utilisateur.type(screen.getByLabelText("Pseudo"), "Lyra");
+    await utilisateur.type(screen.getByLabelText("Code de parrainage (facultatif)"), "abcdef123456");
     await utilisateur.type(
       screen.getByLabelText("Adresse email"),
       "lyra@example.com",
@@ -170,6 +171,7 @@ describe("mode inscription", () => {
         motDePasse: "Motdepasse123!",
         pseudo: "Lyra",
         accepteReglement: true,
+        codeParrainage: "ABCDEF123456",
       });
     });
     expect(push).toHaveBeenCalledWith("/dashboard");

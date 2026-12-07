@@ -599,6 +599,14 @@ html.skuup-homepage-wheel-animating { scroll-snap-type: none !important; scroll-
 .skuup-viewer-profile-list > div { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--dashboard-line); padding: .8rem 0; }
 .skuup-viewer-profile-list dt { color: var(--dashboard-muted); font-size: .8rem; }
 .skuup-viewer-profile-list dd { overflow-wrap: anywhere; color: var(--dashboard-ink); font-size: .85rem; text-align: right; }
+.skuup-viewer-referral { position:relative; display:grid; gap:.55rem; margin-top:1.5rem; border-top:1px solid var(--dashboard-line); padding-top:1.25rem; }
+.skuup-viewer-referral h3 { color:var(--dashboard-ink); font-size:var(--dashboard-section-title-size); font-weight:750; }
+.skuup-viewer-referral-description { max-width:48rem; color:var(--dashboard-muted); font-size:.84rem; line-height:1.55; }
+.skuup-viewer-referral-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; margin-top:.4rem; }
+.skuup-viewer-referral-code { display:flex; min-height:2.8rem; min-width:min(16rem,100%); align-items:center; border:1px solid var(--dashboard-line); border-radius:var(--dashboard-radius-control); background:var(--dashboard-panel-raised); padding:.55rem .85rem; color:var(--dashboard-ink); font-size:1rem; font-weight:750; letter-spacing:.12em; overflow-wrap:anywhere; }
+.skuup-viewer-referral-actions .skuup-button { justify-content:center; }
+.skuup-viewer-referral .skuup-viewer-notification-toast { top:auto; right:0; bottom:calc(100% + .65rem); border-color:var(--dashboard-button-border); background:var(--dashboard-panel-raised); box-shadow:0 12px 36px rgb(3 8 17 / .48),0 0 18px rgb(145 85 255 / .18); }
+.skuup-viewer-referral .skuup-viewer-notification-toast.is-error { border-color:rgb(255 125 154 / .65); }
 .skuup-viewer-account-grid .skuup-card { border-color: var(--dashboard-line); border-radius: .9rem; background: var(--dashboard-panel); box-shadow: 0 1rem 2rem rgb(3 8 17 / .16); }
 .skuup-stream-card { min-width: 0; border-color: var(--dashboard-line); border-radius: .9rem; background: var(--dashboard-panel); }
 .skuup-stream-card-art { display: grid; aspect-ratio: 16 / 9; min-height: 7rem; place-items: center; border: 1px solid rgb(182 149 255 / .18); border-radius: .65rem; background: linear-gradient(145deg, rgb(182 149 255 / .18), rgb(98 173 255 / .08)); color: var(--dashboard-accent); }

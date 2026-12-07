@@ -20,4 +20,25 @@ describe('RegisterDto', () => {
     expect(await erreursPour('Motdepasseassez')).toBeGreaterThan(0);
     expect(await erreursPour('Motdepasseassez1!')).toBe(0);
   });
+
+  it('accepte un code de parrainage optionnel de 12 caractères hexadécimaux', async () => {
+    const dto = new RegisterDto();
+    dto.email = 'test@example.com';
+    dto.pseudo = 'testeur';
+    dto.motDePasse = 'Motdepasseassez1!';
+    dto.accepteReglement = true;
+    expect((await validate(dto)).length).toBe(0);
+    dto.codeParrainage = 'invalid';
+    expect(
+      (await validate(dto)).some(
+        (erreur) => erreur.property === 'codeParrainage',
+      ),
+    ).toBe(true);
+    dto.codeParrainage = 'ABCDEF123456';
+    expect(
+      (await validate(dto)).some(
+        (erreur) => erreur.property === 'codeParrainage',
+      ),
+    ).toBe(false);
+  });
 });

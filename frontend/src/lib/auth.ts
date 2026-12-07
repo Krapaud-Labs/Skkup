@@ -24,11 +24,17 @@ export interface IdentifiantsConnexion {
 export interface IdentifiantsInscription extends IdentifiantsConnexion {
   pseudo: string;
   accepteReglement: true;
+  codeParrainage?: string;
 }
 
 /** Corps renvoyé par /auth/login et /auth/register : jamais de jeton. */
 export interface ReponseAuth {
   pseudo: string;
+  codeParrainage?: string;
+}
+
+export interface ReponseCodeParrainage {
+  codeParrainage: string;
 }
 
 export interface ReponseSession {
@@ -81,6 +87,11 @@ export function inscription(
   identifiants: IdentifiantsInscription,
 ): Promise<ReponseAuth> {
   return authentifier("/auth/register", identifiants);
+}
+
+/** Récupère le code personnel partageable du compte connecté. */
+export function recupererCodeParrainage(): Promise<ReponseCodeParrainage> {
+  return fetchAuthentifie<ReponseCodeParrainage>("/auth/referral-code");
 }
 
 /** Envoie une demande de réinitialisation avec une réponse neutre. */

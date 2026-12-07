@@ -517,6 +517,16 @@ et aucun message réel n’a été envoyé.
   `POST /auth/email-verification/resend`, authentifié, réponse `202` neutre.
   Son appel dépend de la configuration Mail API. Aucun endpoint
   `/auth/email-verification/request` n'est défini.
+- Le payload `POST /auth/register` accepte le champ facultatif
+  `codeParrainage`, composé de 12 caractères hexadécimaux. Tout compte possède
+  un code unique, disponible à son titulaire via `GET /auth/referral-code`
+  (session requise) et renvoyé après inscription. Un code absent n'ajoute pas
+  de relation; un code inconnu ou l'auto-parrainage est refusé avant la
+  création du compte. La relation filleul-parrain est fixée à la création et
+  ne peut pas être remplacée. Le backend envoie une notification au filleul et
+  une au parrain, si Mail API est configurée. Le message au parrain ne révèle
+  pas l'adresse e-mail du filleul. Aucun bonus ni crédit n'est attribué.
+  Envoi best-effort synchrone, sans reprise/outbox après erreur.
 - Le backend génère un lien vers
   `${FRONTEND_PUBLIC_URL}/verifier-email#token=<jeton>`. Le fragment est
   transmis au navigateur; le backend ne purge pas ce fragment côté client. Le
@@ -525,10 +535,9 @@ et aucun message réel n’a été envoyé.
   attestée par l'implémentation backend. La page envoie ensuite
   `POST /auth/email-verification/confirm` avec
   `{ token }`. En transaction, le serveur valide et consomme le jeton et
-  renseigne `emailVerifiedAt`. Le code courant ne crée pas ni ne crédite de
-  relation referral. La cible referral ajoute, après définition du modèle,
-  une seule écriture +15 au filleul et une au parrain, met à jour les soldes
-  et ledger dans cette même transaction.
+  renseigne `emailVerifiedAt`. La relation de parrainage, si un code est fourni,
+  est créée dès l'inscription et n'attend pas la vérification d'adresse. Elle
+  ne crédite aucun point et ne crée aucune transaction de récompense.
 - `POST /contact` reçoit `{ name, email, subject, message }`. Le DTO limite le
   nom à 100 caractères, l'adresse e-mail à 254, le sujet à 120 et le message à
   5 000; les minima sont respectivement 2, 3 et 10 caractères pour le nom, le
