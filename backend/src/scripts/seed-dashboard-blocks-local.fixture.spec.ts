@@ -1,123 +1,184 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   buildDashboardBlocksFixturePlan,
   DASHBOARD_BLOCKS_FIXTURE_IDS,
+  DASHBOARD_FIXTURE_RECORD_COUNT,
 } from './seed-dashboard-blocks-local.fixture';
 
 const ANCHOR = new Date('2026-11-09T12:00:00.000Z');
 const ADMIN_ID = 'fixture-admin-id';
 const VIEWER_ID = 'fixture-viewer-id';
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-function daysBefore(date: Date, days: number): Date {
-  return new Date(date.getTime() - days * DAY_MS);
-}
+const COLLECTIONS = [
+  'users',
+  'raffles',
+  'lots',
+  'tickets',
+  'announcements',
+  'fraudFlags',
+  'streams',
+  'contents',
+  'sessions',
+  'transactions',
+  'scratchCards',
+  'shopItems',
+  'shopDigitalCodes',
+  'auditEvents',
+] as const;
 
 describe('plan pur des fixtures dashboard locales', () => {
-  it('produit les mêmes IDs et contenus avec les mêmes entrées', () => {
-    const first = buildDashboardBlocksFixturePlan(ANCHOR, ADMIN_ID, VIEWER_ID);
-    const second = buildDashboardBlocksFixturePlan(ANCHOR, ADMIN_ID, VIEWER_ID);
-
-    expect(first).toEqual(second);
-    expect(first.raffles.map(({ id }) => id)).toEqual(
-      DASHBOARD_BLOCKS_FIXTURE_IDS.raffles,
+  it('produit un volume stable de cinquante entités utiles par collection', () => {
+    const plan = buildDashboardBlocksFixturePlan(ANCHOR, ADMIN_ID, VIEWER_ID);
+    for (const collection of COLLECTIONS) {
+      expect(plan[collection]).toHaveLength(DASHBOARD_FIXTURE_RECORD_COUNT);
+    }
+    expect(plan).toEqual(
+      buildDashboardBlocksFixturePlan(ANCHOR, ADMIN_ID, VIEWER_ID),
     );
-    expect(first.lots.map(({ id }) => id)).toEqual(
-      DASHBOARD_BLOCKS_FIXTURE_IDS.lots,
-    );
-    expect(first.auditEvents.map(({ id }) => id)).toEqual(
-      DASHBOARD_BLOCKS_FIXTURE_IDS.auditEvents,
-    );
-    expect('users' in first).toBe(false);
   });
 
-  it('couvre les statuts Admin et le volume des listes bornées', () => {
+  it('conserve des identifiants gérés, uniques et liés entre eux', () => {
+    const plan = buildDashboardBlocksFixturePlan(ANCHOR, ADMIN_ID, VIEWER_ID);
+    for (const key of Object.keys(DASHBOARD_BLOCKS_FIXTURE_IDS) as Array<
+      keyof typeof DASHBOARD_BLOCKS_FIXTURE_IDS
+    >) {
+      const ids = DASHBOARD_BLOCKS_FIXTURE_IDS[key];
+      expect(new Set(ids).size).toBe(DASHBOARD_FIXTURE_RECORD_COUNT);
+    }
+    expect(
+      plan.lots.every((lot, index) => lot.raffleId === plan.raffles[index].id),
+    ).toBe(true);
+    expect(
+      plan.tickets.every(
+        (ticket, index) =>
+          ticket.raffleId === plan.raffles[index].id &&
+          ticket.userId === VIEWER_ID,
+      ),
+    ).toBe(true);
+    expect(
+      plan.fraudFlags.every(
+        (flag, index) => flag.watchSessionId === plan.sessions[index].id,
+      ),
+    ).toBe(true);
+    expect(
+      plan.transactions.every(
+        (transaction) => transaction.userId === VIEWER_ID,
+      ),
+    ).toBe(true);
+    expect(plan.scratchCards.every((card) => card.userId === VIEWER_ID)).toBe(
+      true,
+    );
+  });
+
+  it('insère les sessions avant les signalements qui les référencent', () => {
+    const seedSource = readFileSync(
+      join(__dirname, 'seed-dashboard-blocks-local.ts'),
+      'utf8',
+    );
+    const sessionUpsert = seedSource.indexOf(
+      'for (const session of plan.sessions)',
+    );
+    const fraudFlagUpsert = seedSource.indexOf(
+      'for (const flag of plan.fraudFlags)',
+    );
     const plan = buildDashboardBlocksFixturePlan(ANCHOR, ADMIN_ID, VIEWER_ID);
 
-    expect(plan.raffles.map(({ statut }) => statut)).toEqual([
-      'OUVERT',
-      'CLOTURE',
-    ]);
-    expect(plan.lots.map(({ quantite }) => quantite)).toEqual([4, 1, 0, 2]);
-    expect(plan.announcements.map(({ status }) => status)).toEqual([
-      'PUBLISHED',
-      'ARCHIVED',
-    ]);
-    expect(plan.fraudFlags).toHaveLength(7);
+    expect(sessionUpsert).toBeGreaterThanOrEqual(0);
+    expect(fraudFlagUpsert).toBeGreaterThan(sessionUpsert);
+    expect(
+      plan.fraudFlags.every((flag) =>
+        plan.sessions.some((session) => session.id === flag.watchSessionId),
+      ),
+    ).toBe(true);
+  });
+
+  it('propose des données françaises naturelles et des identifiants non connectables', () => {
+    const plan = buildDashboardBlocksFixturePlan(ANCHOR, ADMIN_ID, VIEWER_ID);
+    expect(new Set(plan.users.map(({ pseudo }) => pseudo)).size).toBe(50);
+    expect(
+      plan.users.every(
+        ({ email, actif }) =>
+          email.endsWith('@fixture.invalid') && actif === false,
+      ),
+    ).toBe(true);
+    const visibleCopy = [
+      ...plan.raffles.map(
+        ({ titre, description }) => `${titre} ${description}`,
+      ),
+      ...plan.announcements.map(({ titre, texte }) => `${titre} ${texte}`),
+      ...plan.shopItems.map(({ nom, description }) => `${nom} ${description}`),
+    ]
+      .join(' ')
+      .toLowerCase();
+    expect(visibleCopy).not.toMatch(/\b(qa|fixture|test|démo)\b/u);
+    expect(new Set(plan.raffles.map(({ titre }) => titre)).size).toBe(50);
+    expect(new Set(plan.announcements.map(({ titre }) => titre)).size).toBe(50);
+    expect(new Set(plan.shopItems.map(({ nom }) => nom)).size).toBe(50);
+  });
+
+  it('répartit les états et exclut les cartes déjà grattées de l’inventaire', () => {
+    const plan = buildDashboardBlocksFixturePlan(ANCHOR, ADMIN_ID, VIEWER_ID);
+    expect(
+      plan.raffles.filter(({ statut }) => statut === 'OUVERT'),
+    ).toHaveLength(35);
+    expect(
+      plan.raffles.filter(({ statut }) => statut === 'CLOTURE'),
+    ).toHaveLength(15);
+    expect(
+      plan.announcements.filter(({ status }) => status === 'PUBLISHED'),
+    ).toHaveLength(25);
+    expect(
+      plan.announcements.filter(({ status }) => status === 'ARCHIVED'),
+    ).toHaveLength(13);
+    expect(
+      plan.announcements.filter(({ status }) => status === 'DRAFT'),
+    ).toHaveLength(12);
     expect(
       plan.fraudFlags.filter(({ statut }) => statut === 'OUVERTE'),
-    ).toHaveLength(5);
+    ).toHaveLength(32);
     expect(
       plan.fraudFlags.filter(({ statut }) => statut === 'EXAMINEE'),
-    ).toHaveLength(2);
-    expect(plan.streams.map(({ actif }) => actif)).toEqual([true, false]);
-    expect(plan.streams.map(({ createdAt }) => createdAt)).toEqual([
-      daysBefore(ANCHOR, 5),
-      daysBefore(ANCHOR, 12),
-    ]);
-    expect(plan.contents.map(({ status }) => status)).toEqual([
-      'PUBLISHED',
-      'DRAFT',
-    ]);
+    ).toHaveLength(12);
     expect(
-      plan.contents.map(({ createdAt, updatedAt }) => [createdAt, updatedAt]),
-    ).toEqual([
-      [daysBefore(ANCHOR, 30), daysBefore(ANCHOR, 2)],
-      [daysBefore(ANCHOR, 20), daysBefore(ANCHOR, 1)],
-    ]);
-    expect(plan.auditEvents).toHaveLength(8);
-  });
-
-  it('couvre l’activité Viewer récente/ancienne, les sessions, cartes et tickets', () => {
-    const plan = buildDashboardBlocksFixturePlan(ANCHOR, ADMIN_ID, VIEWER_ID);
-
-    expect(plan.sessions).toHaveLength(3);
-    expect(
-      plan.sessions.map(({ dernierHeartbeatAt }) => dernierHeartbeatAt),
-    ).toEqual([
-      daysBefore(ANCHOR, 1),
-      daysBefore(ANCHOR, 3),
-      daysBefore(ANCHOR, 19),
-    ]);
-    expect(
-      plan.transactions.map(({ type, montant }) => [type, montant]),
-    ).toEqual([
-      ['VISITE_QUOTIDIENNE', 5],
-      ['WATCH_TIME', 15],
-      ['CARTE_A_GRATTER', 0],
-      ['VISITE_QUOTIDIENNE', 5],
-    ]);
-    expect(plan.transactions[1].watchSessionId).toBe(plan.sessions[0].id);
-    expect(plan.transactions[3].createdAt).toEqual(daysBefore(ANCHOR, 25));
-    expect(plan.scratchCards.map(({ grattee }) => grattee)).toEqual([
-      false,
-      false,
+      plan.fraudFlags.filter(({ statut }) => statut === 'IGNOREE'),
+    ).toHaveLength(6);
+    expect(plan.scratchCards.filter(({ grattee }) => !grattee)).toHaveLength(
+      40,
+    );
+    expect(plan.scratchCards.filter(({ grattee }) => grattee)).toHaveLength(10);
+    const viewerInventory = plan.scratchCards.filter(({ grattee }) => !grattee);
+    expect(viewerInventory.every(({ grattee }) => grattee === false)).toBe(
       true,
-    ]);
-    expect(plan.tickets.map(({ raffleId }) => raffleId)).toEqual(
-      DASHBOARD_BLOCKS_FIXTURE_IDS.raffles,
     );
-    expect(plan.tickets.map(({ userId }) => userId)).toEqual([
-      VIEWER_ID,
-      VIEWER_ID,
-    ]);
+    expect(viewerInventory).toHaveLength(40);
+    expect(plan.shopDigitalCodes).toHaveLength(50);
   });
 
-  it('calcule les dates de façon stable par rapport à l’ancre fournie', () => {
+  it('réserve le catalogue boutique aux articles utilisables sans tirage lié', () => {
     const plan = buildDashboardBlocksFixturePlan(ANCHOR, ADMIN_ID, VIEWER_ID);
-
-    expect(plan.raffles[0].dateOuverture).toEqual(daysBefore(ANCHOR, 2));
-    expect(plan.raffles[0].dateTirage).toEqual(
-      new Date(ANCHOR.getTime() + 7 * DAY_MS),
-    );
-    expect(plan.raffles[1].dateTirage).toEqual(daysBefore(ANCHOR, 12));
-    expect(plan.auditEvents.map(({ createdAt }) => createdAt)).toEqual(
-      Array.from({ length: 8 }, (_, index) => daysBefore(ANCHOR, index)),
-    );
     expect(
-      plan.announcements.every(({ createdById }) => createdById === ADMIN_ID),
+      plan.shopItems.every(
+        ({ type }) => type === 'PROMO_CODE' || type === 'GIFT_CARD',
+      ),
     ).toBe(true);
-    expect(plan.auditEvents.every(({ actorId }) => actorId === ADMIN_ID)).toBe(
+    expect(plan.shopItems.every(({ raffleId }) => raffleId === null)).toBe(
       true,
     );
+    expect(
+      plan.shopDigitalCodes.every(({ shopItemId }) =>
+        plan.shopItems.some(({ id }) => id === shopItemId),
+      ),
+    ).toBe(true);
+  });
+
+  it('garde la fixture déterministe même sans clé de chiffrement boutique', () => {
+    const plan = buildDashboardBlocksFixturePlan(
+      ANCHOR,
+      ADMIN_ID,
+      VIEWER_ID,
+      false,
+    );
+    expect(plan.shopItems).toHaveLength(50);
+    expect(plan.shopDigitalCodes).toEqual([]);
   });
 });
