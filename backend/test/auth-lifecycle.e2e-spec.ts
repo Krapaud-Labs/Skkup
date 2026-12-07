@@ -187,7 +187,12 @@ describe('auth lifecycle (HTTP + PostgreSQL integration)', () => {
         accepteReglement: true,
       })
       .expect(201);
-    expect(registration.body).toEqual({ pseudo });
+    const registrationBody = registration.body as unknown as {
+      pseudo: string;
+      codeParrainage: string;
+    };
+    expect(registrationBody).toMatchObject({ pseudo });
+    expect(registrationBody.codeParrainage).toMatch(/^[A-F0-9]{12}$/);
     expect(registration.body).not.toHaveProperty('accessToken');
 
     const registrationCookie = registration.headers['set-cookie']?.[0];

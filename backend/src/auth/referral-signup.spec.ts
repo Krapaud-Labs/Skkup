@@ -62,7 +62,10 @@ describe('parrainage à l’inscription', () => {
       where: { codeParrainage: 'ABCDEF123456' },
       select: { id: true, email: true, pseudo: true },
     });
-    expect(prisma.user.create.mock.calls[0][0].data).toMatchObject({
+    const creationCalls = prisma.user.create.mock.calls as unknown as Array<
+      [{ data: { parrainId?: string; email: string } }]
+    >;
+    expect(creationCalls[0]?.[0].data).toMatchObject({
       parrainId: parrain.id,
       email: payload.email,
     });
