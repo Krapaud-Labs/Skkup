@@ -24,11 +24,17 @@ export interface IdentifiantsConnexion {
 export interface IdentifiantsInscription extends IdentifiantsConnexion {
   pseudo: string;
   accepteReglement: true;
+  codeParrainage?: string;
 }
 
 /** Corps renvoyé par /auth/login et /auth/register : jamais de jeton. */
 export interface ReponseAuth {
   pseudo: string;
+  codeParrainage?: string;
+}
+
+export interface ReponseCodeParrainage {
+  codeParrainage: string;
 }
 
 export interface ReponseSession {
@@ -81,6 +87,48 @@ export function inscription(
   identifiants: IdentifiantsInscription,
 ): Promise<ReponseAuth> {
   return authentifier("/auth/register", identifiants);
+}
+
+/** Récupère le code personnel partageable du compte connecté. */
+export function recupererCodeParrainage(): Promise<ReponseCodeParrainage> {
+  return fetchAuthentifie<ReponseCodeParrainage>("/auth/referral-code");
+}
+
+/** Envoie une demande de réinitialisation avec une réponse neutre. */
+export function demanderReinitialisationMotDePasse(email: string): Promise<void> {
+  return requeteApi<void>("/auth/password-reset/request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+}
+
+/** Consomme le lien de réinitialisation et révoque les sessions côté serveur. */
+export function confirmerReinitialisationMotDePasse(donnees: {
+  token: string;
+  nouveauMotDePasse: string;
+}): Promise<void> {
+  return requeteApi<void>("/auth/password-reset/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(donnees),
+  });
+}
+
+/** Confirme l'adresse à partir du jeton à usage unique du lien reçu. */
+export function confirmerAdresseEmail(token: string): Promise<void> {
+  return requeteApi<void>("/auth/email-verification/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+}
+
+/** Renvoye un lien de vérification pour le compte de la session courante. */
+export function renvoyerVerificationEmail(): Promise<void> {
+  return fetchAuthentifie<void>("/auth/email-verification/resend", {
+    method: "POST",
+  });
 }
 
 /** État de session anonyme ou authentifiée, sans réponse 401 pour l'anonyme. */

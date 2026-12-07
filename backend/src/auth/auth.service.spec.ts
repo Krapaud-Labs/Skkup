@@ -20,6 +20,7 @@ describe('AuthService', () => {
     email: string;
     pseudo: string;
     passwordHash?: string;
+    codeParrainage?: string;
   }
 
   let prisma: {
@@ -28,7 +29,7 @@ describe('AuthService', () => {
       findUnique: jest.Mock<Promise<UtilisateurFake | null>, [unknown]>;
       create: jest.Mock<
         Promise<UtilisateurFake>,
-        [{ data: { passwordHash: string } }]
+        [{ data: { passwordHash: string; codeParrainage?: string } }]
       >;
       update: jest.Mock;
     };
@@ -127,6 +128,7 @@ describe('AuthService', () => {
       id: 'user-2',
       email: 'nouveau@example.com',
       pseudo: 'Nouveau',
+      codeParrainage: 'ABCDEF123456',
     });
 
     const resultat = await authService.register({
@@ -142,7 +144,12 @@ describe('AuthService', () => {
       await bcrypt.compare('motdepasse123', donneesCreation.passwordHash),
     ).toBe(true);
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
-    expect(resultat).toEqual({ accessToken: 'jeton-signe', pseudo: 'Nouveau' });
+    expect(donneesCreation.codeParrainage).toMatch(/^[A-F0-9]{12}$/);
+    expect(resultat).toEqual({
+      accessToken: 'jeton-signe',
+      pseudo: 'Nouveau',
+      codeParrainage: 'ABCDEF123456',
+    });
     const creationAppel = prisma.authSession.create.mock
       .calls[0] as unknown as [
       { data: { userId: string; id: string; sessionVersion: number } },

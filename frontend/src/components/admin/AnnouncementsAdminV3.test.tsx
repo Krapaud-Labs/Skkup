@@ -248,8 +248,8 @@ test("affiche l’état vide du filtre des annonces expirées", async () => {
   listerAnnonces.mockResolvedValueOnce([
     {
       ...announcement,
-      debutAt: "2026-12-01T08:00:00.000Z",
-      finAt: "2026-12-01T10:00:00.000Z",
+      debutAt: "2099-12-01T08:00:00.000Z",
+      finAt: "2099-12-01T10:00:00.000Z",
     },
   ]);
 

@@ -22,6 +22,7 @@ import { AdminLotsModule } from './admin-lots/admin-lots.module';
 import { AdminUsersModule } from './admin-users/admin-users.module';
 import { AdminDashboardModule } from './admin-dashboard/admin-dashboard.module';
 import { ShopModule } from './shop/shop.module';
+import { ContactModule } from './contact/contact.module';
 
 @Module({
   imports: [
@@ -62,6 +63,7 @@ import { ShopModule } from './shop/shop.module';
     AdminUsersModule,
     AdminDashboardModule,
     ShopModule,
+    ContactModule,
   ],
   controllers: [AppController],
   providers: [

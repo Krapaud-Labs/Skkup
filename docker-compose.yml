@@ -48,7 +48,10 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    env_file: .env
+    env_file:
+      - .env
+      - path: ./backend/.env.mail
+        required: false
     depends_on:
       migrate:
         condition: service_completed_successfully

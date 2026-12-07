@@ -49,6 +49,11 @@ describe("mode connexion", () => {
     expect(screen.queryByRole("link", { name: /Continuer avec Facebook/i })).toBeNull();
   });
 
+  test("propose le parcours de récupération depuis la connexion", () => {
+    render(<FormulaireAuth mode="connexion" />);
+    expect(screen.getByRole("link", { name: "Mot de passe oublié ?" }).getAttribute("href")).toBe("/mot-de-passe-oublie");
+  });
+
   test.each([
     ["connexion", "Connexion"],
     ["inscription", "Créer un compte"],
@@ -143,6 +148,7 @@ describe("mode inscription", () => {
 
     await accepterLeReglement(utilisateur);
     await utilisateur.type(screen.getByLabelText("Pseudo"), "Lyra");
+    await utilisateur.type(screen.getByLabelText("Code de parrainage (facultatif)"), "abcdef123456");
     await utilisateur.type(
       screen.getByLabelText("Adresse email"),
       "lyra@example.com",
@@ -165,6 +171,7 @@ describe("mode inscription", () => {
         motDePasse: "Motdepasse123!",
         pseudo: "Lyra",
         accepteReglement: true,
+        codeParrainage: "ABCDEF123456",
       });
     });
     expect(push).toHaveBeenCalledWith("/dashboard");

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { NavigationGlobale } from "@/components/navigation/NavigationGlobale";
 import { LanguageProvider } from "@/components/i18n/LanguageProvider";
+import { EMAIL_TOKEN_BOOTSTRAP } from "@/components/auth/email-token-bootstrap";
 
 // ─── Métadonnées de la page (titre d'onglet, SEO) ────────────────────────────
 export const metadata: Metadata = {
@@ -46,6 +48,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" className="h-full antialiased">
+      <head>
+        <Script id="skkup-email-token-scrub" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: EMAIL_TOKEN_BOOTSTRAP }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <LanguageProvider>
           <NavigationGlobale />

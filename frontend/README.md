@@ -147,6 +147,16 @@ ne contient pas de rôle reconnu, la page affiche une erreur et permet de
 relancer le chargement du profil, sans envoyer ces requêtes. Les profils Viewer
 conservent le parcours de boutique habituel.
 
+La page `/dashboard/compte` affiche le code de parrainage personnel du compte
+connecté via `GET /auth/referral-code` et permet de le copier. À l’inscription,
+un nouveau membre peut saisir facultativement le code d’un parrain; l’interface
+limite la saisie aux 12 caractères hexadécimaux du code et l’envoie en
+majuscules. Le parrainage n’accorde aucun point ni bonus. Le code est récupéré
+depuis l’API à l’ouverture de Mon compte et n’est pas stocké localement. Les
+retours d’échec de chargement ou de copie apparaissent dans une notification
+temporaire. Ces fonctions nécessitent une session authentifiée pour afficher
+son propre code et le presse-papiers du navigateur pour le copier.
+
 L’historique des points reconnaît aussi le type de transaction `SHOP_PURCHASE`.
 Il apparaît comme « Achat boutique » en français et « Shop purchase » en
 anglais dans l’activité récente et le tableau Historique des points; le filtre
@@ -425,6 +435,33 @@ l'application navigue vers `/dashboard` et le sas conserve la session pendant
 le chargement du tableau de bord.
 
 Le contrat complet est décrit dans `docs/04-api-contract.md`.
+
+Les parcours email sont accessibles sur `/verifier-email` et
+`/reinitialiser-mot-de-passe`; la page `/mot-de-passe-oublie` permet de demander
+le lien de récupération et est reliée au formulaire de connexion. Les pages
+utilisent les endpoints existants `POST /auth/email-verification/confirm`,
+`POST /auth/email-verification/resend`, `POST /auth/password-reset/request`
+et `POST /auth/password-reset/confirm`. La demande de réinitialisation affiche
+une réponse neutre quelle que soit l'existence du compte. Le renvoi du lien de
+vérification utilise la session authentifiée; la confirmation et la demande de
+réinitialisation n'envoient pas le cookie de session.
+
+Les liens portent leur jeton dans le fragment URL. Un script `beforeInteractive`
+du layout racine, limité à ces deux routes, copie le jeton en mémoire puis
+retire immédiatement le fragment avec `history.replaceState`, avant
+l'hydratation et le chargement éventuel des outils analytics. Le composant
+consomme et efface cette valeur mémoire avant l'appel API; aucun jeton n'est
+écrit dans le stockage local ou de session. La page de vérification confirme le
+lien à son ouverture et ne le consomme qu'une fois; si le lien est absent ou
+invalide, elle permet de renvoyer une vérification depuis une session ouverte.
+Le formulaire de nouveau mot de passe vérifie les contraintes affichées et la
+confirmation avant d'appeler l'API.
+Le formulaire d'inscription accepte un code de parrainage facultatif. Le compte
+parrain reçoit un code unique consultable dans Mon compte; lorsqu'un filleul
+s'inscrit avec ce code, le système attribue le parrainage et envoie un courriel
+distinct au filleul et au parrain. Aucun point ni bonus n'est accordé. Les
+notifications sont envoyées au mieux, sans file de reprise ni nouvelle
+tentative automatique.
 
 À l’inscription, le mot de passe doit contenir au moins 12 caractères, une
 majuscule, une minuscule, un chiffre et un symbole. Les contraintes sont
