@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 const tokens = readFileSync(resolve(process.cwd(), "src/app/design-tokens.css"), "utf8");
 const adminShared = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/admin/admin-shared.css"), "utf8");
 const announcements = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/admin/(admin)/announcements/page.css"), "utf8");
+const announcementsComponent = readFileSync(resolve(process.cwd(), "src/components/admin/AnnouncementsAdminV3.tsx"), "utf8");
 
 describe("Admin announcements consumes shared dashboard tokens", () => {
   it("defines role-neutral compact and prominent KPI sizes", () => {
@@ -39,6 +40,19 @@ describe("Admin announcements consumes shared dashboard tokens", () => {
   it("preserves the six-filter KPI strip and the twelve-row table viewport", () => {
     expect(announcements).toContain("grid-template-columns: repeat(6, minmax(0, 1fr));");
     expect(announcements).toContain("calc(2.8rem + 12 * 3rem + 1.5rem + 2px)");
+    expect(announcements).toContain("max-block-size: 564px;");
     expect(announcements).toContain("overflow: auto;");
+  });
+
+  it("keeps announcement date fields side by side and the edit footer outside the scroll area", () => {
+    expect(announcementsComponent).toContain("selected ? t.editAnnouncement : t.createAnnouncement");
+    expect(announcementsComponent).toContain("className=\"skuup-announcement-date-grid mt-3\"");
+    expect(announcementsComponent).toContain("className=\"skuup-announcement-editor-actions\"");
+    expect(announcements).toContain(".skuup-announcement-date-grid {");
+    expect(announcements).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
+    expect(adminShared).toContain(".skuup-premium-admin-shell .skuup-admin-modal {");
+    expect(adminShared).toContain("overflow-y: auto;");
+    expect(adminShared).toContain(".skuup-premium-admin-shell .skuup-announcement-editor-actions {");
+    expect(adminShared).toContain("position: sticky;");
   });
 });
