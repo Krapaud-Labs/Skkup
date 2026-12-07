@@ -31,6 +31,18 @@ describe('garde du seed local dashboard', () => {
     });
   });
 
+  it('accepte le nom exact de la base Docker locale du projet', () => {
+    const environment = {
+      ...safeEnvironment,
+      DATABASE_URL: 'postgresql://local:local@127.0.0.1:5432/skuup',
+      DASHBOARD_BLOCKS_LOCAL_DB_CONFIRM: 'skuup',
+    };
+    expect(validateDashboardBlocksSeedTarget(environment)).toEqual({
+      connectionString: environment.DATABASE_URL,
+      databaseName: 'skuup',
+    });
+  });
+
   it('retire le paramètre Prisma schema=public avant de retourner le DSN', () => {
     const environment = {
       ...safeEnvironment,

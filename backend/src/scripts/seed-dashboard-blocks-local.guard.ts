@@ -6,6 +6,7 @@ const LOCAL_DATABASE_NAMES = new Set([
   'skkup_development',
   'skkup_test',
   'skkup_qa',
+  'skuup',
 ]);
 
 export type DashboardBlocksSeedEnvironment = Record<string, string | undefined>;

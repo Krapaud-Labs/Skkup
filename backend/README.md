@@ -443,15 +443,36 @@ exécutions du seed.
 
 ### Fixtures locales des blocs Admin et Viewer
 
-`local:seed-dashboard-blocks` ajoute des données synthétiques déterministes aux
-blocs du cockpit Admin et du dashboard Viewer : tirages ouverts/clôturés, lots
-avec stocks disponibles/faibles/nuls, tickets récents/anciens, annonces
+`local:seed-dashboard-blocks` ajoute cinquante entrées synthétiques déterministes
+par collection utile aux blocs du cockpit Admin et du dashboard Viewer : comptes
+Viewer désactivés avec adresses `.invalid`, tirages ouverts et clôturés, lots,
+tickets, annonces, signalements, streams, contenus, sessions, transactions,
+cartes à gratter, articles de boutique (`PROMO_CODE` et `GIFT_CARD` seulement),
+codes numériques et événements d’audit.
+Les libellés sont variés et en français pour éprouver les listes chargées. Les
+cartes déjà grattées restent hors inventaire, conformément au filtre Viewer.
+Les tirages comprennent des états et contenus réalistes : tirages ouverts,
+planifiés et clôturés, lots avec stocks disponibles/faibles/nuls, tickets récents/anciens, annonces
 publiées/archivées, signalements ouverts/examinés, streams actifs/inactifs,
 contenus publiés/brouillons, activité Viewer récente/ancienne, sessions de
-visionnage et cartes utilisées/disponibles. Les lignes utilisent le préfixe
+visionnage, cartes à gratter utilisées/disponibles, ainsi qu’un catalogue
+boutique avec cinquante codes fictifs chiffrés lorsque
+`SHOP_CODE_ENCRYPTION_KEY_V1` est configurée. Le
+tirage planifié conserve le statut `OUVERT`, mais sa date d’ouverture est dans
+le futur: l’interface le compte comme planifié sans introduire un statut absent
+du modèle Prisma. Sans
+cette clé, les articles restent visibles mais leur stock numérique reste
+à zéro; aucun code n’est créé. Le catalogue ne contient pas d’article de ticket
+de tirage: les tickets achetés s’utilisent sur le tirage choisi par le Viewer.
+Les tickets Viewer sont des entités `RaffleTicket` distinctes. Les lignes utilisent le préfixe
 `dashblocks_local_` (les contenus `dashblocks-local-`) et sont réécrites par
-`upsert`; aucun compte utilisateur n'est créé, modifié ou supprimé. Les comptes
-ADMIN et VIEWER doivent déjà exister dans la base locale.
+`upsert`; les comptes Viewer synthétiques sont désactivés, associés à des
+adresses sous le domaine réservé `.invalid`, et ne peuvent pas servir à une
+connexion réelle. Les comptes ADMIN et Viewer de recette doivent déjà exister
+dans la base locale. Pour afficher les
+données Viewer directement sur le compte de recette ADMIN, indiquez la même
+adresse existante dans les deux variables d’e-mail. Les données de tickets,
+cartes à gratter, activité et sessions seront alors associées à ce compte.
 
 Après compilation, depuis l'hôte local, activez le garde, donnez les deux comptes
 de recette, confirmez le nom exact de la base et lancez :
@@ -459,12 +480,16 @@ de recette, confirmez le nom exact de la base et lancez :
 ```bash
 npm run build
 DASHBOARD_BLOCKS_SEED=1 NODE_ENV=development \
-DASHBOARD_BLOCKS_LOCAL_DB_CONFIRM=skkup \
+DASHBOARD_BLOCKS_LOCAL_DB_CONFIRM=skuup \
   DASHBOARD_BLOCKS_ADMIN_EMAIL=admin-local@example.test \
   DASHBOARD_BLOCKS_VIEWER_EMAIL=viewer-local@example.test \
   npm run local:seed-dashboard-blocks
 ```
 
+Le nom `skuup` correspond à la base du Compose local; comme pour les autres
+noms autorisés, il exige loopback et confirmation explicite. Pour cibler une
+base distincte réellement nommée `skkup`, remplacez la confirmation par
+`DASHBOARD_BLOCKS_LOCAL_DB_CONFIRM=skkup`.
 Le script refuse la production, tout `NODE_ENV` autre que `development` ou
 `test`, toute URL PostgreSQL hors loopback, tout nom de base absent de la liste
 locale et toute confirmation qui ne correspond pas exactement au nom ciblé.
@@ -472,11 +497,16 @@ Il refuse aussi les fragments et paramètres de query qui peuvent modifier la
 cible (`host`, `hostaddr`, `port`, `service`, socket, etc.); seul
 `schema=public` est accepté puis retiré du DSN canonique transmis à Prisma. Le
 userinfo et le port sont validés. Le script ne charge aucun `.env` et ne se
-connecte qu'après ces contrôles. Le nom de base `skkup` est accepté pour le
-compose local seulement avec la confirmation explicite ci-dessus. Les créations
+connecte qu'après ces contrôles. Le nom de base `skkup` est accepté uniquement si une
+base homonyme est réellement ciblée. Les créations
 et mises à jour sont transactionnelles et aucune suppression n'est effectuée.
 La date de référence est aujourd'hui en UTC; fixer
 `DASHBOARD_BLOCKS_SEED_DATE=AAAA-MM-JJ` pour rejouer la même fenêtre temporelle.
+Les codes de démonstration sont fictifs, sans valeur et stockés chiffrés avec
+`SHOP_CODE_ENCRYPTION_KEY_V1`, comme les codes réels. En l’absence de cette
+variable, le seed poursuit avec un stock numérique nul plutôt que de créer des
+codes impossibles à déchiffrer. Une valeur présente mais invalide fait échouer
+le seed.
 Tous les timestamps visibles du plan, dont `Stream.createdAt` et
 `ManagedContent.createdAt/updatedAt`, sont relatifs à cette ancre. Les compteurs
 globaux du dashboard restent tributaires des autres données présentes dans la
