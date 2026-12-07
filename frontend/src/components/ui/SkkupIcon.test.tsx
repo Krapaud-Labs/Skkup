@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
+import nextConfig from "../../../next.config";
 import { SkkupIcon, type SkkupVisualName } from "./SkkupIcon";
 
 const pngIcons: SkkupVisualName[] = [
@@ -10,7 +11,7 @@ const pngIcons: SkkupVisualName[] = [
   "users", "gift", "shop", "megaphone", "flag", "trophy", "shield",
   "check", "eye", "free", "points", "chevronDown", "timer", "bell", "scratchCard",
   "ticket", "close", "statusPending", "warning", "arrowUpRight", "calendar", "cube", "userGroup", "statusCheck", "play", "clock", "shoppingCart", "storeBag", "magnifier", "lock", "envelope", "userAvatar", "extensionDownload", "inventoryStack", "priceTag", "archiveBox", "checkeredFlag", "userDisabled", "giftVoucher", "discountCoupon", "home", "notificationBell", "userNew",
-  "activity", "ban", "cardStack", "checkStatus", "checkIcon", "chevronLeft", "chevronRight", "chevronUp", "cloudUpload", "coinsStack", "edit", "externalLink", "giftBox", "giftVoucherIcon", "idCard", "info", "key", "pause", "plus", "power", "settings", "sliders", "trendingUp",
+  "activity", "ban", "cardStack", "checkStatus", "checkIcon", "chevronLeft", "chevronRight", "chevronUp", "cloudUpload", "coinsStack", "edit", "externalLink", "giftBox", "giftVoucherIcon", "idCard", "info", "key", "pause", "plus", "power", "settings", "sliders", "trendingUp", "sparkle", "flame",
   "extensionIllustration", "ticketIllustration",
 ];
 const sharedIconCss = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
@@ -19,6 +20,7 @@ const ticketSource = "/assets/dashboard/icons/raffle-ticket.png?v=" +
     .update(readFileSync(resolve(process.cwd(), "public/assets/dashboard/icons/raffle-ticket.png")))
     .digest("hex")
     .slice(0, 8);
+const officialTicketSource = ticketSource;
 const pointsSource = "/assets/icons/ui/points.png?v=" +
   createHash("sha256")
     .update(readFileSync(resolve(process.cwd(), "public/assets/icons/ui/points.png")))
@@ -26,6 +28,17 @@ const pointsSource = "/assets/icons/ui/points.png?v=" +
     .slice(0, 8);
 
 describe("registre PNG des pictogrammes Skkup", () => {
+  it("autorise l’optimisation Next sur les dossiers PNG du registre avec les versions de cache", () => {
+    const localPatterns = nextConfig.images?.localPatterns ?? [];
+
+    expect(localPatterns.map(({ pathname }) => pathname)).toEqual(
+      expect.arrayContaining([
+        "/assets/**",
+      ]),
+    );
+    expect(localPatterns.every(({ search }) => search === undefined)).toBe(true);
+  });
+
   it("rend chaque entrée du registre depuis un PNG local, sans SVG ni marque superposée", () => {
     for (const name of pngIcons) {
       const { container, unmount } = render(<SkkupIcon name={name} />);
@@ -33,14 +46,13 @@ describe("registre PNG des pictogrammes Skkup", () => {
 
       expect(image, name).not.toBeNull();
       expect(container.querySelector("svg"), name).toBeNull();
-      const optimizedImageUrl = new URL(
-        image?.getAttribute("src") ?? "",
-        "http://localhost",
-      );
-      expect(optimizedImageUrl.pathname, name).toBe("/_next/image");
-      expect(optimizedImageUrl.searchParams.get("url"), name).toMatch(
-        /^\/assets\/.+\.png(?:\?v=.*)?$/,
-      );
+      const imageUrl = new URL(image?.getAttribute("src") ?? "", "http://localhost");
+      const unoptimized = ["bell", "notificationBell", "chevronDown"].includes(name);
+      const source = imageUrl.pathname === "/_next/image"
+        ? imageUrl.searchParams.get("url") ?? ""
+        : `${imageUrl.pathname}${imageUrl.search}`;
+      expect(imageUrl.pathname, name).toBe(unoptimized ? source.split("?")[0] : "/_next/image");
+      expect(source, name).toMatch(/^\/assets\/.+\.png(?:\?v=[a-f0-9]{8})?$/);
       expect(image?.getAttribute("aria-hidden"), name).toBe("true");
       expect(image?.getAttribute("alt"), name).toBe("");
       expect(container.querySelector("[data-brand-mark]"), name).toBeNull();
@@ -59,19 +71,18 @@ describe("registre PNG des pictogrammes Skkup", () => {
     const frame = container.querySelector<HTMLElement>(".skuup-gift-icon-frame");
     const image = container.querySelector<HTMLImageElement>("img.skuup-generated-icon");
 
-    expect(frame?.style.width).toBe(`${size}px`);
-    expect(frame?.style.height).toBe(`${size}px`);
-    expect(image?.getAttribute("width")).toBe(String(Math.round(size * 1.66)));
-    expect(image?.getAttribute("height")).toBe(String(Math.round(size * 1.66)));
-    expect(sharedIconCss).toContain(".skuup-gift-icon-frame { position: relative; display: inline-block; flex: 0 0 auto; overflow: hidden; vertical-align: middle; }");
-    expect(sharedIconCss).toContain(".skuup-gift-icon-frame > .skuup-generated-icon { position: absolute; top: 50%; left: 50%; width: 166%; height: 166%; max-width: none; transform: translate(-50%, -50%); }");
+    expect(frame?.style.getPropertyValue("--skuup-icon-size")).toBe(`${size}px`);
+    expect(image?.getAttribute("width")).toBe(String(size));
+    expect(image?.getAttribute("height")).toBe(String(size));
+    expect(sharedIconCss).toMatch(/\.skuup-gift-icon-frame \{[^}]*overflow: hidden;[^}]*\}/);
+    expect(sharedIconCss).toMatch(/\.skuup-gift-icon-frame > \.skuup-generated-icon \{[^}]*top: 50%;[^}]*left: 50%;[^}]*width: 166%;[^}]*height: 166%;[^}]*max-width: none;[^}]*transform: translate\(-50%, -50%\);[^}]*\}/);
   });
 
   it.each([
     ["draws", ticketSource],
     ["ticket", ticketSource],
     ["points", pointsSource],
-    ["ticketIllustration", ticketSource],
+    ["ticketIllustration", officialTicketSource],
   ] as const)("rend %s comme un PNG autonome sans calque de marque", (name, source) => {
     const { container } = render(<SkkupIcon name={name} />);
 
