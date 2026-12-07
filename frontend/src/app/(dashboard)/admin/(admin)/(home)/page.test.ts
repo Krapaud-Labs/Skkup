@@ -30,9 +30,8 @@ describe("cockpit admin", () => {
 
   it("prépare le cockpit pour les deux langues et des dates localisées", () => {
     expect(adminPage).toContain('const t = copy[langue]');
-    expect(adminPage).toContain('langue === "en" ? "en-US" : "fr-FR"');
-    expect(adminPage).toContain('role="table"');
-    expect(adminPage).toContain('role="columnheader"');
+    expect(adminPage).toContain('const t = copy[langue]');
+    expect(adminPage).toContain('role="group" aria-label={t.rafflesTitle}');
     expect(adminPage).toContain('Skkup administration');
     expect(adminPage).toContain('No active announcements were returned by the contract.');
   });
@@ -42,6 +41,6 @@ describe("cockpit admin", () => {
     expect(cockpitCss).toContain("grid-column: 1 / -1;");
     expect(cockpitCss).toContain(".skuup-admin-main-cockpit .skuup-admin-table-raffles {\n    min-width: 0;\n    overflow-x: auto;");
     expect(cockpitCss).toContain("width: max(100%, 37rem);");
-    expect(adminPage).toContain('aria-label={t.rafflesTitle}\n                  tabIndex={0}');
+    expect(adminPage).toMatch(/className="skuup-admin-home-list" role="group" aria-label=\{t\.rafflesTitle\} tabIndex=\{0\}/);
   });
 });

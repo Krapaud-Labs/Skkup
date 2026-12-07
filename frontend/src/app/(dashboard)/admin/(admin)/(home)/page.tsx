@@ -248,6 +248,7 @@ function Cockpit() {
         {chargement && <EtatChargementDashboard titre={t.loading} description={langue === "en" ? "Preparing service indicators and operations." : "Préparation des indicateurs et des opérations."} />}
         {erreur && (
           <section className="skuup-premium-panel skuup-admin-alert-error">
+            <p role="alert">{erreur}</p>
             <button
               className="skuup-button skuup-button-primary mt-4"
               type="button"
@@ -324,7 +325,7 @@ function Cockpit() {
                     {t.allRaffles}
                   </Link>
                 </div>
-                <div className="skuup-admin-home-list" role="group" aria-label={t.rafflesTitle}>
+                <div className="skuup-admin-home-list" role="group" aria-label={t.rafflesTitle} tabIndex={0}>
                   {resume.raffles.length ? (
                     resume.raffles.slice(0, 3).map((raffle) => (
                       <Link
@@ -371,7 +372,7 @@ function Cockpit() {
                   {t.seeReports}
                 </Link>
               </div>
-                <div className="skuup-admin-home-list" role="group" aria-label={t.reports}>
+                <div className="skuup-admin-home-list" role="group" aria-label={t.reports} tabIndex={0}>
                 {resume.fraudFlags.length ? (
                   resume.fraudFlags.slice(0, 3).map((flag) => (
                     <Link
@@ -427,7 +428,7 @@ function Cockpit() {
                     </Link>
                   </span>
                 </div>
-                <div className="skuup-admin-home-list" role="group" aria-label={t.lotsTitle}>
+                <div className="skuup-admin-home-list" role="group" aria-label={t.lotsTitle} tabIndex={0}>
                   {resume.lots.length ? (
                     resume.lots.slice(0, 3).map((lot) => (
                       <Link
@@ -482,7 +483,7 @@ function Cockpit() {
                     </Link>
                   </span>
                 </div>
-                <div className="skuup-admin-home-list" role="group" aria-label={t.announcementsTitle}>
+                <div className="skuup-admin-home-list" role="group" aria-label={t.announcementsTitle} tabIndex={0}>
                   {resume.announcements.length ? (
                     resume.announcements.slice(0, 3).map((announcement) => (
                       <Link

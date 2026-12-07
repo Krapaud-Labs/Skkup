@@ -3,12 +3,16 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 
-const { remplacer, recupererProfil } = vi.hoisted(() => ({
-  remplacer: vi.fn(),
-  recupererProfil: vi.fn(),
-}));
+const { remplacer, recupererProfil, router } = vi.hoisted(() => {
+  const remplacer = vi.fn();
+  return {
+    remplacer,
+    recupererProfil: vi.fn(),
+    router: { replace: remplacer },
+  };
+});
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: remplacer }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/dashboard", () => ({ recupererProfil }));
 vi.mock("next/image", () => ({ default: (props: React.ImgHTMLAttributes<HTMLImageElement> & { unoptimized?: boolean }) => { const { unoptimized, ...imageProps } = props; void unoptimized; return <img alt={imageProps.alt ?? ""} {...imageProps} />; } }));
 

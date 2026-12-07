@@ -596,7 +596,7 @@ function Lots() {
             </button>
           </div>
           <div
-            className="skuup-admin-inventory-table"
+            className="skuup-admin-inventory-table skuup-admin-scroll-area"
             role="table"
             aria-label="Inventaire des lots"
           >

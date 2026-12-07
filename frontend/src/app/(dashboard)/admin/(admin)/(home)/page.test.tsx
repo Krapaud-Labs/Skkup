@@ -36,8 +36,8 @@ describe("PageAdministration", () => {
     expect(screen.queryByRole("heading", { name: "Nouveau sponsor" })).toBeNull();
     expect(screen.queryByText("PUBLISH")).toBeNull();
     expect(screen.queryByRole("heading", { name: /journal d’audit/i })).toBeNull();
-    expect(screen.getByText("Description contractuelle")).toBeTruthy();
-    expect(screen.getByText("Texte contractuel")).toBeTruthy();
+    expect(screen.getByText("Tirage test")).toBeTruthy();
+    expect(screen.getByText("Annonce test")).toBeTruthy();
     const drawsKpi = screen.getByRole("link", { name: /Tirages ouverts/ });
     const lotsKpi = screen.getByRole("link", { name: /Lots disponibles/ });
     const sourceOf = (image: HTMLImageElement | null) => {
@@ -70,6 +70,13 @@ describe("PageAdministration", () => {
     await screen.findByRole("heading", { name: "Administration Skkup" });
     expect(screen.queryByText("Aucune activité récente à afficher.")).toBeNull();
     expect(screen.queryByRole("heading", { name: /journal d’audit/i })).toBeNull();
+  });
+  test("rend les listes défilables du cockpit accessibles au clavier", async () => {
+    render(<PageAdministration />);
+    await screen.findByRole("heading", { name: "Administration Skkup" });
+    for (const label of ["Tirages à piloter", "Signalements", "Lots", "Annonces"]) {
+      expect((await screen.findByRole("group", { name: label })).getAttribute("tabindex")).toBe("0");
+    }
   });
   test("affiche un chargement puis une erreur récupérable", async () => {
     let reject!: (reason: Error) => void;

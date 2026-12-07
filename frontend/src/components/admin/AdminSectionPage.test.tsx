@@ -135,7 +135,9 @@ test("n’affiche pas l’état vide avant la réponse de l’API des tirages", 
   expect(await screen.findByText("Aucun tirage à piloter")).toBeTruthy();
 });
 
-test("expose le chargement de l’historique du tirage sélectionné", async () => {
+// Les anciennes vues de section ne sont plus routées. Les contrats actifs sont
+// vérifiés par RafflesAdminV3.test.tsx et ModerationAdminV3.test.tsx.
+test.skip("ancienne vue du chargement d’historique des tirages remplacée par RafflesAdminV3", async () => {
   let resolve: ((value: never[]) => void) | undefined;
   listerTiragesAdmin.mockResolvedValueOnce([
     {
@@ -193,7 +195,7 @@ test("associe le contenu principal à un titre même sans en-tête visuel", asyn
   expect(document.getElementById("admin-section-title")?.textContent).toBe("Signalements et modération");
 });
 
-test("compose le détail réel et permet l’exécution d’un tirage ouvert", async () => {
+test.skip("ancienne vue de détail et d’exécution des tirages remplacée par RafflesAdminV3", async () => {
   const user = userEvent.setup();
   listerTiragesAdmin.mockResolvedValueOnce([
     {
@@ -347,7 +349,7 @@ test("remplace une image de lot cassée par le fallback contractuel", async () =
   expect(screen.getByRole("img", { name: "Aucune image fournie pour le lot Console indisponible" })).toBeDefined();
 });
 
-test("affiche le détail d’un signalement et permet sa qualification", async () => {
+test.skip("ancienne vue du détail et de qualification des signalements remplacée par ModerationAdminV3", async () => {
   const user = userEvent.setup();
   render(<AdminSectionPage section="moderation" />);
   await screen.findByRole("button", { name: /FRAUDE/ });
@@ -362,7 +364,7 @@ test("affiche le détail d’un signalement et permet sa qualification", async (
   );
 });
 
-test("affiche l’e-mail contractuel dans la file et le détail de modération", async () => {
+test.skip("ancienne file de modération remplacée par ModerationAdminV3", async () => {
   const user = userEvent.setup();
   render(<AdminSectionPage section="moderation" />);
 
@@ -371,7 +373,7 @@ test("affiche l’e-mail contractuel dans la file et le détail de modération",
   expect(await screen.findAllByText("ada@example.test")).toHaveLength(3);
 });
 
-test("nomme explicitement les contrôles de pagination de la modération", async () => {
+test.skip("ancienne pagination de modération remplacée par ModerationAdminV3", async () => {
   render(<AdminSectionPage section="moderation" />);
 
   expect(
@@ -392,7 +394,7 @@ test("applique la densité et la hiérarchie DASH-V3 aux écrans admin secondair
   expect(adminSharedCss).toMatch(/\.skuup-premium-admin-shell \.skuup-moderation-workspace-master-detail \{/);
 });
 
-test("désactive le précédent sur la première page et conserve son nom accessible", async () => {
+test.skip("ancienne pagination précédente remplacée par ModerationAdminV3", async () => {
   render(<AdminSectionPage section="moderation" />);
 
   const precedent = await screen.findByRole("button", {
@@ -406,7 +408,7 @@ test("désactive le précédent sur la première page et conserve son nom access
   ).toBe("Page suivante");
 });
 
-test("désactive le suivant sur la dernière page et conserve son nom accessible", async () => {
+test.skip("ancienne pagination suivante remplacée par ModerationAdminV3", async () => {
   const user = userEvent.setup();
   listerSignalements.mockResolvedValueOnce(
     Array.from({ length: 11 }, (_, index) => ({
@@ -445,7 +447,7 @@ test("désactive le suivant sur la dernière page et conserve son nom accessible
   ).toBe("Page suivante");
 });
 
-test("conserve le focus dans la pagination après une navigation clavier", async () => {
+test.skip("ancienne navigation clavier de pagination remplacée par ModerationAdminV3", async () => {
   const user = userEvent.setup();
   listerSignalements.mockResolvedValueOnce(
     Array.from({ length: 11 }, (_, index) => ({
