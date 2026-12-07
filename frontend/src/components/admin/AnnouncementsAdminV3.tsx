@@ -808,6 +808,7 @@ export function AnnouncementsAdminV3() {
           </div>}
           <div
             id="announcement-editor-panel"
+            className={`skuup-announcement-editor-panel${tab === "edition" ? " is-editing" : ""}`}
             role="tabpanel"
             aria-labelledby={selected ? `announcement-tab-${tab === "edition" ? "edition" : tab === "revisions" ? "revisions" : "history"}` : "announcement-editor-title"}
           >
@@ -819,6 +820,7 @@ export function AnnouncementsAdminV3() {
                 <h2 className="skuup-admin-modal-title" id="announcement-editor-title">
                   {selected ? t.editAnnouncement : t.createAnnouncement}
                 </h2>
+                <div className="skuup-announcement-editor-fields">
                 <label className="skuup-admin-field mt-5">
                   {t.titleField}
                   <input
@@ -857,29 +859,6 @@ export function AnnouncementsAdminV3() {
                     />
                   </label>
                 </div>
-                <div className="skuup-announcement-editor-actions">
-                  <button type="button" className="skuup-button skuup-button-outline" onClick={() => !saving && setEditorOpen(false)} disabled={saving}>{t.cancel}</button>
-                  <button
-                    className="skuup-button skuup-button-primary"
-                    disabled={saving || selected?.status === "ARCHIVED"}
-                  >
-                    {saving ? t.saving : selected ? t.save : t.create}
-                  </button>
-                  {selected && selected.status !== "ARCHIVED" && (
-                    <button
-                      type="button"
-                      className="skuup-button skuup-button-outline"
-                      onClick={() => void toggle(selected)}
-                      disabled={saving}
-                    >
-                      <span className="inline-flex items-center gap-1">{selected.status === "DRAFT" ? <SkkupIcon name="megaphone" size={16} /> : <SkkupIcon name="archiveBox" size={16} />}{selected.status === "DRAFT" ? t.publish : t.archive}</span>
-                    </button>
-                  )}
-                  {selected?.status === "ARCHIVED" && (
-                    <button type="button" className="skuup-button skuup-button-outline" onClick={() => void toggle(selected)} disabled={saving}>
-                      <span className="inline-flex items-center gap-1"><SkkupIcon name="archiveBox" size={16} />{t.restore}</span>
-                    </button>
-                  )}
                 </div>
               </>
             ) : (
@@ -921,6 +900,30 @@ export function AnnouncementsAdminV3() {
               </section>
             )}
           </div>
+          {tab === "edition" && <div className="skuup-announcement-editor-actions">
+            <button type="button" className="skuup-button skuup-button-outline" onClick={() => !saving && setEditorOpen(false)} disabled={saving}>{t.cancel}</button>
+            <button
+              className="skuup-button skuup-button-primary"
+              disabled={saving || selected?.status === "ARCHIVED"}
+            >
+              {saving ? t.saving : selected ? t.save : t.create}
+            </button>
+            {selected && selected.status !== "ARCHIVED" && (
+              <button
+                type="button"
+                className="skuup-button skuup-button-outline"
+                onClick={() => void toggle(selected)}
+                disabled={saving}
+              >
+                <span className="inline-flex items-center gap-1">{selected.status === "DRAFT" ? <SkkupIcon name="megaphone" size={16} /> : <SkkupIcon name="archiveBox" size={16} />}{selected.status === "DRAFT" ? t.publish : t.archive}</span>
+              </button>
+            )}
+            {selected?.status === "ARCHIVED" && (
+              <button type="button" className="skuup-button skuup-button-outline" onClick={() => void toggle(selected)} disabled={saving}>
+                <span className="inline-flex items-center gap-1"><SkkupIcon name="archiveBox" size={16} />{t.restore}</span>
+              </button>
+            )}
+          </div>}
         </form></div>}
       </div>
     </Shell>
