@@ -24,3 +24,8 @@ client-deliverables/
 .kit-reports/
 .context-manifest.tsv
 /docs/project-management/mvp-001-conversation-history-2026-10-20.md
+.agentic/observability/*.env
+.agentic/observability/.env
+.worktrees/
+# Local proof artifacts are retained here and excluded from product delivery.
+/reports/
