@@ -34,6 +34,74 @@ npm run test:e2e -- --runInBand
 npm run typecheck
 ```
 
+## E-mails transactionnels Hostinger Mail API
+
+Les routes présentes sont `POST /auth/password-reset/request`,
+`POST /auth/password-reset/confirm`, `POST /auth/email-verification/confirm`,
+`POST /auth/email-verification/resend` (session requise) et `POST /contact`.
+Le schéma conserve les jetons reset/vérification sous forme de hash. La
+confirmation reset révoque les sessions, appariements de l'extension et
+sessions de suivi. La demande reset répond de façon neutre même lorsque le
+transport échoue. L'inscription reste possible si le message de vérification
+ne part pas. Le formulaire contact ne journalise ni ne persiste son corps et
+retourne une erreur générique si l’API refuse la demande.
+
+`HostingerMailTransport` utilise le contrat officiel `POST
+/api/v1/mailboxes/{mailboxResourceId}/send`, avec jeton Bearer, délai maximal de
+8 secondes, redirections HTTP refusées et erreurs neutralisées. Il est inactif
+si `HOSTINGER_MAIL_API_TOKEN` ou `HOSTINGER_MAIL_MAILBOX_RESOURCE_ID` manque.
+Aucun SMTP de secours n’existe. Le JSON ne contient ni `from` ni `reply_to` :
+Hostinger impose l’adresse de la mailbox gérée comme From et utilise le nom
+visible fixe `Skkup`. Configurez l’identifiant d’une mailbox existante, déjà
+autorisée pour le jeton; ne créez pas de mailbox pour cette intégration. Le nom
+d’expéditeur ne transforme pas le From en alias.
+
+L’alias `no-reply@skkup.fr` reste destiné aux automatisations lorsque la
+plateforme l’autorise, mais l’API Hostinger documentée ne permet pas de le
+choisir; avec ce transport, l’adresse principale de la mailbox apparaît comme
+expéditeur selon l’autorisation du propriétaire. `contact@skkup.fr` est le
+destinataire fixe du formulaire; l’adresse du visiteur est incluse dans le
+contenu et n’est pas utilisée en Reply-To, champ absent du contrat Mail API.
+La réponse Hostinger `204` signifie seulement « accepté pour distribution »;
+elle ne confirme pas la remise finale au destinataire. Le code courant ne
+contient ni outbox transactionnelle ni attribution de points de parrainage à
+la vérification. Le token Mail API `skkup-local-dev` a été créé pour la mailbox
+autorisée, mais `GET /api/v1/me` a répondu HTTP 403; le `resourceId` n’est pas
+confirmé. Le runtime mail n’a pas été vérifié et aucun e-mail réel n’a été
+envoyé. Les limites de débit utilisent le stockage mémoire NestJS par processus:
+les compteurs repartent à zéro au redémarrage et ne sont pas partagés entre
+instances. La valeur runtime de `TRUSTED_PROXY_HOPS` n’a pas été vérifiée.
+
+Les URLs de frontend utilisent `FRONTEND_PUBLIC_URL`. Configurez le jeton Mail
+API (pas le jeton Hosting API) et l’identifiant ressource de la mailbox dans
+`backend/.env.mail`, fichier local ignoré par Git et chargé uniquement par le
+service `backend` dans Docker Compose. Démarrez depuis la racine du dépôt :
+
+```bash
+cp backend/mail.env.example backend/.env.mail
+chmod 600 backend/.env.mail
+```
+
+Renseignez les deux valeurs dans `backend/.env.mail` depuis un éditeur local,
+sans les copier dans un terminal partagé ou un journal. `.env.mail` est exclu
+du suivi Git par `backend/.gitignore`. Utilisez Docker Compose 2.24.0 ou plus
+récent pour que l’entrée `env_file` optionnelle (`required: false`) soit prise
+en charge. Après configuration, recréez le backend pour charger les valeurs :
+`docker compose up -d --force-recreate backend`. Le fichier d’exemple ne contient
+aucun secret; ne placez jamais ces valeurs dans le `.env` racine, qui est
+injecté à plusieurs services. Ne les ajoutez jamais au dépôt ou aux logs.
+Pour obtenir l’identifiant sans envoyer de message, appelez `GET
+https://api.mail.hostinger.com/api/v1/me` avec le jeton Mail API limité à la
+mailbox concernée, puis relevez son `resourceId` dans la réponse `data` à côté
+de `address`. Ne copiez pas le jeton dans un terminal partagé ni dans une
+capture; n’utilisez pas les jetons de Hosting API. Cette lecture seule ne teste
+pas l’envoi.
+Le backend ne lit jamais le contenu des erreurs Hostinger. Sources officielles :
+[API Mail](https://docs.hostinger.com/emails/mail-api.md),
+[compte authentifié et liste des mailboxes](https://docs.hostinger.com/emails/mail-api/account/get-the-authenticated-account.md),
+[SendApi](https://github.com/hostinger/mail-api-typescript-sdk/blob/main/docs/SendApi.md),
+[schéma du corps d’envoi](https://github.com/hostinger/mail-api-python-sdk/blob/main/docs/V1SendRequest.md).
+
 ## Crédit des points de visionnage
 
 Le backend crédite 10 points par heure complète de visionnage validé. Les

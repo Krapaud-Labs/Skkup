@@ -3,9 +3,12 @@ import {
   ConflictException,
   Injectable,
   UnauthorizedException,
+  Inject,
+  Optional,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import * as bcrypt from 'bcrypt';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,8 +19,59 @@ import { SessionRevocationService } from './session-revocation.service';
 import { erreurInterne } from '../common/erreur-interne';
 import { RealtimeService } from '../realtime/realtime.service';
 import { DUREE_SESSION_SECONDES, jourConnexion } from './cookie-session';
+import { TRANSACTIONAL_MAIL } from '../mail/transactional-mail.port';
+import type { TransactionalMailPort } from '../mail/transactional-mail.port';
 
 const NOMBRE_TOURS_HASH = 12;
+const DUREE_VERIFICATION_MS = 24 * 60 * 60 * 1000;
+const DUREE_RESET_MS = 60 * 60 * 1000;
+
+function empreinteJeton(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+function urlPubliqueSecurisee(chemin: string, token: string): string {
+  const origine = process.env.FRONTEND_PUBLIC_URL?.trim();
+  if (!origine) throw new Error('URL frontend absente.');
+  let url: URL;
+  try {
+    url = new URL(origine);
+  } catch {
+    throw new Error('URL frontend invalide.');
+  }
+  const production = process.env.NODE_ENV === 'production';
+  const hoteProductionAutorise =
+    url.hostname === 'skkup.fr' || url.hostname.endsWith('.skkup.fr');
+  const localhostAutorise =
+    !production && ['localhost', '127.0.0.1', '::1'].includes(url.hostname);
+  if (
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    (url.pathname !== '/' && url.pathname !== '') ||
+    (production
+      ? url.protocol !== 'https:' || !hoteProductionAutorise
+      : !['https:', 'http:'].includes(url.protocol) ||
+        (url.protocol === 'http:' && !localhostAutorise))
+  ) {
+    throw new Error('URL frontend non autorisée.');
+  }
+  return `${url.origin}${chemin}#token=${encodeURIComponent(token)}`;
+}
+
+function echapperHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return entities[character];
+  });
+}
 
 @Injectable()
 export class AuthService {
@@ -26,6 +80,9 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly sessionRevocation: SessionRevocationService,
     private readonly realtime?: RealtimeService,
+    @Optional()
+    @Inject(TRANSACTIONAL_MAIL)
+    private readonly mail?: TransactionalMailPort,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -60,7 +117,182 @@ export class AuthService {
     }
 
     await this.realtime?.notifierNombreUtilisateurs();
+    await this.envoyerVerificationSiDisponible(utilisateur);
     return this.genererSession(utilisateur);
+  }
+
+  /** Une inscription reste possible même si l'envoi transactionnel est indisponible. */
+  private async envoyerVerificationSiDisponible(
+    utilisateur: {
+      id: string;
+      email: string;
+    },
+    invaliderAnciensJetons = false,
+  ): Promise<void> {
+    if (!this.mail) return;
+    const token = randomBytes(32).toString('hex');
+    const tokenHash = empreinteJeton(token);
+    try {
+      const data = {
+        userId: utilisateur.id,
+        tokenHash,
+        expiresAt: new Date(Date.now() + DUREE_VERIFICATION_MS),
+      };
+      if (invaliderAnciensJetons) {
+        await this.prisma.$transaction(async (tx) => {
+          await tx.emailVerificationToken.deleteMany({
+            where: { userId: utilisateur.id },
+          });
+          await tx.emailVerificationToken.create({ data });
+        });
+      } else {
+        await this.prisma.emailVerificationToken.create({ data });
+      }
+      const url = urlPubliqueSecurisee('/verifier-email', token);
+      await this.mail.send({
+        to: utilisateur.email,
+        subject: 'Vérifiez votre adresse e-mail Skkup',
+        text: `Confirmez votre adresse avec ce lien : ${url}\nCe lien expire dans 24 heures.`,
+        html: `<p>Confirmez votre adresse e-mail Skkup :</p><p><a href="${echapperHtml(url)}">Vérifier mon adresse</a></p><p>Ce lien expire dans 24 heures.</p>`,
+      });
+    } catch {
+      // L'inscription ne prétend jamais que le message a été distribué.
+      try {
+        await this.prisma.emailVerificationToken.deleteMany({
+          where: { tokenHash },
+        });
+      } catch {
+        // Une table absente ne doit pas transformer une inscription en panne.
+      }
+    }
+  }
+
+  /** Demande neutre pour ne pas révéler l'existence d'un compte. */
+  async demanderReinitialisationMotDePasse(email: string): Promise<void> {
+    if (!this.mail) return;
+    const utilisateur = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, email: true },
+    });
+    if (!utilisateur) return;
+
+    const token = randomBytes(32).toString('hex');
+    const tokenHash = empreinteJeton(token);
+    try {
+      await this.prisma.passwordResetToken.deleteMany({
+        where: { userId: utilisateur.id },
+      });
+      await this.prisma.passwordResetToken.create({
+        data: {
+          userId: utilisateur.id,
+          tokenHash,
+          expiresAt: new Date(Date.now() + DUREE_RESET_MS),
+        },
+      });
+      const url = urlPubliqueSecurisee('/reinitialiser-mot-de-passe', token);
+      await this.mail.send({
+        to: utilisateur.email,
+        subject: 'Réinitialisation de votre mot de passe Skkup',
+        text: `Pour choisir un nouveau mot de passe : ${url}\nCe lien expire dans une heure.`,
+        html: `<p>Une demande de réinitialisation a été faite pour votre compte Skkup.</p><p><a href="${echapperHtml(url)}">Choisir un nouveau mot de passe</a></p><p>Ce lien expire dans une heure.</p>`,
+      });
+    } catch {
+      try {
+        await this.prisma.passwordResetToken.deleteMany({
+          where: { tokenHash },
+        });
+      } catch {
+        // Même réponse neutre si la persistance ou le transport est indisponible.
+      }
+    }
+  }
+
+  async confirmerReinitialisationMotDePasse(
+    token: string,
+    nouveauMotDePasse: string,
+  ): Promise<void> {
+    const tokenHash = empreinteJeton(token);
+    const candidat = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      select: { userId: true },
+    });
+    if (!candidat) throw new BadRequestException('Lien invalide ou expiré.');
+    const maintenant = new Date();
+    const passwordHash = await bcrypt.hash(
+      nouveauMotDePasse,
+      NOMBRE_TOURS_HASH,
+    );
+    const consume = await this.prisma.$transaction(async (tx) => {
+      const prise = await tx.passwordResetToken.updateMany({
+        where: {
+          tokenHash,
+          userId: candidat.userId,
+          consumedAt: null,
+          expiresAt: { gt: maintenant },
+        },
+        data: { consumedAt: maintenant },
+      });
+      if (prise.count !== 1) return false;
+      await tx.user.update({
+        where: { id: candidat.userId },
+        data: { passwordHash, sessionVersion: { increment: 1 } },
+      });
+      await tx.authSession.updateMany({
+        where: { userId: candidat.userId, revokedAt: null },
+        data: { revokedAt: maintenant },
+      });
+      await tx.extensionPairing.updateMany({
+        where: { userId: candidat.userId, revoqueAt: null },
+        data: { revoqueAt: maintenant },
+      });
+      await tx.extensionPairingToken.deleteMany({
+        where: { userId: candidat.userId, consommeAt: null },
+      });
+      await tx.watchSession.updateMany({
+        where: { userId: candidat.userId, statut: 'EN_COURS' },
+        data: { statut: 'INVALIDEE', dernierHeartbeatAt: maintenant },
+      });
+      return true;
+    });
+    if (!consume) throw new BadRequestException('Lien invalide ou expiré.');
+    this.sessionRevocation.revoquer(candidat.userId);
+  }
+
+  async confirmerAdresseEmail(token: string): Promise<void> {
+    const tokenHash = empreinteJeton(token);
+    const candidat = await this.prisma.emailVerificationToken.findUnique({
+      where: { tokenHash },
+      select: { userId: true },
+    });
+    if (!candidat) throw new BadRequestException('Lien invalide ou expiré.');
+    const maintenant = new Date();
+    const consume = await this.prisma.$transaction(async (tx) => {
+      const prise = await tx.emailVerificationToken.updateMany({
+        where: {
+          tokenHash,
+          userId: candidat.userId,
+          consumedAt: null,
+          expiresAt: { gt: maintenant },
+        },
+        data: { consumedAt: maintenant },
+      });
+      if (prise.count !== 1) return false;
+      await tx.user.update({
+        where: { id: candidat.userId },
+        data: { emailVerifiedAt: maintenant },
+      });
+      return true;
+    });
+    if (!consume) throw new BadRequestException('Lien invalide ou expiré.');
+  }
+
+  async renvoyerVerificationEmail(userId: string): Promise<void> {
+    const utilisateur = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, emailVerifiedAt: true },
+    });
+    if (!utilisateur || utilisateur.emailVerifiedAt) return;
+    await this.envoyerVerificationSiDisponible(utilisateur, true);
   }
 
   async login(dto: LoginDto) {
