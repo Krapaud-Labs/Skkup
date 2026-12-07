@@ -47,6 +47,13 @@ implique une gestion des relations sponsors côté back-office.
 
 - Inscription et connexion exclusivement via le formulaire natif du site,
   avec adresse email, mot de passe et pseudo à l'inscription.
+- Le formulaire d'inscription accepte un code de parrainage facultatif. Chaque
+  compte dispose d'un code unique consultable dans l'API authentifiée. Un code
+  valide associe le nouveau compte à un seul parrain au moment de la création;
+  l'auto-parrainage et les codes invalides sont refusés. Une notification est
+  envoyée au filleul et au parrain, sans partager l'adresse du filleul avec le
+  parrain. Aucun bonus ni crédit de points n'est attribué. L'envoi est
+  best-effort et synchrone, sans outbox ni reprise après échec.
 - Aucun compte d’une plateforme tierce ne peut servir à créer un compte,
   ouvrir une session ou récupérer une session Skkup.
 - Une liaison OAuth éventuelle à un compte de plateforme est une évolution

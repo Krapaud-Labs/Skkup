@@ -24,6 +24,9 @@ import {
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { PasswordResetRequestDto } from './dto/password-reset-request.dto';
+import { PasswordResetConfirmDto } from './dto/password-reset-confirm.dto';
+import { EmailVerificationConfirmDto } from './dto/email-verification-confirm.dto';
 
 interface RequeteAuthentifiee extends Request {
   user: { userId: string; email: string; sessionId: string };
@@ -57,9 +60,21 @@ export class AuthController {
     @Body() dto: RegisterDto,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const { accessToken, pseudo } = await this.authService.register(dto);
+    const { accessToken, pseudo, codeParrainage } =
+      await this.authService.register(dto);
     this.poserCookieSession(response, accessToken);
-    return { pseudo };
+    return { pseudo, codeParrainage };
+  }
+
+  @Get('referral-code')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async codeParrainage(@Req() req: RequeteAuthentifiee) {
+    return {
+      codeParrainage: await this.authService.obtenirCodeParrainage(
+        req.user.userId,
+      ),
+    };
   }
 
   @Post('login')
@@ -73,6 +88,50 @@ export class AuthController {
     const { accessToken, pseudo } = await this.authService.login(dto);
     this.poserCookieSession(response, accessToken);
     return { pseudo };
+  }
+
+  @Post('password-reset/request')
+  @UseGuards(PostAuthThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: 60 * 60_000 } })
+  @HttpCode(HttpStatus.ACCEPTED)
+  async demanderReinitialisation(@Body() dto: PasswordResetRequestDto) {
+    await this.authService.demanderReinitialisationMotDePasse(dto.email);
+    return {
+      message:
+        'Si un compte correspond à cette adresse, la demande sera traitée.',
+    };
+  }
+
+  @Post('password-reset/confirm')
+  @UseGuards(PostAuthThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60 * 60_000 } })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async confirmerReinitialisation(
+    @Body() dto: PasswordResetConfirmDto,
+  ): Promise<void> {
+    await this.authService.confirmerReinitialisationMotDePasse(
+      dto.token,
+      dto.nouveauMotDePasse,
+    );
+  }
+
+  @Post('email-verification/confirm')
+  @UseGuards(PostAuthThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60 * 60_000 } })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async confirmerAdresseEmail(
+    @Body() dto: EmailVerificationConfirmDto,
+  ): Promise<void> {
+    await this.authService.confirmerAdresseEmail(dto.token);
+  }
+
+  @Post('email-verification/resend')
+  @UseGuards(JwtAuthGuard, PostAuthThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: 60 * 60_000 } })
+  @HttpCode(HttpStatus.ACCEPTED)
+  async renvoyerVerification(@Req() req: RequeteAuthentifiee) {
+    await this.authService.renvoyerVerificationEmail(req.user.userId);
+    return { message: 'La demande a été traitée.' };
   }
 
   /** Le changement invalide la session courante et les appareils associés. */

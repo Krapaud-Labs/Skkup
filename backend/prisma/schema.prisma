@@ -99,6 +99,10 @@ enum ManagedContentStatus {
 // ─── Comptes utilisateurs ────────────────────────────────────────────────────
 model User {
   id               String    @id @default(cuid())
+  codeParrainage   String    @unique @default(dbgenerated("upper(substr(md5(gen_random_uuid()::text), 1, 12))"))
+  filleuls         User[]    @relation("Parrainage")
+  parrainId        String?
+  parrain          User?     @relation("Parrainage", fields: [parrainId], references: [id], onDelete: SetNull)
   email            String    @unique
   passwordHash     String
   // Version incrémentée lors d'un changement de mot de passe pour invalider
@@ -113,25 +117,59 @@ model User {
   soldePoints      Int       @default(0)
   createdAt        DateTime  @default(now())
 
-  linkedPlatformAccounts LinkedPlatformAccount[]
-  extensionPairingTokens ExtensionPairingToken[]
-  extensionPairings      ExtensionPairing[]
-  watchSessions          WatchSession[]
-  pointsTransactions     PointsTransaction[]
-  raffleTickets          RaffleTicket[]
-  raffleWinners          RaffleWinner[]
-  raffleDrawAudits       RaffleDrawAudit[]
-  scratchCards           ScratchCard[]
-  announcementsCreated   Announcement[]
-  fraudFlags             FraudFlag[]
-  contentsCreated        ManagedContent[]        @relation("contentCreatedBy")
-  contentsUpdated        ManagedContent[]        @relation("contentUpdatedBy")
-  contentVersions        ContentVersion[]
-  auditEvents            ContentAuditEvent[]
-  authSessions           AuthSession[]
-  shopPurchases          ShopPurchase[]
+  linkedPlatformAccounts  LinkedPlatformAccount[]
+  extensionPairingTokens  ExtensionPairingToken[]
+  extensionPairings       ExtensionPairing[]
+  watchSessions           WatchSession[]
+  pointsTransactions      PointsTransaction[]
+  raffleTickets           RaffleTicket[]
+  raffleWinners           RaffleWinner[]
+  raffleDrawAudits        RaffleDrawAudit[]
+  scratchCards            ScratchCard[]
+  announcementsCreated    Announcement[]
+  fraudFlags              FraudFlag[]
+  contentsCreated         ManagedContent[]         @relation("contentCreatedBy")
+  contentsUpdated         ManagedContent[]         @relation("contentUpdatedBy")
+  contentVersions         ContentVersion[]
+  auditEvents             ContentAuditEvent[]
+  authSessions            AuthSession[]
+  shopPurchases           ShopPurchase[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  emailVerifiedAt         DateTime?
 
+  @@index([parrainId])
   @@map("users")
+}
+
+model EmailVerificationToken {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
 }
 
 // Un JWT correspond à une seule connexion navigateur/appareil. Le sid reste

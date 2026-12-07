@@ -467,3 +467,121 @@ Les lots exposent `imageUrl`, une URL HTTPS fournie par le catalogue réel. Le
 champ est nullable quand aucun média n'est disponible. L'API ne génère ni
 miniature ni image de remplacement : les clients doivent afficher un état
 neutre lorsque `imageUrl` vaut `null` ou que la ressource échoue.
+
+## E-mails transactionnels Hostinger (contrat courant)
+
+Cette section décrit les routes et l'adaptateur actuellement implémentés pour
+la récupération du mot de passe, la vérification e-mail et le formulaire de
+contact. Le transport est implémenté dans le code. Sa configuration effective dans le
+runtime n’a pas été vérifiée.
+
+État constaté dans le code: les routes reset, confirmation,
+confirmation d'adresse, renvoi authentifié et contact sont présentes.
+`MailModule` injecte `HostingerMailTransport`, qui appelle l'API Mail officielle
+uniquement si `HOSTINGER_MAIL_API_TOKEN` et
+`HOSTINGER_MAIL_MAILBOX_RESOURCE_ID` sont tous deux configurés côté serveur.
+Sans configuration ou si l'API échoue, reset/vérification restent neutres et
+contact retourne une erreur générique; les tentatives de vérification non
+envoyées ne bloquent pas l'inscription. La confirmation reset change le mot
+de passe et révoque les sessions atomiquement. La confirmation e-mail renseigne
+`emailVerifiedAt`, mais ne crédite pas de referral. Aucun `EmailOutbox` n'est
+implémenté; les mentions d'outbox ci-dessous désignent une évolution future.
+Le token Mail API `skkup-local-dev` a été créé pour la mailbox autorisée. La
+lecture seule `GET /api/v1/me` a répondu HTTP 403; le `resourceId` n’est donc
+pas confirmé. Le secret n’est pas dans le dépôt, le runtime n’a pas été vérifié
+et aucun message réel n’a été envoyé.
+
+- `POST /auth/password-reset/request` reçoit `{ email }` et répond toujours
+  `202` avec le même corps neutre, que l'adresse existe ou non. Si elle
+  correspond à un compte, créer un jeton distinct de 32 octets CSPRNG et
+  stocker uniquement son hash. Le jeton expire après 1 heure. Dans le code
+  courant l'envoi est synchrone; si le transport échoue, le jeton est supprimé
+  et l'endpoint garde sa réponse générique. La cible de fiabilité peut migrer
+  vers l'outbox décrite dans le modèle.
+- Le backend génère un lien vers
+  `${FRONTEND_PUBLIC_URL}/reinitialiser-mot-de-passe#token=<jeton>`. Le fragment
+  est transmis au navigateur dans le lien; le backend ne purge pas ce fragment
+  côté client. Le frontend doit le lire puis le retirer de l'URL avant tout
+  chargement de ressource tierce ou d'outil analytique. Cette protection
+  frontend n'est pas attestée par l'implémentation backend.
+  Le formulaire envoie ensuite
+  `POST /auth/password-reset/confirm` avec `{ token, nouveauMotDePasse }`. La
+  confirmation consomme le jeton et change le hash du mot de passe dans une
+  seule transaction, incrémente `sessionVersion`, puis invalide les sessions
+  par le mécanisme existant. Réponse `204` en succès, `400` pour jeton
+  invalide, expiré ou déjà consommé.
+- À l'inscription, le service crée un jeton de vérification de 32 octets,
+  stocke son hash (jamais le jeton brut) et tente l'envoi. Le jeton expire
+  après 24 heures; après échec d'envoi, le code le supprime et laisse
+  l'inscription aboutir. Le renvoi exposé est
+  `POST /auth/email-verification/resend`, authentifié, réponse `202` neutre.
+  Son appel dépend de la configuration Mail API. Aucun endpoint
+  `/auth/email-verification/request` n'est défini.
+- Le payload `POST /auth/register` accepte le champ facultatif
+  `codeParrainage`, composé de 12 caractères hexadécimaux. Tout compte possède
+  un code unique, disponible à son titulaire via `GET /auth/referral-code`
+  (session requise) et renvoyé après inscription. Un code absent n'ajoute pas
+  de relation; un code inconnu ou l'auto-parrainage est refusé avant la
+  création du compte. La relation filleul-parrain est fixée à la création et
+  ne peut pas être remplacée. Le backend envoie une notification au filleul et
+  une au parrain, si Mail API est configurée. Le message au parrain ne révèle
+  pas l'adresse e-mail du filleul. Aucun bonus ni crédit n'est attribué.
+  Envoi best-effort synchrone, sans reprise/outbox après erreur.
+- Le backend génère un lien vers
+  `${FRONTEND_PUBLIC_URL}/verifier-email#token=<jeton>`. Le fragment est
+  transmis au navigateur; le backend ne purge pas ce fragment côté client. Le
+  frontend doit le lire puis le retirer de l'URL avant tout chargement de
+  ressource tierce ou d'outil analytique. Cette protection frontend n'est pas
+  attestée par l'implémentation backend. La page envoie ensuite
+  `POST /auth/email-verification/confirm` avec
+  `{ token }`. En transaction, le serveur valide et consomme le jeton et
+  renseigne `emailVerifiedAt`. La relation de parrainage, si un code est fourni,
+  est créée dès l'inscription et n'attend pas la vérification d'adresse. Elle
+  ne crédite aucun point et ne crée aucune transaction de récompense.
+- `POST /contact` reçoit `{ name, email, subject, message }`. Le DTO limite le
+  nom à 100 caractères, l'adresse e-mail à 254, le sujet à 120 et le message à
+  5 000; les minima sont respectivement 2, 3 et 10 caractères pour le nom, le
+  sujet et le message. Destinataire fixe `contact@skkup.fr`. L'expéditeur
+  effectif est l'adresse principale de la mailbox Hostinger autorisée (l'API ne permet pas
+  de définir `from` ni `reply_to`); l'adresse validée fournie par le visiteur
+  figure dans le contenu du message. Le client ne choisit pas le destinataire.
+  Le contrôleur retourne `202` lorsque l'API accepte l'envoi (`204` Hostinger)
+  et une erreur générique si la configuration manque ou si l'API échoue. Cette
+  acceptation ne prouve pas la remise finale au destinataire. Ne pas conserver
+  le corps du message.
+- Les URL sont construites uniquement depuis `FRONTEND_PUBLIC_URL`, HTTPS
+  obligatoire en production. Le backend place le jeton dans le fragment URL,
+  mais ne contrôle pas le comportement de la page frontend. Le retrait du
+  fragment avant toute navigation, ressource tierce ou analytique, ainsi que
+  `Referrer-Policy: no-referrer`, doivent être vérifiés dans le frontend avant
+  d'être considérés comme des protections effectives.
+- Quotas du contrôleur courant: reset/request 3/heure par clé d'anonymat/IP;
+  reset/confirm et verification/confirm 5/heure par clé de suivi; verification/resend
+  3/heure par compte et IP. Le guard contact est actif à 3/heure par clé de
+  suivi, en plus du préfiltre global 120/minute/IP. Cible réversible:
+  reset 3/heure par adresse, 10/15 min/IP et 10 confirmations/min/IP;
+  vérification 3/heure + 10/jour/compte et 10/min/IP; contact 5/heure +
+  10/jour/IP. Les ajustements doivent se refléter dans le guard effectif.
+- Les quotas de demande reset/vérification gardent un corps générique pour
+  compte absent/existant. Le guard peut néanmoins répondre `429` lorsque la
+  limite est atteinte. Les compteurs NestJS sont conservés en mémoire par
+  processus: ils sont réinitialisés au redémarrage et ne sont pas partagés entre
+  plusieurs instances. La latence de la demande reset peut varier selon
+  l’existence du compte, car l’envoi est synchrone; le statut et le corps neutres
+  ne masquent donc pas complètement ce canal temporel.
+- Le port applicatif utilise `HostingerMailTransport` côté backend. Le transport
+  est optionnel/config-driven: il appelle `POST
+/api/v1/mailboxes/{mailboxResourceId}/send` seulement si le jeton Mail API et
+  le resource ID sont configurés. Le payload utilise `display_name: "Skkup"`;
+  l'API impose l'adresse principale de la mailbox comme From et ne propose ni
+  `from` ni `reply_to`. Le propriétaire autorise ce From principal, y compris
+  pour les automatismes. `contact@skkup.fr` est le destinataire fixe des
+  formulaires, jamais leur expéditeur. Aucun SMTP ni repli SMTP. La réponse
+  `204` signifie accepté pour distribution, sans garantie de remise finale.
+  Cible d'évolution: enregistrer reset/vérification et outbox dans la
+  transaction, chiffrer sa charge utile, envoyer après commit et limiter à
+  trois tentatives. Le compte demeure créé si la vérification ne peut être
+  envoyée.
+- Les logs ne contiennent ni jeton, ni contenu, ni adresse complète. Ils
+  contiennent le type de modèle, l'identifiant de requête, le résultat et le
+  code fournisseur expurgé. Les payloads ne sont jamais retournés par l'API.

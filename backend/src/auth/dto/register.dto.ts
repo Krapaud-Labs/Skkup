@@ -1,4 +1,11 @@
-import { Equals, IsEmail, IsString, Matches, MinLength } from 'class-validator';
+import {
+  Equals,
+  IsEmail,
+  IsOptional,
+  IsString,
+  Matches,
+  MinLength,
+} from 'class-validator';
 
 /** Payload de POST /auth/register. */
 export class RegisterDto {
@@ -19,4 +26,9 @@ export class RegisterDto {
 
   @Equals(true)
   accepteReglement!: boolean;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Fa-f0-9]{12}$/)
+  codeParrainage?: string;
 }
