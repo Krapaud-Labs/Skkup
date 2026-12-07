@@ -25,6 +25,20 @@ function blockFor(selector: string, source = sharedCss) {
 }
 
 describe("Admin shared visual foundations", () => {
+  it.each([1280, 1440])("preserves readable cockpit columns and panel scrolling at %ipx", (width) => {
+    expect(width).toBeGreaterThan(900);
+    expect(cockpitCss).toContain("@media (min-width: 901px) and (max-width: 1599px)");
+    expect(cockpitCss).toContain("grid-template-columns: minmax(0, 1.8fr) minmax(17rem, 1fr);");
+    expect(cockpitCss).toContain("flex-wrap: wrap;");
+    expect(cockpitCss).toContain("overscroll-behavior: contain;");
+  });
+
+  it.each([1280, 1440])("keeps Home report and announcement rows readable at %ipx", (width) => {
+    expect(width).toBeGreaterThan(900);
+    expect(cockpitCss).toContain("height: calc(100dvh - 8rem);");
+    expect(cockpitCss).toContain(".skuup-admin-main-cockpit .skuup-admin-home-list-row {\n    flex: 0 0 2.9rem;\n    min-block-size: 2.9rem;");
+    expect(cockpitCss).toContain(".skuup-admin-home-list {\n    min-height: 0;\n    overflow: auto;");
+  });
   it("prevents the entry animation from causing document scroll on the Admin shell", () => {
     const adminContent = blockFor(
       ".skuup-premium-dashboard-shell.skuup-dashboard-shared-frame.skuup-premium-admin-shell > .skuup-premium-dashboard-content",
@@ -42,8 +56,8 @@ describe("Admin shared visual foundations", () => {
     expect(sharedCss).toMatch(
       /\.skuup-premium-admin-shell \.skuup-admin-bottom-grid\s*\{\s*grid-template-columns: minmax\(0, 1\.2fr\) minmax\(0, 1fr\);/,
     );
-    expect(cockpitSource.indexOf('aria-labelledby="moderation-title"')).toBeLessThan(
-      cockpitSource.indexOf('aria-labelledby="operations-title"'),
+    expect(cockpitSource.indexOf('aria-labelledby="operations-title"')).toBeLessThan(
+      cockpitSource.indexOf('aria-labelledby="moderation-title"'),
     );
     expect(cockpitSource.indexOf('aria-labelledby="lots-title"')).toBeLessThan(
       cockpitSource.indexOf('aria-labelledby="announcements-title"'),
@@ -98,6 +112,8 @@ describe("Admin shared visual foundations", () => {
 
   it("consumes shared dashboard spacing and scrollbar tokens without changing cockpit composition", () => {
     expect(cockpitCss).toContain("row-gap: var(--dashboard-content-gap);");
+    expect(cockpitCss).toContain("column-gap: var(--dashboard-content-gap);");
+    expect(cockpitCss).not.toContain("row-gap: 24px;");
     expect(cockpitCss).toContain("padding: var(--dashboard-panel-content-inset);");
     expect(cockpitCss).toContain("scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);");
     expect(cockpitCss).toContain("background: var(--dashboard-scrollbar-thumb);");
@@ -106,6 +122,21 @@ describe("Admin shared visual foundations", () => {
     expect(cockpitCss).toContain("minmax(0,1.33fr) minmax(0,1fr)");
   });
 
+  it("keeps compact cockpit search/table spacing and wraps long identifiers", () => {
+    expect(cockpitCss).toContain("@media (max-width: 900px)");
+    expect(cockpitCss).toContain(".skuup-admin-main-cockpit .skuup-admin-search");
+    expect(cockpitCss).toContain("margin-block-end: .65rem;");
+    expect(cockpitCss).toContain(".skuup-admin-table-row > span:first-child small");
+    expect(cockpitCss).toContain("overflow-wrap: anywhere;");
+    expect(cockpitCss).toContain("white-space: normal;");
+  });
+
+  it("stacks the raffle panel action below its title on narrow phones", () => {
+    expect(cockpitCss).toContain('@media (max-width: 480px)');
+    expect(cockpitCss).toContain('section[aria-labelledby="operations-title"] .skuup-admin-panel-heading {\n    align-items: stretch;\n    flex-direction: column;');
+    expect(cockpitCss).toContain('section[aria-labelledby="operations-title"] .skuup-admin-panel-heading > div {\n    width: 100%;');
+    expect(cockpitCss).toContain('section[aria-labelledby="operations-title"] .skuup-admin-panel-link {\n    align-self: flex-end;');
+  });
   it("caps cockpit data scrollers and separates moderation and user row content", () => {
     expect(cockpitCss).toContain("block-size: clamp(8rem, 20vh, 12rem);");
     expect(sharedCss).toContain(".skuup-premium-admin-shell .skuup-admin-dashboard-home .skuup-admin-flag > span:nth-child(2)");
