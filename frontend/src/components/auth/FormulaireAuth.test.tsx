@@ -49,6 +49,11 @@ describe("mode connexion", () => {
     expect(screen.queryByRole("link", { name: /Continuer avec Facebook/i })).toBeNull();
   });
 
+  test("propose le parcours de récupération depuis la connexion", () => {
+    render(<FormulaireAuth mode="connexion" />);
+    expect(screen.getByRole("link", { name: "Mot de passe oublié ?" }).getAttribute("href")).toBe("/mot-de-passe-oublie");
+  });
+
   test.each([
     ["connexion", "Connexion"],
     ["inscription", "Créer un compte"],

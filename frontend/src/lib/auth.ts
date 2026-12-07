@@ -83,6 +83,43 @@ export function inscription(
   return authentifier("/auth/register", identifiants);
 }
 
+/** Envoie une demande de réinitialisation avec une réponse neutre. */
+export function demanderReinitialisationMotDePasse(email: string): Promise<void> {
+  return requeteApi<void>("/auth/password-reset/request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+}
+
+/** Consomme le lien de réinitialisation et révoque les sessions côté serveur. */
+export function confirmerReinitialisationMotDePasse(donnees: {
+  token: string;
+  nouveauMotDePasse: string;
+}): Promise<void> {
+  return requeteApi<void>("/auth/password-reset/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(donnees),
+  });
+}
+
+/** Confirme l'adresse à partir du jeton à usage unique du lien reçu. */
+export function confirmerAdresseEmail(token: string): Promise<void> {
+  return requeteApi<void>("/auth/email-verification/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+}
+
+/** Renvoye un lien de vérification pour le compte de la session courante. */
+export function renvoyerVerificationEmail(): Promise<void> {
+  return fetchAuthentifie<void>("/auth/email-verification/resend", {
+    method: "POST",
+  });
+}
+
 /** État de session anonyme ou authentifiée, sans réponse 401 pour l'anonyme. */
 export function recupererSession(): Promise<ReponseSession> {
   return fetchAuthentifie<ReponseSession>("/auth/session");

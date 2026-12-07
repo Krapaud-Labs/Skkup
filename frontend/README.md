@@ -426,6 +426,29 @@ le chargement du tableau de bord.
 
 Le contrat complet est décrit dans `docs/04-api-contract.md`.
 
+Les parcours email sont accessibles sur `/verifier-email` et
+`/reinitialiser-mot-de-passe`; la page `/mot-de-passe-oublie` permet de demander
+le lien de récupération et est reliée au formulaire de connexion. Les pages
+utilisent les endpoints existants `POST /auth/email-verification/confirm`,
+`POST /auth/email-verification/resend`, `POST /auth/password-reset/request`
+et `POST /auth/password-reset/confirm`. La demande de réinitialisation affiche
+une réponse neutre quelle que soit l'existence du compte. Le renvoi du lien de
+vérification utilise la session authentifiée; la confirmation et la demande de
+réinitialisation n'envoient pas le cookie de session.
+
+Les liens portent leur jeton dans le fragment URL. Un script `beforeInteractive`
+du layout racine, limité à ces deux routes, copie le jeton en mémoire puis
+retire immédiatement le fragment avec `history.replaceState`, avant
+l'hydratation et le chargement éventuel des outils analytics. Le composant
+consomme et efface cette valeur mémoire avant l'appel API; aucun jeton n'est
+écrit dans le stockage local ou de session. La page de vérification confirme le
+lien à son ouverture et ne le consomme qu'une fois; si le lien est absent ou
+invalide, elle permet de renvoyer une vérification depuis une session ouverte.
+Le formulaire de nouveau mot de passe vérifie les contraintes affichées et la
+confirmation avant d'appeler l'API.
+Le parrainage n'est pas livré dans ces parcours : aucun code, lien d'invitation,
+attribution de parrain ni récompense de parrainage n'est créé ou affiché.
+
 À l’inscription, le mot de passe doit contenir au moins 12 caractères, une
 majuscule, une minuscule, un chiffre et un symbole. Les contraintes sont
 affichées en temps réel en français et en anglais, puis vérifiées également
