@@ -153,20 +153,20 @@ dont le tracker retombe précisément sur l'IP, dix requêtes suffiraient à
 épuiser le quota horaire de la plateforme entière et à bloquer tout
 appariement.
 
-La variable `TRUSTED_PROXY_HOPS` déclare le nombre de proxys de
-confiance (`1` en production, imposé par `docker-compose.prod.yml` ; `0`
-par défaut). Un nombre de sauts et jamais `true` : faire confiance à
-l'`X-Forwarded-For` entier laisserait un client se fabriquer une IP neuve
-à chaque requête et contourner la limite. Une valeur non entière ou
-négative fait échouer le démarrage, un repli silencieux sur 0
-désactiverait la protection sans bruit.
+La variable `TRUSTED_PROXY_HOPS` déclare le nombre de proxys de confiance.
+Le code utilise `0` par défaut; `docker-compose.prod.yml` déclare `1`. Cette
+valeur de configuration ne prouve pas celle du processus actuellement exécuté:
+le runtime de déploiement n’a pas été vérifié. Un nombre de sauts, jamais
+`true`: faire confiance à l’`X-Forwarded-For` entier laisserait un client se
+fabriquer une IP neuve à chaque requête et contourner la limite. Une valeur non
+entière ou négative fait échouer le démarrage.
 
-**Dette connue** : les compteurs de débit vivent dans la mémoire du
-processus. Avec un seul conteneur backend, ils sont exacts ; à la
-première réplique, chaque instance comptera de son côté et la limite
-effective sera multipliée d'autant. Redis est déjà dans la pile, le
-basculement du stockage est à faire en même temps que la mise à
-l'échelle. Même dette que les compteurs de connexions WebSocket.
+**Limite connue** : les compteurs de débit vivent dans la mémoire du
+processus. Ils sont perdus au redémarrage; plusieurs réplicas comptent
+indépendamment et la limite effective dépend de l’instance qui reçoit chaque
+requête. Redis est déjà dans la pile, mais son usage comme stockage partagé du
+throttler reste à implémenter avant une mise à l’échelle. Même dette que les
+compteurs de connexions WebSocket.
 
 ### 4. Connexions WebSocket non authentifiées ou abusives
 
@@ -738,3 +738,76 @@ contrôle est un gate humain (agent) en plus du gate automatisé.
 - Détection anti-fraude fondée sur des règles internes déterministes et des
   `FraudFlag`. Aucun service tiers ni empreinte d'appareil n'est retenu en V1.0,
   afin de limiter les données personnelles et la dépendance externe.
+
+## E-mails transactionnels Hostinger (contrôles de conception)
+
+- État courant: `AuthController` expose `POST /auth/password-reset/request`,
+  `/auth/password-reset/confirm`, `/auth/email-verification/confirm` et
+  `/auth/email-verification/resend`; `ContactController` expose `POST /contact`.
+  Le schéma contient les deux tables de jetons. Aucun referral relationnel,
+  ledger referral ni outbox n'est implémenté.
+- `MailModule` injecte `HostingerMailTransport`, adaptateur Hostinger Mail API
+  implémenté et activé seulement si `HOSTINGER_MAIL_API_TOKEN` et
+  `HOSTINGER_MAIL_MAILBOX_RESOURCE_ID` sont configurés côté serveur. Sans
+  configuration, l'envoi échoue fermé. Les demandes reset/vérification gardent
+  une réponse neutre; un jeton associé à un message non envoyé est supprimé.
+  Au renvoi, les anciens jetons de vérification sont supprimés et remplacés
+  atomiquement; si l'envoi échoue, le nouveau jeton est supprimé. L'inscription
+  conserve le compte si l'envoi initial échoue.
+  Le formulaire contact retourne une erreur générique en cas de configuration
+  absente ou d'échec API. Le token Mail API `skkup-local-dev` a été créé pour la
+  mailbox autorisée. La lecture seule `GET /api/v1/me` a répondu HTTP 403; le
+  `resourceId` reste inconnu. Le secret n’est pas dans le dépôt, le runtime n’a
+  pas été vérifié et aucun message réel n’a été envoyé.
+- Le schéma d'envoi Hostinger n'offre ni `from` ni `reply_to`; il utilise
+  l'adresse principale de la mailbox gérée et accepte `display_name` (fixé à
+  `Skkup`). Une réponse HTTP 204 signifie que le message a été accepté pour
+  distribution, pas qu’il a été remis ou lu. Le propriétaire autorise ce From.
+  Le destinataire contact reste `contact@skkup.fr`; l'adresse du visiteur est
+  fournie dans le corps du message, sans Reply-To.
+- Seul le backend appelle Hostinger Mail API. Aucun secret fournisseur n'est
+  envoyé au navigateur, inclus dans l'image Docker, commité ou journalisé.
+  Envoi SMTP et repli SMTP exclus.
+- Les demandes reset/vérification renvoient le même statut et corps neutres
+  pour un compte absent ou présent, mais la latence peut différer selon l'état
+  du compte et le transport synchrone. L'inscription conserve son `409` actuel
+  pour adresse déjà utilisée; ce risque d'énumération distinct n'est pas
+  modifié ici.
+- Jetons CSPRNG, hash seul en base, usage unique, liés au compte et expirés
+  (reset: 1 h; vérification: 24 h). Ils ne figurent pas dans les logs. Les
+  formulaires ne transmettent le jeton qu'au endpoint de confirmation prévu.
+- Les liens gardent le jeton dans le fragment URL. Le navigateur ne transmet
+  pas ce fragment dans la requête HTTP ni dans l'en-tête `Referer`; la
+  configuration globale `Referrer-Policy: strict-origin-when-cross-origin`
+  reste donc applicable sans politique dédiée `no-referrer` pour ces liens.
+- Quotas du contrôleur courant: reset/request 3/heure par clé de suivi,
+  reset/confirm et verification/confirm 5/heure par clé de suivi,
+  verification/resend 3/heure par compte et IP. Le guard contact est actif à
+  3/heure par clé de suivi, en plus du préfiltre global 120/minute/IP. Les
+  compteurs sont en mémoire par processus, repartent à zéro au redémarrage et
+  ne sont pas mutualisés entre instances. Quotas cibles révisables: reset 3/heure/adresse,
+  10/15 min/IP et 10 confirmations/min/IP; vérification 3/heure et
+  10/jour/compte, 10/min/IP; contact 5/heure et 10/jour/IP. Ne pas journaliser
+  l'adresse utilisée comme clé.
+- Consommation d'un jeton de reset, mise à jour du hash de mot de passe et
+  incrément de `sessionVersion` atomiques. La confirmation e-mail renseigne
+  actuellement `emailVerifiedAt`; la baseline de crédits +15, d'écritures
+  ledger, de lien de parrainage idempotent et de protections anti-abus est
+  documentée dans ADR-022 et `docs/01-features.md` / `docs/03-data-model.md`.
+  Seule son implémentation dans une feature referral distincte reste à faire.
+- Enregistrer les messages reset/vérification dans une outbox chiffrée dans la
+  transaction avant envoi asynchrone. Limiter à trois tentatives. Après échec
+  définitif, retirer la charge utile et garder uniquement un code fournisseur
+  expurgé et l'identifiant de requête. Le compte reste créé et utilisable;
+  le parrainage reste en attente si la vérification n'a pas abouti. Une
+  nouvelle demande crée un nouveau jeton.
+- Le contact borne le nom à 100 caractères, l'adresse e-mail à 254, le sujet
+  à 120 caractères et le message à 5 000 caractères, avec minima 2/3/10 pour
+  nom/sujet/message, ainsi que sa cadence. Ne jamais accepter de destinataire,
+  expéditeur technique ou en-tête arbitraire du client. Ne pas conserver le corps en base, outbox ou
+  logs. En cas d'échec, retourner une erreur neutre avec identifiant de
+  requête, sans prétendre que le message est parti.
+- Rôle des adresses: `contact@skkup.fr` est le destinataire fixe des formulaires,
+  jamais leur expéditeur. L'adresse principale de la mailbox existante est le
+  From effectif imposé par l'API et accepté par le propriétaire. Le jeton Mail
+  API doit être limité à la mailbox nécessaire; aucun SMTP.
