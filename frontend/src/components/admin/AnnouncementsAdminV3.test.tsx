@@ -326,14 +326,14 @@ test("réinitialise l’éditeur pour créer une annonce sans débordement de fo
   await user.click(screen.getByRole("button", { name: "Nouvelle annonce" }));
 
   expect(
-    screen.getByRole("heading", { name: "Nouvelle annonce" }),
+    screen.getByRole("heading", { name: "Créer une annonce" }),
   ).toBeTruthy();
   expect((screen.getByLabelText("Titre") as HTMLInputElement).value).toBe("");
   expect((screen.getByLabelText("Message") as HTMLTextAreaElement).value).toBe(
     "",
   );
   expect(screen.getByRole("button", { name: "Créer l’annonce" })).toBeTruthy();
-  const dialog = screen.getByRole("dialog", { name: "Nouvelle annonce" });
+  const dialog = screen.getByRole("dialog", { name: "Créer une annonce" });
   expect(dialog.classList.contains("skuup-admin-modal")).toBe(true);
   expect(dialog.parentElement?.classList.contains("skuup-admin-modal-backdrop")).toBe(true);
   const fields = dialog.querySelector(".skuup-announcement-editor-fields");
@@ -354,7 +354,7 @@ test("conserve le brouillon sans répéter l’échec dans la modale", async () 
   await user.type(message, "Le contenu reste présent après le refus.");
   await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
 
-  const dialog = screen.getByRole("dialog", { name: "Nouvelle annonce" });
+  const dialog = screen.getByRole("dialog", { name: "Créer une annonce" });
   expect(dialog.querySelector('[role="alert"]')).toBeNull();
   expect(dialog.getAttribute("aria-describedby")).toBeNull();
   expect(within(dialog).queryByText("Enregistrement impossible.")).toBeNull();
