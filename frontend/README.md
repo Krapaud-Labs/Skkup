@@ -1050,7 +1050,8 @@ La page publique `/extension` réserve une colonne suffisamment large au bloc
 d'appariement sur desktop afin que le texte, le code temporaire et le bouton
 restent lisibles. La grille repasse en une colonne sur les largeurs plus
 étroites. Le lien d'installation pointe vers la fiche officielle du Chrome
-Web Store et le statut des appareils reste issu du contrat d'appariement.
+Web Store et le statut des appareils reste issu du contrat d'appariement. La
+zone de code affiche avant génération un texte traduit selon la langue active.
 
 Le centre Récompenses utilise `GET /me/rewards-summary?limit=6` pour afficher
 un instantané cohérent des cartes à gratter, tickets, transactions et
@@ -1280,7 +1281,8 @@ création, modification, activation, désactivation, prix et limites par compte,
 import des codes numériques avec compteurs seulement, puis historique d’achats
 sans secrets. Sur desktop large, les panneaux Catalogue numérique et Achats
 récents ont la même hauteur, gardent leurs tables dans des scrollers internes
-et alignent les en-têtes et données à gauche; le groupe des boutons d’action
+et alignent les en-têtes et données à gauche; les en-têtes restent fixes pendant
+le défilement interne de chaque tableau. Le groupe des boutons d’action
 reste centré dans sa cellule. L’en-tête visible de la colonne d’actions est
 omis comme dans la maquette, tout en gardant son nom accessible. Les lignes
 Achats récents utilisent la hauteur nécessaire pour remplir le tableau. Les
