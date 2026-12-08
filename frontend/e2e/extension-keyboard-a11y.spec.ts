@@ -53,7 +53,11 @@ test('extension : génération du pairing déclenchable au clavier', async ({ pa
   await page.route('**/extension/pairing-token', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 'A11Y-123456', expireAt: '2030-10-20T18:05:00.000Z' }) });
   });
+  const sessionReady = page.waitForResponse((response) =>
+    response.url().includes('/auth/session') && response.status() === 200,
+  );
   await page.goto('/extension', { waitUntil: 'domcontentloaded' });
+  await sessionReady;
 
   const generate = page.getByRole('button', { name: /Générer un code|Generate a code/i }).first();
   await expect(generate).toBeVisible();
