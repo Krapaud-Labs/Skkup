@@ -36,7 +36,7 @@ test("localise l’inventaire et le formulaire en anglais", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Add a prize" }));
   const dialog = screen.getByRole("dialog", { name: "Create prize" });
   expect(dialog).toBeTruthy();
-  expect(imagesForSource(dialog, "/assets/icons/ui/close.png")).not.toHaveLength(0);
+  expect(imagesForSource(dialog, "/assets/dashboard/icons/close.png")).not.toHaveLength(0);
   expect(screen.getByLabelText("Quantity")).toBeTruthy();
 });
 
@@ -57,6 +57,20 @@ test("conserve le fallback média accessible et l’état de chargement", async 
   render(<LotsAdminV3 />);
   expect(screen.getByText("Chargement de l’inventaire…")).toBeTruthy();
   expect(screen.queryByText("Aucun lot renvoyé par le contrat.")).toBeNull();
+});
+
+test("garde une reprise compacte après erreur de chargement sans alerte inline", async () => {
+  api.list.mockRejectedValueOnce(new Error("503")).mockResolvedValueOnce([lot]);
+  const user = userEvent.setup();
+  render(<LotsAdminV3 />);
+
+  await waitFor(() => expect(notifications.publish).toHaveBeenCalledWith("Lots", "Impossible de charger les lots.", "error"));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByText("Impossible de charger les lots.")).toBeNull();
+  const retry = screen.getByRole("button", { name: "Réessayer" });
+  await user.click(retry);
+  expect(await screen.findByText("Console")).toBeTruthy();
+  expect(api.list).toHaveBeenCalledTimes(2);
 });
 
 test("crée un lot avec le contrat existant", async () => {
@@ -101,5 +115,7 @@ test("annonce un refus 403 sur une mutation", async () => {
   await screen.findByText("Console");
   await user.click(screen.getByRole("button", { name: "Modifier" }));
   await user.click(screen.getByRole("button", { name: "Enregistrer les modifications" }));
-  expect((await screen.findByRole("alert")).textContent).toContain("comptes administrateurs");
+  await waitFor(() => expect(notifications.publish).toHaveBeenCalledWith("Lot", "Cette action est réservée aux comptes administrateurs autorisés.", "error"));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("dialog", { name: "Modifier Console" })).toBeTruthy();
 });

@@ -17,7 +17,7 @@ test("relie la section FAQ et chaque réponse à son titre", async () => {
 
   const section = screen.getByRole("region", { name: "Questions fréquentes" });
   expect(section.getAttribute("aria-labelledby")).toBe("faq-page-title");
-  expect(imagesForSource(section, "/assets/icons/ui/sparkle.png")).toHaveLength(1);
+  expect(imagesForSource(section, "/assets/dashboard/icons/activity.png")).toHaveLength(1);
   expect(screen.getAllByRole("article")).toHaveLength(4);
   for (const article of screen.getAllByRole("article")) {
     const titreId = article.getAttribute("aria-labelledby");

@@ -38,27 +38,39 @@ soumission externe restent hors du contrôle du build.
 ## Design system
 
 Les icônes d'interface sont servies au format PNG par le registre
-`src/components/ui/SkkupIcon.tsx`; leurs sources sont dans
-[`public/assets/icons/ui/`](public/assets/icons/ui/). L'illustration Skkup de l'extension se
-trouve dans [`public/assets/dashboard/illustrations/`](public/assets/dashboard/illustrations/).
+`src/components/ui/SkkupIcon.tsx`; les 52 sources néon V1 sont dans
+[`public/assets/dashboard/icons/`](public/assets/dashboard/icons/). L'unique
+exception volontaire est la pièce `points.png`, conservée sans modification
+dans [`public/assets/icons/ui/`](public/assets/icons/ui/). Les deux illustrations
+Extension du lot propriétaire sont servies depuis
+[`public/assets/dashboard/illustrations/`](public/assets/dashboard/illustrations/).
 L'illustration de récompense qui figurait auparavant dans ce dossier a été
 retirée du runtime le 2026-11-03; les vues récompenses utilisent le pictogramme
 `scratchCard` et les visuels propres aux cartes.
-Le composant n'ajoute pas de calque S aux icônes. Exception propriétaire,
-`points.png` est la monnaie fournie avec son emblème S déjà intégré; les autres
-pictogrammes ne reçoivent pas de marque superposée. Le pack runtime comprend
-31 PNG du registre. Depuis le 2026-11-20, 29 entrées utilisent des sources
-fournies (15 images du premier lot, dont `points` et `free`, puis 13 du second
-lot, puis `shop.png`), sans transformation. Un check redondant du second lot n’est pas installé.
-`gift.png` et `chevronDown.png` gardent le traitement neutre blanc/argent appliqué
-le 2026-11-09. Le S intégré à `points.png` est préservé.
-Les liens Boutique Viewer et Admin utilisent `SkkupIcon name="shop"`, servi
-depuis `public/assets/icons/ui/shop.png` à l'URL `/assets/icons/ui/shop.png`.
+Le pictogramme `draws` est partagé par les navigations Viewer et Admin. `points.png`
+est la monnaie fournie avec son emblème S déjà intégré et reste inchangée. Le
+pack V1 apporte 53 fichiers, dont `points.png`; les 52 autres sont copiés sans
+retouche dans le dossier officiel des icônes dashboard. Les aliases du registre
+réutilisent ces sources lorsqu'elles décrivent le même motif. Le bouton favoris de `/streams` conserve ses libellés accessibles et son état
+`aria-pressed`; faute de motif cœur V1, il ne rend plus de PNG décoratif. La
+série utilise `trendingUp`, et les accents décoratifs et la FAQ utilisent
+`activity`. Les anciens PNG remplacés ont été supprimés; `points.png` est le
+seul fichier qui reste dans `public/assets/icons/ui/`.
+Les empreintes de cache sont transmises en paramètre `?v=` aux sources de
+`next/image`; un fragment `#v=` est retiré du src HTML, car l’optimiseur le
+encode dans le chemin local et ne peut alors plus ouvrir le PNG. Cela garde
+l’optimisation et le rechargement des actifs versionnés.
+Les chevrons, boutons fermer/ajouter, information, édition et avertissement
+utilisent désormais leurs motifs V1 dédiés. Le S intégré à `points.png` est
+préservé. Les liens Boutique Viewer et Admin utilisent `SkkupIcon name="shop"`,
+servi depuis `public/assets/dashboard/icons/store-bag.png`.
 Les KPI Viewer Série actuelle et Tickets de tirage affichent leurs pictogrammes
-feu et ticket à la hauteur de la pièce, en conservant le ratio des PNG et en
+`trendingUp` et ticket à la hauteur de la pièce, en conservant le ratio des PNG et en
 fournissant à Next Image leur largeur d’affichage pour éviter le suragrandissement
 d’une variante optimisée trop petite. Les icônes restent centrées au-dessus de
 leur libellé et valeur.
+Sous 680 px, le KPI Tickets de tirage repasse lui aussi à une colonne avec une
+icône de 1,8 rem, afin de préserver la largeur du libellé sur mobile.
 La cloche de notification de la topbar Viewer s’affiche en 28 px dans sa zone
 cliquable de 44 px.
 La topbar des dashboards reste transparente pendant le défilement et utilise
@@ -67,6 +79,19 @@ contenu qui passe dessous. Sur desktop, elle s’étend sur la colonne entière,
 du bord de la navigation latérale jusqu’au bord droit.
 Les titres des pages Viewer et Admin utilisent un panneau d’en-tête partagé;
 aucun des deux blocs titre n’affiche le mark S et les KPI restent séparés.
+Sur la page Admin Utilisateurs desktop, la composition laisse une marge resserrée
+depuis la navigation latérale, sous la topbar et à droite, puis étend les panneaux
+jusqu'au bas utile du viewport. Le tableau
+remplit son panneau et garde les titres et données à gauche; la sélection utilise
+uniquement le fond violet Skkup, sans trait rose sur les cellules sélectionnées;
+le focus clavier conserve son contour visible propre et distinct.
+Les petits écrans gardent leur mise en page et leurs règles de défilement dédiées.
+Sur la page Admin Modération desktop, les KPI commencent près de la topbar et
+la grille liste/détail occupe la hauteur restante, y compris lorsque le GET
+renvoie zéro alerte. À partir de 1600 px, la règle de route cible directement
+le contenu Admin afin de primer sur la grille desktop générale, puis répartit
+la page en rangée KPI et workspace extensible. Les panneaux liste/détail gardent
+la même hauteur et les données longues défilent à l'intérieur de leurs panneaux.
 Le premier rendu rose/violet historique reste archivé dans
 `../docs/archive/design/ui-icons-before-neutral-2026-11-09.tar.gz`. Le mapping,
 la méthode déterministe de recoloration, la matrice des fonds observés et les
@@ -97,7 +122,7 @@ recoloration. La boîte alpha ≥16 passe de `x=173..1179, y=96..1253` à
 pixels d'alpha 1/255 au bord sortent de la toile. Le favicon ICO conserve sa
 toile 64 × 64; son mark a été translaté de `dx=-2, dy=-2` et seuls deux pixels
 d'alpha 1/255 sont coupés. La palette violet/rose de cette marque est
-conservée et reste distincte des 31 pictogrammes fonctionnels du registre, dont
+conservée et reste distincte des 33 pictogrammes fonctionnels du registre, dont
 les nouvelles sources violet/rose ou or sont conservées telles quelles. Les
 quatre anciens actifs sont archivés dans
 `../docs/archive/design/brand-marks-before-owner-art-2026-11-09.tar.gz`.
@@ -117,7 +142,7 @@ Viewer : Récompenses `gift`, Boutique `shop`, Historique des points `points`, C
 Tirages `draws`, Règlement `rules` et Extension `extension`. Admin : Tirages
 `draws`, Boutique `shop`, Annonces `megaphone`, Signalements `flag`, Utilisateurs
 `users`. Le journal d’audit n’est pas exposé sur le site. Pages publiques : accueil
-`streams`, streams `streams`, tirages `draws`, règlement `rules`, FAQ `sparkle`,
+`streams`, streams `streams`, tirages `draws`, règlement `rules`, FAQ `activity`,
 confidentialité `shield`, connexion et inscription `users`, extension
 `extension`. Les illustrations marketing et métier restent dans leurs zones
 visuelles dédiées; les titres affichent uniquement les pictogrammes du registre.
@@ -126,13 +151,17 @@ La Boutique Viewer est disponible dans `/dashboard/boutique`; elle affiche le
 solde, le catalogue paginé, les limites d’achat et l’historique. L’achat demande
 confirmation et utilise une clé d’idempotence; un code attribué est récupéré
 uniquement à la demande depuis l’endpoint propriétaire et reste en mémoire de
-la page, sans stockage persistant. La Boutique Admin est disponible dans
+la page, sans stockage persistant. Le focus reste contenu dans la confirmation,
+y compris pendant l’attente de validation, puis revient au déclencheur à la
+fermeture. La Boutique Admin est disponible dans
 `/admin/shop`; elle permet de créer, modifier, désactiver les offres, fixer le
 prix et la limite par compte, importer des codes numériques et consulter les
 métadonnées d’achat. Les codes saisis sont effacés après import et les réponses
 Admin n’affichent jamais leur valeur. La route historique `/admin/lots`
-redirige vers la Boutique; les lots physiques restent gérés depuis Tirages et
-Sponsors. Ces écrans requièrent respectivement une session Viewer ou Admin et
+redirige vers la Boutique en conservant `?lot=<id>` pour ouvrir l’édition de
+l’article correspondant; l’ouverture seule ne sauvegarde rien. Sans identifiant,
+la destination reste `/admin/shop`. Les lots physiques restent gérés depuis
+Tirages et Sponsors. Ces écrans requièrent respectivement une session Viewer ou Admin et
 les routes backend boutique correspondantes; l’activation publique de la vente
 de tickets reste soumise aux validations métier et juridiques prévues par la
 conception. Une offre numérique désactivée par stock insuffisant ou une limite
@@ -140,12 +169,43 @@ atteinte utilise un état de bouton visiblement atténué. La livraison V1 appar
 dans Mes achats; aucun email n’est envoyé.
 
 La page `/dashboard/boutique` attend le profil avant de charger son catalogue et
-son historique. Si le profil indique `ADMIN`, elle affiche un message français
-ou anglais avec un lien vers `/admin/shop` et n’appelle pas les endpoints Viewer
-`/shop/items` et `/me/shop/purchases`. Si le profil ne peut pas être vérifié ou
-ne contient pas de rôle reconnu, la page affiche une erreur et permet de
-relancer le chargement du profil, sans envoyer ces requêtes. Les profils Viewer
-conservent le parcours de boutique habituel.
+son historique. Les comptes `VIEWER` et `ADMIN` peuvent utiliser ce parcours
+personnel, y compris les achats et la consultation des achats; la navigation
+Admin de `/admin/shop` reste séparée et sert à gérer les articles. Les endpoints
+de boutique personnelle relisent le rôle en base et acceptent uniquement
+`VIEWER` ou `ADMIN`; les routes de gestion restent protégées par `AdminGuard`.
+Si le profil est absent ou porte un rôle non autorisé, la Boutique affiche
+l’erreur et son bouton Réessayer dans un en-tête en colonne lisible; elle
+n’appelle pas le catalogue ni l’historique personnels avant le contrôle du rôle.
+Sous 900 px, les panneaux catalogue, détail et historique s’empilent dans le flux
+de page; les conteneurs shell s’étendent avec leur contenu pour garder toutes
+les actions visibles et éviter que l’historique recouvre le détail après achat.
+Sous 360 px, les métadonnées d’achat (titre, date, coût, statut et action) sont
+empilées et les titres longs se replient; le code reste masqué jusqu’à sa demande.
+Si le profil ne peut pas être vérifié ou ne contient pas de rôle reconnu, la
+page affiche une erreur et permet de relancer le chargement du profil, sans
+envoyer les requêtes boutique.
+
+Les pages Viewer Récompenses, Boutique, Compte et Extension actualisent leurs
+données REST à l’ouverture, au retour sur l’onglet, à la reconnexion et toutes
+les 30 secondes lorsque la page reste visible. Elles indiquent l’heure de la
+dernière vérification et l’état de reconnexion; les autres écrans sans données
+dynamiques n’ajoutent pas de polling.
+Quand l’actualisation échoue après un chargement réussi, Récompenses et Boutique
+gardent visibles les dernières données confirmées et affichent l’erreur avec une
+action de réessai. L’accueil conserve aussi ses valeurs confirmées et signale
+l’état de reconnexion si le rattrapage REST déclenché par le WebSocket échoue.
+Sur l’accueil, « À jour » n’est affiché que si profil, résumé et tickets ont
+tous répondu avec succès; les tickets indisponibles gardent une valeur inconnue
+et un message d’erreur, jamais un total nul par défaut.
+Sur Compte, Récompenses et Extension, l’indicateur du shell reflète le dernier
+GET requis par la route; il reste absent avant la première réponse et passe en
+état d’avertissement après un échec. Aucun de ces écrans ne rend un état vert
+statique.
+Le shell Viewer desktop garde les libellés de navigation sur une ligne, affiche
+le pseudo seul dans la topbar et assombrit le fond brique pour conserver le
+contraste des cartes. La page Compte localise le solde avec séparateurs de
+milliers et présente la date d’inscription en format long français.
 
 La page `/dashboard/compte` affiche le code de parrainage personnel du compte
 connecté via `GET /auth/referral-code` et permet de le copier. À l’inscription,
@@ -162,13 +222,25 @@ Il apparaît comme « Achat boutique » en français et « Shop purchase » en
 anglais dans l’activité récente et le tableau Historique des points; le filtre
 par type permet de l’isoler. Son activité récente utilise l’icône points.
 
-Le glyphe logique `draws`, utilisé dans la navigation Tirages, les blocs de
-tirage de la vitrine et l’état vide d’activité Viewer, utilise
-`public/assets/icons/ui/draws-v2.png` (PNG RGBA, 1254 × 1254 px, SHA-256
-`64195caefcd5313c75042bee44b84837a9e56ca8d451cbeb01d72d71c3d80991`).
+Le glyphe logique `draws` affiche le visuel ticket étoilé validé dans les
+maquettes depuis `public/assets/dashboard/icons/raffle-ticket.png`, sans mark
+superposé, dans les navigations Viewer et Admin ainsi que dans les KPI, états
+vides et lignes de participation qui utilisent ce pictogramme. La page Extension utilise l’illustration portable
+violette `public/assets/dashboard/illustrations/extension-laptop-premium.png`;
+les marques Twitch, YouTube et Kick viennent des actifs existants de
+`public/assets/platforms/`. Le pictogramme puzzle conserve son actif source,
+avec un traitement violet/blanc dans les cartes Extension.
 `next/image` optimise les PNG à la demande pour les tailles d'affichage des
 composants; les sources haute résolution demeurent inchangées. Le runtime
 standalone inclut Sharp pour le traitement local des images.
+Les illustrations laptop et installation en tête de la page Extension chargent
+immédiatement, même dans le shell desktop à hauteur fixe; les vues mobiles
+conservent leur mise en page empilée. À hauteur desktop standard, la grille
+place désormais davantage de hauteur sur la première rangée de cartes, comme
+dans la maquette, et réserve une emprise plus compacte à la rangée inférieure.
+Les titres et textes des cartes reprennent une échelle plus proche de la
+référence; un voile sombre sur le fond brique réduit son contraste derrière le
+contenu. Le rendu post-build reste à confirmer visuellement.
 Pour le glyphe `points`, la pièce `Monnaie_fond_transparent.png` fournie le
 2026-11-19 est copiée sans retouche dans `public/assets/icons/ui/points.png` (RGBA,
 1254 × 1254 px); son S reste intégré à la pièce. Les
@@ -313,12 +385,17 @@ confirmer le rendu final et le responsive.
 
 Les blocs Viewer n'utilisent plus d'illustration PNG dédiée aux récompenses;
 la précédente a été retirée le 2026-11-03. La série actuelle utilise le
-pictogramme fonctionnel `flame`; l'ancienne illustration de série a été retirée.
+pictogramme V1 `trendingUp`; l'ancienne icône flamme et l'illustration de série ont été retirées.
 L’état vide Cartes à gratter de l’accueil Viewer utilise le glyphe
 `scratchCard` blanc/argent. La page Récompenses utilise aussi ce glyphe dans
 l’en-tête de la collection Cartes à gratter. Le KPI Admin « Lots disponibles »
 utilise le pictogramme `gift` blanc/argent; les illustrations grand format
 restent réservées aux contenus qui peuvent les afficher lisiblement.
+Sur `/dashboard/recompenses`, chaque tuile et le détail affichent directement
+l’image Classic ou Premium choisie selon le palier de la carte, à son ratio
+natif 4:3. Une carte utilisée garde le même visuel avec un badge; la page ne
+reconstruit pas le ticket en CSS et ne charge pas d’image de palier. Le S de
+ces visuels reste le logo officiel.
 La grille propriétaire reste la référence de forme; la recoloration neutre du
 pack courant préserve ses silhouettes sans ajouter de calque du S. Voir
 [`dashboard-icon-usage.md`](../docs/design/dashboard-icon-usage.md) et les
@@ -332,24 +409,55 @@ le bloc titre.
 La palette néon Skkup et les composants réutilisables (`CarteGlow`,
 `BoutonCTA`, `BandeauStats`, `BarreProgressionStreak`) vivent dans
 `src/components/ui/`; les tokens canoniques sont définis dans
-`src/app/design-tokens.css` et consommés par les règles du dashboard dans
-`src/app/globals.css`.
-Les surfaces bleues profondes et les accents violet/cyan gardent l'identité
-néon dans un équilibre sobre et lisible.
+`src/app/design-tokens.css` et consommés par les feuilles de page et de shell
+des dashboards.
+La vitrine conserve ses règles dans `src/app/storefront.css`. Les styles propres
+aux pages publiques sont isolés par route: FAQ dans `src/app/faq/faq.css`,
+confidentialité dans `src/app/confidentialite/privacy.css` et règlement dans
+`src/app/reglement/rules.css`. Le lien Contact ouvre directement le client mail
+et ne nécessite pas de feuille CSS de page. Les pages connexion et inscription
+gardent leurs règles existantes dans `src/app/auth/auth-pages.css`.
+Les surfaces violet nuit et les accents violets gardent l'identité néon dans
+un équilibre sobre et lisible, cohérent avec les maquettes validées des
+dashboards Viewer et Administration.
 Les espaces Viewer et Administration utilisent le même cadre React
-`src/components/dashboard/DashboardFrame.tsx`. Le dashboard Viewer principal,
-et non la vitrine publique, est la référence des surfaces, couleurs, bordures,
-rayons, ombres, typographie et boutons. La couche
-`.skuup-premium-dashboard-shell.skuup-dashboard-shared-frame`
-dans `src/app/globals.css` expose les tokens communs et les applique aux pages
-Viewer et Admin; chaque espace conserve sa structure, sa navigation, ses
-permissions et ses commandes métier. Les variantes de mise en page et les
-couleurs d'état sémantiques restent locales aux composants. Les blocs KPI,
-panneaux, en-têtes, boutons, espacements, icônes KPI et hiérarchie typographique
-consomment les mêmes tokens; l'Admin conserve uniquement les grilles métier
-(dont ses quatre KPI), la disposition des tableaux et la densité nécessaire à
-ses données opérationnelles. Le titre principal et les boutons outline
-partagent aussi leurs hauteurs de ligne via les tokens de `design-tokens.css`.
+`src/components/dashboard/DashboardFrame.tsx`. Les tokens de présentation
+restent dans `src/app/design-tokens.css`, tandis que le shell partagé est dans
+`src/app/dashboard-shell.css`; `globals.css` conserve les styles globaux de
+base. Chaque route dashboard vit dans un route group invisible à l’URL:
+`src/app/(dashboard)/dashboard/(viewer)/...` pour Viewer et
+`src/app/(dashboard)/admin/(admin)/...` pour Admin. Les deux accueils sont eux-mêmes dans un sous-groupe `(home)`.
+Les paramètres sémantiques communs aux deux espaces sont définis sous `--dashboard-*`
+dans `design-tokens.css` (typographie, surfaces, KPI, contrôles, états vides,
+tableaux et barres de défilement). Le shell et les primitives Viewer les consomment
+maintenant; les feuilles Viewer gardent uniquement leur composition de page.
+La première page Admin migrée est Annonces: ses KPI compacts et accentués,
+l'alignement des cellules et le centrage des actions consomment les mêmes tokens,
+avec les valeurs historiques conservées. Les autres pages Admin migreront route
+par route sans changer leurs données, actions ou permissions.
+Chaque page rendue possède son `page.css` dans le même sous-dossier et l’importe
+depuis son `page.tsx`; le CSS de l’accueil Viewer et celui du cockpit Admin sont
+donc chargés par leur page respective. Les états transversaux de chargement et
+d’erreur Viewer sont regroupés dans `(viewer)/shared.css`, importé par le layout
+Viewer. Les feuilles des pages secondaires contiennent leurs contraintes de
+structure et leurs zones de défilement internes. Le layout Admin importe aussi
+`(dashboard)/admin/admin-shared.css`, qui fournit les bases de surface du cockpit,
+des KPI, panneaux, filtres, formulaires, états vides et listes partagées par les
+routes Admin. À 900 px et moins, `DashboardFrame` conserve le logo en en-tête
+et place les liens Viewer/Admin dans un menu natif `<details>` replié par défaut;
+son résumé fonctionne au clavier et la sélection d’un lien le referme. Sur la
+frame mobile, l’en-tête garde sa hauteur propre et le dashboard défile dans
+la zone de contenu restante sans scroll de document. Sur la page Admin Users,
+la liste et la fiche s’empilent, la table défile dans son
+panneau et les données/actions de compte restent dans les limites du viewport.
+Les feuilles `page.css` restent responsables de la composition
+propre à chaque route; cette feuille est limitée à `.skuup-premium-admin-shell`
+et ne change pas le style Viewer. Elle supprime aussi la translation verticale
+de l’animation d’entrée du `<main>` Admin afin d’éviter un débordement transitoire
+du document au chargement; les contenus gardent leur scroll interne. Les routes de compatibilité
+qui ne font que rediriger (`/dashboard/admin`, `/dashboard/historique`,
+`/dashboard/streams` et `/admin/lots`) n’ont pas de CSS, car elles ne rendent
+aucune interface.
 Les quatre KPI Admin utilisent le même cadre arrondi et la même surface continue
 que les segments Viewer, avec des séparateurs et une grille responsive 4/2/1.
 Les panneaux Admin gardent leurs séparateurs pleine largeur; l’en-tête, les
@@ -410,6 +518,8 @@ Voir `docs/06-frontend-design-system.md` pour la spécification complète.
 Les pages `/connexion` et `/inscription` partagent le composant
 `src/components/auth/FormulaireAuth.tsx` et s'appuient sur
 `src/lib/auth.ts`.
+Leurs styles existants restent isolés dans `src/app/auth/auth-pages.css`;
+les pages et leur apparence ne sont pas refondues.
 Chaque page conserve un seul titre principal dans son introduction. Les titres
 de l’introduction et du formulaire n’affichent pas d’icône de compte. Le bloc
 introduction + formulaire est centré dans l’espace disponible sous l’en-tête,
@@ -504,7 +614,7 @@ annule l'application d'une réponse devenue obsolète.
 
 ## Tableau de bord et temps réel
 
-Le cockpit principal admin possède une feuille `src/app/admin/cockpit.css`
+Le cockpit principal admin possède une feuille `src/app/(dashboard)/admin/(admin)/(home)/page.css`
 limitée à sa racine. Elle rapproche la composition de la référence avec des
 KPI horizontaux à 1280 px, un en-tête ouvert, des tableaux bord à bord et un
 journal en chronologie. Les KPI passent à deux colonnes sous 1180 px puis à
@@ -579,8 +689,10 @@ Le panneau Signalements est placé dans la surface d’aperçu, avant les KPI, a
 que les alertes et leur action de traitement soient visibles dès l’arrivée sur
 le cockpit. Il conserve les trois premiers signalements du résumé, le total
 réel et les destinations de modération existantes; l’état vide compact garde
-son icône, son texte et son action dans le cadre pointillé. Quand il est vide,
-son conteneur ne conserve pas la hauteur fixe réservée aux listes scrollables.
+son icône, son texte et son action centrés dans la zone disponible, sans cadre
+pointillé intérieur. Le cadre extérieur du panneau reste présent. Quand il est
+vide, son conteneur ne conserve pas la hauteur fixe réservée aux listes
+scrollables.
 Sur écran étroit, l’action passe sous le texte. Le tableau Tirages
 conserve une grille minimale de 37 rem à partir de 701 px et défile dans son
 propre panneau; son focus clavier reste visible. La grille mobile prévaut sous
@@ -598,23 +710,35 @@ que la page de gestion ouvre le même contenu, sans retomber sur le premier
 La page `/dashboard` (`src/components/dashboard/TableauDeBord.tsx`) affiche
 le solde de points, l'historique paginé, la progression de série, les cartes
 à gratter disponibles et les tickets de tirage de l'utilisateur connecté.
-Le dashboard principal n’affiche que trois cartes à gratter au maximum; le lien
-« Voir toutes les cartes » ouvre `/dashboard/recompenses` lorsqu’il y en a plus.
-La page Récompenses conserve toutes les cartes disponibles renvoyées par le
-contrat, sans compteur total redondant dans son en-tête. Le contrat actuel
-`GET /me/scratch-cards` ne renvoie que les cartes non grattées; après rechargement,
-le filtre « Utilisées » ne peut donc pas restaurer les cartes grattées dans une
-session précédente. Une carte grattée reste visible dans ce filtre pendant la
-session en cours.
-La page `/dashboard/recompenses` sépare la collection, le résumé du compte et
-les panneaux d'activité en rangées responsive. La collection, les tickets et
-le guide conservent leurs zones défilantes internes. Le bloc « Récompense
-sélectionnée » s'adapte à la hauteur réelle de son visuel, de ses informations,
-de sa progression et de son action; son contenu n'est pas tronqué par un scroll
-interne. La page défile si nécessaire pour afficher le bloc complet. La colonne
-de résumé conserve le solde et la récompense sélectionnée. Cette colonne
-n’affiche pas de panneau de prochain tirage afin de réserver cet espace au détail
-de la récompense. Le bloc « Ton solde » resserre l’espacement entre son libellé, le
+Le dashboard principal représente au maximum les trois premières cartes
+disponibles renvoyées par l’API, dans leur ordre d’inventaire, en écartant tout
+élément déjà gratté. Chaque illustration utilise uniquement le PNG officiel
+`scratch-ticket-classic.png` ou `scratch-ticket-premium.png` selon le palier;
+ses dimensions CSS reprennent le ratio source 1448×1086 pour éviter de déformer
+la carte. Le bouton « Gratter la carte » conserve l’action réelle sur la
+première carte disponible; le lien « Voir toutes les cartes » ouvre
+`/dashboard/recompenses`.
+La page Récompenses conserve les cartes reçues du contrat pour calculer le total
+de la collection; seules les cartes non grattées sont rendues dans la grille et
+le détail. Le KPI Disponibles compte ce sous-ensemble. Après un grattage réussi,
+une autre carte disponible est sélectionnée; si le contrat n’en retourne plus,
+la collection et le détail affichent leur état vide. Aucune donnée API n’est
+filtrée côté requête.
+La page `/dashboard/recompenses` conserve le ruban KPI et présente deux panneaux
+principaux: la collection et le détail sélectionné. Le total de tickets reste
+dans le KPI « Tickets acquis »; aucun panneau inférieur ne le répète. Sur desktop,
+les deux panneaux utilisent l’espace vertical disponible sous le ruban, avec le
+défilement des cartes et du contenu de détail confiné à leurs panneaux. La page
+ne défile pas pour afficher ces blocs. La colonne de résumé conserve la
+récompense sélectionnée et n’affiche pas de panneau de prochain tirage. Le
+message vide conserve son icône de 1,875 rem, distincte de l’illustration
+agrandie du panneau Prochain tirage sur l’accueil. Le ruban KPI reprend le format
+visuel segmenté d’Annonces à toutes les tailles prises en charge (icône fluide
+jusqu’à 3,25 rem, libellé jusqu’à 1 rem, valeur jusqu’à 2 rem), avec les
+indicateurs propres à Récompenses. Les cartes gardent leur ratio 4:3. La grille
+desktop garde quatre colonnes compactes avec des rangées à hauteur naturelle;
+le défilement interne violet ne s’active que si le contenu dépasse le panneau.
+Le bloc « Ton solde » resserre l’espacement entre son libellé, le
 montant en points et le total de tickets. Les cartes à gratter disponibles
 n’affichent pas de badge « Disponible » sur chaque carte; la disponibilité reste
 exprimée par l’onglet filtre; les cartes utilisées indiquent leur état dans leur
@@ -625,6 +749,16 @@ contrat du compte; une carte déjà grattée garde son message d’état. Sur pe
 Le bandeau de recherche et de tri n’est pas affiché sur cette page. Les onglets
 Toutes, Disponibles et Utilisées restent disponibles pour filtrer les cartes;
 la collection conserve l’ordre des plus récentes aux plus anciennes.
+À partir de 1101 px de largeur, la composition desktop réserve plus d’espace au
+titre et aux écarts entre rangées, puis réduit la hauteur disponible de la
+rangée Collection / détail et du résumé Tickets pour rapprocher leurs
+proportions de la référence. La rangée centrale est plafonnée à 49,1 vh et
+33,125 rem maximum; la grille garde ses quatre colonnes dans une largeur
+centrée de 45 rem et le visuel du détail conserve son ratio natif 4:3 sans
+repousser le bloc Tickets. Les zones Collection et détail défilent à l’intérieur
+si leur contenu excède cette hauteur. Le fond brique reçoit un voile sombre sur ce
+desktop. Les règles tablette et mobile restent inchangées; les captures après
+rebuild sont nécessaires pour confirmer les mesures.
 La grille Récompenses et ses breakpoints sont regroupés dans une seule section
 CSS dédiée; les règles générales Streams ne modifient plus ses colonnes. Sur
 grand écran, la collection garde un minimum responsive de 30 à 40 rem et
@@ -691,7 +825,9 @@ Gateway temps réel (`src/lib/temps-reel.ts`, Socket.io) pour recevoir les
 sa room privée. Les événements qui ne contiennent pas une ressource complète
 déclenchent un rechargement REST afin de ne jamais fabriquer de carte ou de
 date côté navigateur. Le WebSocket est un confort : une connexion absente ou
-coupée laisse la page utilisable avec les données déjà chargées.
+coupée déclenche le rattrapage REST. Un rattrapage complet maintient l’état « à
+jour »; si la récupération échoue, les valeurs confirmées restent visibles et
+un statut accessible indique la dernière vérification réussie.
 Le préfixe REST éventuel (`/api`) reste séparé du point d'entrée Socket.IO : le
 client utilise l'origine de l'API et le chemin `/socket.io`, ce qui maintient le
 handshake fonctionnel derrière le proxy Docker local comme en déploiement.
@@ -734,7 +870,10 @@ pouvoir obtenir le bonus du jour. La session de l'extension est indépendante.
 via `POST /me/daily-checkin`; aucun bouton de validation manuelle n'est exposé.
 Le backend reste idempotent et refuse un second crédit le même jour. Le
 dashboard expose aussi l'ouverture réelle des cartes à gratter, avec retour de
-gain et mise à jour du solde. Les annonces restent
+gain et mise à jour du solde. Le grattage des cartes gratuites de série est
+actif conformément à la décision produit ADR-023. Les tirages suivent ADR-024,
+qui retire le blocage de disponibilité et conserve les contrôles d’accès et
+d’éligibilité existants. Les annonces restent
 présentées dans une modale accessible, fermable par le bouton, un clic extérieur
 ou la touche Échap.
 
@@ -763,7 +902,7 @@ carte en haut sans pictogramme ni vignette, avec le statut et la date en tête,
 puis le titre, les noms des lots mis en évidence, un aperçu de description
 limité à deux lignes et enfin les compteurs de lots et de tickets distribués
 renvoyés par l'API. Aucun nombre ou état de ticket n'est déduit. Le détail place
-l'icône de tirage `draws` du registre Skkup (`draws-v2.png`) en haut à droite,
+l'icône de tirage `draws` du registre Skkup (`raffle-ticket.png`) en haut à droite,
 en position absolue pour ne pas déplacer le texte. L'image réelle du premier lot
 reste dans le détail lorsqu'elle est fournie; elle n'est pas remplacée par
 cette icône. Sans image, le dashboard n'affiche aucun cadre d'art vide; le
@@ -801,15 +940,18 @@ défilement naturel, sans saut au haut ou au bas de page.
 
 Le parcours d'extension présenté dans le dashboard est limité à Chrome en V1.
 
-La page `/dashboard/extension` regroupe désormais l'installation, les étapes
-d'appariement, le code de liaison, les plateformes compatibles et les règles de
-confidentialité dans un bloc principal, sans en-tête redondant ni icône décorative
-au-dessus des étapes. Le titre « Appareils associés » est sans icône; le pictogramme
-de chaque appareil reste visible dans sa ligne. L'état d'appariement reste rendu par
-`CodeAppariement` afin de conserver ses états indépendants, ses erreurs et son
-rafraîchissement temps réel. Un compte ne peut avoir qu'un seul appareil actif
-à la fois; le message de limite est centré. Le smoke test responsive couvre les variantes
-françaises et anglaises sur 390 px et 1280 px.
+La page `/dashboard/extension` suit la composition de sa maquette desktop en
+quatre cartes. Les illustrations sont agrandies, les titres et descriptions
+reprennent une échelle lisible à 1280 × 900, et une ligne relie les étapes.
+L'installation conserve un lien vers le Chrome Web Store. Le panneau des
+appareils associés est accessible depuis une icône officielle compacte dans
+l’en-tête de la carte « Association du navigateur »; elle ouvre une fenêtre contextuelle et garde la
+liste, la révocation et le rafraîchissement sans ajouter un cinquième bloc
+permanent ni une action textuelle visible au repos. Le statut
+« À jour » ou « Vérification interrompue » n'apparaît qu'après une réponse
+réussie ou échouée du GET des appareils; il n'est jamais une valeur fixe.
+Un compte ne peut avoir qu'un seul appareil actif à la fois; le message de
+limite est centré.
 Les plateformes de validation affichées sont Twitch, YouTube et Kick.
 Dans les trois cartes de plateformes compatibles, chaque icône et son libellé
 forment un groupe horizontal centré dans la carte.
@@ -894,6 +1036,15 @@ regroupent les cartes, tickets et tirages à partir des réponses API existantes
 le compte affiche le profil et la sécurité; l'extension génère le code
 temporaire d'appariement. Ces écrans séparent les états de chargement, vide et
 erreur et n'inventent aucune donnée métier.
+Sur `/dashboard/compte`, le panneau Profil distingue le libellé « Pseudo » de
+la valeur issue du profil API, et les panneaux d'informations, activité et
+sécurité conservent une hiérarchie typographique et des dimensions adaptées à
+la maquette desktop. Le formulaire intégré propose « Annuler » pour vider les
+champs et « Enregistrer » pour soumettre le changement de mot de passe.
+Le formulaire conserve la validation native de longueur et de champs requis;
+une confirmation différente et un refus API sont signalés uniquement par le
+popup global. Après un refus API, les trois valeurs restent saisies pour
+permettre une nouvelle tentative.
 
 La page publique `/extension` réserve une colonne suffisamment large au bloc
 d'appariement sur desktop afin que le texte, le code temporaire et le bouton
@@ -911,17 +1062,18 @@ tickets, son guide et la carte sélectionnée dans une seule colonne pour évite
 les placements de grille implicites qui recouvriraient les actions. Le test
 Playwright mobile vérifie que le bouton reçoit bien les événements tactiles et
 ouvre le modal. Le parcours de carte prépare d'abord la récompense, puis la
-révèle après grattage manuel ou automatique; le test fonctionnel suit ce flux
-et sa notification. Le masque de grattage est propre à chaque illustration et
-suit les limites de la feuille argentée, y compris les découpes dues aux objets
-de premier plan et au coin pelé. Chaque `scratch-tier-*-foil-mask.png` est un
-masque alpha aux dimensions natives de son ticket, extrait de la feuille
-argentée du PNG correspondant. Le même masque est appliqué au voile et au
-montant dans le navigateur, et sa couche alpha définit les pixels comptés pour
-le seuil de 90 %. Le montant est placé dans cette feuille sans libellé
-supplémentaire de gain. `scratch-card-mask.test.ts` compare chaque masque au
-plus grand composant argenté neutre détecté dans son PNG source.
-Ces cinq fichiers sont servis statiquement par Next.js depuis
+révèle après grattage manuel ou automatique; sa validation reste côté API. Les
+seuls assets de carte autorisés dans la collection et son modal sont
+`scratch-ticket-classic.png` (paliers inférieurs à 14) et
+`scratch-ticket-premium.png` (paliers de 14 et plus). La collection affiche
+directement l’image retenue; le modal dessine un voile Canvas dans une zone
+géométrique commune aux deux tickets. La progression de 90 % ne dépend pas
+d’un masque PNG supplémentaire. Le test
+`scratch-card-assets.test.ts` vérifie le choix du PNG et l’existence des deux
+assets. Home affiche au plus les trois premières cartes API avec leur image,
+dans l’ordre de l’inventaire, et garde le CTA lié à l’action réelle.
+La donnée `grattee` commande le voile discret et le badge de l’état utilisé.
+Ces deux PNG sont servis statiquement par Next.js depuis
 `frontend/public/assets/dashboard/rewards/` sous `/assets/dashboard/rewards/`.
 
 ## Administration des annonces
@@ -1086,6 +1238,31 @@ restent servis par les routes `/content/...`; les données existantes ne sont
 pas supprimées. La modération reste accessible sur `/admin/moderation` avec
 sélection d'un dossier, preuves, chronologie et qualification.
 
+Les dialogues Admin partagent une couche modale centrée avec fond assombri,
+panneau opaque pour garder le contenu de la page sous-jacente hors des champs,
+hauteur maximale liée à la fenêtre et défilement interne. Sur mobile, la marge
+de la couche est réduite et le dialogue conserve la largeur disponible; Escape
+et le piège de focus restent gérés par le hook de dialogue existant. Cette
+présentation s'applique aux éditeurs et détails Annonces, Modération et Tirages.
+La maquette Utilisateurs présente le profil dans la page sans dialogue de détail.
+
+Dans le détail d'un signalement, les événements de chronologie disposent d'une
+grille responsive: date, action et acteur se replient sur petits écrans et les
+textes longs peuvent revenir à la ligne sans dépasser le dialogue. L'identifiant
+et le statut du dossier sont séparés par un espacement visuel explicite.
+
+Sur desktop, le dialogue de détail Modération a une largeur compacte dédiée et
+présente les champs en lignes libellé-valeur séparées par des traits discrets.
+Les valeurs longues reviennent à la ligne; le modal conserve son scroll interne
+et son focus clavier. Le profil Utilisateurs reste dans la colonne d'aperçu,
+avec les actions Activer/Désactiver.
+
+Le détail d'un tirage conserve un scroll interne lorsque son contenu dépasse la
+fenêtre. Les cartes lot, période, KPI et éligibilité contraignent leurs colonnes
+et replient leurs valeurs sur les viewports de 320 à 400 px. L'en-tête Éligibilité
+place son titre et son badge sur des lignes distinctes; le stepper empile ses
+étapes pour préserver la lecture sur ces petites largeurs.
+
 L'écran `/admin/users` complète cette composition avec quatre indicateurs, des
 filtres par recherche, rôle et statut, puis une sélection master/detail. La fiche
 sélectionnée expose uniquement les champs et compteurs renvoyés par l'API et
@@ -1101,7 +1278,13 @@ génère ni ne présente jamais une image fictive comme miniature de stream.
 La Boutique Admin `/admin/shop` suit une composition catalogue + formulaires :
 création, modification, activation, désactivation, prix et limites par compte,
 import des codes numériques avec compteurs seulement, puis historique d’achats
-sans secrets. Les lots physiques ne font pas partie de ce catalogue.
+sans secrets. Sur desktop large, les panneaux Catalogue numérique et Achats
+récents ont la même hauteur, gardent leurs tables dans des scrollers internes
+et alignent les en-têtes et données à gauche; le groupe des boutons d’action
+reste centré dans sa cellule. L’en-tête visible de la colonne d’actions est
+omis comme dans la maquette, tout en gardant son nom accessible. Les lignes
+Achats récents utilisent la hauteur nécessaire pour remplir le tableau. Les
+lots physiques ne font pas partie de ce catalogue.
 
 L'éditeur `/admin/announcements` expose également les fenêtres réelles de
 publication (`debutAt` et `finAt`) contrôlées par le backend. Les dates sont
@@ -1119,45 +1302,48 @@ préparation dérivée des données API, lots associés, règles réellement exp
 contrôle cryptographique et historique vérifiable. Aucun tirage, lot ou compteur
 n'est fabriqué pour remplir l'interface ; l'état vide reste explicite.
 
-La route `/admin/users` expose également une composition V3 dédiée : KPI dérivés
-du résultat API, filtres rôle/statut, recherche et table d’actions conservant la
-mutation réelle d’activation/désactivation.
+La route `/admin/users` expose également une composition V3 dédiée : ses KPI
+« Utilisateurs total », « Comptes actifs », « Comptes désactivés » et
+« Nouveaux (7 jours) » utilisent l'agrégat complet de
+`GET /admin/users/summary`, plutôt que la liste limitée à 100 résultats. Les
+filtres rôle/statut, la recherche et la table conservent la mutation réelle
+d’activation/désactivation. La réponse d'agrégat ne contient aucune donnée
+personnelle; la fenêtre « 7 jours » couvre les 168 dernières heures UTC.
 
-Le registre `SkkupIcon` rend 31 pictogrammes d’interface en PNG optimisés
-depuis `public/assets/icons/ui/`. Les sources sont transparentes et haute résolution;
-`next/image` les adapte à la taille d’affichage sans modifier
-les originaux. `points`, `ticket` et `ticketIllustration` rendent chacun une
-seule image PNG. Le fichier points conserve l'emblème intégré dans la source
-propriétaire; `SkkupIcon` n'ajoute aucune image S en surimpression. Les logos
-de plateforme, le fichier de marque S séparé et les illustrations métier restent
-des sources distinctes. Le pictogramme `cube`
-non rendu a été supprimé; le KPI admin Lots utilise maintenant `gift`.
-L’icône `gift` utilise exactement le PNG cadeau fourni (1254 × 1254 RGBA). Son
-cadre conserve la taille fonctionnelle demandée par chaque composant, tandis que
-l’image est agrandie à 166 % et rognée par un conteneur masquant uniquement ses
-marges transparentes, afin que la boîte garde une taille lisible entre 17 et
-42 px. Ce cadrage s’applique uniquement à `SkkupIcon name="gift"`; il ne change
-ni les autres pictogrammes ni le PNG source. Les composants utilisent la même
-entrée `gift` du registre pour les titres, indicateurs de lots et listes de
-tirages. Si l’image source est remplacée, recalculer le fragment SHA de l’URL
-et contrôler le cadrage aux petites tailles (17–18 px) ainsi qu’aux tailles de
-titre (38–42 px).
-Le nom logique `draws` pointe vers l'unique source runtime PNG
-`draws-v2.png`; l'image précédente a été retirée du projet et de la route
-publique après vérification des usages runtime.
-Dans `BandeauStats`, les PNG KPI `points`, `flame` et `ticket` déclarent une
-taille source de 48 × 48 px et partagent la classe d’image sans cadre; les
-autres icônes du bandeau gardent leur taille de 22 px.
+Le registre `SkkupIcon` sert le pack néon V1 depuis `public/assets/dashboard/icons/`.
+Les 52 PNG copiés gardent leurs pixels d'origine et sont optimisés par `next/image`.
+Les alias métier sont centralisés dans `SkkupIcon.tsx`: activité, lecture,
+tirage/ticket, extension, documents, lien externe, groupe utilisateur, cadeau,
+boutique, annonces, signalements, état, calendrier, recherche, cadenas, profil,
+inventaire, coupon, archive, navigation et contrôles. Les entrées V1 dédiées
+incluent aussi chevrons haut/bas/gauche/droite, ajout, fermeture, information,
+édition, avertissement, téléversement, réglages, pause, alimentation et tendance.
+Le pack V1 reçu comprend 53 PNG, dont le `points.png` fourni; les 52 autres
+sont copiés sans retouche dans le dossier officiel. Le `points.png` produit
+reste inchangé dans `public/assets/icons/ui/points.png`. Les icônes
+Le bouton favori de `/streams` garde ses labels et son état accessibles, sans
+PNG décoratif faute de glyphe cœur V1. Les anciens PNG remplacés sont supprimés;
+seul `points.png` subsiste dans l'ancien répertoire UI. Les logos de marque/plateformes et les
+cartes Classic/Premium restent inchangés.
 
-Les anciens alias overview, devices, dailyVisit, content, moderation, singleUse
-et spark sont rabattus sur le glyphe voisin qui décrit la même action. Le bouton
-« Comment ça marche » réutilise `streams`, qui représente déjà un lecteur avec
-son triangle Play argenté. Le PNG fonctionnel `flame` est utilisé pour le KPI
-« Série actuelle » du viewer et les notifications de série. Les pastilles
-d’état dynamiques restent pilotées par les données et le CSS.
-Les anciens PNG métier `daily-visit` (sans emplacement dédié) et
-`scratch-card` (copie exacte du ticket S, sans usage runtime) ont été supprimés;
-le pictogramme compact `scratchCard` de `public/assets/icons/ui` reste utilisé.
+Les noms logiques `draws`, `ticket` et `ticketIllustration` partagent le fichier
+V1 `dashboard/icons/raffle-ticket.png`, sans étoile. `gift` pointe sur
+`gift-box.png`; son cadre conserve la taille fonctionnelle et son image est
+agrandie à 166 % pour compenser les marges transparentes, sans retoucher le PNG.
+Le KPI Viewer points garde sa taille déclarée de 48 × 48 px dans `BandeauStats`;
+les autres icônes du bandeau gardent leur dimension spécifique ou 22 px.
+
+Les illustrations fournies le 2026-12-01 remplacent les deux images de la page
+Extension: `extension-install-tile.png` (puzzle avec flèche de téléchargement)
+et `extension-laptop-premium.png` (ordinateur avec puzzle). Les chemins sont
+stables pour les composants, les ratios déclarés sont carrés, et les paramètres
+`?v=` reflètent les huit premiers caractères SHA-256 des fichiers. Les cartes
+Classic/Premium et le logo officiel ne sont pas modifiés.
+
+Toutes les URLs du registre `SkkupIcon` portent les huit premiers caractères du
+SHA-256 du PNG actif (`#v=<sha256-prefix>`). Le composant convertit ce fragment
+en paramètre `?v=` pour l'optimiseur Next Image. Recalculer le préfixe lors du
+remplacement d'un asset et vérifier que chaque entrée résout un PNG local.
 
 Les logos Twitch et YouTube sont rasterisés fidèlement depuis leurs sources de
 marque officielles en PNG transparents 128 × 128 pour les vues runtime. La page
@@ -1220,6 +1406,22 @@ créer de nouvelle annonce. L'événement temps réel `points:updated` produit
 également un toast Viewer localisé quand son type est `WATCH_TIME`, avec le
 montant de points de la session validée; les autres types de cet événement ne
 créent pas de toast, afin d'éviter les doublons avec les confirmations d'action.
+Tous les retours d’erreur et de succès des parcours Viewer et Admin, y compris
+les erreurs de chargement, les validations métier et les mutations de formulaire,
+utilisent le même bus de popup. `DashboardToastRuntime` monte un hôte unique au
+layout racine pour couvrir aussi le chargement initial et les changements de
+route; les événements émis avant son abonnement sont conservés brièvement puis
+rejoués. Les messages sont présentés séquentiellement, avec `role="alert"` et
+annonce assertive pour une erreur, `role="status"` et annonce polie pour un
+succès, fermeture explicite et retrait automatique après cinq secondes. Les
+erreurs identiques répétées sont regroupées pendant deux minutes pour éviter
+qu’un rafraîchissement périodique ne remplisse la file. Les boutons Réessayer, les champs et les dialogues de reprise restent disponibles. La popup globale est l’unique rendu du message d’erreur ou de succès; les vues locales gardent uniquement les contrôles de reprise et le contexte métier utile, sans répéter le même texte dans un panneau ou un dialogue.
+Les erreurs du chargement initial de profil Viewer/Admin suivent aussi cette
+règle : le bouton « Réessayer » reste affiché sous le titre de chargement, sans
+copie locale de l’erreur. L’inventaire Lots Admin réutilise son contrôle de
+chargement pour relancer la requête et le libelle « Réessayer » après un échec.
+Dans Appareils associés, un échec de révocation reste annoncé par la popup
+globale; la liste et le bouton « Révoquer » restent disponibles pour réessayer.
 À l’ouverture du panneau, le focus passe au premier contrôle disponible, ou au
 panneau lui-même si son contenu est vide/en chargement; Échap le rend à la
 cloche et un clic extérieur ferme le panneau.
@@ -1233,11 +1435,12 @@ la logique du composant dans Vitest/jsdom, pas le focus ou le rendu calculé dan
 un navigateur. Le contrôle CSS lit la feuille depuis la racine du package afin
 de rester compatible avec le résolveur de modules de Vitest.
 
-L'état vide de la collection Récompenses conserve une surface visuelle dédiée,
-centre son icône et son message dans l'espace disponible sans augmenter la
-hauteur du panneau ni créer de défilement artificiel. Les listes longues
-gardent leur scroll interne violet; aucune carte ou récompense n'est créée si
-elle n'est pas renvoyée par le backend.
+L'état vide de la collection Récompenses centre son icône et son message dans
+l'espace disponible sans bordure ni fond imbriqué, sans augmenter la hauteur du
+panneau ni créer de défilement artificiel. Le message « Sélectionne une carte »
+dans le détail vide suit la même règle. Les listes longues gardent leur scroll
+interne violet; aucune carte ou récompense n'est créée si elle n'est pas
+renvoyée par le backend.
 
 ## Variable d'environnement
 
@@ -1258,6 +1461,13 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+`npm run typecheck` vérifie aussi la cohérence des unions d’icônes `SkkupIcon`,
+la présence des mêmes clés de traduction FR/EN et les options reconnues par
+`Intl.NumberFormat`.
+Le test des styles des boutons dashboard analyse les blocs CSS avec une
+expression compatible avec la cible TypeScript ES2017, sans changer les
+déclarations visuelles qu’il vérifie.
 
 ## Tests navigateur
 
@@ -1299,10 +1509,15 @@ les preuves non disponibles restent explicitement affichés. Les règles sont
 scopées aux routes secondaires et ne modifient ni les contrats ni le cockpit
 admin principal.
 
-La page d'ensemble admin expose le titre de section et le titre du cockpit dans
-son shell. Les contrôles live vérifient désormais qu'un titre visible existe
-dans le shell au lieu d'imposer un nombre global de `h1` identique à celui du
-viewer.
+La page d'ensemble admin expose un seul titre « Administration Skkup » comme
+H1 dans la topbar. Les KPI proviennent toujours du résumé API. Les quatre
+panneaux suivent la grille de la référence, Tirages/Signalements puis
+Lots/Annonces; leurs trois lignes utilisent les pictogrammes officiels, les
+valeurs et les états issus des réponses GET. L'accueil ne déclenche aucune modale et
+n'affiche pas d'indicateur « À jour ».
+À 1920×1080, les deux rangées de panneaux partagent la hauteur disponible du
+cockpit et les rangées de données s'étirent à l'intérieur; le document conserve
+un seul viewport sans défilement de page.
 
 Les écrans secondaires viewer reprennent cette hiérarchie visuelle pour les
 streams, récompenses, historique et extension : cartes média, filtres,
@@ -1329,6 +1544,11 @@ Le lot admin final applique la même fidélité aux références du cockpit, des
 tirages, des lots et des annonces/contenus : densité des KPI, hiérarchie des
 actions, médias disponibles et états explicites. Il reste limité aux données
 API déjà rendues et ne change aucun contrat métier.
+Les quatre icônes KPI visibles du cockpit Admin sont chargées sans délai afin
+d’éviter une case vide au premier rendu; cette priorité concerne uniquement
+ces icônes critiques et ne change pas le chargement différé des autres actifs.
+Le KPI Tirages charge directement son PNG local `draws` pour éviter une
+réponse incomplète du pipeline d’optimisation d’image au premier affichage.
 
 À 320 px, les cartes du catalogue `/admin/shop` passent en pile et les actions
 restent regroupées sous les métadonnées pour éviter les débordements.
@@ -1384,20 +1604,50 @@ hauteur naturelle dans la pile mobile.
 Le bandeau KPI conserve le fond bleu uniquement dans chaque carte statistique. Le conteneur du bandeau reste transparent afin d'éviter tout débordement visuel autour des bordures arrondies.
 
 La navigation latérale des dashboards utilise une colonne fluide commune de
-`clamp(14rem, 15vw, 16rem)` sur desktop. Sous 900 px, elle passe au-dessus du
-contenu avec des liens en grille, puis sur une colonne sous 600 px.
+`clamp(14rem, 15vw, 16rem)` sur desktop. Sous 900 px, le logo reste séparé et
+les liens de navigation sont masqués dans un menu dédié par rôle. Le Viewer et
+l’Admin utilisent un élément `<details>` fermé par défaut, dont le déclencheur
+est utilisable au clavier et expose son état; choisir une destination referme
+le menu. Le desktop conserve la navigation latérale.
+
+Sous 900 px, le shell Viewer/Admin occupe la hauteur de l’écran (`100dvh`) avec
+une rangée de navigation à hauteur naturelle et une rangée de contenu flexible.
+Le document ne défile pas; le contenu principal défile verticalement à
+l’intérieur de l’espace restant, avec son débordement horizontal masqué. Les
+scrollbars restent celles du navigateur et leur affichage dépend du système;
+les zones qui nécessitent un défilement interne doivent rester accessibles au
+toucher et au clavier. Les aperçus Utilisateurs et Modération s’empilent
+explicitement sous 900 px. Les tableaux Admin Tirages et Boutique gardent une
+largeur lisible dans un conteneur horizontalement défilable; les KPI Tirages
+passent en 2×2 sur mobile et les KPI Annonces en trois puis deux colonnes.
+Les tableaux Shop et Tirages présentent une consigne localisée de défilement
+horizontal sur tablette/mobile; leurs conteneurs restent focusables. Le sommaire
+du règlement conserve son focus clavier et affiche une consigne de défilement
+mobile pour accéder aux articles suivants.
 
 Le Viewer et l’administration utilisent le même cadre de navigation: dimensions
 et position de la barre, logo, espacements, hauteur et typo des liens, icônes,
-fond, bordure et état actif. Les liens et libellés restent propres au rôle. À
-900 px, les deux menus passent à une grille de deux colonnes; sous 600 px, ils
-passent à une colonne. Les cartes KPI, panels, en-têtes de section, tables,
+fond, bordure et état actif. Les liens et libellés restent propres au rôle. Sous
+900 px, le logo reste distinct du menu dédié fermé par défaut; la navigation
+latérale desktop est conservée à partir de 901 px. Les cartes KPI, panels,
+en-têtes de section, tables,
 états vides et boutons Admin consomment les mêmes tokens Viewer de couleur,
 surface, bordure, rayon, ombre, typographie et padding. Les grilles métier et
 les couleurs d'état sémantiques gardent leur logique Admin. Les valeurs
 communes sont centralisées dans `src/app/design-tokens.css` et appliquées dans
 `src/app/globals.css`; les feuilles locales conservent la composition des
 données, sans redéfinir le thème commun.
+
+Les boutons d’action `skuup-button` sous `.skuup-dashboard-host`, ainsi que les
+fermetures de modales Viewer/Admin, utilisent un contour néon violet transparent:
+les actions primaires ont un liseré et un halo plus intenses, les secondaires
+restent plus discrets. Le survol augmente la lumière, l'appui donne un retour
+distinct, le focus reste visible et la préférence de mouvement réduit supprime
+les transitions. Les règles route ne peuvent pas réintroduire de fond rempli
+sur ces actions; les boutons de fermeture gardent leur hit-area compacte. Les
+onglets/filtres, les lignes de sélection, les menus et leurs états sélectionnés,
+ainsi que les badges sémantiques, gardent leurs propres indications. La vitrine
+et les contrôles d’authentification hors dashboards ne sont pas modifiés.
 
 ## Cycle des annonces
 
@@ -1411,7 +1661,10 @@ sélectionnée entre-temps. Cela évite de réutiliser un ancien événement et 
 les transitions visibles dans la chronologie. Les modifications de contenu ne
 changent pas le statut; les annonces archivées ne sont pas éditables. Le champ
 historique `actif` reste un alias de compatibilité et n’est pas la source d’état
-de l’interface.
+de l’interface. Si l’enregistrement échoue, l’erreur est annoncée dans la
+modale, associée au dialogue et visible au-dessus de son voile; le dialogue et
+les champs du brouillon restent ouverts pour permettre une correction ou une
+nouvelle tentative.
 
 Le dashboard viewer continue de charger les annonces paginées avec
 `GET /viewer/announcements`; cette route exige un JWT de session authentifié,
@@ -1433,27 +1686,12 @@ les actions via clients API simulés et ne prouvent pas la persistance backend.
 
 ## Illustrations des tickets à gratter
 
-Les cinq illustrations `public/assets/dashboard/rewards/scratch-tier-*.png` représentent
-des tickets physiques avec encoches, zone argentée à gratter et motifs de
-streaming néon. Le S Skkup est généré dans chaque PNG à partir de la
-référence de marque, sans collage du fichier logo.
-Le mapping utilisé par le dashboard et le centre Récompenses est : Bronze à
-3 jours, Silver à 7 jours, Gold à 14 jours, Platinum à 30, 40 et 50 jours, puis
-Émeraude au-delà de 50 jours. Les URLs sont versionnées pour forcer le
-rechargement des nouvelles images. Les vues de cartes conservent le ratio du
-ticket et affichent le PNG entier sans fond coloré ni recadrage. Dans le modal,
-la zone argentée propre à chaque palier reçoit seule le canvas de grattage et la
-révélation du gain; seul le montant ou le résultat est affiché une seule fois
-dans la feuille, sans doublon dans le hint et sans libellé possessif. Les textes
-d’aide et de validation restent neutres. La position et la taille de texte sont ajustées
-par illustration au centre de la feuille argentée et restent confinées au même
-masque alpha natif, utilisé par le voile et le calcul du grattage. Le seuil
-visuel de 90 %, le grattage manuel et le grattage automatique
-restent conservés. Le dashboard n’ajoute pas de rangée vide quand
-la carte n’a pas de gain textuel, afin de rapprocher le palier du bouton. Le
-modal ne redessine pas de bordure autour du cadre déjà présent dans le PNG. La
-planche de prévisualisation est dans
-`docs/design/scratch-card-mockups/tiers-proposal-sheet.png`.
+L’accueil Viewer dessine les trois cartes violettes de la maquette en CSS et
+utilise uniquement le wordmark officiel `public/assets/brand/logos/skkup-wordmark-transparent.png`.
+L’icône de ticket dans la zone argentée vient du registre officiel `SkkupIcon`.
+La fenêtre de grattage conserve les visuels Classic/Premium existants; leur type
+est choisi selon le palier, à partir de 14 jours. Le gain reste masqué jusqu'à
+la confirmation par l'API après 90 % de surface grattée.
 
 Le carousel du dashboard conserve une hauteur fixe. Les cartes gardent un inset
 vertical symétrique dans le contour pointillé; la barre de défilement horizontale
@@ -1466,3 +1704,286 @@ espacement régulier autour du palier.
 Dans « Activité réelle / Derniers tickets », chaque ligne est une carte à
 coins arrondis avec un retrait intérieur régulier. Le ticket le plus récent
 garde une bordure et une surface de mise en évidence distinctes.
+
+La page `/dashboard/compte` suit la maquette Viewer validée avec un panneau de
+profil, deux panneaux côte à côte pour les informations et l’activité, puis le
+formulaire réel de changement de mot de passe. En desktop, les trois faits du
+compte et les trois champs avec leurs actions restent visibles sans coupe. Le
+solde applique le regroupement français des milliers (`12 450 pts`); le profil
+et l’illustration de sécurité gardent leurs cadres et icônes officiels. Le lien
+de gestion reste aligné à droite de sa ligne, et le formulaire conserve une
+largeur proportionnée à l’illustration dans le panneau. Sur desktop large,
+l’espacement avatar/profil, les icônes de faits et les contrôles du formulaire
+suivent l’échelle de la référence sans modifier la hauteur des panneaux. La page
+redevient fluide sur mobile.
+
+## Comparaison Viewer desktop
+
+Les références approuvées sont dans
+`../docs/design/skkup-dashboard-references/viewer-2026-11-20/`. Les captures
+desktop comparent les zones communes et la composition de `/dashboard`,
+`/dashboard/recompenses`, `/dashboard/boutique`, `/dashboard/tirages`,
+`/dashboard/reglement`, `/dashboard/extension` et `/dashboard/compte`, sans
+copier les nombres ou les données fictives des PNG. Les alias
+`/dashboard/historique` et `/dashboard/streams` restent des redirections vers
+`/dashboard#history` et `/dashboard`.
+
+Une capture de recette doit conserver la même session Viewer, le même état de
+données et le même viewport que son baseline. Les états vides, le règlement
+complet et l'actif de marque livré ne doivent pas être remplacés pour simuler
+le contenu illustratif des maquettes.
+
+Les navigations Viewer et Admin affichent le wordmark officiel livré dans
+`public/assets/brand/logos/skkup-wordmark-transparent.png`, sans retouche. Le
+même composant image conserve son ratio, porte le texte alternatif « Skkup »
+et s'adapte au rail desktop comme à l'en-tête compact.
+
+Le ruban segmenté de la page Admin Annonces sert de référence visuelle pour
+l’alignement progressif des KPI des dashboards Viewer et Admin. Chaque page
+conserve ses propres métriques, libellés, données et dispositions adaptées à
+ses points de rupture.
+
+## Composition desktop Admin
+
+### Structure contrôlée par référence
+
+| Route | Source principale | Structure conservée pour la maquette |
+| --- | --- | --- |
+| `/dashboard` | `components/dashboard/TableauDeBord.tsx` | KPI points/série/tickets, cartes à gratter/prochain tirage, activité/participations; dates d’activité relatives depuis les timestamps API. Quand l’inventaire est vide, le pictogramme de carte à gratter reprend la taille fluide de l’illustration du prochain tirage (jusqu’à 120 px à 1920 px), reste contenu dans son panneau et garde le texte centré et lisible. L’état vide de « Tes participations » reste textuel, sans icône. La première cellule Activité récente est rapprochée de son introduction; les rangées gardent leur hauteur naturelle compacte et ne s’étirent pas pour remplir le panneau. |
+| `/dashboard/recompenses` | `components/dashboard/CentreRecompenses.tsx` | Ruban KPI segmenté au format visuel Annonces, fluide sur les tailles d’écran prises en charge, avec indicateurs propres à Récompenses; total « Tickets acquis » dans le ruban, sans panneau redondant. Les cartes utilisées sont exclues de la grille et du détail sans modifier les données API; le KPI total conserve la collection complète et le KPI disponibles compte les seules cartes grattables. Après un grattage, une autre carte disponible est sélectionnée, sinon les panneaux affichent leurs états vides. La grille desktop compacte reste à quatre colonnes avec le ratio 4:3; ses rangées gardent leur hauteur naturelle au lieu de s’étirer dans le panneau. Le scroller interne ne s’active que lorsque le contenu dépasse. L’icône de l’état vide reste à sa taille de 1,875 rem. |
+| `/dashboard/boutique` | `components/dashboard/BoutiqueViewer.tsx` | Titre dans la topbar, solde, catalogue/détail en deux panneaux et achats en rangées icône/nom/date relative/action; aucun indicateur « À jour » n’est affiché sur cette route. À partir de 1600×1000, les panneaux desktop utilisent des rangées de 440 px et 260 px, avec des tuiles catalogue de 157 px; le défilement reste confiné aux panneaux. |
+| `/dashboard/tirages` | `components/raffles/ListeTirages.tsx` | Titre unique dans la topbar; champ de recherche pleine largeur avec loupe optimisée positionnée à l’intérieur, bouton de filtres ouvrant/fermant les quatre filtres existants et six lignes avec icône, titre, statut et échéance; détail sélectionné avec lot et participation. Le résumé du détail utilise le format KPI segmenté commun: icône à gauche, libellé et valeur empilés; ses métriques gardent leurs propres libellés et pluriels. Sur le dashboard, la sélection d’un tirage publié charge son résultat GET et rend les pseudos gagnants séparés visuellement du lot correspondant; la route publique continue de précharger les résultats publiés. Le bouton « Participer » du dashboard reprend le pictogramme officiel `play` du registre Skkup à 31 × 31 px au viewport CSS 1920px, centré avec le libellé comme sur la maquette; la route publique conserve son bouton texte. Les données et les actions restent celles de l’API; au desktop, les champs suivent la maquette officielle. |
+| `/dashboard/reglement` | `components/legal/LocalizedReglementDocument.tsx` | Titre unique fourni par la topbar; sommaire indépendant avec défilement interne, article local et pagination. À 1920×1080, cinq entrées du sommaire restent entières à l’écran, sans fragment de la sixième; les autres restent accessibles dans le défilement interne. À partir de 1600×1000 le panneau est limité à 806 px. Le document légal complet et les 12 articles réels restent inchangés. |
+| `/dashboard/extension` | `components/i18n/LocalizedDashboardExtensionPage.tsx` | Titre unique dans la topbar; quatre panneaux association/plateformes, installation, génération de code et étapes. À partir de 1600×1000, panneaux desktop suivant la proportion verticale 1.17:1 de la maquette; illustrations laptop et installation conservées, tuile d’installation inclinée. Les plateformes, codes temporaires, appareils et actions restent reliés aux API. |
+| `/dashboard/compte` | `components/dashboard/CompteViewer.tsx` | Profil, informations du compte, activité/extension, formulaire de mot de passe avec une seule action Enregistrer espacée des champs; aucune action Annuler n’est proposée. |
+| `/admin` | `app/(dashboard)/admin/(admin)/(home)/page.tsx` | H1 dans la topbar, 4 KPI, panneaux illustrés en grille 2×2 dans l'ordre Tirages/Signalements puis Lots/Annonces; données GET et liens conservés, sans modale sur l'accueil. Les états vides des quatre listes centrent le message dans la zone disponible sans cadre pointillé intérieur; la hauteur des panneaux reste inchangée. Les écarts, espacements et scrollbars de cette page consomment les tokens partagés du dashboard; ses grilles, densité et colonnes restent propres au cockpit. |
+| `/admin/raffles` | `components/admin/RafflesAdminV3.tsx` | Titre dans la topbar, quatre KPI à icônes, puis CTA « Nouveau tirage » entre les KPI et la table N°/titre/date/statut/lots/actions, sans recherche desktop. La bande KPI, l’alignement des colonnes et la scrollbar interne consomment les tokens partagés du dashboard; les valeurs, statuts et proportions propres au tableau restent spécifiques à la route. Les en-têtes et données des cellules sont alignés à gauche; les boutons d’action de chaque ligne restent centrés. Les dates suivent le format français et les statuts gardent leurs pills colorées; le nombre de lots inclut son unité. Les tirages ouverts peuvent être modifiés dans une modale: titre, description, date et ensemble des lots, avec conservation des champs API non édités comme l’image et le sponsor. Les tirages clôturés ou publiés n’exposent pas cette action, conformément au backend. Le succès et les refus API passent par la notification popup globale. À 1920×1080, le viewport initial du scroller cadre exactement huit lignes; les tirages suivants restent accessibles par défilement interne sans scroll de page. La recherche locale reste disponible hors desktop. |
+| `/admin/shop` | `components/admin/ShopAdminV3.tsx` | Titre dans la topbar; les panneaux Catalogue numérique et Achats récents ont la même hauteur et occupent la hauteur disponible à partir de 1600 px, sans compteurs redondants. Les paramètres partagés de surface vide, typographie de section, alignement, espacements et scrollbar sont consommés depuis les tokens dashboard; la géométrie des deux panneaux, les colonnes et la densité des lignes restent propres à la route. Les cinq lignes de chaque table restent accessibles; les actions suivent l’ordre Modifier, Désactiver, Importer des codes, avec Désactiver indisponible sur les offres inactives. Les icônes utilisent les actifs distincts `discountCoupon` (PROMO_CODE), `giftVoucher` (GIFT_CARD) et `ticket` (RAFFLE_TICKET). Si le contenu dépasse l’espace du panneau, le tableau défile à l’intérieur avec une scrollbar violette visible; la page ne défile pas. L’alias `/admin/lots` conserve sa redirection actuelle vers Boutique et son paramètre `?lot=<id>`. |
+| `/admin/announcements` | `components/admin/AnnouncementsAdminV3.tsx` | Titre dans la topbar; six KPI segmentés calculés depuis le GET; toolbar séparée avec création, recherche et filtres de statut; tableau Titre/Date/Statut avec 12 lignes de référence, pastilles d’état et actions Voir/Modifier. En-têtes et données sont alignés à gauche, groupe de boutons centré dans sa colonne. À 1920×1080, le panneau est dimensionné pour les douze premières lignes et les suivantes restent dans le scroller interne. Le dialogue de création s’ouvre uniquement au clic sur Nouvelle annonce. |
+| `/admin/moderation` | `components/admin/ModerationAdminV3.tsx` | Titre « Alertes anti-fraude » dans la topbar, ruban KPI segmenté au format Annonces (icône à gauche, libellé au-dessus de la valeur), liste et aperçu master-detail en proportion 55/45, icône de détection et pastille de statut par ligne. À 1920×1080, huit lignes sont cadrées dans le scroller interne; le document ne défile pas. L’aperçu affiche l’utilisateur associé, la session nullable (plateforme/ID/flux/statut), le type, l’horodatage et les détails réellement fournis, avec les actions d’examen existantes. La présentation commune des KPI, panneaux, typographie et scrollbars consomme les tokens du dashboard; densité et proportions restent propres à la route. Aucune conversation ni preuve communautaire n’est supposée. Le panneau de droite contient le détail et les actions, sans modale redondante. |
+| `/admin/users` | `components/admin/UsersAdminV3.tsx` | KPI résumé, table pseudo/rôle/statut; en état vide, le message du tableau occupe sa ligne de contenu et le message d’aperçu reste centré dans son panneau, fiche profil avec une action cohérente au statut: Désactiver si le compte est actif, Activer s’il est désactivé. Le KPI, la typographie de section, les états vides, l’alignement de table, les surfaces et le défilement interne utilisent les tokens partagés du dashboard; la géométrie des colonnes et du profil reste propre à la route. À 900 px et moins, un menu de navigation accessible regroupe les liens, puis la liste et l’aperçu s’empilent dans des panneaux opaques; le contenu du dashboard et la table gardent leurs défilements dédiés. Le toolbar de recherche et filtre reste compact sur une ligne, avec le filtre réduit à son icône sous 400 px. Sous 400 px, le panneau liste est ramené à 30 rem et le tableau conserve une largeur interne de 24 rem, avec défilement horizontal tactile dans le panneau pour lire le rôle et le statut sans élargir la page. Les KPI passent en grille 2×2 et les métriques/actions de compte s’adaptent à une colonne sans débordement horizontal. |
+
+Les messages d’absence de données dans les panneaux Rewards et Boutique Viewer,
+ainsi que Catalogue/Achats Admin, sont centrés dans la zone disponible sans
+bordure ni fond imbriqué. Sur Annonces, le message vide est centré verticalement
+dans le scroller de la liste; sur Utilisateurs, le message de table reste dans le corps
+du tableau et celui de l’aperçu est centré dans le panneau. Le cadre extérieur
+des panneaux reste inchangé. Les états de chargement et d’erreur conservent
+leurs traitements visuels distincts.
+
+Les données d’exemple et les horloges figées sont fournies uniquement par le
+runner QA GET-only, jamais par ces composants. Les états sans champ API gardent
+une valeur vide ou un identifiant réellement disponible.
+
+Les six routes Admin (`/admin`, `/admin/raffles`, `/admin/shop`,
+`/admin/announcements`, `/admin/moderation` et `/admin/users`) partagent le
+fond brique, le lockup de marque et les proportions de navigation des
+maquettes approuvées du 20 novembre. Tirages utilise la table N°/Titre du
+tirage/Date/Statut/Lots/Actions; Annonces aligne ses colonnes Titre/Date/Statut
+et les actions Voir/Modifier sur chaque ligne. Modération utilise une liste
+Objet/Signalé par/Cible/Statut à côté de l’aperçu sélectionné. Utilisateurs
+associe la table Pseudo/Rôle/Statut à une fiche alimentée par le GET utilisateurs,
+avec avatar officiel, pseudo, rôle, statut et actions Activer/Désactiver.
+Le GET résumé alimente les segments Total/Actifs/Désactivés/Nouveaux. Les
+compteurs et valeurs affichés viennent des réponses API courantes.
+Les états peu fournis gardent une surface de panneau proche des références sans
+ajouter de lignes fictives. Le détail Modération conserve tous les champs et
+actions réels dans un dialogue desktop compact à défilement interne.
+La création d’annonce masque les onglets d’historique non pertinents et place
+Annuler/Créer dans le pied du dialogue; en édition, les onglets de traçabilité
+restent disponibles. La Boutique garde le CTA Ajouter un article dans le
+panneau catalogue. Sur l’accueil Admin, les KPI forment une bande segmentée.
+
+La passe desktop rapproche aussi l’intensité du fond brique des références,
+retire sur l’accueil le kicker et le sous-titre absents de la maquette, agrandit
+son titre, et réserve plus de hauteur aux panneaux inférieurs. La fiche
+Utilisateurs prend une largeur proche de la table pour rendre son aperçu lisible.
+Sur l’accueil, l’écart entre le titre et la bande KPI est resserré, et le contenu
+commence avec un inset supplémentaire de 0,45 rem selon la référence.
+Les titres Tirages, Utilisateurs et Annonces reprennent les libellés courts des
+références. Les actions Voir/Modifier des annonces restent alignées à la rangée.
+Les rôles Utilisateurs sont localisés selon le contrat backend actuel (ADMIN ou
+VIEWER, affiché « Utilisateur » en français); l’interface ne filtre ni ne
+présente de rôles qui n’existent pas dans l’enum Prisma. La table ne montre que les
+trois colonnes de la référence; la fiche utilise les champs disponibles et
+aucune donnée d’activité, points ou e-mail n’y est ajoutée.
+les valeurs de la maquette ne sont pas simulées. Les ajustements sont limités au
+desktop à partir de 901 px et restent à confirmer par des captures après build.
+
+Sur Annonces, six segments KPI d’environ 94 px affichent les icônes et comptes
+de statuts issus de la collection GET; ils gardent leur filtrage par statut. Une toolbar séparée
+place Nouvelle annonce, recherche et période sous cette bande.
+Modération reprend une bande KPI calculée sur le GET et une composition liste +
+aperçu en deux colonnes. Les filtres de statut sont présentés en segments comme
+dans la référence. La cible de liste est l’identifiant de session/flux quand le
+DTO la fournit; le contrat Admin ne fournit pas le pseudo de la cible. La sélection n'ajoute pas de requête; le CTA d'aperçu
+ouvre le détail complet dans le dialogue existant. Le champ fourni par l’API est
+libellé « Type / motif » et reste unique; la date Reçu le bénéficie d’un espace
+de défilement avant le pied fixe.
+
+Sur les routes Admin Tirages, Annonces, Modération et Utilisateurs, le main
+desktop reste borné à la hauteur de la fenêtre; les longues listes et le détail
+sélectionné défilent dans leurs propres panneaux. Les KPI continuent de refléter
+la collection complète chargée depuis le GET, même lorsque la liste est plus
+longue que sa zone visible. La modale de création d’annonce conserve sa hauteur
+et ses actions, avec une largeur et un alignement desktop rapprochés de la
+référence.
+
+Sur l’accueil Viewer desktop, la bande KPI remonte sous le titre, le premier
+rang de cartes commence plus haut, le fond brique est assombri et les titres de
+page et de panneaux sont agrandis. Ces règles sont limitées aux viewports desktop.
+Les dates de l’activité utilisent les dates réelles des transactions et un
+libellé relatif localisé, tel qu’« Aujourd’hui », « Hier » ou « Il y a 2 jours ».
+Sur `/dashboard`, après déplacement du H1 dans la topbar, les deux rangées de
+panneaux gardent leurs hauteurs minimales de référence (environ 296px et 278px).
+À partir de 1600×1000, elles se partagent la hauteur disponible pour remplir le
+viewport sans défilement de page; le CTA de grattage mesure environ 216×41px et
+« Mon compte » est ancré au bas de l’aside desktop par son lien de route. Ces
+ajustements n’affectent que le desktop et ne modifient ni les données ni
+l’action de grattage.
+Les aperçus de cartes à gratter de l’accueil sont dessinés en CSS pour suivre
+les cartes violettes de la maquette; seul le wordmark Skkup provient du fichier
+de marque officiel. Le ticket doré reste réservé à la fenêtre de grattage.
+Sur Extension, la répartition verticale vise environ 1,17:1 et les titres et
+descriptions sont agrandis. Les libellés de navigation Viewer desktop passent à
+une seule ligne avec une taille adaptée à la largeur du rail; le pseudo seul
+reste à droite de la cloche et les actifs officiels restent inchangés. Compte
+affiche le solde français avec séparateurs de milliers et la date d’inscription
+en format long localisé.
+
+Utilisateurs affiche son titre localisé dans la barre supérieure, puis ses
+quatre KPI dans un ruban segmenté sur desktop. La table ne montre que pseudo,
+rôle et statut; le panneau du profil sélectionné contient ces faits et les
+actions existantes de changement de statut. La recherche reste visible; les
+filtres rôle/statut valides se trouvent dans un menu replié accessible au
+clavier. La fiche montre aussi le solde de points, le nombre de cartes à
+gratter, de tickets de tirage et la série de connexion, uniquement à partir
+des champs renvoyés par la liste Admin et avec les nombres localisés. À partir
+de 901 px, la zone prend la hauteur disponible, la liste longue défile dans
+son panneau et aucun défilement de page n'est requis.
+
+Les KPI Tirages sont calculés sur le GET courant et suivent les catégories
+Total/En cours/Planifiés/Terminés. « Planifiés » distingue les tirages ouverts
+dont la date d’ouverture est future; « Terminés » regroupe les états clôturé et
+résultat publié. Le tableau reprend N°/Titre du tirage/Date/Statut/Lots/Actions;
+la colonne N° rend l’identifiant fourni par l’API. Les fixtures de référence
+peuvent fournir des IDs numériques illustratifs, mais le produit n’en calcule
+pas à partir d’un UUID. Le CTA « Nouveau tirage » ouvre
+un dialogue qui utilise le DTO `TirageAdminInput` et le helper `creerTirage`
+existants, avec les dates, le SHA-256 d'engagement et un lot associé requis par
+le contrat. Après succès, la liste est rechargée depuis le GET. La fixture QA
+peut fournir des lignes de référence synthétiques; aucune n'est ajoutée au
+produit. Le shell topbar ne fournit pas les libellés de connexion et de dernière
+mise à jour de la maquette, donc aucun statut ou horodatage n'est simulé.
+
+La Boutique Viewer contraint les illustrations officielles cadeau et coupon à
+leur rangée dédiée, sans recouvrir le titre ni le prix. Le visuel du détail est
+contenu dans sa boîte et le CTA d’échange reste entièrement visible sans scroll
+interne. « À jour » apparaît uniquement après le succès du GET profil, catalogue
+et historique; un échec montre l’état d’interruption.
+
+Le Viewer Tirages desktop reprend la maquette liste/détail: illustration de lot,
+statut et échéance dans l’en-tête, sections distinctes « Lots du tirage » et
+« Participer au tirage », et six lignes visibles dans la liste. Le statut du
+shell reflète le dernier GET réel des tirages et est revalidé périodiquement,
+au retour de focus et à la reconnexion. Les échéances visibles utilisent les
+jours calendaires Europe/Paris et le CTA reprend « Participer ». Sur desktop,
+le détail aligne les blocs Lots et Participer au début de la colonne et omet la
+ligne fournisseur absente de la référence. Le Viewer
+Règlement conserve les douze
+articles canoniques et leur texte; son sommaire laisse cinq entrées entièrement
+visibles avant le défilement interne. Son état « À jour » vient d’un GET profil
+réussi et reste en erreur après un échec. L’accueil répartit les panneaux
+inférieurs dans une proportion proche de 58,5/41,5 et réserve une marge au CTA
+Gratter dans le viewport desktop. Le sous-titre reprend « Gratte une carte et
+tente de remporter des récompenses ! ».
+
+Sur les pages Viewer desktop, un gradient bleu-violet multi-stop à 40 % ajuste
+le fond brique horizontalement selon les échantillons RGB de la maquette, sans
+altérer les logos et icônes officiels. L’illustration laptop de l’Extension
+est agrandie dans son cadre sans modifier la géométrie des quatre panneaux; le
+panneau de génération place son CTA sous l’instruction comme dans la maquette.
+Les cartes à gratter de l’accueil utilisent un bord dentelé dessiné en CSS et
+le pictogramme officiel dans la zone argentée; le ticket d’état vide et les
+illustrations de tirages sont agrandis selon les proportions de référence. Le
+split Tirages desktop est borné à la hauteur normalisée de la référence. Le
+KPI « Tickets acquis » de Récompenses affiche le total et l’unité, sans panneau
+inférieur redondant ni mention « obtenus » dans la pastille.
+
+Sur le Viewer desktop, le titre localisé de la route courante est affiché à
+gauche dans la barre supérieure, tandis que les notifications et le menu du
+compte restent à droite. Le titre du contenu est masqué uniquement à partir de
+901 px pour libérer la hauteur des panneaux; le titre de page reste présent sur
+les écrans plus étroits. Les titres proviennent des libellés localisés du shell
+Viewer et ne changent pas le contenu propre à chaque route.
+
+Conformément à la décision produit la plus récente, aucune page Viewer n’affiche
+un statut « À jour » ou de fraîcheur dans son interface. Les mécanismes de
+revalidation des données restent actifs et continuent de traiter les erreurs;
+seul leur indicateur visuel est masqué.
+
+Pour la baseline desktop 1920×1080, le formulaire Compte réserve davantage de
+hauteur à la confirmation et aux actions; la liste Tirages adapte sa hauteur au
+viewport et réduit légèrement ses lignes pour garder les six tirages entiers.
+Le sommaire du Règlement borne son viewport à cinq articles complets avant le
+scroll interne. Le point de connexion vert propre à l’Extension est masqué avec
+les autres indicateurs de fraîcheur.
+
+Les panneaux de détail Tirages desktop s’étirent sur la largeur de la colonne;
+le contenu Lots/Participer conserve un espacement rapproché et une échelle qui
+réduit le vide inférieur à 1920×1080. Les cinq premières entrées du sommaire
+Règlement restent entières, sans aperçu de la sixième; le formulaire Compte
+réduit les espaces internes pour que tous ses champs et actions restent visibles.
+
+## Modales Admin et parcours détaillés
+
+Les modales d’édition d’article et d’import de codes de `/admin/shop` utilisent
+les fondations partagées Admin (`skuup-admin-modal-backdrop` et
+`skuup-admin-modal`) afin d’avoir le même voile, le même gradient opaque, la
+bordure violette et le défilement interne que les autres dialogues Admin. Les
+champs de formulaire reprennent aussi les surfaces sombres et les bordures du
+thème; les règles locales de la Boutique Viewer ne s’appliquent qu’à cette
+route Viewer.
+La matrice des six références et les parcours de consultation détaillée connus
+sont consignés dans [`../reports/frontend-modal-audit-20261202.md`](../reports/frontend-modal-audit-20261202.md).
+Cette documentation ne change pas les panneaux Viewer intégrés aux maquettes.
+La passe de vérification Admin, ses limites de tests et ses actions détaillées
+sont précisées dans le rapport référencé.
+
+Les CTA Viewer « Voir tout l’historique » de la Boutique et « Voir l’activité »
+de l’accueil ouvrent des modales accessibles avec défilement interne; leurs
+blocs de résumé restent sur la page. Les dialogues partagent le composant
+`ViewerDialog` et son thème sombre à bordure violette. Les actions d’achat, de
+révélation, les appels API et les autres panneaux Viewer conservent leurs
+parcours existants.
+
+Les boutons et fermetures des dialogues Viewer rendus dans `document.body`
+reçoivent aussi le style néon transparent partagé, même lorsqu’ils sont hors
+de la racine du dashboard. Le popover Notifications reste un menu et conserve
+son apparence dédiée; le bouton de fermeture des toasts et le retry de Compte
+Viewer sont couverts comme actions du dashboard. Les styles de vitrine/public
+ne sont pas concernés.
+
+Dans la modale « Voir l’activité », les montants utilisent le token clair du
+thème dashboard, conformément à la référence; cette règle est limitée au
+dialogue et conserve l’icône officielle des points.
+
+Les dialogues de consultation annonce et détail tirage gardent des titres marqués,
+des champs et métadonnées séparés par des lignes, des sous-panneaux en grille et
+un stepper explicite. La liste du dialogue « Voir l’activité » définit aussi son
+propre layout, car le rendu en portal ne reçoit pas les sélecteurs scoped au
+contenu de la page d’accueil. La QA visuelle finale doit être faite après le
+prochain rebuild Docker.
+
+Les titres des dialogues Admin d’ajout/modification et d’import d’articles,
+et d’édition d’annonce utilisent également la hiérarchie
+commune `.skuup-admin-modal-title`, afin de correspondre aux titres de création,
+d’édition et de consultation des tirages. Les tests ciblés couvrent la règle de
+style partagée; la vérification finale du rendu reste à effectuer après rebuild.
+
+Dans la modale détail Tirages, les trois étapes de progression sont empilées en
+lignes pour conserver la largeur nécessaire aux libellés, sans couper les mots.
+
+Le panneau de détail Signalements reste dans la page master/detail. Son CTA et
+la modale redondante ont été supprimés à la demande du propriétaire; les boutons
+de traitement et d’ignorance restent dans ce panneau.

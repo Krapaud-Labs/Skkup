@@ -20,6 +20,8 @@ vi.mock("@/components/i18n/LanguageProvider", async () => {
 const genererCodeAppariement = vi.hoisted(() => vi.fn());
 const listerAppareilsApparies = vi.hoisted(() => vi.fn());
 const revoquerAppareil = vi.hoisted(() => vi.fn());
+const notifications = vi.hoisted(() => ({ publish: vi.fn() }));
+vi.mock("@/lib/dashboard-notifications", () => ({ publierNotificationDashboard: notifications.publish }));
 vi.mock("@/lib/extension", () => ({
   genererCodeAppariement,
   listerAppareilsApparies,
@@ -105,6 +107,33 @@ describe("CodeAppariement", () => {
     await waitFor(() =>
       expect(revoquerAppareil).toHaveBeenCalledWith("pair-1"),
     );
+  });
+
+  it("affiche l’échec 503 de révocation uniquement en popup et garde la reprise", async () => {
+    const appareil = {
+      id: "pair-retry",
+      pairedAt: "2026-10-01T10:00:00.000Z",
+      expireAt: "2026-10-31T10:00:00.000Z",
+      statut: "ACTIF" as const,
+    };
+    listerAppareilsApparies.mockResolvedValue({ appareils: [appareil] });
+    revoquerAppareil
+      .mockRejectedValueOnce(new ErreurApi("Service indisponible.", 503))
+      .mockResolvedValueOnce(undefined);
+
+    render(<CodeAppariement devicesOpen />);
+    const revoke = await screen.findByRole("button", { name: "Révoquer" });
+    await userEvent.click(revoke);
+
+    await waitFor(() => expect(notifications.publish).toHaveBeenCalledWith("Appareils associés", "Service indisponible.", "error"));
+    expect(screen.queryByText("Service indisponible.", { selector: "p" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Appareils associés" })).toBeDefined();
+    expect(screen.getByText("Appareil associé")).toBeDefined();
+    expect(revoke.hasAttribute("disabled")).toBe(false);
+
+    await userEvent.click(revoke);
+    await waitFor(() => expect(revoquerAppareil).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText("Appareil associé")).toBeNull();
   });
 
   it("permet de relire l'état après une association dans l'extension", async () => {

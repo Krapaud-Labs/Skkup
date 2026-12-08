@@ -21,18 +21,18 @@ import {
 } from "@/lib/admin";
 import { ErreurApi } from "@/lib/api";
 import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
-import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Shell } from "@/components/admin/AdminSectionPage";
+import { useAdminDialog } from "@/components/admin/useAdminDialog";
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 const copy = {
   fr: {
     kicker: "Éditorial",
-    title: "Annonces et contenus",
+    title: "Annonces",
     description:
       "Gérez les annonces renvoyées par l’API et leur traçabilité de publication.",
-    newAnnouncement: "＋ Nouvelle annonce",
+    newAnnouncement: "Nouvelle annonce",
     library: "Bibliothèque éditoriale",
     published: "Annonces publiées",
     all: "Toutes",
@@ -47,17 +47,21 @@ const copy = {
     period: "Filtrer les annonces par période",
     allPeriods: "Toutes les périodes",
     apiData: "Données API",
-    announcement: "Annonce",
+    announcement: "Titre de l’annonce",
     status: "Statut",
-    publication: "Publication",
+    publication: "Date",
     created: "Créée",
-    action: "Action",
+    action: "Actions",
     open: "Ouvrir",
+    view: "Voir",
+    closeDialog: "Fermer l’annonce",
+    cancel: "Annuler",
     loading: "Chargement des annonces…",
     empty: "Aucune annonce renvoyée par le contrat.",
     retry: "Réessayer",
     editorDetail: "Détail de l’annonce",
     edit: "Édition",
+    modify: "Modifier",
     revisions: "Révisions",
     history: "Historique",
     controlledEdit: "Édition contrôlée",
@@ -102,10 +106,10 @@ const copy = {
   },
   en: {
     kicker: "Editorial",
-    title: "Announcements and content",
+    title: "Announcements",
     description:
       "Manage announcements returned by the API and their publication traceability.",
-    newAnnouncement: "＋ New announcement",
+    newAnnouncement: "New announcement",
     library: "Editorial library",
     published: "Published announcements",
     all: "All",
@@ -120,17 +124,21 @@ const copy = {
     period: "Filter announcements by period",
     allPeriods: "All periods",
     apiData: "API data",
-    announcement: "Announcement",
+    announcement: "Announcement title",
     status: "Status",
-    publication: "Publication",
+    publication: "Date",
     created: "Created",
-    action: "Action",
+    action: "Actions",
     open: "Open",
+    view: "View",
+    closeDialog: "Close announcement",
+    cancel: "Cancel",
     loading: "Loading announcements…",
     empty: "No announcement was returned by the contract.",
     retry: "Try again",
     editorDetail: "Announcement detail",
     edit: "Edit",
+    modify: "Edit",
     revisions: "Revisions",
     history: "History",
     controlledEdit: "Controlled edit",
@@ -181,10 +189,11 @@ function formatDate(
   t: AnnouncementCopy,
 ) {
   if (!value) return t.noSchedule;
-  return new Intl.DateTimeFormat(langue === "en" ? "en-US" : "fr-FR", {
-    dateStyle: "short",
+  const formatted = new Intl.DateTimeFormat(langue === "en" ? "en-US" : "fr-FR", {
+    dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
+  return langue === "fr" ? formatted.replace(", ", " à ") : formatted;
 }
 function publication(
   item: AnnonceAdmin,
@@ -226,6 +235,25 @@ function editorialStatusLabel(item: AnnonceAdmin, langue: "fr" | "en") {
         };
   return labels[editorialStatus(item)];
 }
+function editorialStatusIcon(item: AnnonceAdmin): "check" | "audit" | "calendar" | "clock" | "archiveBox" {
+  return ({
+    PUBLIÉE: "check",
+    BROUILLON: "audit",
+    PLANIFIÉE: "calendar",
+    EXPIRÉE: "clock",
+    ARCHIVÉE: "archiveBox",
+  } as const)[editorialStatus(item)];
+}
+function editorialStatusClass(item: AnnonceAdmin) {
+  const classes = {
+    PUBLIÉE: "published",
+    BROUILLON: "draft",
+    PLANIFIÉE: "scheduled",
+    EXPIRÉE: "expired",
+    ARCHIVÉE: "archived",
+  } as const;
+  return classes[editorialStatus(item)];
+}
 function eventLabel(event: EvenementAnnonceAdmin) {
   return event.action
     .replaceAll("_", " ")
@@ -255,6 +283,10 @@ export function AnnouncementsAdminV3() {
   const t = copy[langue];
   const [items, setItems] = useState<AnnonceAdmin[]>([]);
   const [selected, setSelected] = useState<AnnonceAdmin | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [viewOpen, setViewOpen] = useState(false);
+  const viewDialogRef = useAdminDialog<HTMLElement>(viewOpen, () => setViewOpen(false));
+  const editorDialogRef = useAdminDialog<HTMLFormElement>(editorOpen, () => !saving && setEditorOpen(false));
   const [history, setHistory] = useState<EvenementAnnonceAdmin[]>([]);
   const [tab, setTab] = useState<"edition" | "revisions" | "historique">(
     "edition",
@@ -267,6 +299,7 @@ export function AnnouncementsAdminV3() {
   const [status, setStatus] = useState("TOUS");
   const [period, setPeriod] = useState("");
   const [loading, setLoading] = useState(true);
+  const [dataLoaded, setDataLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const historyRequestId = useRef(0);
@@ -279,14 +312,14 @@ export function AnnouncementsAdminV3() {
       if (requestId === historyRequestId.current) setHistory(events);
     } catch (exception: unknown) {
       if (requestId === historyRequestId.current) {
-        setError(
-          exception instanceof ErreurApi && exception.statut === 403
-            ? t.forbidden
-            : t.historyError,
-        );
+        const message = exception instanceof ErreurApi && exception.statut === 403
+          ? t.forbidden
+          : t.historyError;
+        setError(message);
+        publierNotificationDashboard(t.title, message, "error");
       }
     }
-  }, [t.forbidden, t.historyError]);
+  }, [setError, setHistory, t.forbidden, t.historyError]);
 
   const selectAnnouncement = useCallback(async (item: AnnonceAdmin) => {
     setSelected(item);
@@ -296,8 +329,10 @@ export function AnnouncementsAdminV3() {
     setFinAt(item.finAt?.slice(0, 16) ?? "");
     setTab("edition");
     setHistory([]);
+    setViewOpen(false);
+    setEditorOpen(true);
     await chargerHistorique(item.id);
-  }, [chargerHistorique]);
+  }, [chargerHistorique, setDebutAt, setEditorOpen, setFinAt, setHistory, setSelected, setTab, setText, setTitle, setViewOpen]);
 
   const charger = useCallback(async () => {
     setLoading(true);
@@ -309,17 +344,18 @@ export function AnnouncementsAdminV3() {
     try {
       const loaded = await listerAnnonces();
       setItems(loaded);
-      if (loaded[0]) void selectAnnouncement(loaded[0]);
+      setSelected(null);
+      setDataLoaded(true);
     } catch (exception: unknown) {
-      setError(
-        exception instanceof ErreurApi && exception.statut === 403
-          ? t.forbidden
-          : t.loadError,
-      );
+      const message = exception instanceof ErreurApi && exception.statut === 403
+        ? t.forbidden
+        : t.loadError;
+      setError(message);
+      publierNotificationDashboard(t.title, message, "error");
     } finally {
       setLoading(false);
     }
-  }, [selectAnnouncement, t.forbidden, t.loadError]);
+  }, [setDataLoaded, setError, setHistory, setItems, setLoading, setSelected, t.forbidden, t.loadError]);
 
   useEffect(() => {
     void Promise.resolve().then(charger);
@@ -333,6 +369,17 @@ export function AnnouncementsAdminV3() {
     historyRequestId.current += 1;
     setHistory([]);
     setTab("edition");
+    setViewOpen(false);
+    setEditorOpen(true);
+  }
+  function viewAnnouncement(item: AnnonceAdmin) {
+    setSelected(item);
+    setTitle(item.titre);
+    setText(item.texte);
+    setDebutAt(item.debutAt?.slice(0, 16) ?? "");
+    setFinAt(item.finAt?.slice(0, 16) ?? "");
+    setViewOpen(true);
+    setEditorOpen(false);
   }
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -359,11 +406,11 @@ export function AnnouncementsAdminV3() {
       publierNotificationDashboard(t.title, selected ? t.updatedMessage : t.createdMessage);
       await chargerHistorique(next.id);
     } catch (exception: unknown) {
-      setError(
-        exception instanceof ErreurApi && exception.statut === 403
-          ? t.forbidden
-          : t.saveError,
-      );
+      const message = exception instanceof ErreurApi && exception.statut === 403
+        ? t.forbidden
+        : t.saveError;
+      setError(message);
+      publierNotificationDashboard(t.title, message, "error");
     } finally {
       setSaving(false);
     }
@@ -387,6 +434,7 @@ export function AnnouncementsAdminV3() {
         const archiveEvent = latestRestorableArchive(history);
         if (!archiveEvent) {
           setError(t.restoreUnavailable);
+          publierNotificationDashboard(t.title, t.restoreUnavailable, "error");
           return;
         }
         next = await restaurerAnnonce(item.id, archiveEvent.id);
@@ -400,11 +448,11 @@ export function AnnouncementsAdminV3() {
       setSelected(next);
       await chargerHistorique(item.id);
     } catch (exception: unknown) {
-      setError(
-        exception instanceof ErreurApi && exception.statut === 403
-          ? t.forbidden
-          : t.statusError,
-      );
+      const message = exception instanceof ErreurApi && exception.statut === 403
+        ? t.forbidden
+        : t.statusError;
+      setError(message);
+      publierNotificationDashboard(t.title, message, "error");
     } finally {
       setSaving(false);
     }
@@ -442,25 +490,19 @@ export function AnnouncementsAdminV3() {
       }),
     [items, langue, period, query, status],
   );
+  const shownCount = (value: number) => loading || !dataLoaded ? "…" : value;
+  const statusFilters = [
+    { value: "TOUS", label: t.all },
+    { value: "BROUILLON", label: t.drafts },
+    { value: "PUBLIÉE", label: t.publishedTab },
+    { value: "PLANIFIÉE", label: t.scheduled },
+    { value: "EXPIRÉE", label: t.expired },
+    { value: "ARCHIVÉE", label: t.archived },
+  ] as const;
 
   return (
-    <Shell section="announcements">
-      <div className="skuup-admin-master-detail skuup-announcements-layout">
-        <AdminPageHeader
-          kicker={t.kicker}
-          title={t.title}
-          icon="megaphone"
-          description={t.description}
-          aside={(
-            <button
-              type="button"
-              className="skuup-button skuup-button-primary"
-              onClick={newAnnouncement}
-            >
-              {t.newAnnouncement}
-            </button>
-          )}
-        />
+    <Shell section="announcements" title={t.title}>
+      <div className="skuup-announcements-page">
         <section
           className="skuup-premium-panel skuup-admin-collection"
           aria-labelledby="announcements-list-title"
@@ -471,12 +513,11 @@ export function AnnouncementsAdminV3() {
               <h2 id="announcements-list-title">{t.published}</h2>
             </div>
             <span className="skuup-admin-count">
-              {visibleItems.length} / {items.length}
+              {shownCount(visibleItems.length)} / {shownCount(items.length)}
             </span>
           </div>
-          {error && (
+          {error && !editorOpen && (
             <div className="skuup-admin-alert skuup-admin-alert-error">
-              <p role="alert">{error}</p>
               <button
                 type="button"
                 className="skuup-button skuup-button-outline"
@@ -501,7 +542,8 @@ export function AnnouncementsAdminV3() {
               className={status === "TOUS" ? "is-active" : ""}
               onClick={() => setStatus("TOUS")}
             >
-              {t.all} · {items.length}
+              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="megaphone" size={38} /></span>
+              <span className="skuup-announcement-kpi-copy"><span>{t.all}</span><strong>{shownCount(items.length)}</strong></span>
             </button>
             <button
               id="announcements-tab-draft"
@@ -512,7 +554,8 @@ export function AnnouncementsAdminV3() {
               className={status === "BROUILLON" ? "is-active" : ""}
               onClick={() => setStatus("BROUILLON")}
             >
-              {t.drafts} · {statusCounts.BROUILLON}
+              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="audit" size={38} /></span>
+              <span className="skuup-announcement-kpi-copy"><span>{t.drafts}</span><strong>{shownCount(statusCounts.BROUILLON)}</strong></span>
             </button>
             <button
               id="announcements-tab-published"
@@ -523,7 +566,8 @@ export function AnnouncementsAdminV3() {
               className={status === "PUBLIÉE" ? "is-active" : ""}
               onClick={() => setStatus("PUBLIÉE")}
             >
-              {t.publishedTab} · {statusCounts.PUBLIÉE}
+              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="check" size={38} /></span>
+              <span className="skuup-announcement-kpi-copy"><span>{t.publishedTab}</span><strong>{shownCount(statusCounts.PUBLIÉE)}</strong></span>
             </button>
             <button
               id="announcements-tab-scheduled"
@@ -534,7 +578,8 @@ export function AnnouncementsAdminV3() {
               className={status === "PLANIFIÉE" ? "is-active" : ""}
               onClick={() => setStatus("PLANIFIÉE")}
             >
-              {t.scheduled} · {statusCounts.PLANIFIÉE}
+              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="calendar" size={38} /></span>
+              <span className="skuup-announcement-kpi-copy"><span>{t.scheduled}</span><strong>{shownCount(statusCounts.PLANIFIÉE)}</strong></span>
             </button>
             <button
               id="announcements-tab-expired"
@@ -545,7 +590,8 @@ export function AnnouncementsAdminV3() {
               className={status === "EXPIRÉE" ? "is-active" : ""}
               onClick={() => setStatus("EXPIRÉE")}
             >
-              {t.expired} · {statusCounts.EXPIRÉE}
+              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="clock" size={38} /></span>
+              <span className="skuup-announcement-kpi-copy"><span>{t.expired}</span><strong>{shownCount(statusCounts.EXPIRÉE)}</strong></span>
             </button>
             <button
               id="announcements-tab-archived"
@@ -556,7 +602,8 @@ export function AnnouncementsAdminV3() {
               className={status === "ARCHIVÉE" ? "is-active" : ""}
               onClick={() => setStatus("ARCHIVÉE")}
             >
-              {t.archived} · {statusCounts.ARCHIVÉE}
+              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="archiveBox" size={38} /></span>
+              <span className="skuup-announcement-kpi-copy"><span>{t.archived}</span><strong>{shownCount(statusCounts.ARCHIVÉE)}</strong></span>
             </button>
           </div>
           <div
@@ -564,6 +611,7 @@ export function AnnouncementsAdminV3() {
             role="search"
             aria-label={t.published}
           >
+            <button type="button" className="skuup-button skuup-button-primary" onClick={newAnnouncement}><SkkupIcon name="megaphone" size={24} />{t.newAnnouncement}</button>
             <div className="skuup-announcements-filters">
               <input
                 className="skuup-admin-input"
@@ -574,6 +622,7 @@ export function AnnouncementsAdminV3() {
               />
               <select
                 className="skuup-admin-input"
+                data-announcement-period-filter
                 aria-label={t.period}
                 value={period}
                 onChange={(event) => setPeriod(event.target.value)}
@@ -596,24 +645,37 @@ export function AnnouncementsAdminV3() {
                   ))}
               </select>
             </div>
-            <span className="skuup-status-badge">
-              {t.apiData} · {visibleItems.length}
-            </span>
+            <div className="skuup-announcements-status-filters" role="group" aria-label={t.published}>
+              {statusFilters.map((filter) => (
+                <button
+                  key={filter.value}
+                  type="button"
+                  className={`skuup-announcement-status-filter ${status === filter.value ? "is-active" : ""}`}
+                  aria-pressed={status === filter.value}
+                  onClick={() => setStatus(filter.value)}
+                >
+                  {filter.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="skuup-announcements-table-head" aria-hidden="true">
-            <span>{t.announcement}</span>
-            <span>{t.status}</span>
-            <span>{t.publication}</span>
-            <span>{t.created}</span>
-            <span>{t.action}</span>
-          </div>
-          <div
-            id="announcements-list-panel"
-            className="skuup-announcements-record-list skuup-admin-scroll-area mt-4"
-            role="tabpanel"
-            aria-labelledby={`announcements-tab-${status === "TOUS" ? "all" : status === "BROUILLON" ? "draft" : status === "PUBLIÉE" ? "published" : status === "PLANIFIÉE" ? "scheduled" : status === "EXPIRÉE" ? "expired" : "archived"}`}
-          >
-            <div role="list">
+          <div className="skuup-announcements-table-panel">
+            <div className="skuup-announcements-table-head" aria-hidden="true">
+              <span>{t.announcement}</span>
+              <span>{t.publication}</span>
+              <span>{t.status}</span>
+              <span aria-hidden="true" />
+            </div>
+            <div
+              id="announcements-list-panel"
+              className="skuup-announcements-record-list skuup-admin-scroll-area"
+              role="tabpanel"
+              tabIndex={0}
+              aria-busy={loading}
+              aria-label={langue === "en" ? "Announcements list, scrollable" : "Liste des annonces, défilable"}
+              aria-labelledby={`announcements-tab-${status === "TOUS" ? "all" : status === "BROUILLON" ? "draft" : status === "PUBLIÉE" ? "published" : status === "PLANIFIÉE" ? "scheduled" : status === "EXPIRÉE" ? "expired" : "archived"}`}
+            >
+              <div role="list">
               {loading ? (
                 <p className="skuup-admin-inline-empty" role="status">
                   {t.loading}
@@ -633,46 +695,57 @@ export function AnnouncementsAdminV3() {
                       onClick={() => void selectAnnouncement(item)}
                     >
                       <span className="skuup-announcement-record-main">
+                        <SkkupIcon name="megaphone" size={34} aria-hidden="true" />
                         <strong>{item.titre}</strong>
-                        <span>{item.texte}</span>
+                      </span>
+                      <span className="skuup-announcement-record-meta">
+                        <time dateTime={item.debutAt ?? item.createdAt}>
+                          {formatDate(item.debutAt ?? item.createdAt, langue, t)}
+                        </time>
                       </span>
                       <span className="skuup-announcement-record-status">
-                        <small>{t.status}</small>
-                        <span className="skuup-status-badge">
+                        <span className={`skuup-status-badge skuup-announcement-status skuup-announcement-status-${editorialStatusClass(item)}`}>
+                          <SkkupIcon name={editorialStatusIcon(item)} size={17} />
                           {editorialStatusLabel(item, langue)}
                         </span>
                       </span>
-                      <span className="skuup-announcement-record-meta">
-                        <small>{t.publication}</small>
-                        <span>{publication(item, langue, t)}</span>
-                      </span>
-                      <span className="skuup-announcement-record-meta">
-                        <small>{t.created}</small>
-                        <time dateTime={item.createdAt}>
-                          {formatDate(item.createdAt, langue, t)}
-                        </time>
-                      </span>
-                      <span
-                        className="skuup-announcement-record-action"
-                        aria-hidden="true"
-                      >
-                        {t.open} <SkkupIcon name="arrow" size={14} />
-                      </span>
                     </button>
+                    <div className="skuup-announcement-record-actions">
+                      <button type="button" aria-label={`${t.view}: ${item.titre}`} className="skuup-button skuup-button-outline" onClick={() => viewAnnouncement(item)}><SkkupIcon name="eye" size={16} />{t.view}</button>
+                      <button type="button" aria-label={`${t.modify}: ${item.titre}`} className="skuup-button skuup-button-primary" onClick={() => void selectAnnouncement(item)}>{t.modify}</button>
+                    </div>
                   </article>
                 ))
               )}
               {!loading && !error && !visibleItems.length && (
-                <p className="skuup-admin-inline-empty">{t.empty}</p>
+                <p className="skuup-admin-inline-empty skuup-announcements-empty-state" role="status">{t.empty}</p>
               )}
+              </div>
             </div>
           </div>
         </section>
+        {viewOpen && selected && <div className="skuup-admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewOpen(false); }}>
+          <section ref={viewDialogRef} tabIndex={-1} className="skuup-admin-modal skuup-announcement-view-modal" role="dialog" aria-modal="true" aria-labelledby="announcement-view-title">
+            <button type="button" className="skuup-admin-modal-close" aria-label={t.closeDialog} onClick={() => setViewOpen(false)}>×</button>
+            <p className="skuup-kicker">{t.editorDetail}</p>
+            <h2 className="skuup-admin-modal-title" id="announcement-view-title">{selected.titre}</h2>
+            <p className="skuup-announcement-view-message">{selected.texte}</p>
+            <dl className="skuup-announcement-view-facts"><div><dt>{t.status}</dt><dd>{editorialStatusLabel(selected, langue)}</dd></div><div><dt>{t.publication}</dt><dd>{publication(selected, langue, t)}</dd></div><div><dt>{t.created}</dt><dd>{formatDate(selected.createdAt, langue, t)}</dd></div></dl>
+            <button type="button" className="skuup-button skuup-button-primary skuup-announcement-view-edit" onClick={() => void selectAnnouncement(selected)}>{t.edit}</button>
+          </section>
+        </div>}
+        {editorOpen && <div className="skuup-admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setEditorOpen(false); }}>
         <form
-          className="skuup-premium-panel skuup-admin-detail skuup-announcement-editor"
+          ref={editorDialogRef}
+          tabIndex={-1}
+          className="skuup-admin-modal skuup-announcement-editor"
+          role="dialog"
+          aria-modal="true"
           aria-labelledby="announcement-editor-title"
+          aria-describedby={undefined}
           onSubmit={save}
         >
+          <button type="button" className="skuup-admin-modal-close" aria-label={t.closeDialog} onClick={() => !saving && setEditorOpen(false)} disabled={saving}>×</button>
           {selected && (
             <div className="skuup-announcement-selected">
               <span
@@ -692,7 +765,7 @@ export function AnnouncementsAdminV3() {
               </span>
             </div>
           )}
-          <div
+          {selected && <div
             className="skuup-announcement-editor-tabs"
             role="tablist"
             aria-label={t.editorDetail}
@@ -732,18 +805,18 @@ export function AnnouncementsAdminV3() {
             >
               {t.history}
             </button>
-          </div>
+          </div>}
           <div
             id="announcement-editor-panel"
             role="tabpanel"
-            aria-labelledby={`announcement-tab-${tab === "edition" ? "edition" : tab === "revisions" ? "revisions" : "history"}`}
+            aria-labelledby={selected ? `announcement-tab-${tab === "edition" ? "edition" : tab === "revisions" ? "revisions" : "history"}` : "announcement-editor-title"}
           >
             {tab === "edition" ? (
               <>
                 <p className="skuup-kicker">
                   {selected ? t.controlledEdit : t.newResource}
                 </p>
-                <h2 id="announcement-editor-title">
+                <h2 className="skuup-admin-modal-title" id="announcement-editor-title">
                   {selected ? t.editAnnouncement : t.createAnnouncement}
                 </h2>
                 <label className="skuup-admin-field mt-5">
@@ -784,7 +857,8 @@ export function AnnouncementsAdminV3() {
                     />
                   </label>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="skuup-announcement-editor-actions">
+                  <button type="button" className="skuup-button skuup-button-outline" onClick={() => !saving && setEditorOpen(false)} disabled={saving}>{t.cancel}</button>
                   <button
                     className="skuup-button skuup-button-primary"
                     disabled={saving || selected?.status === "ARCHIVED"}
@@ -798,12 +872,12 @@ export function AnnouncementsAdminV3() {
                       onClick={() => void toggle(selected)}
                       disabled={saving}
                     >
-                      {selected.status === "DRAFT" ? t.publish : t.archive}
+                      <span className="inline-flex items-center gap-1">{selected.status === "DRAFT" ? <SkkupIcon name="megaphone" size={16} /> : <SkkupIcon name="archiveBox" size={16} />}{selected.status === "DRAFT" ? t.publish : t.archive}</span>
                     </button>
                   )}
                   {selected?.status === "ARCHIVED" && (
                     <button type="button" className="skuup-button skuup-button-outline" onClick={() => void toggle(selected)} disabled={saving}>
-                      {t.restore}
+                      <span className="inline-flex items-center gap-1"><SkkupIcon name="archiveBox" size={16} />{t.restore}</span>
                     </button>
                   )}
                 </div>
@@ -847,7 +921,7 @@ export function AnnouncementsAdminV3() {
               </section>
             )}
           </div>
-        </form>
+        </form></div>}
       </div>
     </Shell>
   );

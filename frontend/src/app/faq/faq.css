@@ -1,0 +1,4 @@
+.skuup-faq-page .skuup-faq-card { border: 1px solid rgb(168 85 247 / .4); border-radius: 1rem; background: linear-gradient(145deg, rgb(31 17 84 / .9), rgb(9 5 45 / .8)); padding: 1.5rem; box-shadow: inset 0 0 30px rgb(124 58 237 / .1); }
+.skuup-faq-page .skuup-faq-card h2 { color: #fff; font-size: 1.05rem; font-weight: 700; }
+.skuup-faq-page .skuup-faq-card p { margin-top: .55rem; color: rgb(255 255 255 / .62); line-height: 1.6; }
+.skuup-faq-page .skuup-faq-card:hover { transform: translateY(-5px); border-color: rgb(217 70 239 / .72); box-shadow: 0 0 28px rgb(168 85 247 / .25), inset 0 0 30px rgb(124 58 237 / .12); transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }

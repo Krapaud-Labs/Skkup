@@ -37,7 +37,7 @@ export const traductions = {
     pages: {
       dashboard: { kicker: "Espace viewer", title: "Ton aventure Skkup", description: "Suis tes points, garde ta série active et retrouve tous tes parcours depuis un seul espace." },
       raffles: { kicker: "Résultats transparents", title: "Tirages et gagnants", description: "Retrouve les lots en jeu, les dates prévues et les résultats déjà publiés." },
-      dashboardRaffles: { kicker: "Résultats transparents", title: "Tirages et gagnants", description: "Retrouve les lots en jeu, les dates prévues et les résultats déjà publiés." },
+      dashboardRaffles: { kicker: "", title: "Tirages", description: "Retrouve les tirages disponibles et leurs résultats." },
       rules: { kicker: "Transparence et règles", title: "Règlement du jeu", description: "Retrouve ici les règles applicables aux participations, aux tickets et aux tirages Skkup." },
       streams: { kicker: "Visionnage libre", title: "Regarde ce que tu veux", description: "Choisis ton direct sur Twitch, YouTube ou Kick. L’extension Skkup suit ton visionnage depuis l’onglet choisi." },
     },
@@ -52,7 +52,7 @@ export const traductions = {
     pages: {
       dashboard: { kicker: "Viewer space", title: "Your Skkup journey", description: "Track your points, keep your streak active and find all your paths in one space." },
       raffles: { kicker: "Transparent results", title: "Draws and winners", description: "Find active prizes, upcoming dates and published results." },
-      dashboardRaffles: { kicker: "Transparent results", title: "Draws and winners", description: "Find active prizes, upcoming dates and published results." },
+      dashboardRaffles: { kicker: "", title: "Draws", description: "Browse available draws and their results." },
       rules: { kicker: "Transparency and rules", title: "Game rules", description: "Review the rules that apply to entries, tickets and Skkup draws." },
       streams: { kicker: "Free viewing", title: "Watch what you want", description: "Choose a live stream on Twitch, YouTube or Kick. The Skkup extension follows your viewing in the selected tab." },
     },

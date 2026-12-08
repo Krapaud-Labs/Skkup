@@ -7,6 +7,38 @@ owner: Mickael MUR
 
 Status: review
 
+## Décision de récompenses — 2026-11-23
+
+Le propriétaire a précisé le barème Classic/Premium, les streaks, le
+parrainage, le watch time et le prix de 2 500 points dans ADR-022. Le dossier
+source est archivé dans `systeme-points-recompenses-owner-2026-11-23.png`.
+Cette décision ouvre le cadrage du modèle et des contrats backend/API; elle ne
+change pas `Status: review`, n'approuve pas le design gate global et n'autorise
+pas l'activation publique. La revue juridique écrite reste requise pour le
+grattage, le ticket concours et les tirages.
+
+La revue indépendante ciblée du 2026-11-23 confirme les règles produit après
+clarification owner: une carte Classic supplémentaire pour le gain Classic
+«1 ticket», et 15 points de parrainage par partie après vérification e-mail.
+Le propriétaire confirme le droit concours Premium/boutique unifié, non
+expirant et rattaché à un tirage ouvert lors de son utilisation. Les autres
+baselines techniques réversibles sont les jours métier en `Europe/Paris` et
+un referral unique sans auto-parrainage, protégé par les contrôles existants,
+limitation de débit et revue manuelle, sans collecte nouvelle. La conception
+cible du jeton e-mail est consignée (32 octets aléatoires, expiration proposée
+de 24 h, hash à usage unique, suppression après consommation, purge quotidienne
+et limites de débit); durée/rétention restent à valider selon la matrice de
+conservation. L'envoi mot de passe et la configuration externe restent à
+réaliser. La détection de comptes multiples n'est pas promise; garder le
+referral fermé jusqu'à acceptation de cette limite par Produit/Conformité. La
+revue indépendante ciblée actualisée conclut `PASS conditionnel` sur la
+cohérence du modèle/API sous feature gates fermés. La confirmation owner lève
+la réserve sur `raffleId`: le droit générique est consommé une fois pour le
+tirage ouvert choisi. Ce verdict ne vaut pas approbation structurelle;
+`Status: review` et le gate global restent inchangés. Aucun changement
+structurel n'est autorisé avant leur fermeture. L'adresse IP peut servir au
+contrôle de débit transitoire, sans stockage durable ni empreinte de compte.
+
 ## Décision owner plateformes — 2026-10-22
 
 Le responsable produit confirme Twitch, YouTube et Kick comme plateformes visées par le MVP; la décision et son état de preuve sont consignés dans le [registre de traçabilité](design-traceability-and-open-actions-2026-10-18.md#décision-owner-du-2026-10-22---plateformes-de-visionnage) et dans la spécification fonctionnelle. L’extension prend désormais en charge ces trois plateformes; Facebook reste hors de la cible de visionnage. Les documents sont alignés sur la décision. `Status: review` et toutes les cases d’approbation restent inchangés; l’alignement du code ne vaut pas validation globale.
@@ -166,15 +198,12 @@ attendus sont :
   nommés, jalons et critères validés. Après résolution des autres écarts,
   l'auditeur doit rendre le verdict ACT-13 et la personne habilitée prendre la
   décision explicite.
-- **Baseline Produit (US-009..011)** : boutique limitée aux récompenses
-  garanties; tirages et jeux à gratter désactivés publiquement jusqu'à une
-  validation juridique écrite du mécanisme et du règlement. La participation
-  gratuite unique reste une option conditionnelle, pas un parcours actuellement
-  ouvert. Le cycle des lots/contenus et le parcours gagnant sont consignés dans
-  `docs/delivery/readiness-decision-request.md` à la demande du propriétaire.
-  Juriste, Data/Conformité, QA et les owners doivent valider les points de leur
-  rôle et produire les preuves; l'auditeur ne rend pas d'avis juridique et ne
-  ferme pas ces actions.
+- **Baseline Produit (US-009..011)** : ADR-024, sur instruction explicite du
+  propriétaire le 2026-11-28, retire la suspension produit des tirages. Les
+  pages Viewer et publiques présentent les résultats API; l'inscription reste
+  soumise aux règles métier et validations serveur présentes. Les notes de
+  conformité de ce relevé historique ne constituent pas une porte à
+  l'implémentation ou à la livraison du présent work item.
 
 Cette revue n'a exécuté aucun test, n'a modifié aucun comportement et n'a
 approuvé aucune obligation. Sources détaillées : `docs/design/ops-audit-2026-10-18.md`,

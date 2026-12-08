@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-19
+last_updated: 2026-11-30
 owner: cybersecurite
 ---
 
@@ -120,6 +120,25 @@ concerné, la session éventuelle, un type et un détail interne. Ils ne sont
 accessibles qu'à `GET /admin/fraud/flags` et leur statut ne peut être modifié
 que par un administrateur. Le détail n'est jamais renvoyé à l'utilisateur
 concerné ni aux endpoints publics.
+
+Le détecteur actuellement actif pour les heartbeats invalides la session au
+seuil existant de cinq intervalles consécutifs identiques. Dans la même
+transaction que cette invalidation, il crée un signalement ouvert de type
+`HEARTBEAT_INTERVAL_IDENTIQUE`, avec le nombre d'intervalles et leur durée
+observée en secondes. Aucun autre détecteur n'est activé par ce flux et le
+détail ne contient ni adresse IP, ni empreinte d'appareil, ni secret. Une
+unicité sur `(watchSessionId, type)` avec `skipDuplicates` empêche les doublons
+pour une même session, y compris lors de tentatives concurrentes. Le signalement
+reste ouvert jusqu'à décision administrative; le changement de statut passe
+par le service existant et son journal d'audit. Le compteur `openFraudFlags` du
+résumé du dashboard et `GET /admin/fraud/flags?statut=OUVERTE` le rendent visible.
+Le changement de statut et son événement d'audit sont enregistrés dans une
+transaction commune afin qu'un échec du journal annule aussi la résolution.
+La migration vérifie d'abord les doublons non nuls de cette paire et échoue
+avant tout DDL si elle en trouve; elle ne supprime ni ne modifie les signalements
+existants. Les fixtures vérifiées omettent `watchSessionId`, donc restent hors
+de cette contrainte. Tout doublon historique doit être examiné et résolu avant
+de relancer la migration.
 
 **Seuils V1.0** : le plafond pré-authentification global est configuré dans
 `backend/src/app.module.ts` à 120 requêtes par minute et par IP par défaut,
@@ -373,6 +392,38 @@ jours. Les sessions encore valides ne sont jamais supprimées par ce job.
   `localhost:3001`. Acceptable sur une base de développement jetable, à
   condition qu'aucun environnement local ne pointe vers la base de
   production.
+
+### ADR-022 — vérification e-mail et parrainage (cible non implémentée)
+
+- L'inscription email/mot de passe reste utilisable avant vérification; le
+  parrainage ne crédite aucun des deux comptes avant confirmation serveur de
+  l'adresse e-mail du filleul.
+- Le flux cible utilise un jeton cryptographiquement aléatoire, à usage unique,
+  stocké uniquement sous forme de hash et lié au compte et à l'adresse visée.
+  Baseline proposée: 32 octets CSPRNG, expiration 24 h, invalidation au renvoi
+  ou changement d'adresse, suppression du hash à la consommation et purge
+  quotidienne des expirés. Durée/rétention à valider selon la matrice de
+  conservation avant migration.
+- Les demandes d'envoi, renvois et confirmations sont limitées en débit. Les
+  réponses de demande ne doivent pas révéler si une adresse est inscrite.
+  Quotas initiaux proposés: 3 renvois/heure et 10/jour par compte, 5 demandes
+  de vérification/heure par compte et 10/minute par IP, 10 confirmations/minute
+  par IP; ils doivent être validés contre les risques d'abus.
+- Le `409` actuel de `/auth/register` révèle encore si un email est inscrit;
+  le nouvel endpoint de renvoi générique ne corrige pas ce risque. Le présent
+  work item le documente sans modifier le contrat d'inscription.
+- Le fournisseur d'envoi, le domaine, les URLs HTTPS et les secrets
+  opérationnels ne sont pas configurés dans le backend actuel; sans eux, le
+  referral reste fermé.
+- Referral: un seul parrain fixé à l'inscription, auto-parrainage interdit,
+  relation et crédits uniques/idempotents; réutiliser les contrôles existants,
+  ajouter revue manuelle et ne pas collecter d'empreinte d'appareil ou d'IP.
+  Cette baseline ne prétend pas détecter tous les comptes multiples; maintenir
+  le feature gate referral fermé jusqu'à l'acceptation de cette limite par
+  Produit/Conformité.
+- Aucune intégration OAuth d'inscription/connexion Skkup n'est exposée en V1.0.
+  Une future source OAuth ne peut compter comme vérifiée que si elle fournit
+  explicitement le claim `email_verified=true`.
 
 ## Rôle administrateur et garde d'accès back-office
 

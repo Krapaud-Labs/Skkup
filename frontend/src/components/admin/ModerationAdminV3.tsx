@@ -1,102 +1,105 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ErreurApi } from "@/lib/api";
 import {
   detailSignalement,
   listerSignalements,
   modifierSignalement,
-  type DetailSignalementAdmin,
   type SignalementAdmin,
 } from "@/lib/admin";
-import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
 import { Shell } from "@/components/admin/AdminSectionPage";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
+import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
 
-const PAGE_SIZE = 10;
 type StatusTab = "ALL" | SignalementAdmin["statut"];
 
-function priority(type: string, en = false) {
-  const value = type.toLocaleLowerCase();
-  return value.includes("fraude") || value.includes("arnaque")
-    ? en
-      ? "Critical"
-      : "Critique"
-    : value.includes("abus") || value.includes("inappropr")
-      ? en
-        ? "High"
-        : "Haute"
-      : en
-        ? "Medium"
-        : "Moyenne";
+function detectionLabel(type: string, en = false) {
+  if (type === "HEARTBEAT_INTERVAL_IDENTIQUE") {
+    return en ? "Repeated heartbeat interval" : "Intervalle de heartbeat répété";
+  }
+  return type;
 }
 
 function statusLabel(status: SignalementAdmin["statut"], en = false) {
   return status === "OUVERTE"
-    ? en
-      ? "Pending"
-      : "En attente"
+      ? en
+      ? "Open"
+      : "Ouverte"
     : status === "EXAMINEE"
       ? en
-        ? "In review"
-        : "En cours"
+        ? "Examined"
+        : "Examiné"
       : en
-        ? "Closed"
-        : "Classé";
+        ? "Ignored"
+        : "Ignoré";
+}
+
+function reportId(id: string) {
+  return id.replace(/^#+/, "").slice(-6).toUpperCase();
+}
+
+function receivedAtLabel(value: string, locale: string, en: boolean) {
+  const date = new Date(value);
+  const now = new Date();
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const daysAgo = Math.round((today - day) / 86_400_000);
+  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(date);
+  if (daysAgo === 0) return en ? `Today at ${time}` : `Aujourd’hui à ${time}`;
+  if (daysAgo === 1) return en ? `Yesterday at ${time}` : `Hier à ${time}`;
+  return new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(date);
+}
+
+function statusClass(status: SignalementAdmin["statut"]) {
+  return status === "OUVERTE"
+    ? "skuup-status-badge-open"
+    : status === "EXAMINEE"
+      ? "skuup-status-badge-examined"
+      : "skuup-status-badge-ignored";
 }
 
 export function ModerationAdminV3() {
   const { langue } = useLanguage();
   const en = langue === "en";
   const text = {
-    kicker: en ? "Safety and trust" : "Sécurité et confiance",
-    title: en ? "Reports" : "Signalements",
-    description: en
-      ? "Moderate content using data and evidence returned by the platform."
-      : "Modérez les contenus avec les données et preuves réellement retournées par la plateforme.",
-    apiNote: en
-      ? "Data anonymised by the API"
-      : "Données anonymisées par l’API",
-    reports: en ? "Reports" : "Signalements",
-    followedUsers: en ? "Monitored users" : "Utilisateurs suivis",
-    kpiOpen: en ? "Pending reports" : "Signalements en attente",
-    kpiExamined: en ? "Under review" : "En cours d’examen",
-    kpiIgnored: en ? "Closed" : "Classés",
+    title: en ? "Fraud alerts" : "Alertes anti-fraude",
+    reports: en ? "Fraud alerts" : "Alertes anti-fraude",
+    followedUsers: en ? "Affected users" : "Utilisateurs concernés",
+    kpiTotal: en ? "Total alerts" : "Alertes totales",
+    kpiOpen: en ? "Open" : "Ouvertes",
+    kpiExamined: en ? "Examined" : "Examinés",
+    kpiIgnored: en ? "Ignored" : "Ignorés",
     kpiUsers: en ? "Affected users" : "Utilisateurs concernés",
-    toProcess: en ? "To process" : "À traiter",
-    examined: en ? "Reviewed" : "Examinés",
-    noFollowUp: en ? "No action" : "Sans suite",
-    knownCases: en ? "Known cases" : "Dossiers connus",
-    filters: en ? "Moderation filters" : "Filtres de modération",
-    search: en ? "Search a report" : "Rechercher un signalement",
+    preview: en ? "Fraud alert details" : "Détail de l’alerte anti-fraude",
+    filters: en ? "Alert filters" : "Filtres des alertes",
+    search: en ? "Search an alert" : "Rechercher une alerte",
     placeholder: en
-      ? "Report, username or identifier"
-      : "Signalement, pseudo ou identifiant",
+      ? "Alert, username or identifier"
+      : "Alerte, pseudo ou identifiant",
     status: en ? "Status" : "Statut",
-    reason: en ? "Reason" : "Motif",
+    typeReason: en ? "Detection type" : "Type de détection",
     all: en ? "All" : "Tous",
-    count: en ? "report" : "signalement",
-    page: en ? "Page" : "Page",
-    of: en ? "of" : "sur",
-    noResults: en ? "No result" : "Aucun résultat",
     empty: en
-      ? "No report was returned by the contract."
-      : "Aucun signalement renvoyé par le contrat.",
-    pagination: en ? "Report pagination" : "Pagination des signalements",
+      ? "No alert was returned by the contract."
+      : "Aucune alerte renvoyée par le contrat.",
+    listHeading: en ? "Alert list" : "Liste des alertes",
+    reportObject: en ? "Detection" : "Détection",
+    reportedBy: en ? "User" : "Utilisateur",
+    target: en ? "Session" : "Session",
     previous: en ? "Previous page" : "Page précédente",
     next: en ? "Next page" : "Page suivante",
-    detail: en ? "Report detail" : "Détail du signalement",
+    detail: en ? "Fraud alert detail" : "Détail de l’alerte anti-fraude",
     loading: en
       ? "Loading details and evidence…"
       : "Chargement du détail et des preuves…",
-    details: en ? "Report details" : "Détails du signalement",
-    userData: en ? "Available user data" : "Données utilisateur disponibles",
+    details: en ? "Alert details" : "Détails de l’alerte",
+    userData: en ? "Associated user" : "Utilisateur associé",
     user: en ? "User" : "Utilisateur",
     email: en ? "Email" : "E-mail",
-    priority: en ? "Priority" : "Priorité",
     received: en ? "Received on" : "Reçu le",
-    evidence: en ? "Available evidence" : "Preuves disponibles",
+    evidence: en ? "Alert details" : "Détails de l’alerte",
     noDetails: en
       ? "No detail was provided by the contract."
       : "Aucun détail fourni dans le contrat.",
@@ -104,27 +107,31 @@ export function ModerationAdminV3() {
     platform: en ? "Platform" : "Plateforme",
     stream: en ? "Stream" : "Flux",
     view: en ? "View" : "Voir",
-    timeline: en ? "Report timeline" : "Chronologie du signalement",
+    closeDialog: en ? "Close alert details" : "Fermer le détail de l’alerte",
+    timeline: en ? "Alert timeline" : "Historique de l’alerte",
     noActions: en ? "No treatment recorded." : "Aucun traitement enregistré.",
     note: en ? "Moderation note" : "Note de modération",
     notePlaceholder: en
       ? "Note visible only to the moderation team"
       : "Note visible uniquement par l’équipe de modération",
-    markReviewed: en ? "Mark as reviewed" : "Marquer examinée",
-    close: en ? "Close" : "Classer",
-    emptyDetail: en ? "Select a report" : "Sélectionnez un signalement",
+    markReviewed: en ? "Mark as reviewed" : "Marquer comme traitée",
+    close: en ? "Ignore" : "Ignorer",
+    emptyDetail: en ? "Select an alert" : "Sélectionnez une alerte",
     emptyDetailText: en
       ? "Evidence and information appear only after reading the API contract."
       : "Les preuves et informations s’afficheront uniquement après lecture du contrat API.",
     loadError: en
-      ? "Unable to load reports."
-      : "Impossible de charger les signalements.",
+      ? "Unable to load alerts."
+      : "Impossible de charger les alertes.",
+    loadingReports: en ? "Loading alerts…" : "Chargement des alertes…",
     detailError: en
-      ? "Unable to load the report details."
-      : "Impossible de charger le détail du signalement.",
+      ? "Unable to load alert details."
+      : "Impossible de charger le détail de l’alerte.",
     updateError: en
-      ? "Unable to process the report."
-      : "Traitement du signalement impossible.",
+      ? "Unable to process the alert."
+      : "Traitement de l’alerte impossible.",
+    reviewedMessage: en ? "Alert marked as reviewed." : "Alerte marquée comme traitée.",
+    ignoredMessage: en ? "Alert ignored." : "Alerte ignorée.",
     forbidden: en
       ? "This action is restricted to authorised administrators."
       : "Cette action est réservée aux administrateurs autorisés.",
@@ -132,17 +139,12 @@ export function ModerationAdminV3() {
     locale: en ? "en-US" : "fr-FR",
   };
   const [items, setItems] = useState<SignalementAdmin[]>([]);
-  const [selected, setSelected] = useState<DetailSignalementAdmin | null>(null);
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [tab, setTab] = useState<StatusTab>("ALL");
   const [query, setQuery] = useState("");
-  const [type, setType] = useState("ALL");
-  const [page, setPage] = useState(1);
-  const [note, setNote] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const boutonPrecedent = useRef<HTMLButtonElement | null>(null);
-  const boutonSuivant = useRef<HTMLButtonElement | null>(null);
-  const focusPagination = useRef<"precedent" | "suivant" | null>(null);
+  const [loadingReports, setLoadingReports] = useState(true);
+  const [reportsLoaded, setReportsLoaded] = useState(false);
   const messageErreur = (exception: unknown, fallback: string) =>
     exception instanceof ErreurApi && exception.statut === 403
       ? text.forbidden
@@ -150,15 +152,16 @@ export function ModerationAdminV3() {
 
   useEffect(() => {
     void listerSignalements()
-      .then(setItems)
+      .then((loaded) => { setItems(loaded); setSelectedItemId(loaded[0]?.id ?? null); setReportsLoaded(true); })
       .catch((exception) => {
         const fallback =
           exception instanceof ErreurApi && exception.statut === 403
             ? text.forbidden
             : text.loadError;
-        setError(fallback);
-      });
-  }, [text.forbidden, text.loadError]);
+        publierNotificationDashboard(text.title, fallback, "error");
+      })
+      .finally(() => setLoadingReports(false));
+  }, [text.forbidden, text.loadError, text.title]);
   const counts = useMemo(
     () => ({
       all: items.length,
@@ -168,129 +171,69 @@ export function ModerationAdminV3() {
     }),
     [items],
   );
-  const types = useMemo(
-    () => Array.from(new Set(items.map((item) => item.type))).sort(),
-    [items],
-  );
   const filtered = useMemo(
     () =>
       items.filter(
         (item) =>
           (tab === "ALL" || item.statut === tab) &&
-          (type === "ALL" || item.type === type) &&
           (!query.trim() ||
             `${item.id} ${item.type} ${item.user.pseudo} ${item.user.email}`
               .toLocaleLowerCase()
               .includes(query.trim().toLocaleLowerCase())),
       ),
-    [items, query, tab, type],
+    [items, query, tab],
   );
-  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  useEffect(() => {
-    const cible = focusPagination.current;
-    if (!cible) return;
-    focusPagination.current = null;
-    const bouton =
-      cible === "suivant" ? boutonSuivant.current : boutonPrecedent.current;
-    const repli =
-      cible === "suivant" ? boutonPrecedent.current : boutonSuivant.current;
-    (bouton && !bouton.disabled ? bouton : repli)?.focus();
-  }, [page]);
-  async function select(item: SignalementAdmin) {
+  const visible = filtered;
+  const selectedPreview = visible.find((item) => item.id === selectedItemId) ?? visible[0] ?? null;
+  async function updatePreview(item: SignalementAdmin, status: "EXAMINEE" | "IGNOREE") {
     setLoading(true);
-    setError(null);
     try {
-      setSelected(await detailSignalement(item.id));
+      const current = await detailSignalement(item.id);
+      const next = await modifierSignalement(current.id, status);
+      setItems((all) => all.map((candidate) => (candidate.id === next.id ? { ...candidate, ...next } : candidate)));
+      publierNotificationDashboard(text.title, status === "EXAMINEE" ? text.reviewedMessage : text.ignoredMessage);
     } catch (exception) {
-      setError(messageErreur(exception, text.detailError));
+      const message = messageErreur(exception, text.updateError);
+      publierNotificationDashboard(text.title, message, "error");
     } finally {
       setLoading(false);
     }
   }
-  async function update(status: "EXAMINEE" | "IGNOREE") {
-    if (!selected) return;
-    setError(null);
-    try {
-      const next = await modifierSignalement(selected.id, status, note);
-      setItems((all) => all.map((item) => (item.id === next.id ? next : item)));
-      setSelected((current) => (current ? { ...current, ...next } : current));
-      setNote("");
-    } catch (exception) {
-      setError(messageErreur(exception, text.updateError));
-    }
-  }
 
   return (
-    <Shell section="moderation">
+    <Shell section="moderation" title={text.title}>
       <div className="skuup-moderation-admin-v3">
-        <AdminPageHeader
-          kicker={text.kicker}
-          title={text.title}
-          icon="flag"
-          description={text.description}
-          aside={<span className="skuup-admin-contract-note">{text.apiNote}</span>}
-        />
-        <div
-          className="skuup-moderation-tabs"
-          role="tablist"
-          aria-label={text.filters}
-        >
-          <button
-            id="moderation-tab-reports"
-            className="is-active"
-            role="tab"
-            aria-controls="moderation-workspace"
-            aria-selected="true"
-            type="button"
-          >
-            {text.reports} <b>{counts.all}</b>
-          </button>
-          <span>
-            {text.followedUsers}{" "}
-            <b>
-              {items.length
-                ? new Set(items.map((item) => item.user.id)).size
-                : 0}
-            </b>
-          </span>
-        </div>
         <div className="skuup-moderation-kpis" aria-label={text.title}>
           <article>
             <span className="skuup-admin-kpi-icon"><SkkupIcon name="flag" size={32} /></span>
+            <span>{text.kpiTotal}</span>
+            <strong>{loadingReports || !reportsLoaded ? "…" : counts.all}</strong>
+          </article>
+          <article>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="clock" size={32} /></span>
             <span>{text.kpiOpen}</span>
-            <strong>{counts.open}</strong>
-            <small>{text.toProcess}</small>
+            <strong>{loadingReports || !reportsLoaded ? "…" : counts.open}</strong>
           </article>
           <article>
             <span className="skuup-admin-kpi-icon"><SkkupIcon name="eye" size={32} /></span>
             <span>{text.kpiExamined}</span>
-            <strong>{counts.examined}</strong>
-            <small>{text.examined}</small>
+            <strong>{loadingReports || !reportsLoaded ? "…" : counts.examined}</strong>
           </article>
           <article>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="check" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="statusCheck" size={32} /></span>
             <span>{text.kpiIgnored}</span>
-            <strong>{counts.ignored}</strong>
-            <small>{text.noFollowUp}</small>
-          </article>
-          <article>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="users" size={32} /></span>
-            <span>{text.kpiUsers}</span>
-            <strong>{new Set(items.map((item) => item.user.id)).size}</strong>
-            <small>{text.knownCases}</small>
+            <strong>{loadingReports || !reportsLoaded ? "…" : counts.ignored}</strong>
           </article>
         </div>
         <section
           id="moderation-workspace"
-          className="skuup-moderation-workspace"
-          role="tabpanel"
-          aria-labelledby="moderation-tab-reports"
+          className="skuup-moderation-workspace skuup-moderation-workspace-master-detail"
         >
           <div className="skuup-premium-panel skuup-moderation-list">
+            <h2 className="skuup-moderation-list-title"><SkkupIcon name="flag" size={26} />{text.listHeading}</h2>
             <div className="skuup-moderation-filters">
               <label>
-                {text.search}
+                <span className="inline-flex items-center gap-1"><SkkupIcon name="magnifier" size={16} />{text.search}</span>
                 <input
                   className="skuup-admin-input"
                   aria-label={text.search}
@@ -299,255 +242,74 @@ export function ModerationAdminV3() {
                   placeholder={text.placeholder}
                 />
               </label>
-              <label>
-                {text.status}
-                <select
-                  className="skuup-admin-input"
-                  aria-label={text.status}
-                  value={tab}
-                  onChange={(event) => setTab(event.target.value as StatusTab)}
-                >
-                  <option value="ALL">{text.all}</option>
-                  <option value="OUVERTE">{statusLabel("OUVERTE", en)}</option>
-                  <option value="EXAMINEE">
-                    {statusLabel("EXAMINEE", en)}
-                  </option>
-                  <option value="IGNOREE">{statusLabel("IGNOREE", en)}</option>
-                </select>
-              </label>
-              <label>
-                {text.reason}
-                <select
-                  className="skuup-admin-input"
-                  aria-label={text.reason}
-                  value={type}
-                  onChange={(event) => setType(event.target.value)}
-                >
-                  <option value="ALL">{text.all}</option>
-                  {types.map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="skuup-moderation-status-tabs" role="tablist" aria-label={text.status}>
+                {([
+                  ["ALL", text.all, counts.all],
+                  ["OUVERTE", statusLabel("OUVERTE", en), counts.open],
+                  ["EXAMINEE", statusLabel("EXAMINEE", en), counts.examined],
+                  ["IGNOREE", statusLabel("IGNOREE", en), counts.ignored],
+                ] as [StatusTab, string, number][]).map(([value, label, count]) => (
+                  <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}>
+                    {label} <span>({loadingReports || !reportsLoaded ? "…" : count})</span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="skuup-moderation-list-header">
-              <span>
-                {filtered.length} {text.count}
-                {filtered.length > 1 && !en ? "s" : ""}
-              </span>
-              <span>
-                {text.page} {page} / {pages}
-              </span>
+            <div className="skuup-moderation-record-columns" aria-hidden="true">
+              <span>#</span><span>{text.reportObject}</span><span>{text.reportedBy}</span><span>{text.target}</span><span>{text.status}</span>
             </div>
-            <div className="skuup-moderation-records skuup-admin-scroll-area">
-              {visible.map((item) => (
+            <div className="skuup-moderation-records skuup-admin-scroll-area" tabIndex={0} aria-label={en ? "Fraud alerts, scrollable" : "Alertes anti-fraude, défilables"} aria-busy={loadingReports}>
+              {loadingReports ? <p role="status" className="skuup-admin-inline-empty">{text.loadingReports}</p> : !reportsLoaded ? <button className="skuup-button skuup-button-outline" type="button" onClick={() => { setLoadingReports(true); void listerSignalements().then((loaded) => { setItems(loaded); setSelectedItemId(loaded[0]?.id ?? null); setReportsLoaded(true); }).catch((exception) => { const message = messageErreur(exception, text.loadError); publierNotificationDashboard(text.title, message, "error"); }).finally(() => setLoadingReports(false)); }}>{en ? "Retry" : "Réessayer"}</button> : visible.map((item) => (
                 <button
                   type="button"
                   key={item.id}
-                  aria-pressed={selected?.id === item.id}
-                  className={`skuup-moderation-record ${selected?.id === item.id ? "is-selected" : ""}`}
-                  onClick={() => void select(item)}
+                  aria-pressed={selectedPreview?.id === item.id}
+                  className={`skuup-moderation-record ${selectedPreview?.id === item.id ? "is-selected" : ""}`}
+                  onClick={() => setSelectedItemId(item.id)}
                 >
                   <span className="skuup-moderation-record-id">
-                    #{item.id.slice(-6).toUpperCase()}
+                    #{reportId(item.id)}
                   </span>
-                  <span>
-                    <strong>{item.user.pseudo}</strong>
-                    <small>{item.type}</small>
-                    <small>{item.user.email}</small>
-                  </span>
-                  <span
-                    className={`skuup-priority skuup-priority-${priority(item.type).toLocaleLowerCase()}`}
-                  >
-                    {priority(item.type, en)}
-                  </span>
-                  <span className="skuup-status-badge">
+                  <span className="skuup-moderation-record-subject"><SkkupIcon name="flag" size={22} />{detectionLabel(item.type, en)}</span>
+                  <span>{item.user.pseudo}</span>
+                  <span>{item.watchSession ? `${item.watchSession.platform} · ${item.watchSession.id} · ${item.watchSession.statut}` : "—"}</span>
+                  <span className={`skuup-status-badge ${statusClass(item.statut)}`}>
                     {statusLabel(item.statut, en)}
                   </span>
-                  <time>
-                    {new Date(item.createdAt).toLocaleDateString(text.locale)}
-                  </time>
-                  <span className="skuup-moderation-view">{text.view}</span>
                 </button>
               ))}
-              {!visible.length && (
+              {!loadingReports && reportsLoaded && !visible.length && (
                 <p className="skuup-admin-inline-empty">{text.empty}</p>
               )}
             </div>
-            <nav
-              className="skuup-moderation-pagination"
-              aria-label={text.pagination}
-            >
-              <span>
-                {filtered.length
-                  ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, filtered.length)} ${text.of} ${filtered.length}`
-                  : text.noResults}
-              </span>
-              <div>
-                <button
-                  type="button"
-                  aria-label={text.previous}
-                  ref={boutonPrecedent}
-                  disabled={page <= 1}
-                  onClick={() => {
-                    focusPagination.current = "precedent";
-                    setPage((value) => value - 1);
-                  }}
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  aria-label={text.next}
-                  ref={boutonSuivant}
-                  disabled={page >= pages}
-                  onClick={() => {
-                    focusPagination.current = "suivant";
-                    setPage((value) => value + 1);
-                  }}
-                >
-                  ›
-                </button>
-              </div>
-            </nav>
           </div>
-          <aside
-            className="skuup-premium-panel skuup-moderation-detail"
-            aria-label={text.detail}
-          >
-            {loading ? (
-              <p role="status">{text.loading}</p>
-            ) : selected ? (
-              <>
-                <div className="skuup-detail-topline">
-                  <span>#{selected.id.slice(-6).toUpperCase()}</span>
-                  <span className="skuup-status-badge">
-                    {statusLabel(selected.statut, en)}
-                  </span>
+          <aside className="skuup-premium-panel skuup-moderation-preview" aria-labelledby="moderation-preview-title">
+            {selectedPreview ? <>
+              <div className="skuup-admin-panel-heading">
+                <div>
+                  <p className="skuup-kicker">{text.preview}</p>
+                  <h2 id="moderation-preview-title">#{reportId(selectedPreview.id)}</h2>
                 </div>
-                <h3>{text.details}</h3>
-                <p className="skuup-kicker">{text.userData}</p>
-                <dl className="skuup-moderation-summary">
-                  <div>
-                    <dt>{text.user}</dt>
-                    <dd>{selected.user.pseudo}</dd>
-                  </div>
-                  <div>
-                    <dt>{text.email}</dt>
-                    <dd>{selected.user.email}</dd>
-                  </div>
-                  <div>
-                    <dt>{text.reason}</dt>
-                    <dd>{selected.type}</dd>
-                  </div>
-                  <div>
-                    <dt>{text.priority}</dt>
-                    <dd>
-                      <span
-                        className={`skuup-priority skuup-priority-${priority(selected.type).toLocaleLowerCase()}`}
-                      >
-                        {priority(selected.type, en)}
-                      </span>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{text.received}</dt>
-                    <dd>
-                      {new Date(selected.createdAt).toLocaleString(text.locale)}
-                    </dd>
-                  </div>
-                </dl>
-                <section className="skuup-moderation-evidence">
-                  <h4>{text.evidence}</h4>
-                  <p>{selected.details || text.noDetails}</p>
-                  {selected.watchSession && (
-                    <dl>
-                      <div>
-                        <dt>{text.session}</dt>
-                        <dd>{selected.watchSession.id}</dd>
-                      </div>
-                      <div>
-                        <dt>{text.platform}</dt>
-                        <dd>{selected.watchSession.platform}</dd>
-                      </div>
-                      <div>
-                        <dt>{text.stream}</dt>
-                        <dd>{selected.watchSession.streamExternalId}</dd>
-                      </div>
-                    </dl>
-                  )}
-                </section>
-                <section>
-                  <h4>{text.timeline}</h4>
-                  {selected.audit.length ? (
-                    <ol className="skuup-moderation-timeline">
-                      {selected.audit.map((event) => (
-                        <li key={event.id}>
-                          <time>
-                            {new Date(event.createdAt).toLocaleString(
-                              text.locale,
-                            )}
-                          </time>
-                          <strong>{event.action}</strong>
-                          <span>{event.actor.pseudo}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p className="skuup-admin-inline-empty">{text.noActions}</p>
-                  )}
-                </section>
-                {selected.statut === "OUVERTE" && (
-                  <div className="skuup-moderation-actions">
-                    <label>
-                      {text.note}
-                      <textarea
-                        className="skuup-admin-input"
-                        maxLength={500}
-                        value={note}
-                        onChange={(event) => setNote(event.target.value)}
-                        placeholder={text.notePlaceholder}
-                      />
-                      <small>{note.length}/500</small>
-                    </label>
-                    <div>
-                      <button
-                        className="skuup-button skuup-button-primary"
-                        type="button"
-                        onClick={() => void update("EXAMINEE")}
-                      >
-                        {text.markReviewed}
-                      </button>
-                      <button
-                        className="skuup-button skuup-button-outline"
-                        type="button"
-                        onClick={() => void update("IGNOREE")}
-                      >
-                        {text.close}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="skuup-user-detail-empty">
-                <p className="skuup-kicker">Détail du dossier</p>
-                <h3>{text.emptyDetail}</h3>
-                <p>
-                  Les preuves et informations s’afficheront uniquement après
-                  lecture du contrat API.
-                </p>
+                <span className={`skuup-status-badge ${statusClass(selectedPreview.statut)}`}>{statusLabel(selectedPreview.statut, en)}</span>
               </div>
-            )}
+              <dl className="skuup-moderation-preview-facts">
+                <div><dt>{text.user}</dt><dd>{selectedPreview.user.pseudo} (ID : {selectedPreview.user.id})</dd></div>
+                <div><dt>{text.target}</dt><dd>{selectedPreview.watchSession ? `${selectedPreview.watchSession.platform} · ${selectedPreview.watchSession.id}${selectedPreview.watchSession.streamExternalId ? ` · ${selectedPreview.watchSession.streamExternalId}` : ""} · ${selectedPreview.watchSession.statut}` : "—"}</dd></div>
+                <div><dt>{text.typeReason}</dt><dd>{detectionLabel(selectedPreview.type, en)}</dd></div>
+                <div><dt>{text.received}</dt><dd>{receivedAtLabel(selectedPreview.createdAt, text.locale, en)}</dd></div>
+              </dl>
+              <section className="skuup-moderation-preview-evidence">
+                <h3>{text.evidence}</h3>
+                <p>{selectedPreview.details || text.noDetails}</p>
+              </section>
+              {selectedPreview.statut === "OUVERTE" && <div className="skuup-moderation-preview-actions"><button type="button" className="skuup-button skuup-button-primary" disabled={loading} onClick={() => void updatePreview(selectedPreview, "EXAMINEE")}>{text.markReviewed}</button><button type="button" className="skuup-button skuup-button-outline" disabled={loading} onClick={() => void updatePreview(selectedPreview, "IGNOREE")}>{text.close}</button></div>}
+            </> : <>
+              <p className="skuup-kicker">{text.preview}</p>
+              <h2 id="moderation-preview-title">{loadingReports ? text.loadingReports : text.empty}</h2>
+            </>}
           </aside>
+
         </section>
-        {error && (
-          <p role="alert" className="skuup-admin-alert skuup-admin-alert-error">
-            {error}
-          </p>
-        )}
       </div>
     </Shell>
   );

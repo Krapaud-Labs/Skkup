@@ -6,12 +6,12 @@ import { SkkupIcon } from "@/components/ui/SkkupIcon";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 const liens = [
-  { href: "/admin#overview", key: "overview", icon: "analytics" },
+  { href: "/admin#overview", key: "overview", icon: "home" },
   { href: "/admin/raffles", key: "raffles", icon: "draws" },
-  { href: "/admin/shop", key: "shop", icon: "shop" },
+  { href: "/admin/shop", key: "shop", icon: "storeBag" },
   { href: "/admin/announcements", key: "announcements", icon: "megaphone" },
   { href: "/admin/moderation", key: "moderation", icon: "flag" },
-  { href: "/admin/users", key: "users", icon: "users" },
+  { href: "/admin/users", key: "users", icon: "userGroup" },
 ] as const;
 
 const labels = {

@@ -10,13 +10,13 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { PostAuthThrottlerGuard } from '../common/throttler.guards';
-import { ViewerGuard } from '../auth/guards/viewer.guard';
+import { ShopAccessGuard } from '../auth/guards/shop-access.guard';
 import { ShopService } from './shop.service';
 
 type RequeteViewer = Request & { user: { userId: string } };
 
 @Controller('me/shop/purchases')
-@UseGuards(ViewerGuard, PostAuthThrottlerGuard)
+@UseGuards(ShopAccessGuard, PostAuthThrottlerGuard)
 @Throttle({ default: { limit: 60, ttl: 60_000 } })
 export class MeShopController {
   constructor(private readonly shop: ShopService) {}

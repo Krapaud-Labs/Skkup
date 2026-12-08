@@ -1,0 +1,307 @@
+/* Viewer Home composition only; shared frame, typography and KPI primitives are in dashboard-shell.css. */
+
+@media (min-width: 901px) {
+  .skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) > .skuup-dashboard-page { min-block-size: 0; overflow: hidden; }
+  .skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) > .skuup-dashboard-page > .skuup-viewer-dashboard-home {
+    position: relative;
+    block-size: 100%;
+    box-sizing: border-box;
+    grid-template-rows: auto 18.5rem 17.4rem;
+    row-gap: 1.2rem;
+    align-content: start;
+    padding: 1rem clamp(.85rem, 2vw, 1.75rem) .8rem;
+  }
+  .skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) .skuup-viewer-dashboard-home > .skuup-dashboard-overview-surface { gap: .4rem; }
+  .skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) .skuup-viewer-dashboard-home .skuup-dashboard-page-header { padding-bottom: 0; }
+  .skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-list { block-size: 9rem; }
+  .skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) .skuup-button.skuup-viewer-v3-scratch-action { inline-size: min(13.5rem, 100%); min-block-size: 2.5625rem;}
+}
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) > .skuup-dashboard-page > .skuup-viewer-dashboard-home { grid-template-rows: auto minmax(18.5rem, 1fr) minmax(17.4rem, 1fr); }
+}
+.skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) > .skuup-viewer-dashboard-home {
+  min-block-size: 0;
+  padding: clamp(.9rem, 2.8vh, 1.65rem) clamp(.85rem, 2vw, 1.75rem) clamp(.75rem, 5.7vh, 3.75rem);
+}
+
+.skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) > .skuup-dashboard-page > .skuup-viewer-dashboard-home {
+  min-block-size: 0;
+}
+
+.skuup-viewer-dashboard-home {
+  --home-ink: #f7f3ff;
+  --home-muted: #c3bbd8;
+  --home-line: rgb(199 139 255 / 56%);
+  --home-panel: linear-gradient(145deg, rgb(25 19 48 / 96%), rgb(16 12 34 / 96%));
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(.55rem, .9vh, .8rem);
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  color: var(--home-ink);
+  font-size: var(--dashboard-type-body);
+}
+
+.skuup-viewer-dashboard-home > .skuup-dashboard-overview-surface {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: .65rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.skuup-viewer-dashboard-home .skuup-dashboard-page-header {
+  max-inline-size: none;
+  min-block-size: 0;
+  border: 0;
+  background: transparent;
+  padding: .15rem .15rem .7rem;
+}
+
+.skuup-viewer-dashboard-home .skuup-dashboard-page-header h1 {
+  color: var(--home-ink);
+  font-size: var(--dashboard-type-page-title);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.08;
+}
+
+.skuup-viewer-dashboard-home > .skuup-viewer-v3-rewards-grid,
+.skuup-viewer-dashboard-home > .skuup-viewer-v3-home-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.41fr) minmax(0, 1fr);
+  gap: clamp(.55rem, .9vw, .8rem);
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.skuup-viewer-dashboard-home .skuup-dashboard-panel {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  block-size: 100%;
+  overflow: hidden;
+  padding: clamp(.65rem, 1vw, .95rem);}
+
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-section-heading,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  flex: 0 0 auto;
+  margin-block-end: .55rem;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-scratch-panel .skuup-viewer-v3-section-heading { margin-block-end: .25rem; }
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-section-heading h2,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-heading h2 {
+  color: var(--home-ink);
+  font-size: var(--dashboard-type-section-title);
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-section-heading p,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-heading p {
+  margin-block-start: .22rem;
+  color: var(--home-muted);
+  font-size: clamp(.95rem, 1vw, 1rem);
+  line-height: 1.3;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-body {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--home-muted);
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-empty,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-summary {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .45rem;
+  inline-size: 100%;
+  min-block-size: 0;
+  color: var(--home-muted);
+  text-align: center;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-summary { gap: 0; }
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-empty > :is(img, svg) { display: block; inline-size: min(clamp(6rem, 8vw, 7.5rem), 100%); block-size: auto; max-block-size: 7.5rem; aspect-ratio: 1; flex: 0 1 auto; color: #c87aff; object-fit: contain; }
+.skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) .skuup-viewer-v3-draws-panel .skuup-viewer-v3-neutral-state .skuup-viewer-v3-empty-icon img { display: block; inline-size: min(7.5rem, 100%); block-size: auto; max-block-size: 7.5rem; object-fit: contain; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-empty > div { display: grid; justify-items: center; gap: .25rem; max-inline-size: 100%; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-empty strong { max-inline-size: 32rem; color: var(--home-ink); font-size: .95rem; font-weight: 750; line-height: 1.25; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-empty p { max-inline-size: 32rem; margin: 0; color: var(--home-muted); font-size: .8rem; line-height: 1.4; }
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-list {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  inline-size: min(78%, 42rem);
+  block-size: 9rem;
+  transform: translateY(-.65rem);
+  overflow: visible;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item {
+  position: relative;
+  display: block;
+  flex: 0 1 33.333%;
+  min-inline-size: 0;
+  max-inline-size: 13rem;
+  margin-inline: -.6rem;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  transition: none;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-scratch-card-image { display: block; inline-size: 100%; block-size: auto; object-fit: contain; filter: drop-shadow(0 .45rem .7rem rgb(7 3 20 / 36%)); }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="side"],
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="left"] { z-index: 1; transform: rotate(-8deg) scale(.92); opacity: .92; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="right"] { z-index: 1; transform: rotate(8deg) scale(.92); opacity: .92; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="center"] { z-index: 2; transform: translateY(-.25rem) scale(1); }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="single"] { z-index: 2; transform: scale(1); }
+.skuup-viewer-dashboard-home .skuup-button.skuup-viewer-v3-scratch-action { justify-self: center; inline-size: min(20rem, 100%); min-block-size: 3rem; margin-block-start: .8rem; font-size: 1rem;}
+.skuup-viewer-dashboard-home .skuup-viewer-v3-scratch-action:disabled { cursor: not-allowed; opacity: .58; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-link { min-block-size: 2.3rem; flex: 0 0 auto; padding: .4rem .7rem; font-size: .74rem; }
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-neutral-state,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-empty-panel {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  align-content: center;
+  gap: .45rem;
+  min-block-size: 0;
+  color: var(--home-muted);
+  text-align: center;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-panel > .skuup-viewer-v3-empty-panel,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-participations > .skuup-viewer-v3-empty-panel {
+  inline-size: 100%;
+  min-block-size: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: .5rem;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-neutral-state .skuup-viewer-v3-empty-icon,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-empty-panel > svg,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-empty-icon { color: #c87aff; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-empty-panel > img { inline-size: clamp(6rem, 8vw, 7.5rem); block-size: auto; object-fit: contain; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-empty-panel strong,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-empty-copy strong { color: var(--home-ink); font-size: .82rem; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-empty-panel p,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-empty-copy p { max-inline-size: 28rem; margin: 0; color: var(--home-muted); font-size: .68rem; line-height: 1.35; }
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-list,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-participation-list {
+  display: grid;
+  flex: 1 1 auto;
+  gap: .4rem;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 .2rem 0 0;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-list { margin-block-start: .25rem; }
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-item,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-participation-list li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .55rem;
+  min-inline-size: 0;
+  min-block-size: 3.2rem;
+  border: 1px solid rgb(160 124 208 / 30%);
+  border-radius: .6rem;
+  background: rgb(36 28 57 / 70%);
+  padding: .45rem .55rem;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-icon,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-participation-list li > svg { color: #c879ff; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-icon {
+  display: grid;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  place-items: center;
+}
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-icon > svg {
+  display: block;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-copy,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-participation-list li > span { display: grid; min-inline-size: 0; gap: .12rem; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-copy strong,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-participation-list li strong { overflow: hidden; color: var(--home-ink); font-size: .86rem; text-overflow: ellipsis; white-space: nowrap; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-copy small,
+.skuup-viewer-dashboard-home .skuup-viewer-v3-participation-list li small { overflow: hidden; color: var(--home-muted); font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-activity-value { display: inline-flex; align-items: center; gap: .25rem; color: #55d9e9; font-size: .7rem; font-weight: 750; white-space: nowrap; }
+
+/* Desktop layout: reference proportions and stacked activity rows. */
+@media (min-width: 901px) {
+  .skuup-viewer-dashboard-home .skuup-viewer-v3-activity-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(3.2rem, auto);
+    align-content: start;
+  }
+
+  .skuup-viewer-dashboard-home .skuup-viewer-v3-activity-copy :is(strong, small) {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="side"],
+  .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="left"] { transform: translateY(-.8rem) rotate(-8deg) scale(.92); }
+  .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="right"] { transform: translateY(-.8rem) rotate(8deg) scale(.92); }
+  .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="center"] { transform: translateY(-1rem) scale(1); }
+  .skuup-viewer-dashboard-home .skuup-button.skuup-viewer-v3-scratch-action { margin-block-start: .8rem;}
+}
+
+@media (max-width: 900px) {
+  .skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) > .skuup-dashboard-page > .skuup-viewer-dashboard-home { padding: .5rem .85rem 1rem; }
+  .skuup-viewer-dashboard-home { grid-template-rows: auto auto minmax(15rem, auto) minmax(12rem, auto); overflow: visible; }
+  .skuup-viewer-dashboard-home .skuup-dashboard-overview-kpis { block-size: auto; min-block-size: 0; }
+  .skuup-viewer-dashboard-home > .skuup-viewer-v3-rewards-grid,
+  .skuup-viewer-dashboard-home > .skuup-viewer-v3-home-bottom { min-block-size: 14rem; }
+  .skuup-viewer-dashboard-home .skuup-dashboard-panel { min-block-size: 14rem;}
+}
+
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) > .skuup-dashboard-page > .skuup-viewer-dashboard-home {
+    grid-template-rows: auto minmax(18.5rem, 1fr) minmax(17.4rem, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .skuup-viewer-dashboard-home > .skuup-viewer-v3-rewards-grid,
+  .skuup-viewer-dashboard-home > .skuup-viewer-v3-home-bottom { grid-template-columns: minmax(0, 1fr); }
+}

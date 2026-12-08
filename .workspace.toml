@@ -1,7 +1,14 @@
 orchestrator = "codex"
-kit_version = "2.0.19"
+kit_version = "2.1.12"
 source = "https://github.com/Krapaud-Labs/AGENTIC-Starter-Kits"
 kit_mode = "shared"
 kit_home = "/Users/krapaud/.local/share/agentic-starter-kits/kits"
 briefs_home = "/Users/krapaud/Documents/Projets/Cahier-des-Charges"
 update_channel = "stable"
+
+[observability]
+provider = "none"
+deployment = "off"
+base_url = ""
+configuration_file = ".agentic/observability/langfuse.toml"
+secrets_file = ".agentic/observability/langfuse.env"

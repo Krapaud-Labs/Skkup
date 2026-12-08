@@ -5,6 +5,7 @@ import { CarteGlow } from "@/components/ui/CarteGlow";
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
 import { BoutonCTA } from "@/components/ui/BoutonCTA";
 import { ErreurApi } from "@/lib/api";
+import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
 import {
   libellesTypeTransaction,
   recupererHistoriquePoints,
@@ -47,6 +48,7 @@ export function HistoriquePointsViewer() {
     null,
   );
   const [erreurSessions, setErreurSessions] = useState<string | null>(null);
+  const [tentativeSessions, setTentativeSessions] = useState(0);
 
   const charger = useCallback(
     async (pageDemandee: number) => {
@@ -55,13 +57,13 @@ export function HistoriquePointsViewer() {
         setHistorique(await recupererHistoriquePoints(pageDemandee));
       } catch (exception: unknown) {
         setHistorique(vide);
-        setErreur(
-          exception instanceof ErreurApi
-            ? exception.message
-            : anglais
-              ? "History is unavailable."
-              : "L’historique est indisponible.",
-        );
+        const message = exception instanceof ErreurApi
+          ? exception.message
+          : anglais
+            ? "History is unavailable."
+            : "L’historique est indisponible.";
+        setErreur(message);
+        publierNotificationDashboard(anglais ? "Points history" : "Historique des points", message, "error");
       }
     },
     [anglais],
@@ -77,17 +79,18 @@ export function HistoriquePointsViewer() {
         if (actif) setResume(sessionsDepuisResume(donnees));
       })
       .catch(() => {
-        if (actif)
-          setErreurSessions(
-            anglais
-              ? "Watch sessions are unavailable."
-              : "Les sessions de visionnage sont indisponibles.",
-          );
+        if (actif) {
+          const message = anglais
+            ? "Watch sessions are unavailable."
+            : "Les sessions de visionnage sont indisponibles.";
+          setErreurSessions(message);
+          publierNotificationDashboard(anglais ? "Viewing sessions" : "Sessions de visionnage", message, "error");
+        }
       });
     return () => {
       actif = false;
     };
-  }, [anglais]);
+  }, [anglais, tentativeSessions]);
 
   const transactions = useMemo(() => {
     const seuil = periode === "30" ? maintenant - 30 * 24 * 60 * 60 * 1000 : 0;
@@ -129,7 +132,6 @@ export function HistoriquePointsViewer() {
         )}
         {erreur && (
           <div className="skuup-viewer-error">
-            <p role="alert">{erreur}</p>
             <button
               type="button"
               className="skuup-button skuup-button-outline"
@@ -344,9 +346,7 @@ export function HistoriquePointsViewer() {
           </p>
         )}
         {erreurSessions && (
-          <p role="alert" className="skuup-viewer-error">
-            {erreurSessions}
-          </p>
+          <button type="button" className="skuup-button skuup-button-outline" onClick={() => { setErreurSessions(null); setResume(null); setTentativeSessions((value) => value + 1); }}>{anglais ? "Retry" : "Réessayer"}</button>
         )}
         {resume !== null && !erreurSessions && resume.length === 0 && (
           <p className="skuup-viewer-empty">

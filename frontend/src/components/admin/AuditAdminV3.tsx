@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ErreurApi } from "@/lib/api";
+import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
 import { Shell } from "@/components/admin/AdminSectionPage";
@@ -82,6 +83,7 @@ export function AuditAdminV3() {
   const [actor, setActor] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [reloadAttempt, setReloadAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     void listerAuditContenu({})
@@ -89,14 +91,14 @@ export function AuditAdminV3() {
         setItems(loaded);
         setSelectedId(loaded[0]?.id ?? null);
       })
-      .catch((exception: unknown) =>
-        setError(
-          exception instanceof ErreurApi && exception.statut === 403
-            ? text.forbidden
-            : text.loadError,
-        ),
-      );
-  }, [text.forbidden, text.loadError]);
+      .catch((exception: unknown) => {
+        const message = exception instanceof ErreurApi && exception.statut === 403
+          ? text.forbidden
+          : text.loadError;
+        setError(message);
+        publierNotificationDashboard(text.heading, message, "error");
+      });
+  }, [reloadAttempt, text.forbidden, text.heading, text.loadError]);
   const visible = useMemo(
     () =>
       items.filter(
@@ -233,11 +235,6 @@ export function AuditAdminV3() {
             {visible.length > 1 ? "s" : ""}
           </span>
         </section>
-        {error && (
-          <p role="alert" className="skuup-admin-alert skuup-admin-alert-error">
-            {error}
-          </p>
-        )}
         <div className="skuup-admin-master-detail skuup-audit-grid">
           <section className="skuup-premium-panel skuup-admin-collection">
             <div className="skuup-admin-panel-heading">
@@ -250,7 +247,7 @@ export function AuditAdminV3() {
               </span>
             </div>
             <div className="skuup-admin-record-list skuup-audit-record-list skuup-admin-scroll-area">
-              {pageItems.map((item) => (
+              {error ? <button className="skuup-button skuup-button-outline" type="button" onClick={() => { setError(null); setReloadAttempt((attempt) => attempt + 1); }}>{en ? "Retry" : "Réessayer"}</button> : pageItems.map((item) => (
                 <button
                   type="button"
                   key={item.id}

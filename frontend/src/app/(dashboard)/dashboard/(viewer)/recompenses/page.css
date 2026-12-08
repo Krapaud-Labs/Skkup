@@ -1,0 +1,208 @@
+/* Shared Viewer frame/topbar styles live in dashboard-shell.css. */
+.skuup-premium-dashboard-content:has(.skuup-secondary-rewards) > .skuup-dashboard-page {
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.skuup-secondary-rewards {
+  --rewards-ink: #f8f4ff;
+  --rewards-muted: #c8bfd9;
+  --rewards-line: rgb(190 127 255 / 54%);
+  --rewards-surface: linear-gradient(145deg, rgb(28 20 51 / 96%), rgb(16 12 34 / 96%));
+  --rewards-inset: linear-gradient(145deg, rgb(42 31 70 / 76%), rgb(25 18 48 / 82%));
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: clamp(.55rem, .9vh, .8rem);
+  overflow: hidden;
+  padding: clamp(.55rem, 1.1vh, .8rem) clamp(.8rem, 1.8vw, 1.6rem) .65rem;
+  color: var(--rewards-ink);
+  font-size: var(--dashboard-type-body);
+}
+
+.skuup-secondary-rewards :is(h1, h2, h3, p, dl, ul) { margin-block: 0; }
+.skuup-secondary-rewards .skuup-secondary-page-title {
+  display: flex;
+  min-block-size: 3.8rem;
+  flex: 0 0 auto;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0 .1rem;
+}
+.skuup-secondary-rewards .skuup-dashboard-page-title {
+  color: var(--rewards-ink);}
+.skuup-secondary-rewards > :is(.skuup-viewer-freshness, [data-viewer-freshness]) { display: none; }
+.skuup-secondary-rewards .skuup-viewer-error { flex: 0 0 auto; margin: 0; border-color: #fb7185; background: rgb(74 18 45 / 80%); color: #ffe4eb; }
+.skuup-secondary-rewards > .skuup-button { align-self: flex-start; inline-size: fit-content; max-inline-size: 100%; flex: 0 0 auto;}
+
+.skuup-secondary-rewards .skuup-rewards-layout {
+  display: grid;
+  grid-template-rows: var(--dashboard-kpi-min-height, 6.25rem) minmax(0, 1fr);
+  gap: clamp(.55rem, .9vh, .8rem);
+  min-inline-size: 0;
+  min-block-size: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.skuup-secondary-rewards .skuup-rewards-loading { grid-template-rows: minmax(0, 1fr); }
+
+.skuup-secondary-rewards .skuup-rewards-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(19rem, .88fr);
+  gap: clamp(.65rem, 1.15vw, 1rem);
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+}
+.skuup-secondary-rewards .skuup-viewer-section {
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 0;
+  flex-direction: column;
+  gap: .7rem;
+  overflow: hidden;
+  padding: clamp(.75rem, 1.15vw, 1.15rem);}
+.skuup-secondary-rewards .skuup-secondary-heading { display: flex; min-inline-size: 0; align-items: center; justify-content: space-between; gap: .75rem; }
+.skuup-secondary-rewards .skuup-secondary-heading > div { min-inline-size: 0; }
+.skuup-secondary-rewards .skuup-secondary-heading > img { inline-size: 2rem; block-size: 2rem; object-fit: contain; }
+.skuup-secondary-rewards .skuup-kicker { color: #d9a1ff; font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.skuup-secondary-rewards .skuup-secondary-heading h2,
+.skuup-secondary-rewards .skuup-rewards-collection .skuup-secondary-heading h2 { color: var(--rewards-ink); font-size: clamp(1.5rem, 2.25vw, 2rem); font-weight: 800; line-height: 1.1; }
+.skuup-secondary-rewards .skuup-rewards-selected > .skuup-kicker { color: var(--rewards-ink); font-size: clamp(1.45rem, 2.1vw, 1.9rem); font-weight: 800; line-height: 1.1; }
+.skuup-secondary-rewards .skuup-secondary-heading p { margin-block-start: .28rem; color: var(--rewards-muted); font-size: clamp(1rem, 1.3vw, 1.12rem); line-height: 1.35; }
+.skuup-secondary-rewards .skuup-rewards-collection > .skuup-secondary-heading { flex: 0 0 auto; }
+.skuup-secondary-rewards .skuup-rewards-collection-scroll { display: flex; min-inline-size: 0; min-block-size: 0; flex: 1 1 auto; flex-direction: column; gap: .6rem; overflow: auto; padding: .1rem .15rem .25rem; }
+.skuup-secondary-rewards .skuup-dashboard-neutral-state { flex: 0 0 auto; border: 1px solid rgb(190 127 255 / 35%); border-radius: .65rem; background: var(--rewards-inset); padding: .45rem .65rem; color: var(--rewards-muted); font-size: .77rem; }
+.skuup-secondary-rewards .skuup-rewards-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: start; gap: clamp(.4rem, .7vw, .65rem); min-inline-size: 0; }
+.skuup-secondary-rewards .skuup-scratch-card {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: .25rem;
+  overflow: hidden;
+  border: 1px solid rgb(182 116 241 / 43%);
+  border-radius: .75rem;
+  background: var(--rewards-inset);
+  padding: 0;
+  color: var(--rewards-ink);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+.skuup-secondary-rewards .skuup-scratch-card:hover,
+.skuup-secondary-rewards .skuup-scratch-card.is-selected { border-color: #d187ff; background: linear-gradient(145deg, rgb(95 45 140 / 42%), rgb(33 21 58 / 92%)); }
+.skuup-secondary-rewards .skuup-scratch-card.is-selected { box-shadow: 0 0 0 1px rgb(203 129 255 / 30%), 0 0 .9rem rgb(178 82 255 / 22%); }
+.skuup-secondary-rewards .skuup-scratch-art { display: grid; inline-size: 100%; aspect-ratio: 4 / 3; place-items: center; }
+.skuup-secondary-rewards .skuup-rewards-card-art { position: relative; display: block; inline-size: 100%; aspect-ratio: 4 / 3; }
+.skuup-secondary-rewards .skuup-rewards-ticket-artwork { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; object-fit: contain; }
+.skuup-secondary-rewards .skuup-rewards-card-used-mark { position: absolute; inset-block-end: -1%; inset-inline-start: 50%; z-index: 2; display: grid; inline-size: 1.7rem; aspect-ratio: 1; transform: translateX(-50%); place-items: center; border: 2px solid #f0eaff; border-radius: 50%; background: #31244d; color: #fff; box-shadow: 0 1px .25rem #090514; }
+.skuup-secondary-rewards .skuup-rewards-card-art.is-detail { inline-size: min(58%, 24rem); aspect-ratio: 4 / 3; }
+.skuup-secondary-rewards .skuup-scratch-card-heading { inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; }
+.skuup-secondary-rewards .skuup-scratch-card h3 { min-block-size: 2.3em; color: var(--rewards-ink); font-size: .75rem; font-weight: 750; line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; }
+.skuup-secondary-rewards .skuup-scratch-card > p { color: var(--rewards-muted); font-size: .68rem; }
+.skuup-secondary-rewards .skuup-scratch-card .skuup-badge { max-inline-size: 100%; overflow: hidden; border: 1px solid rgb(197 139 255 / 45%); border-radius: 999px; background: rgb(41 27 66 / 85%); padding: .12rem .38rem; color: #e9d6ff; font-size: .61rem; text-overflow: ellipsis; white-space: nowrap; }
+.skuup-secondary-rewards .skuup-rewards-scratch-action { inline-size: 100%; min-block-size: 1.9rem; flex: 0 0 auto; border: 1px solid #df9aff; border-radius: .45rem; background: linear-gradient(115deg, #9a3fea, #7136d1); padding: .28rem .35rem; color: #fff; font-size: .66rem; font-weight: 750; line-height: 1.1; box-shadow: 0 .2rem .7rem rgb(150 61 228 / 22%); }
+.skuup-secondary-rewards .skuup-rewards-selected-action { inline-size: min(100%, 20rem); min-block-size: 2.75rem; flex: 0 0 auto; align-self: center; border: 1px solid #e0a5ff; border-radius: .65rem; background: linear-gradient(110deg, #a849f3, #7436d7); padding: .55rem 1rem; color: #fff; font-size: .95rem; font-weight: 800; box-shadow: 0 .4rem 1rem rgb(150 61 228 / 25%); }
+.skuup-secondary-rewards :is(.skuup-rewards-scratch-action, .skuup-rewards-selected-action):disabled { cursor: wait; filter: saturate(.7); opacity: .65; }
+.skuup-secondary-rewards .skuup-rewards-action-error { flex: 0 0 auto; border: 1px solid rgb(251 113 133 / 55%); border-radius: .6rem; background: rgb(88 25 50 / 75%); padding: .45rem .6rem; color: #ffe1e9; font-size: .75rem; }
+
+.skuup-secondary-rewards .skuup-rewards-side-grid { display: grid; min-inline-size: 0; min-block-size: 0; }
+.skuup-secondary-rewards .skuup-rewards-selected { gap: .5rem; }
+.skuup-secondary-rewards .skuup-rewards-selected-content { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; min-inline-size: 0; min-block-size: 0; flex: 1 1 auto; gap: .5rem; overflow: auto; }
+.skuup-secondary-rewards .skuup-rewards-selected-art { display: grid; box-sizing: border-box; inline-size: 100%; min-inline-size: 0; justify-self: center; place-items: center; overflow: visible; }
+.skuup-secondary-rewards .skuup-rewards-selected-heading { display: grid; min-inline-size: 0; gap: .25rem; }
+.skuup-secondary-rewards .skuup-rewards-selected-heading h2 { color: var(--rewards-ink); font-size: clamp(1.35rem, 1.95vw, 1.8rem); font-weight: 800; }
+.skuup-secondary-rewards .skuup-rewards-selected-heading p { color: var(--rewards-muted); font-size: .88rem; }
+.skuup-secondary-rewards .skuup-rewards-possible { display: flex; min-inline-size: 0; align-items: center; gap: .85rem; border: 1px solid rgb(190 127 255 / 42%); border-radius: .75rem; background: var(--rewards-inset); padding: .7rem .9rem; }
+.skuup-secondary-rewards .skuup-rewards-possible > img { inline-size: clamp(2.3rem, 3.2vw, 2.8rem); block-size: clamp(2.3rem, 3.2vw, 2.8rem); flex: 0 0 auto; object-fit: contain; }
+.skuup-secondary-rewards .skuup-rewards-possible > span { display: grid; min-inline-size: 0; gap: .18rem; }
+.skuup-secondary-rewards .skuup-rewards-possible small { color: var(--rewards-muted); font-size: .8rem; line-height: 1.2; }
+.skuup-secondary-rewards .skuup-rewards-possible strong { color: var(--rewards-ink); font-size: 1rem; font-weight: 800; line-height: 1.2; }
+.skuup-secondary-rewards .skuup-rewards-selected-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.skuup-secondary-rewards .skuup-rewards-selected-facts > div { border: 1px solid rgb(190 127 255 / 35%); border-radius: .6rem; background: var(--rewards-inset); padding: .42rem .55rem; }
+.skuup-secondary-rewards .skuup-rewards-selected-facts dt { color: var(--rewards-muted); font-size: .68rem; }
+.skuup-secondary-rewards .skuup-rewards-selected-facts dd { color: var(--rewards-ink); font-size: .8rem; font-weight: 700; }
+.skuup-secondary-rewards .skuup-rewards-progress { display: grid; gap: .3rem; color: var(--rewards-muted); font-size: .74rem; }
+.skuup-secondary-rewards .skuup-rewards-progress > div { display: flex; justify-content: space-between; gap: .5rem; }
+.skuup-secondary-rewards .skuup-rewards-progress strong { color: var(--rewards-ink); }
+.skuup-secondary-rewards .skuup-rewards-progress progress { inline-size: 100%; block-size: .45rem; accent-color: #be63f4; }
+
+.skuup-secondary-rewards .skuup-viewer-empty {
+  display: flex;
+  min-block-size: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  margin: 0;
+  padding: .75rem;
+  color: var(--rewards-muted);
+  text-align: center;
+}
+.skuup-secondary-rewards .skuup-rewards-selected-content:has(> .skuup-viewer-empty) {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+.skuup-secondary-rewards .skuup-rewards-empty-sparkle { inline-size: 1.875rem; block-size: 1.875rem; flex: 0 0 1.875rem; color: #d17cff; object-fit: contain; }
+.skuup-secondary-rewards .skuup-rewards-scroll-region { min-inline-size: 0; min-block-size: 0; overscroll-behavior: contain; }
+.skuup-secondary-rewards :is(.skuup-rewards-collection-scroll, .skuup-rewards-selected-content):focus-visible { outline: 2px solid #e5b3ff; outline-offset: -2px; }
+
+@media (min-width: 1101px) and (min-height: 700px) {
+
+
+  .skuup-secondary-rewards {
+    padding-block-end: .65rem;
+  }
+
+  .skuup-secondary-rewards .skuup-rewards-layout {
+    gap: 1.25rem;
+    grid-template-rows: var(--dashboard-kpi-min-height, 6.25rem) minmax(0, 1fr);
+  }
+
+  .skuup-secondary-rewards .skuup-rewards-grid {
+    inline-size: 100%;
+    flex: 0 0 auto;
+    align-content: start;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 1100px) and (min-width: 901px) {
+  .skuup-secondary-rewards { padding-inline: .85rem; }
+  .skuup-secondary-rewards .skuup-rewards-main-grid { grid-template-columns: minmax(0, 1.05fr) minmax(17rem, .95fr); }
+  .skuup-secondary-rewards .skuup-rewards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+
+  .skuup-premium-dashboard-content:has(.skuup-secondary-rewards) > .skuup-dashboard-page { overflow: visible; }
+  .skuup-secondary-rewards { overflow: visible; }
+  .skuup-secondary-rewards .skuup-rewards-layout { grid-template-rows: auto minmax(27rem, auto); overflow: visible; }
+  .skuup-secondary-rewards .skuup-rewards-main-grid { grid-template-columns: minmax(0, 1.1fr) minmax(15rem, .9fr); overflow: visible; }
+  .skuup-secondary-rewards .skuup-viewer-section { min-block-size: 25rem;}
+}
+
+@media (max-width: 640px) {
+  .skuup-secondary-rewards { padding: .75rem; }
+  .skuup-secondary-rewards .skuup-rewards-layout { grid-template-rows: auto auto; }
+  .skuup-secondary-rewards .skuup-rewards-main-grid { grid-template-columns: minmax(0, 1fr); }
+  .skuup-secondary-rewards .skuup-rewards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .skuup-secondary-rewards .skuup-viewer-section { min-block-size: 20rem;}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skuup-secondary-rewards .skuup-scratch-card { transition: none; }
+}

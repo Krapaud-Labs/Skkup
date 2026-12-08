@@ -1,0 +1,99 @@
+/* Shared Viewer frame/topbar styles live in dashboard-shell.css. */
+.skuup-premium-dashboard-content:has(.skuup-secondary-rules) > .skuup-dashboard-page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(.65rem, 1.1vh, 1rem);
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  padding: clamp(.7rem, 1.2vh, 1rem) clamp(.9rem, 1.8vw, 1.6rem) .75rem;
+}
+
+.skuup-secondary-rules { color: #f8f4ff; }
+.skuup-secondary-rules > .skuup-secondary-page-title { display: flex; min-inline-size: 0; min-block-size: 2.9rem; flex-direction: column; align-items: flex-start; justify-content: center; border: 0; background: transparent; padding: 0 .1rem; }
+.skuup-secondary-rules > .skuup-secondary-page-title > div { margin-block-start: 0; }
+.skuup-secondary-rules > .skuup-secondary-page-title > p { margin-block-start: .2rem;}
+.skuup-secondary-rules .skuup-dashboard-page-title { color: #f8f4ff;}
+.skuup-secondary-rules .skuup-viewer-freshness-status { display: none; }
+.skuup-secondary-rules > .skuup-reglement-card-dashboard { box-sizing: border-box; display: block; min-inline-size: 0; min-block-size: 0; overflow: hidden; border: 0; border-radius: 0; background: transparent; padding: 0; box-shadow: none; }
+@media (min-width: 901px) {
+  .skuup-premium-dashboard-content:has(.skuup-secondary-rules) > .skuup-dashboard-page { grid-template-rows: 0 minmax(0, 1fr); }
+  .skuup-secondary-rules > .skuup-reglement-card-dashboard { grid-row: 2; }
+}
+
+.skuup-secondary-rules .skuup-reglement-reader {
+  display: grid;
+  grid-template-columns: minmax(17rem, .4fr) minmax(0, 1fr);
+  gap: clamp(.65rem, 1vw, .95rem);
+  min-inline-size: 0;
+  min-block-size: 0;
+  block-size: 100%;
+}
+.skuup-secondary-rules .skuup-reglement-toc,
+.skuup-secondary-rules .skuup-reglement-article {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  border: 1px solid rgb(190 127 255 / 62%);
+  border-radius: .95rem;
+  background: linear-gradient(145deg, rgb(28 20 51 / 95%), rgb(16 12 34 / 94%));
+  color: #f8f4ff;
+  box-shadow: 0 .7rem 1.7rem rgb(0 0 0 / 18%);
+}
+.skuup-secondary-rules .skuup-reglement-toc { display: flex; flex-direction: column; gap: .45rem; overflow: hidden; padding: clamp(.8rem, 1.25vw, 1.2rem); }
+.skuup-secondary-rules .skuup-reglement-toc > .skuup-kicker { color: #f8f4ff; font-size: clamp(1.25rem, 1.65vw, 1.65rem); font-weight: 800; letter-spacing: -.025em; text-transform: none; }
+.skuup-secondary-rules .skuup-reglement-toc-description { margin-block-end: .7rem; color: #d0c8df; font-size: .93rem; }
+.skuup-secondary-rules .skuup-reglement-article-list { display: flex; max-block-size: 16rem; flex: 0 0 auto; flex-direction: column; gap: .1rem; overflow-y: auto; overscroll-behavior: contain; }
+.skuup-secondary-rules .skuup-reglement-toc button { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); align-items: center; gap: .6rem; flex: 0 0 auto; border: 0; border-block-end: 1px solid rgb(190 127 255 / 25%); border-radius: .55rem; background: transparent; padding: .48rem .6rem; color: #eee8f8; font-size: clamp(.92rem, 1.04vw, 1.08rem); line-height: 1.2; text-align: left; cursor: pointer; }
+.skuup-secondary-rules .skuup-reglement-toc button :is(svg, img) { inline-size: 1.2rem; block-size: 1.2rem; object-fit: contain; }
+.skuup-secondary-rules .skuup-reglement-toc button:hover { background: rgb(156 78 231 / 18%); }
+.skuup-secondary-rules .skuup-reglement-toc button.is-active { border: 1px solid #d187ff; background: linear-gradient(110deg, rgb(160 76 225 / 45%), rgb(89 44 142 / 38%)); color: #fff; box-shadow: 0 0 .85rem rgb(178 82 255 / 20%); }
+.skuup-secondary-rules :is(.skuup-reglement-toc, .skuup-reglement-article-content):focus-visible { outline: 2px solid #e5b3ff; outline-offset: -2px; }
+
+.skuup-secondary-rules .skuup-reglement-article { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .7rem; padding: clamp(1.1rem, 2.2vw, 2rem); }
+.skuup-secondary-rules .skuup-reglement-document-heading { display: flex; min-inline-size: 0; align-items: center; gap: clamp(.8rem, 1.4vw, 1.3rem); border-block-end: 1px solid rgb(190 127 255 / 45%); padding-block-end: .8rem; }
+.skuup-secondary-rules .skuup-reglement-document-heading :is(svg, img) { inline-size: clamp(2.3rem, 3.6vw, 3.4rem); block-size: clamp(2.3rem, 3.6vw, 3.4rem); flex: 0 0 auto; color: #cf82ff; object-fit: contain; }
+.skuup-secondary-rules .skuup-reglement-document-heading h2 { color: #f8f4ff; font-size: clamp(1.55rem, 2.3vw, 2.2rem); font-weight: 800; }
+.skuup-secondary-rules .skuup-reglement-article-content { min-inline-size: 0; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: .2rem .1rem; }
+.skuup-secondary-rules .skuup-reglement-heading { margin-block: .25rem .7rem; color: #f8f4ff; font-size: clamp(1.7rem, 2.8vw, 2.65rem); font-weight: 800; line-height: 1.18; }
+.skuup-secondary-rules .skuup-reglement-subheading { margin-block: 1rem .45rem; color: #f4e9ff; font-size: 1.12rem; font-weight: 750; }
+.skuup-secondary-rules .skuup-reglement-paragraph,
+.skuup-secondary-rules .skuup-reglement-list { margin-block: .45rem; color: #e5deef; font-size: clamp(.9rem, 1.08vw, 1.08rem); line-height: 1.55; }
+.skuup-secondary-rules .skuup-reglement-list { padding-inline-start: 1.35rem; list-style: disc; }
+.skuup-secondary-rules .skuup-reglement-list li + li { margin-block-start: .35rem; }
+.skuup-secondary-rules .skuup-reglement-pagination { display: flex; min-inline-size: 0; min-block-size: 3.25rem; align-items: center; justify-content: space-between; gap: .6rem; border-block-start: 1px solid rgb(190 127 255 / 45%); padding-block-start: .65rem; }
+.skuup-secondary-rules .skuup-reglement-pagination span { color: #eee8f8; font-size: .9rem; white-space: nowrap; }
+.skuup-secondary-rules .skuup-reglement-pagination button { min-block-size: 2.65rem; border: 1px solid rgb(190 127 255 / 50%); border-radius: .6rem; background: rgb(112 57 164 / 22%); padding: .5rem .8rem; color: #f6e8ff; font-size: .82rem; font-weight: 700; }
+.skuup-secondary-rules .skuup-reglement-pagination button:not(:disabled):last-child { border-color: #d187ff; background: linear-gradient(110deg, #a849f3, #7436d7); }
+.skuup-secondary-rules .skuup-reglement-pagination button:disabled { cursor: not-allowed; opacity: .52; }
+
+@media (max-width: 900px) {
+  .skuup-premium-dashboard-content:has(.skuup-secondary-rules) > .skuup-dashboard-page { display: grid; grid-template-rows: auto auto; overflow: visible; }
+  .skuup-secondary-rules .skuup-reglement-reader { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(13rem, auto) minmax(32rem, auto); block-size: auto; }
+  .skuup-secondary-rules .skuup-reglement-toc { overflow: hidden; }
+  .skuup-secondary-rules .skuup-reglement-article-list { max-block-size: 22rem; }
+  .skuup-secondary-rules .skuup-reglement-toc {
+    max-block-size: 22rem;
+    overflow-y: auto;
+    padding-block-end: 1rem;
+    scrollbar-width: auto;
+    scroll-padding-block-end: 1rem;
+  }
+  .skuup-secondary-rules .skuup-reglement-article-list { max-block-size: 19rem; }
+  .skuup-secondary-rules .skuup-reglement-article { min-block-size: 32rem; }
+  .skuup-secondary-rules > .skuup-reglement-card-dashboard { overflow: visible; }
+  .skuup-secondary-rules .skuup-reglement-pagination button { padding-inline: .55rem; font-size: .72rem; }
+}
+
+@media (min-width: 901px) {
+  .skuup-secondary-rules .skuup-reglement-article-list { max-block-size: 13rem; }
+}
+
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .skuup-secondary-rules > .skuup-reglement-card-dashboard {
+    block-size: 50.375rem;
+    max-block-size: calc(100dvh - 11.875rem);
+    align-self: start;
+  }
+}

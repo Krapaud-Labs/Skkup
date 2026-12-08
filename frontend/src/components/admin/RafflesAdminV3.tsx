@@ -1,25 +1,30 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Image from "next/image";
 import {
   executerTirage,
+  creerTirage,
+  modifierTirage,
   historiqueTirage,
   listerTiragesAdmin,
   type TirageAdmin,
+  type TirageAdminInput,
 } from "@/lib/admin";
 import { ErreurApi } from "@/lib/api";
 import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
-import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Shell } from "@/components/admin/AdminSectionPage";
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
+import { useAdminDialog } from "@/components/admin/useAdminDialog";
 
-const formatDate = (value: string, langue: "fr" | "en") =>
-  new Date(value).toLocaleString(langue === "en" ? "en-US" : "fr-FR", {
+const formatDate = (value: string, langue: "fr" | "en") => {
+  const formatted = new Date(value).toLocaleString(langue === "en" ? "en-US" : "fr-FR", {
     dateStyle: "medium",
     timeStyle: "short",
   });
+  return langue === "fr" ? formatted.replace(", ", " à ") : formatted;
+};
 const statusLabel = (status: string, langue: "fr" | "en") =>
   (
     ({
@@ -28,13 +33,15 @@ const statusLabel = (status: string, langue: "fr" | "en") =>
       TIRE: langue === "en" ? "Result published" : "Résultat publié",
     }) as Record<string, string>
   )[status] ?? status;
+const statusTone = (status: string) =>
+  status === "OUVERT" ? "open" : status === "TIRE" ? "published" : "closed";
 
 const copy = {
   fr: {
-    control: "Centre de pilotage", title: "Tirages à piloter", description: "Consultez les tirages, leurs lots, dates et participations, puis vérifiez les prérequis avant exécution.", loading: "Chargement des tirages", loadingDescription: "Les données opérationnelles sont récupérées depuis l’API.", empty: "Aucun tirage à piloter", emptyDescription: "L’API n’a renvoyé aucun tirage. Aucun lot, compteur ou statut n’est simulé.", operations: "Opérations", search: "Rechercher", searchLabel: "Rechercher un tirage", searchPlaceholder: "Titre ou description", noMatch: "Aucun tirage ne correspond à la recherche.", manageKicker: "Tirages · Gérer un tirage", opened: "Ouvert le", seeAnnouncement: "Voir l’annonce", moreActions: "Plus d’actions", mainPrize: "Lot principal", noImage: "Image du lot non fournie", noPrize: "Lot non renseigné", lots: "lot", lotsPlural: "lots", noDescription: "Aucune description fournie par l’API.", estimatedValue: "Valeur estimée", quantity: "Quantité", supplier: "Fournisseur", participationPeriod: "Période de participation", drawDates: "Dates du tirage", start: "Début", draw: "Tirage", entries: "Participations", validatedEntries: "participations validées", associatedLots: "lots associés", publishedWinners: "gagnants publiés", eligibility: "Éligibilité", configuredRules: "Règles configurées", apiData: "Données API", datesConfigured: "Dates configurées", linkedPrizes: "Lots associés", openContract: "Contrat ouvert", noLinkedPrizes: "Aucun lot associé au contrat.", progress: "Avancement du tirage", preparation: "Préparation", checks: "Vérifications", prerequisite: "préalables", prepare: "Préparer", drawResults: "Tirage et résultats", stepVerify: "Étape 1 · Vérifier le tirage", stepDescription: "Contrôlez les conditions avant toute exécution.", operatorSeed: "Graine exploitant", publicEntropy: "Entropie publique", execute: "Exécuter le tirage", notExecutable: "Tirage non exécutable", validationPoints: "Points de validation à corriger", traceability: "Traçabilité", drawLog: "Journal du tirage", historyLoading: "Chargement de l’historique…", verifiableExecution: "Exécution vérifiable", noHistory: "Aucune exécution enregistrée dans l’historique API.", requiredInputs: "La graine exploitant et l’entropie publique sont obligatoires.", confirm: (name: string) => `Exécuter le tirage « ${name} » ?`, success: (hash?: string) => `Tirage exécuté${hash ? ` · hash ${hash}` : ""}.`, loadError: "Impossible de charger les tirages.", executeError: "Exécution du tirage impossible.", permissions: "L’exécution est réservée aux tirages ouverts et aux comptes autorisés.", locale: "fr-FR",
+    control: "Centre de pilotage", title: "Tirages", description: "Consultez les tirages, leurs lots, dates et participations, puis vérifiez les prérequis avant exécution.", loading: "Chargement des tirages", loadingDescription: "Les données opérationnelles sont récupérées depuis l’API.", empty: "Aucun tirage à piloter", emptyDescription: "L’API n’a renvoyé aucun tirage. Aucun lot, compteur ou statut n’est simulé.", operations: "Opérations", search: "Rechercher", searchLabel: "Rechercher un tirage", searchPlaceholder: "Titre ou description", scrollHint: "Faites défiler le tableau horizontalement pour voir toutes les colonnes.", noMatch: "Aucun tirage ne correspond à la recherche.", manageKicker: "Tirages · Gérer un tirage", closeDetail: "Fermer le détail du tirage", opened: "Ouvert le", seeAnnouncement: "Voir l’annonce", moreActions: "Plus d’actions", mainPrize: "Lot principal", noImage: "Image du lot non fournie", noPrize: "Lot non renseigné", lots: "lot", lotsPlural: "lots", noDescription: "Aucune description fournie par l’API.", estimatedValue: "Valeur estimée", quantity: "Quantité", supplier: "Fournisseur", participationPeriod: "Période de participation", drawDates: "Dates du tirage", start: "Début", draw: "Tirage", entries: "Participations", validatedEntries: "participations validées", associatedLots: "lots associés", publishedWinners: "gagnants publiés", eligibility: "Éligibilité", configuredRules: "Règles configurées", apiData: "Données API", datesConfigured: "Dates configurées", linkedPrizes: "Lots associés", openContract: "Contrat ouvert", noLinkedPrizes: "Aucun lot associé au contrat.", progress: "Avancement du tirage", preparation: "Préparation", checks: "Vérifications", prerequisite: "préalables", prepare: "Préparer", manage: "Gérer", drawResults: "Tirage et résultats", stepVerify: "Étape 1 · Vérifier le tirage", stepDescription: "Contrôlez les conditions avant toute exécution.", operatorSeed: "Graine exploitant", publicEntropy: "Entropie publique", execute: "Exécuter le tirage", notExecutable: "Tirage non exécutable", validationPoints: "Points de validation à corriger", traceability: "Traçabilité", drawLog: "Journal du tirage", historyLoading: "Chargement de l’historique…", verifiableExecution: "Exécution vérifiable", noHistory: "Aucune exécution enregistrée dans l’historique API.", requiredInputs: "La graine exploitant et l’entropie publique sont obligatoires.", confirm: (name: string) => `Exécuter le tirage « ${name} » ?`, success: (hash?: string) => `Tirage exécuté${hash ? ` · hash ${hash}` : ""}.`, loadError: "Impossible de charger les tirages.", executeError: "Exécution du tirage impossible.", permissions: "L’exécution est réservée aux tirages ouverts et aux comptes autorisés.", locale: "fr-FR",
   },
   en: {
-    control: "Control centre", title: "Draws to manage", description: "Review draws, their prizes, dates and entries, then check prerequisites before execution.", loading: "Loading draws", loadingDescription: "Operational data is retrieved from the API.", empty: "No draw to manage", emptyDescription: "The API returned no draw. No prize, counter or status is simulated.", operations: "Operations", search: "Search", searchLabel: "Search draws", searchPlaceholder: "Title or description", noMatch: "No draw matches the search.", manageKicker: "Draws · Manage a draw", opened: "Opened on", seeAnnouncement: "View announcement", moreActions: "More actions", mainPrize: "Main prize", noImage: "Prize image not provided", noPrize: "Prize not provided", lots: "prize", lotsPlural: "prizes", noDescription: "No description provided by the API.", estimatedValue: "Estimated value", quantity: "Quantity", supplier: "Supplier", participationPeriod: "Entry period", drawDates: "Draw dates", start: "Start", draw: "Draw", entries: "Entries", validatedEntries: "validated entries", associatedLots: "associated prizes", publishedWinners: "published winners", eligibility: "Eligibility", configuredRules: "Configured rules", apiData: "API data", datesConfigured: "Dates configured", linkedPrizes: "Linked prizes", openContract: "Open contract", noLinkedPrizes: "No prize is linked in the contract.", progress: "Draw progress", preparation: "Preparation", checks: "Checks", prerequisite: "prerequisites", prepare: "Prepare", drawResults: "Draw and results", stepVerify: "Step 1 · Verify the draw", stepDescription: "Check the conditions before executing anything.", operatorSeed: "Operator seed", publicEntropy: "Public entropy", execute: "Run draw", notExecutable: "Draw unavailable", validationPoints: "Validation points to fix", traceability: "Traceability", drawLog: "Draw log", historyLoading: "Loading history…", verifiableExecution: "Verifiable execution", noHistory: "No execution is recorded in the API history.", requiredInputs: "Operator seed and public entropy are required.", confirm: (name: string) => `Run the draw “${name}”?`, success: (hash?: string) => `Draw executed${hash ? ` · hash ${hash}` : ""}.`, loadError: "Unable to load draws.", executeError: "Unable to execute the draw.", permissions: "Execution is limited to open draws and authorised accounts.", locale: "en-US",
+    control: "Control centre", title: "Draws", description: "Review draws, their prizes, dates and entries, then check prerequisites before execution.", loading: "Loading draws", loadingDescription: "Operational data is retrieved from the API.", empty: "No draw to manage", emptyDescription: "The API returned no draw. No prize, counter or status is simulated.", operations: "Operations", search: "Search", searchLabel: "Search draws", searchPlaceholder: "Title or description", scrollHint: "Scroll the table horizontally to view all columns.", noMatch: "No draw matches the search.", manageKicker: "Draws · Manage a draw", closeDetail: "Close draw details", opened: "Opened on", seeAnnouncement: "View announcement", moreActions: "More actions", mainPrize: "Main prize", noImage: "Prize image not provided", noPrize: "Prize not provided", lots: "prize", lotsPlural: "prizes", noDescription: "No description provided by the API.", estimatedValue: "Estimated value", quantity: "Quantity", supplier: "Supplier", participationPeriod: "Entry period", drawDates: "Draw dates", start: "Start", draw: "Draw", entries: "Entries", validatedEntries: "validated entries", associatedLots: "associated prizes", publishedWinners: "published winners", eligibility: "Eligibility", configuredRules: "Configured rules", apiData: "API data", datesConfigured: "Dates configured", linkedPrizes: "Linked prizes", openContract: "Open contract", noLinkedPrizes: "No prize is linked in the contract.", progress: "Draw progress", preparation: "Preparation", checks: "Checks", prerequisite: "prerequisites", prepare: "Prepare", manage: "Manage", drawResults: "Draw and results", stepVerify: "Step 1 · Verify the draw", stepDescription: "Check the conditions before executing anything.", operatorSeed: "Operator seed", publicEntropy: "Public entropy", execute: "Run draw", notExecutable: "Draw unavailable", validationPoints: "Validation points to fix", traceability: "Traceability", drawLog: "Draw log", noHistory: "No execution is recorded in the API history.", historyLoading: "Loading history…", verifiableExecution: "Verifiable execution", requiredInputs: "Operator seed and public entropy are required.", confirm: (name: string) => `Run the draw “${name}”?`, success: (hash?: string) => `Draw executed${hash ? ` · hash ${hash}` : ""}.`, loadError: "Unable to load draws.", executeError: "Unable to execute the draw.", permissions: "Execution is limited to open draws and authorised accounts.", locale: "en-US",
   },
 } as const;
 
@@ -42,8 +49,23 @@ export function RafflesAdminV3() {
   const { langue } = useLanguage();
   const t = copy[langue];
   const [items, setItems] = useState<TirageAdmin[]>([]);
+  const [clockNow, setClockNow] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [dataLoaded, setDataLoaded] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const detailDialogRef = useAdminDialog<HTMLDivElement>(detailOpen, () => setDetailOpen(false));
+  const [createOpen, setCreateOpen] = useState(false);
+  const createDialogRef = useAdminDialog<HTMLElement>(createOpen, () => setCreateOpen(false));
+  const [creating, setCreating] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const editDialogRef = useAdminDialog<HTMLElement>(editOpen, () => setEditOpen(false));
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editForm, setEditForm] = useState({ titre: "", description: "", dateTirage: "", lots: [] as Array<{ nom: string; valeurEstimee: string; quantite: number; fournisseur: string; sponsorId?: string | null; imageUrl?: string | null }> });
+  const [createForm, setCreateForm] = useState<TirageAdminInput>({
+    titre: "", description: "", dateOuverture: "", dateTirage: "", engagementGraine: "",
+    lots: [{ nom: "", valeurEstimee: "", quantite: 1, fournisseur: "" }],
+  });
   const [history, setHistory] = useState<
     Awaited<ReturnType<typeof historiqueTirage>>
   >([]);
@@ -51,8 +73,6 @@ export function RafflesAdminV3() {
   const [query, setQuery] = useState("");
   const [seed, setSeed] = useState("");
   const [entropy, setEntropy] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const selected =
     items.find((item) => item.id === selectedId) ?? items[0] ?? null;
   const visible = useMemo(
@@ -81,27 +101,43 @@ export function RafflesAdminV3() {
     : 0;
 
   useEffect(() => {
+    const updateClock = () => setClockNow(Date.now());
+    updateClock();
+    const interval = window.setInterval(updateClock, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
     void listerTiragesAdmin()
       .then((loaded) => {
         setItems(loaded);
         setSelectedId(loaded[0]?.id ?? null);
+        setDataLoaded(true);
       })
-      .catch(() => setError(t.loadError))
+      .catch(() => {
+        publierNotificationDashboard(t.title, t.loadError, "error");
+      })
       .finally(() => setLoading(false));
-  }, [t.loadError]);
+  }, [t.loadError, t.title]);
   useEffect(() => {
     if (selected) {
       queueMicrotask(() => setHistoryLoading(true));
       void historiqueTirage(selected.id)
         .then(setHistory)
-        .catch(() => setHistory([]))
+        .catch(() => {
+          setHistory([]);
+          const message = langue === "en" ? "Unable to load the draw history." : "Impossible de charger l’historique du tirage.";
+          publierNotificationDashboard(t.title, message, "error");
+        })
         .finally(() => setHistoryLoading(false));
     }
-  }, [selected]);
+  }, [selected, langue, t.title]);
 
   async function draw() {
-    if (!selected || !seed.trim() || !entropy.trim())
-      return setError(t.requiredInputs);
+    if (!selected || !seed.trim() || !entropy.trim()) {
+      publierNotificationDashboard(t.title, t.requiredInputs, "error");
+      return;
+    }
     if (!window.confirm(t.confirm(selected.titre))) return;
     try {
       const result = await executerTirage(selected.id, seed, entropy);
@@ -110,65 +146,153 @@ export function RafflesAdminV3() {
           item.id === selected.id ? { ...item, statut: "TIRE" } : item,
         ),
       );
-      setMessage(
-        t.success(result.resultHash),
-      );
       publierNotificationDashboard(
         langue === "en" ? "Draw execution" : "Exécution du tirage",
-        langue === "en" ? "Draw completed. Verification details are in the draw log." : "Tirage exécuté. Les détails de vérification figurent dans le journal du tirage.",
+        t.success(result.resultHash),
       );
-      setHistory(await historiqueTirage(selected.id));
+      try {
+        setHistory(await historiqueTirage(selected.id));
+      } catch {
+        const historyError = langue === "en" ? "Unable to load the draw history." : "Impossible de charger l’historique du tirage.";
+        publierNotificationDashboard(t.title, historyError, "error");
+      }
     } catch (exception: unknown) {
-      setError(exception instanceof ErreurApi && exception.statut === 403 ? t.permissions : t.executeError);
+      const message = exception instanceof ErreurApi && exception.statut === 403 ? t.permissions : t.executeError;
+      publierNotificationDashboard(t.title, message, "error");
+    }
+  }
+
+  async function submitCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCreating(true);
+    try {
+      const payload: TirageAdminInput = {
+        ...createForm,
+        dateOuverture: new Date(createForm.dateOuverture).toISOString(),
+        dateTirage: new Date(createForm.dateTirage).toISOString(),
+        engagementGraine: createForm.engagementGraine.trim().toLowerCase(),
+      };
+      await creerTirage(payload);
+      setCreateOpen(false);
+      setCreateForm({ titre: "", description: "", dateOuverture: "", dateTirage: "", engagementGraine: "", lots: [{ nom: "", valeurEstimee: "", quantite: 1, fournisseur: "" }] });
+      publierNotificationDashboard(t.title, langue === "en" ? "Draw created." : "Tirage créé.");
+      try {
+        const refreshed = await listerTiragesAdmin();
+        setItems(refreshed);
+        setSelectedId(refreshed[0]?.id ?? null);
+      } catch {
+        const refreshError = langue === "en" ? "The draw was created, but the list could not be refreshed." : "Le tirage est créé, mais la liste n’a pas pu être actualisée.";
+        publierNotificationDashboard(t.title, refreshError, "error");
+      }
+    } catch (exception: unknown) {
+      const message = exception instanceof ErreurApi ? exception.message : t.loadError;
+      publierNotificationDashboard(t.title, message, "error");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  function openEdit() {
+    if (!selected || selected.statut !== "OUVERT") return;
+    setEditForm({
+      titre: selected.titre,
+      description: selected.description,
+      dateTirage: new Date(new Date(selected.dateTirage).getTime() - new Date(selected.dateTirage).getTimezoneOffset() * 60_000).toISOString().slice(0, 16),
+      lots: selected.lots.map((lot) => ({ nom: lot.nom, valeurEstimee: lot.valeurEstimee, quantite: lot.quantite, fournisseur: lot.fournisseur, ...(lot.sponsorId ? { sponsorId: lot.sponsorId } : {}), ...(lot.imageUrl ? { imageUrl: lot.imageUrl } : {}) })),
+    });
+    setDetailOpen(false);
+    setEditOpen(true);
+  }
+
+  async function submitEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    setSavingEdit(true);
+    try {
+      const updated = await modifierTirage(selected.id, {
+        titre: editForm.titre.trim(),
+        description: editForm.description.trim(),
+        dateTirage: new Date(editForm.dateTirage).toISOString(),
+        lots: editForm.lots.map((lot) => ({ nom: lot.nom.trim(), valeurEstimee: lot.valeurEstimee, quantite: lot.quantite, fournisseur: lot.fournisseur.trim(), ...(lot.sponsorId ? { sponsorId: lot.sponsorId } : {}), ...(lot.imageUrl ? { imageUrl: lot.imageUrl } : {}) })),
+      });
+      setItems((all) => all.map((item) => item.id === selected.id ? { ...item, ...updated } : item));
+      setEditOpen(false);
+      publierNotificationDashboard(t.title, langue === "en" ? "Draw updated." : "Tirage modifié.");
+    } catch (exception: unknown) {
+      const message = exception instanceof ErreurApi ? exception.message : t.loadError;
+      publierNotificationDashboard(t.title, message, "error");
+    } finally {
+      setSavingEdit(false);
     }
   }
 
   return (
-    <Shell section="raffles">
+    <Shell section="raffles" title={t.title}>
       <div className="skuup-raffle-admin-v3">
-        <AdminPageHeader kicker={t.control} title={t.title} icon="draws" description={t.description} />
-        {error && (
-          <p role="alert" className="skuup-admin-alert skuup-admin-alert-error">
-            {error}
-          </p>
-        )}
-        {message && (
-          <p
-            role="status"
-            className="skuup-admin-alert skuup-admin-alert-success"
-          >
-            {message}
-          </p>
-        )}
-        {loading ? (
-          <section
-            className="skuup-premium-panel skuup-admin-empty"
-            aria-busy="true"
-            aria-label={t.loading}
-            role="status"
-          >
+        <div className="skuup-raffle-kpis" aria-label={langue === "en" ? "Draw summary" : "Résumé des tirages"}>
+          <article><SkkupIcon name="gift" size={50} /><span>{langue === "en" ? "Total draws" : "Tirages totaux"}</span><strong>{loading || !dataLoaded ? "…" : items.length}</strong></article>
+          <article><SkkupIcon name="play" size={50} /><span>{langue === "en" ? "In progress" : "En cours"}</span><strong>{loading || !dataLoaded || clockNow === null ? "…" : items.filter((item) => item.statut === "OUVERT" && new Date(item.dateOuverture).getTime() <= clockNow).length}</strong></article>
+          <article><SkkupIcon name="check" size={50} /><span>{langue === "en" ? "Scheduled" : "Planifiés"}</span><strong>{loading || !dataLoaded || clockNow === null ? "…" : items.filter((item) => item.statut === "OUVERT" && new Date(item.dateOuverture).getTime() > clockNow).length}</strong></article>
+          <article><SkkupIcon name="checkeredFlag" size={50} /><span>{langue === "en" ? "Finished" : "Terminés"}</span><strong>{loading || !dataLoaded ? "…" : items.filter((item) => item.statut === "CLOTURE" || item.statut === "TIRE").length}</strong></article>
+        </div>
+        <div className="skuup-raffle-page-toolbar">
+          <button type="button" className="skuup-button skuup-button-primary" onClick={() => setCreateOpen(true)}>
+            <SkkupIcon name="gift" size={30} />
+            {langue === "en" ? "New draw" : "Nouveau tirage"}
+          </button>
+        </div>
+        {createOpen && <div className="skuup-admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !creating) setCreateOpen(false); }}>
+          <section ref={createDialogRef} tabIndex={-1} className="skuup-admin-modal skuup-raffle-create-modal" role="dialog" aria-modal="true" aria-labelledby="raffle-create-title">
+            <button type="button" className="skuup-admin-modal-close" aria-label={langue === "en" ? "Close new draw" : "Fermer la création du tirage"} onClick={() => !creating && setCreateOpen(false)}>×</button>
             <p className="skuup-kicker">{t.control}</p>
-            <h2>{t.loading}</h2>
-            <p>{t.loadingDescription}</p>
-          </section>
-        ) : !items.length ? (
-          <section className="skuup-premium-panel skuup-admin-empty">
-            <p className="skuup-kicker">{t.control}</p>
-            <h2>{t.empty}</h2>
-            <p>{t.emptyDescription}</p>
-          </section>
-        ) : (
-          <div className="skuup-raffle-admin-grid skuup-raffle-admin-grid-wide">
-            <section className="skuup-premium-panel skuup-raffle-admin-list">
-              <div className="skuup-admin-panel-heading">
-                <div>
-                  <h2>{t.operations}</h2>
-                </div>
-                <span className="skuup-admin-count">
-                  {visible.length} / {items.length}
-                </span>
+            <h2 className="skuup-admin-modal-title" id="raffle-create-title">{langue === "en" ? "New draw" : "Nouveau tirage"}</h2>
+            <form className="skuup-raffle-create-form" onSubmit={(event) => void submitCreate(event)}>
+              <label>{langue === "en" ? "Title" : "Titre"}<input required maxLength={160} value={createForm.titre} onChange={(event) => setCreateForm({ ...createForm, titre: event.target.value })} /></label>
+              <label>{langue === "en" ? "Description" : "Description"}<textarea required maxLength={2000} rows={3} value={createForm.description} onChange={(event) => setCreateForm({ ...createForm, description: event.target.value })} /></label>
+              <div className="skuup-raffle-create-dates">
+                <label>{langue === "en" ? "Opening date" : "Date d’ouverture"}<input type="datetime-local" required value={createForm.dateOuverture} onChange={(event) => setCreateForm({ ...createForm, dateOuverture: event.target.value })} /></label>
+                <label>{langue === "en" ? "Draw date" : "Date du tirage"}<input type="datetime-local" required value={createForm.dateTirage} onChange={(event) => setCreateForm({ ...createForm, dateTirage: event.target.value })} /></label>
               </div>
-              <label className="skuup-admin-search">
+              <fieldset>
+                <legend>{langue === "en" ? "Prize" : "Lot associé"}</legend>
+                <label>{langue === "en" ? "Prize name" : "Nom du lot"}<input required maxLength={160} value={createForm.lots[0].nom} onChange={(event) => setCreateForm({ ...createForm, lots: [{ ...createForm.lots[0], nom: event.target.value }] })} /></label>
+                <div className="skuup-raffle-create-dates">
+                  <label>{langue === "en" ? "Estimated value" : "Valeur estimée"}<input required inputMode="numeric" pattern="[0-9]+" maxLength={32} value={createForm.lots[0].valeurEstimee} onChange={(event) => setCreateForm({ ...createForm, lots: [{ ...createForm.lots[0], valeurEstimee: event.target.value }] })} /></label>
+                  <label>{langue === "en" ? "Quantity" : "Quantité"}<input type="number" required min={1} step={1} value={createForm.lots[0].quantite} onChange={(event) => setCreateForm({ ...createForm, lots: [{ ...createForm.lots[0], quantite: Number(event.target.value) }] })} /></label>
+                </div>
+                <label>{langue === "en" ? "Supplier" : "Fournisseur"}<input required maxLength={160} value={createForm.lots[0].fournisseur} onChange={(event) => setCreateForm({ ...createForm, lots: [{ ...createForm.lots[0], fournisseur: event.target.value }] })} /></label>
+              </fieldset>
+              <label>{langue === "en" ? "SHA-256 seed commitment" : "Engagement SHA-256 de la graine"}<input required minLength={64} maxLength={64} pattern="[a-fA-F0-9]{64}" autoComplete="off" value={createForm.engagementGraine} onChange={(event) => setCreateForm({ ...createForm, engagementGraine: event.target.value })} /><small>{langue === "en" ? "64 hexadecimal characters. Keep the secret seed securely." : "64 caractères hexadécimaux. Conservez la graine secrète en lieu sûr."}</small></label>
+              <div className="skuup-admin-modal-actions"><button type="button" className="skuup-button skuup-button-outline" disabled={creating} onClick={() => setCreateOpen(false)}>{langue === "en" ? "Cancel" : "Annuler"}</button><button type="submit" className="skuup-button skuup-button-primary" disabled={creating}>{creating ? "…" : langue === "en" ? "Create draw" : "Créer le tirage"}</button></div>
+            </form>
+          </section>
+        </div>}
+        {editOpen && selected && <div className="skuup-admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !savingEdit) setEditOpen(false); }}>
+          <section ref={editDialogRef} tabIndex={-1} className="skuup-admin-modal skuup-raffle-create-modal" role="dialog" aria-modal="true" aria-labelledby="raffle-edit-title">
+            <button type="button" className="skuup-admin-modal-close" aria-label={langue === "en" ? "Close draw editor" : "Fermer la modification du tirage"} onClick={() => !savingEdit && setEditOpen(false)}>×</button>
+            <p className="skuup-kicker">{t.control}</p>
+            <h2 className="skuup-admin-modal-title" id="raffle-edit-title">{langue === "en" ? "Edit draw" : "Modifier le tirage"}</h2>
+            <form className="skuup-raffle-create-form" onSubmit={(event) => void submitEdit(event)}>
+              <label>{langue === "en" ? "Title" : "Titre"}<input required maxLength={160} value={editForm.titre} onChange={(event) => setEditForm({ ...editForm, titre: event.target.value })} /></label>
+              <label>{langue === "en" ? "Description" : "Description"}<textarea required maxLength={2000} rows={3} value={editForm.description} onChange={(event) => setEditForm({ ...editForm, description: event.target.value })} /></label>
+              <label>{langue === "en" ? "Draw date" : "Date du tirage"}<input type="datetime-local" required value={editForm.dateTirage} min={new Date(new Date(selected.dateOuverture).getTime() - new Date(selected.dateOuverture).getTimezoneOffset() * 60_000).toISOString().slice(0, 16)} onChange={(event) => setEditForm({ ...editForm, dateTirage: event.target.value })} /></label>
+              {editForm.lots.map((lot, index) => <fieldset key={`${selected.id}-lot-${index}`}>
+                <legend>{langue === "en" ? `Prize ${index + 1}` : `Lot ${index + 1}`}{editForm.lots.length > 1 && <button type="button" className="skuup-button skuup-button-outline" onClick={() => setEditForm({ ...editForm, lots: editForm.lots.filter((_, lotIndex) => lotIndex !== index) })}>{langue === "en" ? "Remove" : "Retirer"}</button>}</legend>
+                <label>{langue === "en" ? "Prize name" : "Nom du lot"}<input required maxLength={160} value={lot.nom} onChange={(event) => setEditForm({ ...editForm, lots: editForm.lots.map((entry, lotIndex) => lotIndex === index ? { ...entry, nom: event.target.value } : entry) })} /></label>
+                <div className="skuup-raffle-create-dates">
+                  <label>{langue === "en" ? "Estimated value" : "Valeur estimée"}<input required maxLength={32} value={lot.valeurEstimee} onChange={(event) => setEditForm({ ...editForm, lots: editForm.lots.map((entry, lotIndex) => lotIndex === index ? { ...entry, valeurEstimee: event.target.value } : entry) })} /></label>
+                  <label>{langue === "en" ? "Quantity" : "Quantité"}<input type="number" required min={1} step={1} value={lot.quantite} onChange={(event) => setEditForm({ ...editForm, lots: editForm.lots.map((entry, lotIndex) => lotIndex === index ? { ...entry, quantite: Number(event.target.value) } : entry) })} /></label>
+                </div>
+                <label>{langue === "en" ? "Supplier" : "Fournisseur"}<input required maxLength={160} value={lot.fournisseur} onChange={(event) => setEditForm({ ...editForm, lots: editForm.lots.map((entry, lotIndex) => lotIndex === index ? { ...entry, fournisseur: event.target.value } : entry) })} /></label>
+              </fieldset>)}
+              <button type="button" className="skuup-button skuup-button-outline" onClick={() => setEditForm({ ...editForm, lots: [...editForm.lots, { nom: "", valeurEstimee: "", quantite: 1, fournisseur: "" }] })}>{langue === "en" ? "Add a prize" : "Ajouter un lot"}</button>
+              <div className="skuup-admin-modal-actions"><button type="button" className="skuup-button skuup-button-outline" disabled={savingEdit} onClick={() => setEditOpen(false)}>{langue === "en" ? "Cancel" : "Annuler"}</button><button type="submit" className="skuup-button skuup-button-primary" disabled={savingEdit}>{savingEdit ? "…" : langue === "en" ? "Save changes" : "Enregistrer les modifications"}</button></div>
+            </form>
+          </section>
+        </div>}
+        <div className="skuup-raffle-admin-grid skuup-raffle-admin-grid-wide">
+            <section className={`skuup-premium-panel skuup-raffle-admin-list${!dataLoaded && !loading ? " is-load-error" : ""}`} aria-busy={loading}>
+              {dataLoaded && <label className="skuup-admin-search">
                 {t.search}
                 <input
                   aria-label={t.searchLabel}
@@ -176,40 +300,33 @@ export function RafflesAdminV3() {
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder={t.searchPlaceholder}
                 />
-              </label>
-              <div className="skuup-admin-record-list skuup-admin-scroll-area">
-                {visible.map((item) => (
-                  <button
-                    className={`skuup-admin-record ${selected?.id === item.id ? "is-selected" : ""}`}
-                    aria-pressed={selected?.id === item.id}
-                    key={item.id}
-                    onClick={() => setSelectedId(item.id)}
-                  >
-                    <span className="skuup-admin-record-main">
-                      <strong>{item.titre}</strong>
-                      <span>
-                        {item.description || t.noDescription}
-                      </span>
-                    </span>
-                    <span className="skuup-status-badge">
-                      {statusLabel(item.statut, langue)}
-                    </span>
-                    <span className="skuup-admin-record-meta">
-                      {item._count.tickets} {t.entries.toLocaleLowerCase()}
-                      <br />
-                      {formatDate(item.dateTirage, langue)}
-                    </span>
-                  </button>
-                ))}
-                {!visible.length && (
-                  <p className="skuup-admin-inline-empty">
-                    {t.noMatch}
-                  </p>
+              </label>}
+              <div className={`skuup-admin-scroll-area skuup-raffles-table-wrap${!dataLoaded && !loading ? " is-load-error" : ""}`} tabIndex={0} aria-label={langue === "en" ? "Draw list, scrollable" : "Liste des tirages, défilable"} aria-busy={loading}>
+                {loading ? (
+                  <p role="status" aria-label={t.loading} className="skuup-admin-inline-empty">{t.loadingDescription}</p>
+                ) : !dataLoaded ? (
+                  <button type="button" className="skuup-button skuup-button-outline skuup-raffle-retry" onClick={() => { setLoading(true); void listerTiragesAdmin().then((loaded) => { setItems(loaded); setSelectedId(loaded[0]?.id ?? null); setDataLoaded(true); }).catch(() => publierNotificationDashboard(t.title, t.loadError, "error")).finally(() => setLoading(false)); }}>{langue === "en" ? "Retry" : "Réessayer"}</button>
+                ) : !items.length ? (
+                  <div className="skuup-admin-inline-empty"><strong>{t.empty}</strong><p>{t.emptyDescription}</p></div>
+                ) : <table className="skuup-raffles-table">
+                  <thead><tr><th>{langue === "en" ? "No." : "N°"}</th><th>{langue === "en" ? "Draw title" : "Titre du tirage"}</th><th>{langue === "en" ? "Date" : "Date"}</th><th>{langue === "en" ? "Status" : "Statut"}</th><th>{langue === "en" ? "Prizes" : "Lots"}</th><th>{langue === "en" ? "Actions" : "Actions"}</th></tr></thead>
+                  <tbody>{visible.map((item) => <tr className={selected?.id === item.id ? "is-selected" : undefined} key={item.id}>
+                    <td>#{item.id}</td><td><strong>{item.titre}</strong></td>
+                    <td>{formatDate(item.dateTirage, langue)}</td>
+                    <td><span className={`skuup-status-badge skuup-raffle-status-${statusTone(item.statut)}`}><span className="skuup-raffle-status-dot" aria-hidden="true" />{statusLabel(item.statut, langue)}</span></td>
+                    <td>{item.lots.length} {item.lots.length === 1 ? t.lots : t.lotsPlural}</td>
+                    <td><button type="button" className="skuup-button skuup-button-outline" onClick={() => { setSelectedId(item.id); setDetailOpen(true); }}>{t.manage}</button></td>
+                  </tr>)}</tbody>
+                </table>}
+                {!loading && items.length > 0 && !visible.length && (
+                  <p className="skuup-admin-inline-empty">{t.noMatch}</p>
                 )}
               </div>
             </section>
-            {selected && (
-              <div className="skuup-raffle-admin-main">
+            {selected && detailOpen && (
+              <div className="skuup-admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailOpen(false); }}>
+              <div ref={detailDialogRef} tabIndex={-1} className="skuup-admin-modal skuup-raffle-admin-main skuup-raffle-admin-modal" role="dialog" aria-modal="true" aria-label={`${t.manageKicker}: ${selected.titre}`}>
+                <button className="skuup-admin-modal-close" type="button" aria-label={t.closeDetail} onClick={() => setDetailOpen(false)}>×</button>
                 <header className="skuup-raffle-detail-heading">
                   <div>
                     <p className="skuup-kicker">{t.manageKicker}</p>
@@ -231,12 +348,7 @@ export function RafflesAdminV3() {
                     >
                       <span className="inline-flex items-center gap-2">{t.seeAnnouncement}<SkkupIcon name="arrowUpRight" size={16} /></span>
                     </button>
-                    <button
-                      className="skuup-button skuup-button-outline"
-                      type="button"
-                    >
-                      <span className="inline-flex items-center gap-2">{t.moreActions}<SkkupIcon name="chevronDown" size={14} /></span>
-                    </button>
+                    {selected.statut === "OUVERT" && <button className="skuup-button skuup-button-outline" type="button" onClick={openEdit}>{langue === "en" ? "Edit draw" : "Modifier le tirage"}</button>}
                   </div>
                 </header>
                 <div className="skuup-raffle-detail-grid">
@@ -303,11 +415,11 @@ export function RafflesAdminV3() {
                       <div className="skuup-raffle-fact-row">
                         <span>
                           {t.start}
-                          <strong>{formatDate(selected.dateOuverture, langue)}</strong>
+                          <strong className="inline-flex items-center gap-1"><SkkupIcon name="clock" size={16} />{formatDate(selected.dateOuverture, langue)}</strong>
                         </span>
                         <span>
                           {t.draw}
-                          <strong>{formatDate(selected.dateTirage, langue)}</strong>
+                          <strong className="inline-flex items-center gap-1"><SkkupIcon name="clock" size={16} />{formatDate(selected.dateTirage, langue)}</strong>
                         </span>
                         <span>
                           {t.entries}
@@ -323,7 +435,7 @@ export function RafflesAdminV3() {
                     >
                       <div>
                         <span className="skuup-raffle-kpi-icon">
-                          <SkkupIcon name="users" size={18} />
+                          <SkkupIcon name="userGroup" size={18} />
                         </span>
                         <strong>
                           {selected._count.tickets.toLocaleString(t.locale)}
@@ -509,9 +621,9 @@ export function RafflesAdminV3() {
                   </aside>
                 </div>
               </div>
+              </div>
             )}
           </div>
-        )}
       </div>
     </Shell>
   );

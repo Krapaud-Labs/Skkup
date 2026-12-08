@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ErreurApi } from "@/lib/api";
 import { recupererProfil, type Profil } from "@/lib/dashboard";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import { TopbarDashboard } from "@/components/dashboard/TopbarDashboard";
 import { ViewerHeaderStatsProvider } from "@/components/dashboard/ViewerHeaderStats";
 import { traductions, useLanguage } from "@/components/i18n/LanguageProvider";
 import { EtatChargementDashboard } from "./EtatChargementDashboard";
+import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
 
 interface DashboardSasProps {
   children: ReactNode;
@@ -20,11 +21,32 @@ interface DashboardSasProps {
 /** Sas applicatif : shell partagé, navigation utilisateur portée par le menu du pseudo. */
 export function DashboardSas({ children }: DashboardSasProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [profil, setProfil] = useState<Profil | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(true);
   const { langue } = useLanguage();
   const t = traductions[langue];
+  const titresViewer: Record<string, string> = langue === "en"
+    ? {
+        "/dashboard": "Your progress space",
+        "/dashboard/recompenses": "Rewards",
+        "/dashboard/boutique": "Shop",
+        "/dashboard/tirages": "Draws",
+        "/dashboard/reglement": "Rules",
+        "/dashboard/extension": "Extension",
+        "/dashboard/compte": "My account",
+      }
+    : {
+        "/dashboard": "Ton espace de progression",
+        "/dashboard/recompenses": "Récompenses",
+        "/dashboard/boutique": "Boutique",
+        "/dashboard/tirages": "Tirages",
+        "/dashboard/reglement": "Règlement",
+        "/dashboard/extension": "Extension",
+        "/dashboard/compte": "Mon compte",
+      };
+  const titreViewer = titresViewer[pathname] ?? titresViewer["/dashboard"];
 
   const chargerProfil = useCallback(() => {
     setChargement(true);
@@ -36,11 +58,11 @@ export function DashboardSas({ children }: DashboardSasProps) {
           router.replace("/");
           return;
         }
-        setErreur(
-          langue === "en"
-            ? "Unable to load your Skkup space."
-            : "Impossible de charger ton espace Skkup.",
-        );
+        const message = langue === "en"
+          ? "Unable to load your Skkup space."
+          : "Impossible de charger ton espace Skkup.";
+        setErreur(message);
+        publierNotificationDashboard(langue === "en" ? "Dashboard error" : "Erreur du tableau de bord", message, "error");
       })
       .finally(() => setChargement(false));
   }, [langue, router]);
@@ -51,46 +73,37 @@ export function DashboardSas({ children }: DashboardSasProps) {
 
   if (!profil) {
     return (
-      <div
-        className="skuup-shell skuup-app-shell min-h-screen w-full"
-        aria-busy="true"
-      >
-        <div className="mx-auto flex min-h-[24rem] w-full max-w-6xl items-center px-6 py-16">
-          <div className="w-full">
-            {erreur ? <p
-              role={erreur ? "alert" : "status"}
-              className={
-                erreur
-                  ? "skuup-admin-alert skuup-admin-alert-error"
-                  : "text-sm text-foreground-muted"
-              }
-            >
-              {erreur ??
-                (langue === "en"
-                  ? "Loading your Skkup space…"
-                  : "Chargement de ton espace Skkup…")}
-            </p> : <EtatChargementDashboard
-              titre={langue === "en" ? "Loading your Skkup space" : "Chargement de ton espace Skkup"}
-              description={langue === "en" ? "Preparing your points, rewards and activity." : "Préparation de tes points, récompenses et activités."}
-            />}
-            {erreur && (
-              <button
-                className="skuup-button skuup-button-outline"
-                type="button"
-                onClick={() => void chargerProfil()}
-                disabled={chargement}
-              >
-                {t.content.retry}
-              </button>
-            )}
+      <>
+        <div
+          className="skuup-shell skuup-app-shell min-h-screen w-full"
+          aria-busy="true"
+        >
+          <div className="mx-auto flex min-h-[24rem] w-full max-w-6xl items-center px-6 py-16">
+            <div className="w-full">
+              {!erreur && <EtatChargementDashboard
+                titre={langue === "en" ? "Loading your Skkup space" : "Chargement de ton espace Skkup"}
+                description={langue === "en" ? "Preparing your points, rewards and activity." : "Préparation de tes points, récompenses et activités."}
+              />}
+              {erreur && (
+                <button
+                  className="skuup-button skuup-button-outline"
+                  type="button"
+                  onClick={() => void chargerProfil()}
+                  disabled={chargement}
+                >
+                  {t.content.retry}
+                </button>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </>
     );
   }
 
   return (
-    <div className="skuup-shell skuup-app-shell min-h-screen w-full">
+    <>
+      <div className="skuup-shell skuup-app-shell min-h-screen w-full">
       <ViewerHeaderStatsProvider key={profil.id} profil={profil}>
         <DashboardFrame
           navigationLabel={t.dashboardNav}
@@ -105,19 +118,21 @@ export function DashboardSas({ children }: DashboardSasProps) {
               <Image
                 src="/assets/brand/logos/skkup-wordmark-transparent.png"
                 alt="Skkup"
-                width={190}
-                height={70}
+                width={2072}
+                height={759}
                 priority
-                className="skuup-dashboard-wordmark"
+                className="skuup-dashboard-brand-image"
+                sizes="(max-width: 560px) 10rem, (max-width: 900px) 6rem, 12rem"
               />
             </Link>
           }
           navigation={<NavigationDashboard profil={profil} />}
-          topbar={<TopbarDashboard profil={profil} />}
+          topbar={<TopbarDashboard profil={profil} title={titreViewer} />}
         >
           {children}
         </DashboardFrame>
       </ViewerHeaderStatsProvider>
-    </div>
+      </div>
+    </>
   );
 }

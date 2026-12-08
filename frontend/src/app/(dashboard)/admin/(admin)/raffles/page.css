@@ -1,0 +1,250 @@
+/* AdminSectionPage uses its shared master-detail structure for draw operations. */
+.skuup-premium-admin-shell .skuup-admin-master-detail,
+.skuup-premium-admin-shell .skuup-admin-master-detail > * {
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.skuup-premium-admin-shell .skuup-admin-master-detail .skuup-admin-scroll-area {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.skuup-premium-admin-shell .skuup-raffle-admin-list.is-load-error {
+  block-size: auto;
+  min-block-size: 0;
+  padding: .65rem .85rem;
+}
+
+.skuup-premium-admin-shell .skuup-raffles-table-wrap.is-load-error {
+  display: flex;
+  block-size: auto;
+  max-block-size: none;
+  min-block-size: 0;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  overflow: visible;
+}
+
+.skuup-premium-admin-shell .skuup-raffle-retry {
+  min-block-size: 2.4rem;
+  padding: .5rem .85rem;
+}
+
+@media (min-width: 901px) {
+  .skuup-premium-admin-shell .skuup-premium-dashboard-content:has(.skuup-raffle-admin-v3) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-admin-v3 {
+    display: grid;
+    flex: 0 0 auto;
+    min-block-size: 0;
+    grid-template-rows: auto auto auto;
+    align-content: start;
+    gap: .65rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-page-toolbar {
+    display: flex;
+    min-block-size: 3.5rem;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-page-toolbar > .skuup-button {
+    min-block-size: 3.5rem;
+    gap: .8rem;
+    padding-inline: 1.35rem;
+    font-size: 1rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-page-toolbar > .skuup-button > img {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-kpis {
+    min-block-size: var(--dashboard-kpi-min-height);
+    margin: 0;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-kpis article {
+    grid-template-columns: var(--dashboard-kpi-icon-size-wide) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: var(--dashboard-kpi-copy-gap-prominent) var(--dashboard-kpi-content-gap);
+    padding: var(--dashboard-kpi-padding);
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-kpis article > :is(img, svg) {
+    width: var(--dashboard-kpi-icon-size-wide);
+    height: var(--dashboard-kpi-icon-size-wide);
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-kpis article > .skuup-gift-icon-frame {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-kpis article > span:not(.skuup-gift-icon-frame) {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: var(--dashboard-kpi-label-size-prominent);
+    line-height: var(--dashboard-kpi-label-line-height);
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-kpis article > strong {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    font-size: var(--dashboard-kpi-value-size-prominent);
+    line-height: 1.05;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-admin-grid-wide {
+    display: grid;
+    min-block-size: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: stretch;
+    align-content: start;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-admin-list {
+    display: flex;
+    min-block-size: 0;
+    block-size: auto;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-admin-list > .skuup-admin-search {
+    display: none;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-admin-list > .skuup-admin-search input {
+    min-block-size: 2.75rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table-wrap {
+    flex: 0 0 auto;
+    block-size: calc(3.5rem + 8 * 4.55rem);
+    max-block-size: calc(3.5rem + 8 * 4.55rem);
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);
+    scrollbar-width: thin;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table-wrap::-webkit-scrollbar {
+    width: .45rem;
+    height: .45rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table-wrap::-webkit-scrollbar-track {
+    border-radius: 999px;
+    background: var(--dashboard-scrollbar-track);
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table-wrap::-webkit-scrollbar-thumb {
+    border: 1px solid var(--dashboard-line);
+    border-radius: 999px;
+    background: var(--dashboard-scrollbar-thumb);
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table th,
+  .skuup-premium-admin-shell .skuup-raffles-table td {
+    padding-block: .55rem;
+    text-align: var(--dashboard-table-cell-align);
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table tbody td:last-child {
+    text-align: var(--dashboard-table-action-align);
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table {
+    font-size: 1rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table thead tr {
+    height: 3.5rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table tbody tr {
+    height: 4.55rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table th {
+    font-size: .92rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table .skuup-status-badge {
+    display: inline-flex;
+    min-block-size: 2.5rem;
+    align-items: center;
+    gap: .5rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: .35rem .85rem;
+    font-size: .95rem;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table .skuup-raffle-status-open {
+    border-color: rgb(73 210 132 / 55%);
+    background: rgb(28 143 83 / 32%);
+    color: #f3fff8;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table .skuup-raffle-status-published {
+    border-color: rgb(208 102 255 / 58%);
+    background: rgb(131 39 181 / 30%);
+    color: #fff4ff;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table .skuup-raffle-status-closed {
+    border-color: rgb(190 191 211 / 42%);
+    background: rgb(117 119 142 / 28%);
+    color: #f5f4fa;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffle-status-dot {
+    width: .75rem;
+    height: .75rem;
+    flex: 0 0 .75rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table {
+    table-layout: fixed;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table :is(th, td):nth-child(1) { width: 9%; }
+  .skuup-premium-admin-shell .skuup-raffles-table :is(th, td):nth-child(2) { width: 35%; }
+  .skuup-premium-admin-shell .skuup-raffles-table :is(th, td):nth-child(3) { width: 20%; }
+  .skuup-premium-admin-shell .skuup-raffles-table :is(th, td):nth-child(4) { width: 17%; }
+  .skuup-premium-admin-shell .skuup-raffles-table :is(th, td):nth-child(5) { width: 8%; }
+  .skuup-premium-admin-shell .skuup-raffles-table :is(th, td):nth-child(6) { width: 11%; }
+
+  .skuup-premium-admin-shell .skuup-raffles-table td:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table td:nth-child(2) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

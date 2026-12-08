@@ -1,0 +1,229 @@
+/* Shop catalogue and purchase panels keep their own bounded scroll regions. */
+.skuup-admin-shop-page,
+.skuup-admin-shop-page > *,
+.skuup-admin-shop-page :is(.skuup-admin-shop-catalog, .skuup-admin-shop-purchases) {
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.skuup-admin-shop-page :is(.skuup-admin-shop-table-wrap, .skuup-admin-scroll-area) {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-state-empty {
+  display: grid;
+  min-block-size: 0;
+  flex: 1 1 auto;
+  place-items: center;
+  border-radius: 0;
+  background: var(--dashboard-empty-surface);
+  margin: 0;
+  padding: var(--dashboard-panel-content-inset);
+  text-align: var(--dashboard-empty-text-align);
+  border: var(--dashboard-empty-border);
+}
+
+@media (min-width: 1600px) {
+  .skuup-premium-dashboard-shell.skuup-dashboard-shared-frame.skuup-premium-admin-shell > .skuup-premium-dashboard-content:has(.skuup-admin-shop-page) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-page {
+    display: flex;
+    flex: 0 1 calc(100dvh - 10.8rem);
+    max-block-size: calc(100dvh - 10.8rem);
+    min-height: 0;
+    flex-direction: column;
+    gap: var(--dashboard-content-gap);
+    overflow: hidden;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-page > .skuup-admin-shop-catalog,
+  .skuup-premium-admin-shell .skuup-admin-shop-page > .skuup-admin-shop-purchases {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    padding: var(--dashboard-panel-content-inset);
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-catalog .skuup-admin-panel-heading,
+  .skuup-premium-admin-shell .skuup-admin-shop-purchases .skuup-admin-panel-heading {
+    flex: 0 0 auto;
+    min-height: 3.25rem;
+    margin-bottom: var(--dashboard-panel-heading-gap);
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-catalog .skuup-admin-panel-heading h2,
+  .skuup-premium-admin-shell .skuup-admin-shop-purchases .skuup-admin-panel-heading h2 {
+    gap: var(--dashboard-panel-heading-gap);
+    font-size: var(--dashboard-type-section-title);
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-catalog .skuup-admin-panel-heading h2 img,
+  .skuup-premium-admin-shell .skuup-admin-shop-purchases .skuup-admin-panel-heading h2 img {
+    width: 2.65rem;
+    height: 2.65rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-table-wrap {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);
+    scrollbar-width: thin;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-table-wrap::-webkit-scrollbar {
+    width: var(--dashboard-scrollbar-size);
+    height: var(--dashboard-scrollbar-size);
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-table-wrap::-webkit-scrollbar-track {
+    border-radius: 999px;
+    background: var(--dashboard-scrollbar-track);
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-table-wrap::-webkit-scrollbar-thumb {
+    border: 1px solid var(--dashboard-line);
+    border-radius: 999px;
+    background: var(--dashboard-scrollbar-thumb);
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-catalog .skuup-admin-shop-table-wrap {
+    max-block-size: none;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-purchases .skuup-admin-shop-table-wrap {
+    max-block-size: none;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-table {
+    font-size: var(--dashboard-type-subtitle);
+    table-layout: fixed;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-catalog .skuup-admin-shop-table :is(th, td):nth-child(1) { width: 31%; }
+  .skuup-premium-admin-shell .skuup-admin-shop-catalog .skuup-admin-shop-table :is(th, td):nth-child(2) { width: 12%; }
+  .skuup-premium-admin-shell .skuup-admin-shop-catalog .skuup-admin-shop-table :is(th, td):nth-child(3) { width: 13%; }
+  .skuup-premium-admin-shell .skuup-admin-shop-catalog .skuup-admin-shop-table :is(th, td):nth-child(4) { width: 12%; }
+  .skuup-premium-admin-shell .skuup-admin-shop-catalog .skuup-admin-shop-table :is(th, td):nth-child(5) { width: 32%; }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-purchases-table :is(th, td):nth-child(1) { width: 17%; }
+  .skuup-premium-admin-shell .skuup-admin-shop-purchases-table :is(th, td):nth-child(2) { width: 30%; }
+  .skuup-premium-admin-shell .skuup-admin-shop-purchases-table :is(th, td):nth-child(3) { width: 19%; }
+  .skuup-premium-admin-shell .skuup-admin-shop-purchases-table :is(th, td):nth-child(4) { width: 13%; }
+  .skuup-premium-admin-shell .skuup-admin-shop-purchases-table :is(th, td):nth-child(5) { width: 21%; }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-table th {
+    padding: .65rem .75rem;
+    font-size: var(--dashboard-type-subtitle);
+    text-transform: none;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-table td {
+    padding: .2rem .75rem;
+    font-size: var(--dashboard-type-subtitle);
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-table :is(th, td) {
+    text-align: var(--dashboard-table-cell-align);
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-catalog .skuup-admin-shop-table tbody tr { height: 3.5rem; }
+  .skuup-premium-admin-shell .skuup-admin-shop-purchases-table tbody tr { height: 3.65rem; }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-product-cell,
+  .skuup-premium-admin-shell .skuup-admin-shop-buyer,
+  .skuup-premium-admin-shell .skuup-admin-shop-purchase-item {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .75rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-actions {
+    justify-content: var(--dashboard-table-action-align);
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-product-icon {
+    width: 3.25rem;
+    height: 3.25rem;
+    flex: 0 0 3.25rem;
+    object-fit: contain;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-buyer > img {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 2.25rem;
+    object-fit: contain;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-purchase-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: 0 0 2.75rem;
+    object-fit: contain;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-product-cell > span {
+    display: block;
+    min-width: 0;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-product-cell strong,
+  .skuup-premium-admin-shell .skuup-admin-shop-product-cell small {
+    display: block;
+    line-height: 1.25;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-product-cell strong {
+    font-size: 1.05rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-product-cell small {
+    margin-top: .15rem;
+    font-size: .95rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-actions > .skuup-button {
+    min-height: 2.5rem;
+    padding: .45rem .65rem;
+    font-size: .88rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-shop-status {
+    display: inline-flex;
+    min-height: 2rem;
+    align-items: center;
+    gap: .45rem;
+    border: 1px solid rgb(73 210 132 / 55%);
+    border-radius: 999px;
+    background: rgb(28 143 83 / 32%);
+    padding: .25rem .7rem;
+    color: #f3fff8;
+    white-space: nowrap;
+  }
+
+  .skuup-premium-admin-shell .skuup-shop-status-muted {
+    border-color: rgb(190 191 211 / 42%);
+    background: rgb(117 119 142 / 28%);
+    color: #f5f4fa;
+  }
+
+  .skuup-premium-admin-shell .skuup-shop-status-dot {
+    width: .7rem;
+    height: .7rem;
+    flex: 0 0 .7rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+}

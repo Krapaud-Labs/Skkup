@@ -24,6 +24,45 @@ describe('AdminUsersService', () => {
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
   });
 
+  it('inclut le solde points et les compteurs agrégés de tickets et cartes dans la liste', async () => {
+    prisma.user.findMany.mockResolvedValue([
+      {
+        id: 'u1',
+        soldePoints: 125,
+        _count: { raffleTickets: 2, scratchCards: 3, watchSessions: 4 },
+      },
+    ]);
+
+    await expect(service.lister()).resolves.toEqual([
+      {
+        id: 'u1',
+        soldePoints: 125,
+        _count: { raffleTickets: 2, scratchCards: 3, watchSessions: 4 },
+      },
+    ]);
+
+    const findManyCall = prisma.user.findMany.mock.calls[0] as unknown as [
+      {
+        select: {
+          soldePoints: boolean;
+          _count: {
+            select: {
+              raffleTickets: boolean;
+              scratchCards: boolean;
+              watchSessions: boolean;
+            };
+          };
+        };
+      },
+    ];
+    expect(findManyCall[0].select.soldePoints).toBe(true);
+    expect(findManyCall[0].select._count.select).toEqual({
+      raffleTickets: true,
+      scratchCards: true,
+      watchSessions: true,
+    });
+  });
+
   it('invalide les sessions lors d’une désactivation et audite l’action', async () => {
     prisma.user.findUnique.mockResolvedValue({
       id: 'u1',

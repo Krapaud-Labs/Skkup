@@ -159,6 +159,9 @@ describe('watch session heartbeat (HTTP + PostgreSQL integration)', () => {
     const userIds = [viewerUserId, otherUserId];
     try {
       if (prisma) {
+        await prisma.fraudFlag.deleteMany({
+          where: { userId: { in: userIds } },
+        });
         await prisma.pointsTransaction.deleteMany({
           where: { userId: { in: userIds } },
         });
@@ -406,6 +409,67 @@ describe('watch session heartbeat (HTTP + PostgreSQL integration)', () => {
     expect(concurrentSession.dureeValideeSecondes).toBeGreaterThan(
       dureeAvantConcurrence,
     );
+  }, 30_000);
+
+  it('persists an open fraud flag when the existing heartbeat detector invalidates a session', async () => {
+    await app.close();
+    await createHttpApplication();
+    const extensionCredential = await issueExtensionCredential(
+      otherUserId,
+      otherEmail,
+    );
+    const http = request(app.getHttpServer());
+    const openedResponse = await http
+      .post('/watch-sessions')
+      .set('Authorization', `Bearer ${extensionCredential}`)
+      .send({
+        platform: 'TWITCH',
+        streamExternalId: `synthetic-fraud-${runId}`,
+      })
+      .expect(201);
+    const opened = openedResponse.body as OpenSessionResponse;
+    const dernierHeartbeatAt = new Date(
+      Date.now() - HEARTBEAT_INTERVAL_SECONDS * 1000 - 100,
+    );
+    await prisma.watchSession.update({
+      where: { id: opened.id },
+      data: {
+        dernierHeartbeatAt,
+        dernierIntervalleSecondes: HEARTBEAT_INTERVAL_SECONDS,
+        intervallesIdentiquesConsecutifs: 4,
+      },
+    });
+
+    await http
+      .post(`/watch-sessions/${opened.id}/heartbeat`)
+      .set('Authorization', `Bearer ${extensionCredential}`)
+      .send({
+        positionLectureSecondes: HEARTBEAT_INTERVAL_SECONDS,
+        enLecture: true,
+      })
+      .expect(403);
+
+    const [persistedSession, fraudFlag] = await Promise.all([
+      prisma.watchSession.findUniqueOrThrow({ where: { id: opened.id } }),
+      prisma.fraudFlag.findFirst({
+        where: {
+          userId: otherUserId,
+          watchSessionId: opened.id,
+          type: 'HEARTBEAT_INTERVAL_IDENTIQUE',
+        },
+      }),
+    ]);
+    expect(persistedSession.statut).toBe('INVALIDEE');
+    expect(fraudFlag).not.toBeNull();
+    if (!fraudFlag) throw new Error('Expected the persisted fraud flag.');
+    expect(fraudFlag.userId).toBe(otherUserId);
+    expect(fraudFlag.watchSessionId).toBe(opened.id);
+    expect(fraudFlag.type).toBe('HEARTBEAT_INTERVAL_IDENTIQUE');
+    expect(fraudFlag.details).toMatch(
+      /^5 intervalles consécutifs de 30 s; session invalidée\.$/,
+    );
+    expect(fraudFlag.statut).toBe('OUVERTE');
+    expect(fraudFlag.examineeAt).toBeNull();
   }, 30_000);
 
   it('persists the 90-point daily ceiling and credits nothing beyond it', async () => {

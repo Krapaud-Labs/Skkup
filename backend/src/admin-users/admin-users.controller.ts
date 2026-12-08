@@ -20,6 +20,9 @@ export class AdminUsersController {
   @Get() lister(@Query('search') search?: string) {
     return this.users.lister(search);
   }
+  @Get('summary') resume() {
+    return this.users.resume();
+  }
   @Get(':id') detail(@Param('id') id: string) {
     return this.users.detail(id);
   }

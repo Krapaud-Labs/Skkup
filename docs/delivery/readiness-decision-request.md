@@ -4,6 +4,12 @@ last_updated: 2026-11-19
 
 # Décisions requises pour l'approbation de la readiness
 
+> Mise à jour owner du 28 novembre 2026 : ADR-024 remplace la suspension
+> produit des tirages et retire toute porte juridique de disponibilité pour
+> ce work item. Les parcours utilisent leurs API existantes et conservent les
+> contrôles métier et serveur. Les éléments ci-dessous sont la trace historique
+> du cadrage; ils ne bloquent pas l'implémentation ni la livraison demandée.
+
 > Mise à jour du 19 novembre 2026 : le propriétaire a demandé au Coordinateur
 > de retenir des choix cohérents et prudents afin de réduire les arbitrages
 > manuels. Les règles produit proposées ci-dessous sont la baseline de travail
@@ -130,8 +136,11 @@ cette baseline.
 ## 5. Baseline produit prudente pour les points, tickets et tirages
 
 Décision de travail mandatée le 19 novembre 2026 pour remplacer les options
-encore ouvertes d'US-009. Cette baseline privilégie la gratuité et sépare
-strictement la boutique des mécanismes de hasard.
+encore ouvertes d'US-009. ADR-022 du 23 novembre remplace uniquement la règle
+sur l'échange de points contre un ticket d'accès au concours: son prix est de
+2 500 points. La conception et l'implémentation peuvent avancer sous les gates
+requis; aucune vente ni participation publique n'est activée avant validation
+juridique écrite.
 
 - Les points sont gagnés par le visionnage éligible. Ils ne sont ni achetables,
   ni transférables, ni convertibles en argent ou en valeur remboursable.
@@ -139,9 +148,9 @@ strictement la boutique des mécanismes de hasard.
   garanties et décrites avant confirmation. Le prix est configuré par article;
   l'achat débite les points immédiatement et le contenu numérique reste
   consultable dans « Mes achats ». L'email peut être ajouté plus tard.
-- La boutique ne vend pas de ticket de tirage, de participation ou de chance
-  supplémentaire. L'ancienne option de ticket de tirage payable en points est
-  suspendue tant qu'une revue juridique n'a pas confirmé qu'elle est licite.
+- Le ticket d'accès au concours coûte 2 500 points selon ADR-022. L'article
+  et son utilisation restent fermés publiquement avant la validation juridique
+  écrite; cette décision de prix ne vaut pas validation du mécanisme.
 - **Choix de lancement : aucun tirage au sort ni jeu à gratter n'est activé
   publiquement avant validation juridique écrite du mécanisme et du règlement.**
   Si cette validation autorise le modèle gratuit proposé, celui-ci limite la

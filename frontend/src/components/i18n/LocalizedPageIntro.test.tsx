@@ -19,12 +19,13 @@ vi.mock("./LanguageProvider", () => ({
 
 describe("LocalizedPageIntro icon mapping", () => {
   it.each([
-    ["raffles", "/assets/icons/ui/draws-v2.png"],
-    ["dashboardRaffles", "/assets/icons/ui/draws-v2.png"],
-    ["rules", "/assets/icons/ui/rules.png"],
-    ["streams", "/assets/icons/ui/streams.png"],
+    ["raffles", "/assets/dashboard/icons/raffle-ticket.png"],
+    ["dashboardRaffles", "/assets/dashboard/icons/raffle-ticket.png"],
+    ["rules", "/assets/dashboard/icons/document.png"],
+    ["streams", "/assets/dashboard/icons/play-button.png"],
   ] as const)("uses the route pictogram for %s", (page, source) => {
     const { container } = render(<LocalizedPageIntro page={page} />);
     expect(imagesForSource(container, source)).toHaveLength(1);
   });
+
 });
