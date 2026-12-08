@@ -308,13 +308,18 @@ au redimensionnement et lorsque la hauteur du contenu change. L'animation du
 chevron est désactivée lorsque `prefers-reduced-motion` est activé; son nom
 accessible est traduit en français et en anglais.
 
-Le hero vitrine utilise une composition de trois PNG RGBA fournis par le
-propriétaire et conservés sans retouche dans
-`frontend/public/assets/marketing/hero/`: `treasure-base.png` (1371 × 1148),
-`hero-light-loop-upper.png` (2494 × 2728) et
-`hero-light-trail-lower.png` (2496 × 1721). Next.js sert ces fichiers
-statiquement sous `/assets/marketing/hero/` depuis le dossier `public/`.
-Le Dockerfile copie `frontend/public/` dans l'image de production.
+Le hero vitrine utilise deux calques validés de 1740 × 904 : les courbes
+lumineuses `hero-light-curves-generated-v1.webp`, servies directement pour
+éviter une transformation à la volée, et le coffre
+`treasure-hero-integrated-shadow-v3.png`, servi par l’optimiseur Next.js. Les
+courbes ont été converties en WebP sans perte : 266 740 octets en PNG contre
+139 986 octets en WebP, avec canal alpha identique et pixels visibles
+identiques. Les anciens calques de coffre/courbes qui ne sont plus référencés
+ont été retirés. Next.js sert les assets depuis `public/`; le Dockerfile copie
+`frontend/public/` dans l’image de production. Les deux fichiers hero versionnés
+reçoivent `Cache-Control: public, max-age=31536000, immutable`; lorsqu’une
+image change, incrémenter sa version dans son nom et mettre à jour sa référence
+pour éviter qu’un navigateur conserve l’ancienne réponse.
 
 Les deux courbes décoratives restent derrière le coffre, et l’ensemble est
 positionné dans un artboard responsive de 1740 × 904. Sur desktop et tablette,
