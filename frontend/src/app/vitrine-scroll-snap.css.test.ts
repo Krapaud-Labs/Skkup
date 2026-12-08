@@ -6,25 +6,25 @@ const css = readFileSync(resolve(process.cwd(), "src/app/storefront.css"), "utf8
 
 describe("home page scroll snapping", () => {
   it("snaps the root viewport only when the homepage is rendered", () => {
-    expect(css).toMatch(/html:has\(main\.skuup-homepage\)\s*\{[^}]*scroll-snap-type:\s*y mandatory;[^}]*scroll-behavior:\s*smooth;[^}]*scroll-padding-block:\s*0;/s);
-    expect(css).toMatch(/\.skuup-vitrine\.skuup-homepage\s*\{[^}]*overflow-x:\s*clip;[^}]*overflow-y:\s*visible;/s);
+    expect(css).toMatch(/html:has\(main\.skuup-homepage\)\s*\{[^}]*scroll-snap-type:\s*y mandatory;[^}]*scroll-behavior:\s*smooth;[^}]*scroll-padding-block:\s*0;/);
+    expect(css).toMatch(/\.skuup-vitrine\.skuup-homepage\s*\{[^}]*overflow-x:\s*clip;[^}]*overflow-y:\s*visible;/);
     expect(css).toMatch(/@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*?html:has\(main\.skuup-homepage\)\s*\{[^}]*scroll-behavior:\s*auto;/);
   });
 
   it("uses full viewport stops while allowing tall sections to grow naturally", () => {
-    expect(css).toMatch(/\.skuup-homepage \.skuup-home-snap-section\s*\{[^}]*min-block-size:\s*100svh;[^}]*scroll-snap-align:\s*start;[^}]*scroll-snap-stop:\s*always;/s);
+    expect(css).toMatch(/\.skuup-homepage \.skuup-home-snap-section\s*\{[^}]*min-block-size:\s*100svh;[^}]*scroll-snap-align:\s*start;[^}]*scroll-snap-stop:\s*always;/);
     expect(css).not.toContain(".skuup-homepage .skuup-home-snap-section { height: 100vh;");
     expect(css).toContain(".skuup-homepage #lots { padding-block-start: clamp(.5rem, 1svh, .75rem); }");
     expect(css).toContain(".skuup-homepage #fonctionnement { padding-block-end: 0; }");
-    expect(css).toMatch(/\.skuup-homepage #fonctionnement > \.skuup-reveal\s*\{[^}]*align-content:\s*stretch;[^}]*grid-template-rows:\s*minmax\(0, 1fr\) auto minmax\(0, \.75fr\) auto auto;/s);
-    expect(css).toMatch(/\.skuup-homepage #fonctionnement > \.skuup-reveal > :first-child\s*\{[^}]*grid-row:\s*2;/s);
-    expect(css).toMatch(/\.skuup-homepage #fonctionnement > \.skuup-reveal > #engagement\s*\{[^}]*grid-row:\s*4;/s);
-    expect(css).toMatch(/\.skuup-homepage #fonctionnement > \.skuup-reveal > footer\s*\{[^}]*grid-row:\s*5;/s);
+    expect(css).toMatch(/\.skuup-homepage #fonctionnement > \.skuup-reveal\s*\{[^}]*align-content:\s*stretch;[^}]*grid-template-rows:\s*minmax\(0, 1fr\) auto minmax\(0, \.75fr\) auto auto;/);
+    expect(css).toMatch(/\.skuup-homepage #fonctionnement > \.skuup-reveal > :first-child\s*\{[^}]*grid-row:\s*2;/);
+    expect(css).toMatch(/\.skuup-homepage #fonctionnement > \.skuup-reveal > #engagement\s*\{[^}]*grid-row:\s*4;/);
+    expect(css).toMatch(/\.skuup-homepage #fonctionnement > \.skuup-reveal > footer\s*\{[^}]*grid-row:\s*5;/);
   });
 
   it("adds vertical spacing between lots and steps groups without resizing their cards", () => {
-    expect(css).toMatch(/\.skuup-homepage #lots \.skuup-home-trust-grid\s*\{[^}]*margin-block:\s*clamp\(2\.5rem, 5svh, 4rem\) clamp\(2rem, 3svh, 3rem\);/s);
-    expect(css).toMatch(/\.skuup-homepage #fonctionnement \.skuup-home-steps-grid\s*\{[^}]*margin-block:\s*clamp\(2\.25rem, 3\.6svh, 3rem\) clamp\(2\.25rem, 3svh, 3rem\);/s);
+    expect(css).toMatch(/\.skuup-homepage #lots \.skuup-home-trust-grid\s*\{[^}]*margin-block:\s*clamp\(2\.5rem, 5svh, 4rem\) clamp\(2rem, 3svh, 3rem\);/);
+    expect(css).toMatch(/\.skuup-homepage #fonctionnement \.skuup-home-steps-grid\s*\{[^}]*margin-block:\s*clamp\(2\.25rem, 3\.6svh, 3rem\) clamp\(2\.25rem, 3svh, 3rem\);/);
     expect(css).not.toContain(".skuup-homepage #lots .skuup-home-trust-grid > .skuup-lot { min-block-size:");
     expect(css).not.toContain(".skuup-homepage #lots .skuup-stats .skuup-stat { min-block-size:");
     expect(css).not.toContain(".skuup-homepage #fonctionnement .skuup-home-steps-grid > .skuup-step { display: flex;");
@@ -41,7 +41,7 @@ describe("home page scroll snapping", () => {
     expect(css).toContain("0%, 100% { opacity:.12; transform:translate(-50%,-50%) scale(.88); }");
     expect(css).toContain("30%, 48% { opacity:.48; transform:translate(-50%,-50%) scale(1.08); }");
     expect(css).toContain("76% { opacity:.2; transform:translate(-50%,-50%) scale(1.18); }");
-    expect(css).toMatch(/\.skuup-hero \.skuup-prize-orbit > img\s*\{[^}]*position:\s*relative;[^}]*z-index:\s*1;[^}]*scale:\s*1\.04;/s);
-    expect(css).toMatch(/\.skuup-hero \.skuup-prize-orbit::before\s*\{[^}]*animation:\s*none;[^}]*opacity:\s*\.18;[^}]*transform:\s*translate\(-50%,-50%\) scale\(1\);/s);
+    expect(css).toMatch(/\.skuup-hero \.skuup-prize-orbit > img\s*\{[^}]*position:\s*relative;[^}]*z-index:\s*1;[^}]*scale:\s*1\.04;/);
+    expect(css).toMatch(/\.skuup-hero \.skuup-prize-orbit::before\s*\{[^}]*animation:\s*none;[^}]*opacity:\s*\.18;[^}]*transform:\s*translate\(-50%,-50%\) scale\(1\);/);
   });
 });
