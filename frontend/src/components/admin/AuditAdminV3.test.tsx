@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
+import { DashboardToastHost } from "@/components/dashboard/DashboardToastHost";
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
@@ -44,7 +45,7 @@ beforeEach(() => {
 test("localise le journal et le détail en anglais avec filtres et pagination accessibles", async () => {
   const user = userEvent.setup();
   mocks.language.value = "en";
-  render(<AuditAdminV3 />);
+  render(<><DashboardToastHost langue="en" /><AuditAdminV3 /></>);
   expect((await screen.findAllByRole("heading", { name: "Audit log" })).length).toBeGreaterThan(0);
   expect(screen.getByRole("combobox", { name: "Action" })).toBeTruthy();
   expect(screen.getByRole("textbox", { name: "Actor" })).toBeTruthy();
@@ -62,8 +63,8 @@ test("localise le journal et le détail en anglais avec filtres et pagination ac
 test("affiche une erreur 403 localisée au chargement", async () => {
   mocks.language.value = "en";
   mocks.list.mockRejectedValueOnce(new mocks.ApiError("forbidden", 403));
-  render(<AuditAdminV3 />);
-  expect((await screen.findByRole("alert")).textContent).toContain(
-    "restricted to authorised administrators",
-  );
+  render(<><DashboardToastHost langue="en" /><AuditAdminV3 /></>);
+  const alert = await screen.findByRole("alert");
+  expect(alert.closest(".skuup-viewer-notification-toast")).not.toBeNull();
+  expect(alert.textContent).toContain("restricted to authorised administrators");
 });

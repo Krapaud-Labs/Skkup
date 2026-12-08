@@ -844,7 +844,6 @@ describe("TableauDeBord", () => {
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
     await waitFor(() => expect(recupererAnnoncesViewer).toHaveBeenCalled());
     expect(document.querySelector(".skuup-viewer-notification-toast")?.textContent).toContain("Visite confirmée : +5 points.");
-    await waitFor(() => expect(document.querySelector(".skuup-viewer-notification-toast")).toBeNull(), { timeout: 6000 });
     expect(screen.getAllByText("125").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("4 jours")).toBeDefined();
   }, 8000);

@@ -18,7 +18,7 @@ describe("LocalizedDashboardExtensionPage", () => {
     const { container } = render(<LocalizedDashboardExtensionPage />);
 
     expect(screen.getByText("Supported platforms")).toBeDefined();
-    expect(screen.getByRole("heading", { name: "Extension" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Pair your browser" })).toBeDefined();
     expect(screen.getByRole("link", { name: "Install the Skkup extension from the Chrome Web Store" })).toBeDefined();
     expect(screen.getByRole("heading", { name: "Connection steps" })).toBeDefined();
     expect(screen.getByRole("heading", { name: "Pair your browser" })).toBeDefined();

@@ -33,6 +33,10 @@ test("affiche chaque succès et erreur en popup accessible, dans l’ordre", () 
   const alert = screen.getByRole("alert");
   expect(alert.textContent).toContain("Réessaie.");
   expect(alert.getAttribute("aria-live")).toBe("assertive");
+
+  act(() => vi.advanceTimersByTime(5000));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
 });
 
 test("réserve le toast dans le flux mobile pour ne masquer aucun bloc", () => {

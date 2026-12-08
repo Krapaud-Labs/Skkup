@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
+const css = readFileSync(resolve(process.cwd(), "src/app/storefront.css"), "utf8");
 
 describe("vitrine hero image presence", () => {
   it("keeps the image stable and places a pulsing glow behind the open gift", () => {

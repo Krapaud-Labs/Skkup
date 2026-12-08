@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { ReglementPublicContent } from "./ReglementPublicContent";
 
@@ -38,7 +38,7 @@ test("utilise le règlement de secours si le contenu géré est vide", async () 
   lireContenuPublic.mockResolvedValue({ title: "Brouillon vide", intro: "", sections: [] });
   render(<ReglementPublicContent />);
 
-  expect(await screen.findByText("Article 1. Objet et durée")).toBeDefined();
+  expect(await screen.findByRole("heading", { level: 2, name: "Article 1. Objet et durée" })).toBeDefined();
   expect(screen.queryByText("Article 1. Organisateur")).toBeNull();
   expect(screen.queryByText("Brouillon vide")).toBeNull();
 });
@@ -82,7 +82,8 @@ test.each([
 
   render(<ReglementPublicContent />);
 
-  const articleThree = screen.getByRole("heading", { level: 2, name: /Article 3\. (Obtention des points et des tickets|Earning points and tickets)/ });
+  fireEvent.click(screen.getByRole("button", { name: /Article 3\. (Obtention des points et des tickets|Earning points and tickets)/ }));
+  const articleThree = await screen.findByRole("heading", { level: 2, name: /Article 3\. (Obtention des points et des tickets|Earning points and tickets)/ });
   const renderedClause = articleThree.nextElementSibling as HTMLElement | null;
   expect(renderedClause?.tagName).toBe("P");
   expect(renderedClause?.textContent).toBe(clause);

@@ -7,7 +7,8 @@ const rulesCss = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/dashbo
 
 describe("shared Dashboard Viewer top spacing", () => {
   it("reduces the shared topbar and secondary page gaps within Viewer only", () => {
-    expect(shellCss).toContain(".skuup-viewer-topbar { display: flex; min-height: 3.25rem; flex: 0 0 auto; align-items: center; justify-content: flex-end; margin-bottom: .25rem; }");
+    expect(shellCss).toContain(".skuup-viewer-topbar { display: flex; min-height: var(--dashboard-topbar-min-height);");
+    expect(shellCss).toContain("margin-bottom: var(--dashboard-topbar-margin-after)");
     expect(rulesCss).toContain(".skuup-premium-dashboard-content:has(.skuup-secondary-rules) > .skuup-dashboard-page {\n  display: grid;");
     expect(rulesCss).toContain("gap: clamp(.65rem, 1.1vh, 1rem);");
     expect(rulesCss).toContain("padding: clamp(.7rem, 1.2vh, 1rem) clamp(.9rem, 1.8vw, 1.6rem) .75rem;");

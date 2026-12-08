@@ -15,7 +15,7 @@ test.each([320, 390, 768])("définit le reflow Users pour un viewport de %ipx", 
   expect(css).toContain("flex-direction: column");
   expect(css).toContain("min-block-size: 25rem");
   expect(css).toContain("overflow-y: auto");
-  expect(css).toContain("background: #17122b");
+  expect(css).toContain("background: color-mix(in srgb, var(--dashboard-accent) 11%, var(--dashboard-surface-raised))");
   expect(css).toContain("opacity: 1");
   expect(css).toContain("max-inline-size: 100%");
   expect(css).toContain("grid-template-columns: minmax(0, 1fr) auto");

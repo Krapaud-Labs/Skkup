@@ -359,6 +359,10 @@
 .skuup-dashboard-toast-copy > :is(strong, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .skuup-dashboard-toast-dismiss { display: inline-grid; flex: 0 0 auto; width: 2rem; height: 2rem; place-items: center; border-radius: .45rem; color: var(--dashboard-muted); font-size: 1.25rem; line-height: 1; }
 .skuup-dashboard-toast-dismiss:hover, .skuup-dashboard-toast-dismiss:focus-visible { background: rgb(255 255 255 / 10%); color: var(--dashboard-ink); }
+.skuup-account-trigger { display: inline-flex; min-height: 2.5rem; max-width: min(15rem, 34vw); align-items: center; justify-content: center; border: 0; border-radius: var(--dashboard-radius-control); background: transparent; padding: .35rem .7rem; color: var(--dashboard-ink); font: inherit; font-size: .82rem; font-weight: 650; line-height: 1.2; cursor: pointer; transition: var(--dashboard-motion-control); }
+.skuup-account-trigger:hover { background: rgb(255 255 255 / 5%); color: #fff; }
+.skuup-account-trigger:focus-visible { outline: var(--dashboard-focus-outline); outline-offset: var(--dashboard-focus-outline-offset); box-shadow: none; }
+.skuup-account-label { display: block; overflow: hidden; max-width: 100%; color: inherit; text-overflow: ellipsis; white-space: nowrap; }
 .skuup-account-avatar { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #b84dff, #6e5bff); color: white; font-weight: 800; }
 .skuup-account-language-control { display: flex; gap: .35rem; }
 .skuup-account-language-option { min-width: 2.75rem; min-height: 2.5rem; border: 1px solid transparent; border-radius: .45rem; background: transparent; color: var(--dashboard-muted); }

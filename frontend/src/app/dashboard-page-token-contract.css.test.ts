@@ -185,8 +185,8 @@ describe("shared dashboard page typography contract", () => {
       expect(sheet).toContain("padding: var(--dashboard-page-padding)");
       expect(sheet).toContain("var(--dashboard-page-row-gap)");
     }
-    expect(adminHome).toContain("row-gap: var(--dashboard-page-row-gap)");
-    expect(adminHome).toContain("column-gap: var(--dashboard-section-column-gap)");
+    expect(adminHome).toContain("row-gap: var(--dashboard-content-gap)");
+    expect(adminHome).toContain("column-gap: var(--dashboard-content-gap)");
     expect(adminUsers).toContain("row-gap: var(--dashboard-page-row-gap)");
     expect(adminUsers).toContain("column-gap: var(--dashboard-page-column-gap)");
     expect(adminUsers).toContain("padding-inline: 0");

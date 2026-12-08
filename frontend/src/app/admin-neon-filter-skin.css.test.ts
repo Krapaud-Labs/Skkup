@@ -31,7 +31,11 @@ describe("shared neon skin for Admin status filters", () => {
     expect(sharedAdminCss).toContain(":active:not(:disabled)");
     expect(sharedAdminCss).toContain(":focus-visible");
     expect(rafflesComponent).toContain("skuup-admin-neon-filter skuup-raffle-status-filter");
-    expect(announcementsComponent).toContain("skuup-admin-neon-filter skuup-announcement-status-filter");
+    expect(announcementsComponent).toContain("skuup-announcement-status-filter");
+    expect(announcementsComponent).toContain('aria-pressed={status === filter.value}');
+    expect(announcementsCss).toContain(
+      ".skuup-premium-admin-shell .skuup-announcement-status-filter.is-active",
+    );
     expect(rafflesCss).not.toContain("linear-gradient(120deg, var(--dashboard-accent)");
     expect(announcementsCss).not.toContain("linear-gradient(120deg, var(--dashboard-accent)");
   });

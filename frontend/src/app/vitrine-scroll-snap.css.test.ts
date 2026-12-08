@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
+const css = readFileSync(resolve(process.cwd(), "src/app/storefront.css"), "utf8");
 
 describe("home page scroll snapping", () => {
   it("snaps the root viewport only when the homepage is rendered", () => {

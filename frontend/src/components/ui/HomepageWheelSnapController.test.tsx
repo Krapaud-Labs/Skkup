@@ -108,9 +108,11 @@ describe("HomepageWheelSnapController", () => {
     flushFrame(760);
     expect(vi.getTimerCount()).toBe(0);
 
-    const css = readFileSync("src/app/globals.css", "utf8");
-    expect(css).toMatch(/html\.skuup-homepage-wheel-animating\s*\{[^}]*scroll-snap-type:\s*none[^}]*scroll-behavior:\s*auto/);
-    expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?html:has\(main\.skuup-homepage\)\s*\{\s*scroll-behavior:\s*auto/);
+    const storefrontCss = readFileSync("src/app/storefront.css", "utf8");
+    const globalCss = readFileSync("src/app/globals.css", "utf8");
+    expect(storefrontCss).toMatch(/html\.skuup-homepage-wheel-animating\s*\{[^}]*scroll-snap-type:\s*none[^}]*scroll-behavior:\s*auto/);
+    expect(storefrontCss).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?html:has\(main\.skuup-homepage\)\s*\{\s*scroll-behavior:\s*auto/);
+    expect(globalCss).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/);
     unmount();
     root.remove();
   });

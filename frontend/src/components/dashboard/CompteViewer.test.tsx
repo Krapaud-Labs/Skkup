@@ -57,7 +57,13 @@ test("copie le code et confirme l'action par une popup accessible", async () => 
   fireEvent.click(screen.getByRole("button", { name: "Copier le code" }));
 
   await waitFor(() => expect(writeText).toHaveBeenCalledWith("ABCDEF123456"));
-  expect((await screen.findByRole("status")).textContent).toContain("Code de parrainage copié.");
+  const toast = await waitFor(() => {
+    const element = document.querySelector<HTMLElement>(".skuup-viewer-notification-toast");
+    expect(element).not.toBeNull();
+    return element as HTMLElement;
+  });
+  expect(toast.getAttribute("role")).toBe("status");
+  expect(toast.textContent).toContain("Code de parrainage copié.");
 });
 
 test("affiche une popup d'erreur si le presse-papiers refuse la copie", async () => {

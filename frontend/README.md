@@ -633,12 +633,12 @@ seuils sont portés par la feuille du cockpit et ne sont pas remplacés par les
 garde-fous partagés de `globals.css` à 1280 px. Les données et actions
 conservent les contrats API existants ; les écrans secondaires sont indépendants.
 
-La régression responsive rendue est couverte par
-`e2e/dashboard-v3-cockpit-breakpoints.spec.ts` : elle charge les tokens partagés et les deux feuilles CSS, puis
-contrôle les colonnes du cockpit à 1280, 768, 767 et 320 px, ainsi qu'une
-grille d'écran secondaire et la taille d'icône KPI depuis le token commun. Le garde-fou partagé de `globals.css` exclut
-explicitement le cockpit principal, ce qui rend le résultat indépendant de
-l'ordre de bundling des feuilles CSS.
+La régression responsive rendue de la page d'accueil Admin est couverte par
+`e2e/dashboard-v3-cockpit-breakpoints.spec.ts` : elle charge les tokens, la
+feuille Admin partagée et la feuille de la route actuelle, puis contrôle la
+grille KPI à 1280, 1100, 850 et 320 px, la grille Opérations à 1280 et 900 px,
+et la taille partagée de l'icône KPI. Le test utilise les classes du cockpit
+actuel et ne dépend pas d'une ancienne feuille supprimée.
 
 La typographie des titres, surfaces et accents partagés du cockpit admin
 `/admin` suit les tokens et l’échelle du Viewer. La densité métier reste
@@ -1436,6 +1436,9 @@ et la taille minimale du bouton de fermeture. Ils valident
 la logique du composant dans Vitest/jsdom, pas le focus ou le rendu calculé dans
 un navigateur. Le contrôle CSS lit la feuille depuis la racine du package afin
 de rester compatible avec le résolveur de modules de Vitest.
+Le setup jsdom fournit également `window.matchMedia` avec un résultat bureau
+par défaut, tout en laissant les tests redéfinir la préférence mobile ou de
+réduction des animations lorsqu’ils la vérifient explicitement.
 
 L'état vide de la collection Récompenses centre son icône et son message dans
 l'espace disponible sans bordure ni fond imbriqué, sans augmenter la hauteur du
@@ -1849,7 +1852,10 @@ de marque officiel. Le ticket doré reste réservé à la fenêtre de grattage.
 Sur Extension, la répartition verticale vise environ 1,17:1 et les titres et
 descriptions sont agrandis. Les libellés de navigation Viewer desktop passent à
 une seule ligne avec une taille adaptée à la largeur du rail; le pseudo seul
-reste à droite de la cloche et les actifs officiels restent inchangés. Compte
+reste à droite de la cloche et les actifs officiels restent inchangés. Son
+déclencheur partagé est défini dans `dashboard-shell.css`, sans bordure décorative,
+avec un focus clavier piloté par les tokens du dashboard; la règle est globale
+pour garder le même affichage sur les écrans Viewer, Admin et vitrine. Compte
 affiche le solde français avec séparateurs de milliers et la date d’inscription
 en format long localisé.
 

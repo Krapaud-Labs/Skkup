@@ -15,7 +15,7 @@ describe("LocalizedDashboardExtension", () => {
     const lien = screen.getByRole("link", { name: "Installer l’extension Skkup depuis le Chrome Web Store" });
     expect(lien.getAttribute("href")).toBe(CHROME_WEB_STORE_URL);
     expect(lien.getAttribute("target")).toBe("_blank");
-    expect(screen.getByRole("heading", { name: "Extension" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Association du navigateur" })).toBeDefined();
     expect(lien.querySelector("img[src*='arrow-up-right.png']")).not.toBeNull();
     expect(screen.queryByText(/Firefox|Edge/)).toBeNull();
   });
