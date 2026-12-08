@@ -2,10 +2,11 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ErreurApi } from "@/lib/api";
+import { ecouterNotificationsDashboard } from "@/lib/dashboard-notifications";
 import { TopbarDashboard } from "@/components/dashboard/TopbarDashboard";
 import { DashboardToastHost } from "@/components/dashboard/DashboardToastHost";
 import { TableauDeBord } from "./TableauDeBord";
-import { imagesForSource } from "@/test-utils/next-image";
+import { imagesForSource, nextImageSource } from "@/test-utils/next-image";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -129,6 +130,8 @@ function preparerReponsesParDefaut() {
 }
 
 beforeEach(() => {
+  const unsubscribe = ecouterNotificationsDashboard(() => undefined);
+  unsubscribe();
   vi.clearAllMocks();
   langue.value = "fr";
   gestionnaires.clear();
@@ -189,13 +192,12 @@ describe("TableauDeBord", () => {
     expect(recupererTiragesPublics).not.toHaveBeenCalled();
   });
 
-  test("signale la déconnexion et retire le statut après un rattrapage REST réussi", async () => {
+  test("recharge les données après une déconnexion puis une reconnexion", async () => {
     render(<TableauDeBord />);
     await screen.findByRole("heading", { name: "Ton espace de progression" });
     await waitFor(() => expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy());
     act(() => gestionnaires.get("disconnect")?.(undefined));
-    expect(screen.getByText(/Connexion temps réel interrompue/)).toBeTruthy();
-    expect(screen.getByText(/Dernière vérification des données : \d{2}:\d{2}/)).toBeTruthy();
+    await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(2));
 
     let resolveProfil!: (value: typeof profilDeBase) => void;
     let resolveResume!: (value: typeof resumeDashboardDeBase) => void;
@@ -204,14 +206,14 @@ describe("TableauDeBord", () => {
     vi.mocked(recupererResumeDashboard).mockReturnValueOnce(new Promise((resolve) => { resolveResume = resolve; }));
     vi.mocked(recupererTicketsTirage).mockReturnValueOnce(new Promise((resolve) => { resolveTickets = resolve; }));
     act(() => gestionnaires.get("connect")?.(undefined));
-    expect(screen.getByText(/Connexion temps réel interrompue/)).toBeTruthy();
 
     await act(async () => {
       resolveProfil(profilDeBase);
       resolveResume(resumeDashboardDeBase);
       resolveTickets(ticketsDeBase);
     });
-    expect(screen.queryByText(/Connexion temps réel interrompue/)).toBeNull();
+    await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(3));
+    expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
   });
 
   test("ne fabrique pas de total nul ni de fraîcheur globale si les tickets initiaux échouent", async () => {
@@ -225,7 +227,7 @@ describe("TableauDeBord", () => {
     expect(screen.queryByText(/En direct|À jour|Mis à jour|Reconnexion/)).toBeNull();
     expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy();
     act(() => gestionnaires.get("disconnect")?.(undefined));
-    expect(screen.getByText(/Aucune vérification complète des données n’a encore abouti/)).toBeTruthy();
+    await waitFor(() => expect(recupererTicketsTirage).toHaveBeenCalledTimes(2));
   });
 
   test("un connect socket après un REST déjà en vol impose un rattrapage post-connexion", async () => {
@@ -243,7 +245,6 @@ describe("TableauDeBord", () => {
     await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(2));
 
     act(() => gestionnaires.get("connect")?.(undefined));
-    expect(screen.getByText(/Connexion temps réel interrompue/)).toBeTruthy();
     await act(async () => {
       resolveProfil(profilDeBase);
       resolveResume(resumeDashboardDeBase);
@@ -251,10 +252,10 @@ describe("TableauDeBord", () => {
     });
 
     await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(3));
-    expect(screen.queryByText(/Connexion temps réel interrompue/)).toBeNull();
+    expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy();
   });
 
-  test("garde l’état stale et les dernières données si le rattrapage après connect échoue", async () => {
+  test("signale l’échec du rattrapage après connect et conserve les données", async () => {
     render(<TableauDeBord />);
     await screen.findByRole("heading", { name: "Ton espace de progression" });
     await waitFor(() => expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy());
@@ -265,18 +266,17 @@ describe("TableauDeBord", () => {
     act(() => gestionnaires.get("connect")?.(undefined));
 
     await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(2));
-    expect(screen.getByText(/Connexion temps réel interrompue/)).toBeTruthy();
     expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy();
+    expect(await screen.findByText("L’activité récente est temporairement indisponible.")).toBeTruthy();
   });
 
-  test("retire l’état stale après un rattrapage complet déclenché par le retour réseau", async () => {
+  test("rattrape les données au retour réseau après un échec", async () => {
     render(<TableauDeBord />);
     await screen.findByRole("heading", { name: "Ton espace de progression" });
     await waitFor(() => expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy());
 
     act(() => gestionnaires.get("disconnect")?.(undefined));
-    expect(screen.getByText(/Connexion temps réel interrompue/)).toBeTruthy();
     vi.mocked(recupererProfil).mockRejectedValueOnce(new ErreurApi("Erreur réseau", 0));
     vi.mocked(recupererResumeDashboard).mockRejectedValueOnce(new ErreurApi("Erreur réseau", 0));
     vi.mocked(recupererTicketsTirage).mockRejectedValueOnce(new ErreurApi("Erreur réseau", 0));
@@ -284,10 +284,9 @@ describe("TableauDeBord", () => {
 
     act(() => gestionnaires.get("connect")?.(undefined));
     await screen.findByText("L’activité récente est temporairement indisponible.");
-    expect(screen.getByText(/Connexion temps réel interrompue/)).toBeTruthy();
 
     act(() => window.dispatchEvent(new Event("online")));
-    await waitFor(() => expect(screen.queryByText(/Connexion temps réel interrompue/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText("L’activité récente est temporairement indisponible.")).toBeNull());
     expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
   });
 
@@ -430,7 +429,7 @@ describe("TableauDeBord", () => {
     expect(within(bloc as HTMLElement).queryByRole("link", { name: "Voir toutes les cartes" })).toBeNull();
   });
 
-  test("montre les tickets du bon type et rend l’action active", async () => {
+  test("illustre les cartes encore disponibles et garde le compteur des cartes utilisées", async () => {
     vi.mocked(recupererCartesAGratter).mockResolvedValue([
       { id: "card-3", userId: "user-1", streakPalier: 3, grattee: false, gainType: null, gainMontant: null, createdAt: dateActiviteRecente(), gratteeAt: null },
       { id: "card-7", userId: "user-1", streakPalier: 7, grattee: false, gainType: null, gainMontant: null, createdAt: dateActiviteRecente(), gratteeAt: null },
@@ -441,11 +440,12 @@ describe("TableauDeBord", () => {
 
     const titre = await screen.findByRole("heading", { name: "Cartes à gratter" });
     const bloc = titre.closest(".skuup-dashboard-panel") as HTMLElement;
-    const images = [...bloc.querySelectorAll<HTMLImageElement>(".skuup-viewer-v3-scratch-card-brand")];
+    const images = [...bloc.querySelectorAll<HTMLImageElement>(".skuup-viewer-v3-scratch-card-image")];
 
-    expect(images).toHaveLength(3);
-    expect(images.every((image) => image.getAttribute("src")?.includes("skkup-wordmark-transparent.png"))).toBe(true);
-    expect([...bloc.querySelectorAll(".skuup-viewer-v3-scratch-card")].map((card) => card.getAttribute("data-tier"))).toEqual(["classic", "classic", "premium"]);
+    expect(images.map(nextImageSource)).toEqual([
+      "/assets/dashboard/rewards/scratch-ticket-classic.png",
+      "/assets/dashboard/rewards/scratch-ticket-classic.png",
+    ]);
     expect(bloc.textContent).toContain("2 cartes dans ton inventaire");
     expect(bloc.textContent).toContain("1 déjà utilisée");
     expect(bloc.querySelector(".skuup-viewer-v3-card-art-list button")).toBeNull();
@@ -462,11 +462,12 @@ describe("TableauDeBord", () => {
 
     const titre = await screen.findByRole("heading", { name: "Cartes à gratter" });
     const bloc = titre.closest(".skuup-dashboard-panel") as HTMLElement;
-    const images = [...bloc.querySelectorAll<HTMLImageElement>(".skuup-viewer-v3-scratch-card-brand")];
+    const images = [...bloc.querySelectorAll<HTMLImageElement>(".skuup-viewer-v3-scratch-card-image")];
 
-    expect(images).toHaveLength(2);
-    expect(images.every((image) => image.getAttribute("src")?.includes("skkup-wordmark-transparent.png"))).toBe(true);
-    expect([...bloc.querySelectorAll(".skuup-viewer-v3-scratch-card")].map((card) => card.getAttribute("data-tier"))).toEqual(["classic", "premium"]);
+    expect(images.map(nextImageSource)).toEqual([
+      "/assets/dashboard/rewards/scratch-ticket-classic.png",
+      "/assets/dashboard/rewards/scratch-ticket-premium.png",
+    ]);
     expect(bloc.textContent).toContain("2 cartes dans ton inventaire");
   });
 

@@ -39,7 +39,7 @@ function visuelCarteRecompense(carte: CarteAGratter): string {
 
 function IllustrationCarteRecompense({ carte, used = false, detail = false }: { carte: CarteAGratter; used?: boolean; detail?: boolean }) {
   return <div className={`skuup-rewards-card-art${detail ? " is-detail" : ""}${used ? " is-used" : ""}`} aria-hidden="true">
-    <Image className="skuup-rewards-ticket-artwork" src={visuelCarteRecompense(carte)} alt="" fill sizes={detail ? "(min-width: 901px) 34vw, 90vw" : "(min-width: 901px) 14vw, 42vw"} />
+    <Image className="skuup-rewards-ticket-artwork" src={visuelCarteRecompense(carte)} alt="" fill sizes={detail ? "(min-width: 901px) 34vw, 90vw" : "(min-width: 901px) 14vw, 42vw"} unoptimized loading={detail ? "eager" : "lazy"} />
     {used && <span className="skuup-rewards-card-used-mark"><SkkupIcon name="check" size={20} /></span>}
   </div>;
 }
@@ -178,6 +178,9 @@ export function CentreRecompenses() {
   const classeIllustration = useCallback((carte: CarteAGratter) => carte.grattee ? "is-used" : "is-classic", []);
   const selectionnee =
     disponibles.find((carte) => carte.id === selection) ?? disponibles[0] ?? null;
+  const totalTickets = tickets && Number.isFinite(tickets.total)
+    ? tickets.total
+    : (tickets?.tickets?.length ?? 0);
   return (
     <div className="skuup-dashboard-page skuup-secondary-dashboard-page skuup-secondary-rewards">
       <ViewerFreshnessStatus fresh={freshness} english={anglais} />
@@ -211,7 +214,7 @@ export function CentreRecompenses() {
           <section className="skuup-secondary-kpi-strip skuup-viewer-kpi-strip" aria-label={anglais ? "Reward summary" : "Résumé des récompenses"}>
             <div className="skuup-viewer-kpi-segment"><span className="skuup-viewer-kpi-icon" aria-hidden="true"><SkkupIcon name="scratchCard" size={38} /></span><span className="skuup-viewer-kpi-copy"><small>{t.collectionTotal}</small><strong>{cartes.length} {cartes.length === 1 ? (anglais ? "card" : "carte") : (anglais ? "cards" : "cartes")}</strong></span></div>
             <div className="skuup-viewer-kpi-segment"><span className="skuup-viewer-kpi-icon" aria-hidden="true"><SkkupIcon name="ticket" size={38} /></span><span className="skuup-viewer-kpi-copy"><small>{t.availableCards}</small><strong>{disponibles.length} {disponibles.length === 1 ? (anglais ? "card" : "carte") : (anglais ? "cards" : "cartes")}</strong></span></div>
-            <div className="skuup-viewer-kpi-segment"><span className="skuup-viewer-kpi-icon" aria-hidden="true"><SkkupIcon name="ticket" size={38} /></span><span className="skuup-viewer-kpi-copy"><small>{anglais ? "Tickets earned" : "Tickets acquis"}</small><strong>{tickets.total} {anglais ? "tickets" : "tickets"}</strong></span></div>
+            <div className="skuup-viewer-kpi-segment"><span className="skuup-viewer-kpi-icon" aria-hidden="true"><SkkupIcon name="ticket" size={38} /></span><span className="skuup-viewer-kpi-copy"><small>{anglais ? "Tickets earned" : "Tickets acquis"}</small><strong>{totalTickets} {anglais ? "tickets" : "tickets"}</strong></span></div>
           </section>
           <div className="skuup-rewards-main-grid">
           <CarteGlow className="skuup-viewer-section skuup-rewards-collection">

@@ -86,6 +86,14 @@ describe("CentreRecompenses - preuve de rendu contractuel", () => {
     expect(document.querySelector(".skuup-rewards-selected-art")).toBeNull();
   });
 
+  test("affiche zéro ticket quand le total paginé est absent mais la liste est vide", async () => {
+    vi.mocked(recupererCartesAGratter).mockResolvedValue([]);
+    vi.mocked(recupererTicketsTirage).mockResolvedValue({ tickets: [], page: 1, limit: 6 } as never);
+    render(<><DashboardToastHost langue={mockLanguage.langue} /><CentreRecompenses /></>);
+
+    expect(await screen.findByText("0 tickets")).toBeDefined();
+  });
+
   test("rend le détail de la carte sélectionnée avec le ticket entier et son action", async () => {
     vi.mocked(recupererCartesAGratter).mockResolvedValue([carte(7)]);
     render(<><DashboardToastHost langue={mockLanguage.langue} /><CentreRecompenses /></>);
@@ -106,8 +114,14 @@ describe("CentreRecompenses - preuve de rendu contractuel", () => {
     render(<><DashboardToastHost langue={mockLanguage.langue} /><CentreRecompenses /></>);
 
     await screen.findByRole("heading", { level: 2, name: "Détail d’une carte" });
-    expect(imagesForSource(document.querySelector(".skuup-rewards-selected")!, "/assets/dashboard/rewards/scratch-ticket-premium.png")).toHaveLength(1);
-    expect(imagesForSource(document.querySelector(".skuup-scratch-card")!, "/assets/dashboard/rewards/scratch-ticket-premium.png")).toHaveLength(1);
+    const detailImage = imagesForSource(document.querySelector(".skuup-rewards-selected")!, "/assets/dashboard/rewards/scratch-ticket-premium.png")[0];
+    const collectionImage = imagesForSource(document.querySelector(".skuup-scratch-card")!, "/assets/dashboard/rewards/scratch-ticket-premium.png")[0];
+    expect(detailImage).toBeDefined();
+    expect(detailImage.getAttribute("src")).toBe("/assets/dashboard/rewards/scratch-ticket-premium.png");
+    expect(detailImage.getAttribute("loading")).toBe("eager");
+    expect(collectionImage).toBeDefined();
+    expect(collectionImage.getAttribute("loading")).toBe("lazy");
+    expect(collectionImage.getAttribute("src")).toBe("/assets/dashboard/rewards/scratch-ticket-premium.png");
   });
 
   test("affiche le badge positif en anglais pour une carte disponible", async () => {

@@ -56,7 +56,6 @@ describe("registre PNG des pictogrammes Skkup", () => {
       expect(image?.getAttribute("aria-hidden"), name).toBe("true");
       expect(image?.getAttribute("alt"), name).toBe("");
       expect(container.querySelector("[data-brand-mark]"), name).toBeNull();
-      const source = optimizedImageUrl.searchParams.get("url") ?? "";
       const relativeAsset = source.replace(/^\/assets\//, "").replace(/\?.*$/, "");
       const assetPath = resolve(process.cwd(), "public/assets", relativeAsset);
       expect(existsSync(assetPath), name).toBe(true);

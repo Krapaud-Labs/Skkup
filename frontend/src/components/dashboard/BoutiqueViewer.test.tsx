@@ -47,12 +47,52 @@ test("garde le titre du refus de profil en colonne sans modifier le titre Boutiq
   expect(boutiqueCss).toContain(".skuup-secondary-shop .skuup-secondary-page-title { display: flex;");
 });
 
+test("remplit la hauteur desktop et réserve les surfaces aux panneaux du catalogue et du détail", () => {
+  const desktopRules = boutiqueCss.split("@media (min-width: 901px)")[1]?.split("@media")[0] ?? "";
+  expect(desktopRules).toContain("grid-template-rows: 0 minmax(4.7rem, 6rem) minmax(0, 1.7fr) minmax(0, 1fr)");
+  expect(desktopRules).toContain("align-content: stretch;");
+  expect(boutiqueCss).not.toContain("27.5rem 16.25rem");
+  expect(boutiqueCss).toContain(".skuup-secondary-shop > .skuup-shop-workspace {\n  border: 0;\n  border-radius: 0;\n  background: none;\n  background-image: none;\n  box-shadow: none;");
+});
+
+test("garde la pagination dans le scroll catalogue et le CTA détail hors du contenu défilant", async () => {
+  api.catalog.mockResolvedValue({
+    items: Array.from({ length: 24 }, (_, index) => ({
+      id: `item-${index + 1}`,
+      type: "GIFT_CARD" as const,
+      nom: `Bon ${index + 1}`,
+      description: "Récompense numérique",
+      imageUrl: null,
+      costPoints: 100,
+      maxPerUser: 1,
+      raffleId: null,
+      availableQuantity: 2,
+      remainingForUser: 1,
+    })),
+    total: 25,
+    page: 1,
+    limit: 24,
+  });
+
+  const { container } = renderShopViewer();
+  const nextPage = await screen.findByRole("button", { name: "Suivante" });
+  const exchange = await screen.findByRole("button", { name: "Échanger mes points" });
+  const catalogViewport = container.querySelector(".skuup-shop-catalog-content");
+  const detailViewport = container.querySelector(".skuup-shop-detail-scroll");
+
+  expect(catalogViewport?.contains(nextPage)).toBe(true);
+  expect(detailViewport?.contains(exchange)).toBe(false);
+});
+
 test("empile detail et historique dans le flux mobile sans couper la page", () => {
   const mobileRules = boutiqueCss.split("@media (max-width: 900px)")[1];
-  expect(mobileRules).toContain(".skuup-premium-dashboard-content:has(.skuup-secondary-shop) { block-size: auto;");
-  expect(mobileRules).toContain(".skuup-premium-dashboard-content:has(.skuup-secondary-shop) > .skuup-dashboard-page { block-size: auto;");
-  expect(mobileRules).toContain(".skuup-secondary-shop { display: flex;");
-  expect(mobileRules).toContain(".skuup-secondary-shop .skuup-shop-workspace { flex: 0 0 auto;");
+  expect(mobileRules).toContain(".skuup-premium-dashboard-content:has(.skuup-secondary-shop) > .skuup-dashboard-page { display: block; block-size: auto;");
+  expect(mobileRules).toContain(".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-secondary-shop {\n    display: flex;");
+  expect(mobileRules).toContain(".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-secondary-shop > .skuup-shop-workspace {\n    display: grid;");
+  expect(mobileRules).toContain("grid-template-rows: auto auto;");
+  expect(mobileRules).toContain("min-block-size: auto;");
+  expect(mobileRules).toContain("min-block-size: 24rem;");
+  expect(mobileRules).not.toMatch(/\n\s*block-size:\s*0;/);
   expect(mobileRules).toContain(".skuup-secondary-shop .skuup-shop-history { min-block-size: 17rem; flex: 0 0 auto;");
 });
 
@@ -103,7 +143,7 @@ test("un Admin peut utiliser la boutique Viewer sans lien vers la gestion Admin"
   renderShopViewer();
 
   expect(await screen.findByRole("heading", { name: "Bon Viewer" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Boutique" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Historique des achats" })).toBeTruthy();
   expect(screen.queryByRole("link", { name: /boutique admin|admin shop/i })).toBeNull();
   expect(api.catalog).toHaveBeenCalled();
   expect(session.history).toHaveBeenCalled();
@@ -150,9 +190,7 @@ test("garde les détails d’achat étroits lisibles sans révéler le code", as
   const title = await screen.findByRole("heading", { name: itemName });
   const purchase = title.closest("article");
   expect(purchase).toBeTruthy();
-  expect(within(purchase!).getByText(/Acheté le/)).toBeTruthy();
-  expect(purchase?.textContent).toContain("1 250 points");
-  expect(within(purchase!).getByText("Code prêt à révéler")).toBeTruthy();
+  expect(purchase?.querySelector("time")?.getAttribute("datetime")).toBe("2026-11-14T10:00:00.000Z");
   expect(within(purchase!).getByRole("button", { name: "Afficher mon code" })).toBeTruthy();
   expect(purchase?.textContent).not.toContain("SECRET-ONLY-FOR-BUYER");
 });
@@ -219,11 +257,14 @@ test("masque les tickets de tirage du catalogue et ne déclenche pas d’achat",
   expect(api.buy).not.toHaveBeenCalled();
 });
 
-test("une offre numérique épuisée est désactivée et signalée", async () => {
+test("une offre numérique épuisée reste identifiable et ne peut pas être achetée", async () => {
   api.catalog.mockResolvedValue({ items: [{ id: "item-empty", type: "GIFT_CARD", nom: "Bon épuisé", description: "", imageUrl: null, costPoints: 80, maxPerUser: 2, raffleId: null, availableQuantity: 0, remainingForUser: 2 }], total: 1, page: 1, limit: 24 });
   renderShopViewer();
 
   const buyButton = await screen.findByRole("button", { name: "Échanger mes points" });
   expect((buyButton as HTMLButtonElement).disabled).toBe(true);
-  expect(screen.getAllByText("Épuisé")).toHaveLength(2);
+  expect(screen.getByRole("button", { name: /Bon épuisé/ }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(buyButton);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(api.buy).not.toHaveBeenCalled();
 });

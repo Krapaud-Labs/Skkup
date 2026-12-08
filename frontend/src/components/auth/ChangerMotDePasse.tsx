@@ -63,7 +63,14 @@ export function ChangerMotDePasse({ embedded = false }: { embedded?: boolean }) 
           <input className="rounded-xl border border-accent-violet-light/30 bg-background/60 px-3 py-2 text-foreground outline-none focus:border-accent-cta" type="password" minLength={12} required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
         </label>
         <div className={embedded ? "skuup-account-password-actions" : undefined}>
-          <BoutonCTA type="submit" disabled={envoi}>{envoi ? (anglais ? "Updating…" : "Mise à jour…") : embedded ? anglais ? "Save" : "Enregistrer" : anglais ? "Change password" : "Changer le mot de passe"}</BoutonCTA>
+          <BoutonCTA
+            type="submit"
+            variante={embedded ? "secondaire" : "primaire"}
+            className={embedded ? "skuup-account-neon-button" : undefined}
+            disabled={envoi}
+          >
+            {envoi ? (anglais ? "Updating…" : "Mise à jour…") : embedded ? anglais ? "Save" : "Enregistrer" : anglais ? "Change password" : "Changer le mot de passe"}
+          </BoutonCTA>
         </div>
       </form>
     </CarteGlow>

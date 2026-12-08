@@ -18,9 +18,10 @@
   min-block-size: 0;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: clamp(.55rem, .9vh, .8rem);
+  row-gap: var(--dashboard-page-row-gap);
+  column-gap: var(--dashboard-page-column-gap);
   overflow: hidden;
-  padding: clamp(.55rem, 1.1vh, .8rem) clamp(.8rem, 1.8vw, 1.6rem) .65rem;
+  padding: var(--dashboard-page-padding);
   color: var(--rewards-ink);
   font-size: var(--dashboard-type-body);
 }
@@ -44,7 +45,8 @@
 .skuup-secondary-rewards .skuup-rewards-layout {
   display: grid;
   grid-template-rows: var(--dashboard-kpi-min-height, 6.25rem) minmax(0, 1fr);
-  gap: clamp(.55rem, .9vh, .8rem);
+  row-gap: var(--dashboard-page-row-gap);
+  column-gap: var(--dashboard-page-column-gap);
   min-inline-size: 0;
   min-block-size: 0;
   flex: 1 1 auto;
@@ -55,7 +57,8 @@
 .skuup-secondary-rewards .skuup-rewards-main-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.22fr) minmax(19rem, .88fr);
-  gap: clamp(.65rem, 1.15vw, 1rem);
+  row-gap: var(--dashboard-section-row-gap);
+  column-gap: var(--dashboard-section-column-gap);
   min-inline-size: 0;
   min-block-size: 0;
   overflow: hidden;
@@ -73,9 +76,9 @@
 .skuup-secondary-rewards .skuup-secondary-heading > img { inline-size: 2rem; block-size: 2rem; object-fit: contain; }
 .skuup-secondary-rewards .skuup-kicker { color: #d9a1ff; font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 .skuup-secondary-rewards .skuup-secondary-heading h2,
-.skuup-secondary-rewards .skuup-rewards-collection .skuup-secondary-heading h2 { color: var(--rewards-ink); font-size: clamp(1.5rem, 2.25vw, 2rem); font-weight: 800; line-height: 1.1; }
+.skuup-secondary-rewards .skuup-rewards-collection .skuup-secondary-heading h2 { color: var(--rewards-ink); font-size: var(--dashboard-type-section-title); font-weight: 800; line-height: 1.1; }
 .skuup-secondary-rewards .skuup-rewards-selected > .skuup-kicker { color: var(--rewards-ink); font-size: clamp(1.45rem, 2.1vw, 1.9rem); font-weight: 800; line-height: 1.1; }
-.skuup-secondary-rewards .skuup-secondary-heading p { margin-block-start: .28rem; color: var(--rewards-muted); font-size: clamp(1rem, 1.3vw, 1.12rem); line-height: 1.35; }
+.skuup-secondary-rewards .skuup-secondary-heading p { margin-block-start: .28rem; color: var(--rewards-muted); font-size: var(--dashboard-type-subtitle); line-height: 1.35; }
 .skuup-secondary-rewards .skuup-rewards-collection > .skuup-secondary-heading { flex: 0 0 auto; }
 .skuup-secondary-rewards .skuup-rewards-collection-scroll { display: flex; min-inline-size: 0; min-block-size: 0; flex: 1 1 auto; flex-direction: column; gap: .6rem; overflow: auto; padding: .1rem .15rem .25rem; }
 .skuup-secondary-rewards .skuup-dashboard-neutral-state { flex: 0 0 auto; border: 1px solid rgb(190 127 255 / 35%); border-radius: .65rem; background: var(--rewards-inset); padding: .45rem .65rem; color: var(--rewards-muted); font-size: .77rem; }
@@ -164,7 +167,7 @@
 
 
   .skuup-secondary-rewards {
-    padding-block-end: .65rem;
+    padding: var(--dashboard-page-padding);
   }
 
   .skuup-secondary-rewards .skuup-rewards-layout {
@@ -181,7 +184,6 @@
 }
 
 @media (max-width: 1100px) and (min-width: 901px) {
-  .skuup-secondary-rewards { padding-inline: .85rem; }
   .skuup-secondary-rewards .skuup-rewards-main-grid { grid-template-columns: minmax(0, 1.05fr) minmax(17rem, .95fr); }
   .skuup-secondary-rewards .skuup-rewards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -196,11 +198,12 @@
 }
 
 @media (max-width: 640px) {
-  .skuup-secondary-rewards { padding: .75rem; }
   .skuup-secondary-rewards .skuup-rewards-layout { grid-template-rows: auto auto; }
   .skuup-secondary-rewards .skuup-rewards-main-grid { grid-template-columns: minmax(0, 1fr); }
   .skuup-secondary-rewards .skuup-rewards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .skuup-secondary-rewards .skuup-viewer-section { min-block-size: 20rem;}
+  .skuup-secondary-rewards .skuup-rewards-card-art.is-detail { inline-size: min(40%, 18rem); }
+  .skuup-secondary-rewards .skuup-rewards-selected-content { padding-block-end: 5.5rem; scroll-padding-block-end: 5.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

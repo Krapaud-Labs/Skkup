@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { exerciseDialogKeyboard } from "@/test-utils/dialog-accessibility";
@@ -34,11 +34,24 @@ const raffle = {
 };
 
 test("borne le tableau desktop à huit lignes tout en gardant son scroll interne", () => {
-  expect(raffleRouteStyles).toContain("block-size: calc(3.5rem + 8 * 4.55rem);");
-  expect(raffleRouteStyles).toContain("max-block-size: calc(3.5rem + 8 * 4.55rem);");
+  expect(raffleRouteStyles).toContain("block-size: calc(3.5rem + 8 * 4.55rem + .5rem);");
+  expect(raffleRouteStyles).toContain("max-block-size: calc(3.5rem + 8 * 4.55rem + .5rem);");
   expect(raffleRouteStyles).toContain("overflow: auto;");
   expect(raffleRouteStyles).toContain("overscroll-behavior: contain;");
   expect(raffleRouteStyles).toContain(".skuup-premium-admin-shell .skuup-raffles-table tbody tr");
+});
+
+test("affiche un numéro métier séquentiel sans exposer l’identifiant technique", async () => {
+  api.lister.mockResolvedValue([
+    raffle,
+    { ...raffle, id: "dashblocks_local_raffle_02", titre: "Tirage de printemps" },
+  ]);
+  render(<RafflesAdminV3 />);
+
+  const rows = await screen.findAllByRole("row");
+  expect(within(rows[1]).getAllByRole("cell")[0].textContent).toBe("#1");
+  expect(within(rows[2]).getAllByRole("cell")[0].textContent).toBe("#2");
+  expect(screen.queryByText(/dashblocks_local/)).toBeNull();
 });
 
 beforeEach(() => {
@@ -68,7 +81,7 @@ test("le détail Tirages conserve ses cartes responsives et empile les faits à 
   expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-raffle-admin-modal \.skuup-raffle-steps\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/);
   expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-raffle-admin-modal \.skuup-raffle-steps > span > small\s*\{[^}]*overflow-wrap:\s*normal;[^}]*word-break:\s*normal;[^}]*hyphens:\s*none;/);
   expect(sharedAdminStyles).toContain(".skuup-premium-admin-shell .skuup-admin-modal-title,");
-  expect(sharedAdminStyles).toContain("font-size: clamp(1.45rem, 2vw, 1.8rem);");
+  expect(sharedAdminStyles).toContain("font-size: var(--dashboard-modal-title-size);");
   expect(sharedAdminStyles).toContain("font-weight: 800;");
   expect(sharedAdminStyles).toContain(
     ".skuup-premium-admin-shell .skuup-raffle-fact-row > span {\n  display: grid;\n  min-width: 0;",
@@ -168,7 +181,8 @@ test("filtre les tirages et conserve un état vide explicite", async () => {
   render(<RafflesAdminV3 />);
   const search = await screen.findByLabelText("Rechercher un tirage");
   await user.type(search, "inconnu");
-  expect(screen.getByText("Aucun tirage ne correspond à la recherche.")).toBeTruthy();
+  expect(screen.getAllByText("Aucun tirage ne correspond aux filtres.").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("cell", { name: raffle.titre })).toBeNull();
 });
 
 test("exécute un tirage ouvert avec les entrées contractuelles", async () => {

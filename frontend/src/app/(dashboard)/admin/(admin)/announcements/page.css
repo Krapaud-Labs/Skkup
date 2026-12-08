@@ -318,9 +318,9 @@
     flex: 0 0 2.8rem;
     align-items: center;
     border-radius: .55rem .55rem 0 0;
-    border-block-end: 1px solid var(--dashboard-line);
-    background: var(--dashboard-surface-raised);
-    color: var(--dashboard-muted);
+    border-block-end: 1px solid var(--dashboard-table-divider);
+    background: var(--dashboard-table-header-surface);
+    color: var(--dashboard-table-header-ink);
     padding-inline: .8rem;
     font-size: 1rem;
     font-weight: 700;
@@ -447,6 +447,20 @@
   }
 }
 @media (min-width: 901px) {
+  .skuup-premium-admin-shell .skuup-announcement-editor-fields {
+    min-block-size: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);
+  }
+
+  .skuup-premium-admin-shell .skuup-announcement-editor-actions {
+    position: relative;
+    flex: 0 0 auto;
+    background: var(--dashboard-modal-surface);
+  }
+
   .skuup-premium-admin-shell .skuup-announcement-date-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

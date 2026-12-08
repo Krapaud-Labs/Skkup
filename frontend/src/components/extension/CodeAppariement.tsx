@@ -55,10 +55,16 @@ function libelleStatut(statut: AppareilApparie["statut"], t: ExtensionTranslatio
 
 // ─── Composant ───────────────────────────────────────────────────────────────
 
-export function CodeAppariement({ onFreshnessChange, devicesOpen = false, onDevicesOpenChange }: { onFreshnessChange?: (fresh: boolean) => void; devicesOpen?: boolean; onDevicesOpenChange?: (open: boolean) => void } = {}) {
+export function CodeAppariement({ onFreshnessChange, devicesOpen, onDevicesOpenChange }: { onFreshnessChange?: (fresh: boolean) => void; devicesOpen?: boolean; onDevicesOpenChange?: (open: boolean) => void } = {}) {
   const router = useRouter();
   const { langue } = useLanguage();
   const t = traductions[langue].extension;
+  const [localDevicesOpen, setLocalDevicesOpen] = useState(false);
+  const isDevicesOpen = devicesOpen ?? localDevicesOpen;
+  const setDevicesOpen = (open: boolean) => {
+    setLocalDevicesOpen(open);
+    onDevicesOpenChange?.(open);
+  };
 
   const [code, setCode] = useState<Code | null>(null);
   const [restant, setRestant] = useState(0);
@@ -190,26 +196,35 @@ export function CodeAppariement({ onFreshnessChange, devicesOpen = false, onDevi
         <p className="skuup-extension-pairing-description text-sm text-foreground-muted">
           {t.pairingDescription}
         </p>
+        <button type="button" className="skuup-extension-devices-link" aria-expanded={isDevicesOpen} aria-controls="extension-paired-devices" onClick={() => setDevicesOpen(true)}>
+          {langue === "en" ? "Manage paired browsers" : "Gérer les navigateurs associés"}
+        </button>
 
-        {code !== null && (
-          <div className="rounded-2xl border border-accent-violet-light/40 bg-background/60 p-4 text-center">
-            <p
-              ref={zoneCode}
-              tabIndex={-1}
-              className="font-mono text-2xl font-bold tracking-[0.25em] text-foreground"
-            >
-              {code.code}
+        <div className="flex min-h-[5.5rem] flex-col justify-center rounded-xl border border-accent-violet-light/40 bg-background/60 p-4 text-center" data-testid="extension-pairing-code-slot">
+          {code !== null ? (
+            <>
+              <p
+                ref={zoneCode}
+                tabIndex={-1}
+                className="font-mono text-2xl font-bold tracking-[0.25em] text-foreground"
+              >
+                {code.code}
+              </p>
+              <p
+                className="mt-2 text-xs text-foreground-muted"
+                aria-live="polite"
+              >
+                {expire
+                  ? t.expiredCode
+                  : t.remainingCode(formaterDuree(restant))}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-foreground-muted" aria-live="polite">
+              {t.codePlaceholder}
             </p>
-            <p
-              className="mt-2 text-xs text-foreground-muted"
-              aria-live="polite"
-            >
-              {expire
-                ? t.expiredCode
-                : t.remainingCode(formaterDuree(restant))}
-            </p>
-          </div>
-        )}
+          )}
+        </div>
 
         {erreur !== null && (
           <p
@@ -225,9 +240,9 @@ export function CodeAppariement({ onFreshnessChange, devicesOpen = false, onDevi
           onClick={generer}
           disabled={enCours}
           aria-describedby="extension-pairing-limit"
-          className="w-full sm:w-auto"
+          className="skuup-button skuup-button-primary w-full sm:w-auto"
         >
-          <SkkupIcon name="lock" size={24} aria-hidden="true" />
+          <SkkupIcon name="key" size={30} aria-hidden="true" />
           {enCours
             ? t.generatingCode
             : code === null
@@ -240,8 +255,8 @@ export function CodeAppariement({ onFreshnessChange, devicesOpen = false, onDevi
         </p>
       </CarteGlow>
 
-      <CarteGlow className="flex h-full flex-col gap-4" role={devicesOpen ? "dialog" : undefined} aria-modal={devicesOpen ? true : undefined} aria-labelledby="extension-pairings-title" data-testid="extension-devices-panel" data-open={devicesOpen ? "true" : "false"}>
-        <button type="button" className="skuup-extension-devices-close" onClick={() => onDevicesOpenChange?.(false)}>{langue === "en" ? "Close" : "Fermer"}</button>
+      <CarteGlow id="extension-paired-devices" className="flex h-full flex-col gap-4" role={isDevicesOpen ? "dialog" : undefined} aria-modal={isDevicesOpen ? true : undefined} aria-labelledby="extension-pairings-title" data-testid="extension-devices-panel" data-open={isDevicesOpen ? "true" : "false"}>
+        <button type="button" className="skuup-extension-devices-close" onClick={() => setDevicesOpen(false)}>{langue === "en" ? "Close" : "Fermer"}</button>
         <div>
           <h2 id="extension-pairings-title" className="text-xl font-bold text-foreground">
             {t.pairedDevicesTitle}

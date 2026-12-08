@@ -255,11 +255,11 @@ test("stylise la consultation annonce en lignes de métadonnées et CTA compact"
 });
 
 test("le système modal Admin partagé centre le dialogue et borne son défilement", () => {
-  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal-backdrop\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;[^}]*background:\s*rgb\(/);
-  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal\s*\{[^}]*max-block-size:\s*calc\(100dvh - 2rem\);[^}]*overflow-y:\s*auto;/);
-  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal\s*\{[^}]*background:\s*linear-gradient\(145deg, #1f1734, #120e22\);/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal-backdrop\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;[^}]*background:\s*var\(--dashboard-modal-overlay-surface\);/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal\s*\{[^}]*max-block-size:\s*var\(--dashboard-modal-max-block-size\);[^}]*overflow-y:\s*auto;/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal\s*\{[^}]*background:\s*var\(--dashboard-modal-surface\);/);
   expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-announcement-editor\s*\{[^}]*inline-size:\s*min\(40rem, 100%\);[^}]*background:\s*linear-gradient\(145deg, #1f1734, #10091f\);/);
-  expect(sharedAdminStyles).toMatch(/@media\s*\(max-width:\s*700px\)[\s\S]*?\.skuup-premium-admin-shell \.skuup-admin-modal\s*\{[^}]*max-block-size:\s*calc\(100dvh - 1rem\);/);
+  expect(sharedAdminStyles).toMatch(/@media\s*\(max-width:\s*700px\)[\s\S]*?\.skuup-premium-admin-shell \.skuup-admin-modal\s*\{[^}]*max-block-size:\s*var\(--dashboard-modal-max-block-size-compact\);/);
 });
 
 test("relie les onglets aux panneaux par des identifiants ARIA stables", async () => {
@@ -326,14 +326,14 @@ test("réinitialise l’éditeur pour créer une annonce sans débordement de fo
   await user.click(screen.getByRole("button", { name: "Nouvelle annonce" }));
 
   expect(
-    screen.getByRole("heading", { name: "Créer une annonce" }),
+    screen.getByRole("heading", { name: "Nouvelle annonce" }),
   ).toBeTruthy();
   expect((screen.getByLabelText("Titre") as HTMLInputElement).value).toBe("");
   expect((screen.getByLabelText("Message") as HTMLTextAreaElement).value).toBe(
     "",
   );
   expect(screen.getByRole("button", { name: "Créer l’annonce" })).toBeTruthy();
-  const dialog = screen.getByRole("dialog", { name: "Créer une annonce" });
+  const dialog = screen.getByRole("dialog", { name: "Nouvelle annonce" });
   expect(dialog.classList.contains("skuup-admin-modal")).toBe(true);
   expect(dialog.parentElement?.classList.contains("skuup-admin-modal-backdrop")).toBe(true);
   const fields = dialog.querySelector(".skuup-announcement-editor-fields");
@@ -354,7 +354,7 @@ test("conserve le brouillon sans répéter l’échec dans la modale", async () 
   await user.type(message, "Le contenu reste présent après le refus.");
   await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
 
-  const dialog = screen.getByRole("dialog", { name: "Créer une annonce" });
+  const dialog = screen.getByRole("dialog", { name: "Nouvelle annonce" });
   expect(dialog.querySelector('[role="alert"]')).toBeNull();
   expect(dialog.getAttribute("aria-describedby")).toBeNull();
   expect(within(dialog).queryByText("Enregistrement impossible.")).toBeNull();

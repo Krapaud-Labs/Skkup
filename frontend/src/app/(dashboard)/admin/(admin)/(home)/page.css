@@ -13,7 +13,7 @@
 .skuup-admin-main-cockpit .skuup-admin-table-row { min-height:3.5rem; padding:.6rem .9rem; border-color:var(--dashboard-line); font-size:.73rem; }
 .skuup-admin-main-cockpit .skuup-admin-table-row > span:first-child { min-width:0; }
 .skuup-admin-main-cockpit .skuup-admin-table-row > span:first-child small { display:block; overflow:hidden; margin-top:.2rem; color:var(--dashboard-muted); font-size:.66rem; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
-.skuup-admin-main-cockpit .skuup-admin-table-head { min-height:2.2rem; background:var(--dashboard-surface-raised); color:var(--dashboard-muted); font-size:.7rem; letter-spacing:0; text-transform:none; }
+.skuup-admin-main-cockpit .skuup-admin-table-head { min-height:2.2rem; background:var(--dashboard-table-header-surface); color:var(--dashboard-table-header-ink); font-size:.7rem; letter-spacing:0; text-transform:none; }
 .skuup-admin-main-cockpit .skuup-admin-status-chip { border-radius:999px; }
 .skuup-admin-main-cockpit .skuup-admin-inline-empty { min-height:9.25rem; display:grid; place-items:center; padding:1rem; text-align:center; }
 .skuup-admin-main-cockpit .skuup-admin-flag-list { display:grid; gap:.4rem; padding:.75rem .9rem; }

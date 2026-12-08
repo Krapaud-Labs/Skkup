@@ -26,6 +26,55 @@
   border: var(--dashboard-empty-border);
 }
 
+@media (max-width: 900px) {
+  .skuup-premium-admin-shell .skuup-admin-shop-page {
+    display: flex;
+    min-inline-size: 0;
+    min-block-size: 0;
+    flex-direction: column;
+    gap: var(--dashboard-section-row-gap);
+    overflow: visible;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-page > .skuup-admin-shop-catalog,
+  .skuup-premium-admin-shell .skuup-admin-shop-page > .skuup-admin-shop-purchases {
+    display: flex;
+    min-inline-size: 0;
+    min-block-size: 20rem;
+    block-size: clamp(20rem, 42dvh, 26rem);
+    flex: 0 0 auto;
+    flex-direction: column;
+    overflow: hidden;
+    padding: var(--dashboard-panel-content-inset);
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-page > .skuup-shop-pagination {
+    margin: 0;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-panel-heading {
+    flex: 0 0 auto;
+    min-inline-size: 0;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-table-wrap {
+    min-inline-size: 0;
+    min-block-size: 10rem;
+    block-size: auto;
+    flex: 1 1 0;
+    overflow-x: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);
+    scrollbar-width: thin;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-table {
+    display: table;
+    min-inline-size: 48rem;
+  }
+}
+
 @media (min-width: 1600px) {
   .skuup-premium-dashboard-shell.skuup-dashboard-shared-frame.skuup-premium-admin-shell > .skuup-premium-dashboard-content:has(.skuup-admin-shop-page) {
     display: flex;
@@ -39,7 +88,8 @@
     max-block-size: calc(100dvh - 10.8rem);
     min-height: 0;
     flex-direction: column;
-    gap: var(--dashboard-content-gap);
+    row-gap: var(--dashboard-section-row-gap);
+    column-gap: var(--dashboard-section-column-gap);
     overflow: hidden;
   }
 
@@ -105,7 +155,7 @@
   }
 
   .skuup-premium-admin-shell .skuup-admin-shop-table {
-    font-size: var(--dashboard-type-subtitle);
+    font-size: clamp(14px, .92vw, 16px);
     table-layout: fixed;
   }
 
@@ -123,21 +173,22 @@
 
   .skuup-premium-admin-shell .skuup-admin-shop-table th {
     padding: .65rem .75rem;
-    font-size: var(--dashboard-type-subtitle);
+    font-size: clamp(14px, .92vw, 16px);
     text-transform: none;
   }
 
-  .skuup-premium-admin-shell .skuup-admin-shop-table td {
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-table td {
     padding: .2rem .75rem;
-    font-size: var(--dashboard-type-subtitle);
+    font-size: clamp(14px, .92vw, 16px);
+    line-height: 1.25;
   }
 
   .skuup-premium-admin-shell .skuup-admin-shop-table :is(th, td) {
     text-align: var(--dashboard-table-cell-align);
   }
 
-  .skuup-premium-admin-shell .skuup-admin-shop-catalog .skuup-admin-shop-table tbody tr { height: 3.5rem; }
-  .skuup-premium-admin-shell .skuup-admin-shop-purchases-table tbody tr { height: 3.65rem; }
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-catalog .skuup-admin-shop-table tbody tr,
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-purchases-table tbody tr { height: 3.15rem; }
 
   .skuup-premium-admin-shell .skuup-admin-shop-product-cell,
   .skuup-premium-admin-shell .skuup-admin-shop-buyer,
@@ -154,23 +205,23 @@
   }
 
   .skuup-premium-admin-shell .skuup-admin-shop-product-icon {
-    width: 3.25rem;
-    height: 3.25rem;
-    flex: 0 0 3.25rem;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 2rem;
     object-fit: contain;
   }
 
   .skuup-premium-admin-shell .skuup-admin-shop-buyer > img {
-    width: 2.25rem;
-    height: 2.25rem;
-    flex: 0 0 2.25rem;
+    width: 1.65rem;
+    height: 1.65rem;
+    flex: 0 0 1.65rem;
     object-fit: contain;
   }
 
   .skuup-premium-admin-shell .skuup-admin-shop-purchase-icon {
-    width: 2.75rem;
-    height: 2.75rem;
-    flex: 0 0 2.75rem;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 2rem;
     object-fit: contain;
   }
 
@@ -179,25 +230,26 @@
     min-width: 0;
   }
 
-  .skuup-premium-admin-shell .skuup-admin-shop-product-cell strong,
-  .skuup-premium-admin-shell .skuup-admin-shop-product-cell small {
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-product-cell strong,
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-product-cell small {
     display: block;
-    line-height: 1.25;
+    line-height: 1.05;
   }
 
-  .skuup-premium-admin-shell .skuup-admin-shop-product-cell strong {
-    font-size: 1.05rem;
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-product-cell strong {
+    font-size: var(--dashboard-type-body);
   }
 
-  .skuup-premium-admin-shell .skuup-admin-shop-product-cell small {
-    margin-top: .15rem;
-    font-size: .95rem;
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-product-cell small {
+    margin-top: .05rem;
+    font-size: var(--dashboard-type-subtitle);
   }
 
-  .skuup-premium-admin-shell .skuup-admin-shop-actions > .skuup-button {
-    min-height: 2.5rem;
-    padding: .45rem .65rem;
-    font-size: .88rem;
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-actions > .skuup-button.skuup-button {
+    min-height: 2rem;
+    padding: .15rem .55rem;
+    font-size: .8rem;
+    line-height: 1.1;
   }
 
   .skuup-premium-admin-shell .skuup-shop-status {
@@ -225,5 +277,70 @@
     flex: 0 0 .7rem;
     border-radius: 50%;
     background: currentColor;
+  }
+}
+
+/* Keep the stacked catalogue and purchase panels bounded at standard desktop
+   widths as well as ultrawide screens. */
+@media (min-width: 901px) and (max-width: 1599px) {
+  .skuup-premium-dashboard-shell.skuup-dashboard-shared-frame.skuup-premium-admin-shell > .skuup-premium-dashboard-content:has(.skuup-admin-shop-page) {
+    display: flex;
+    min-block-size: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-page {
+    display: flex;
+    flex: 1 1 0;
+    min-block-size: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-page > .skuup-admin-shop-catalog,
+  .skuup-premium-admin-shell .skuup-admin-shop-page > .skuup-admin-shop-purchases {
+    display: flex;
+    flex: 1 1 0;
+    min-block-size: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-table-wrap {
+    flex: 1 1 0;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-table {
+    font-size: clamp(14px, 1vw, 15px);
+    table-layout: fixed;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-shop-table th {
+    font-size: clamp(13px, .95vw, 14px);
+    line-height: 1.2;
+  }
+
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-table td {
+    padding-block: .3rem;
+    font-size: clamp(14px, 1vw, 15px);
+    line-height: 1.25;
+  }
+
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-product-cell strong {
+    font-size: clamp(14px, 1vw, 15px);
+    line-height: 1.2;
+  }
+
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-admin-shop-product-cell small {
+    font-size: clamp(12px, .86vw, 13px);
+    line-height: 1.2;
+  }
+
+  .skuup-premium-admin-shell .skuup-shop-status {
+    font-size: clamp(12px, .86vw, 13px);
   }
 }

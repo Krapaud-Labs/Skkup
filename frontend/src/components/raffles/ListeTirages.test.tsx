@@ -88,7 +88,7 @@ describe("ListeTirages", () => {
     const selection = await screen.findByRole("button", { name: /Tirage dashboard/ });
     expect(selection.querySelector(".skuup-raffle-card-status-line")).not.toBeNull();
     expect(selection.querySelector(".skuup-raffle-card-media .skuup-raffle-status")).toBeNull();
-    expect(selection.querySelector("img, svg")).toBeNull();
+    expect(selection.querySelector(".skuup-raffle-viewer-ticket")?.getAttribute("aria-hidden")).toBe("true");
     expect(selection.querySelector(".skuup-raffle-card-description")?.textContent).toContain("description utile");
     expect(Array.from(selection.querySelector(".skuup-raffle-card-body")!.children).map((element) => {
       if (element.classList.contains("skuup-raffle-card-status-line")) return "status";
@@ -97,14 +97,13 @@ describe("ListeTirages", () => {
       if (element.classList.contains("skuup-raffle-card-description")) return "description";
       if (element.classList.contains("skuup-raffle-card-meta")) return "metadata";
       return "unexpected";
-    })).toEqual(["status", "title", "prize", "description", "metadata"]);
+    })).toEqual(["title", "status", "prize", "description", "metadata"]);
     const detail = document.getElementById("raffle-detail-tirage-dashboard");
-    expect(detail?.querySelector(".skuup-dashboard-raffle-detail-icon img")?.getAttribute("src")).toContain("raffle-ticket.png");
     expect(detail?.querySelector(".skuup-raffle-art")).not.toBeNull();
     expect(detail?.querySelector(".skuup-raffle-art img")?.getAttribute("src")).toBe("https://example.test/lot.png");
   });
 
-  test("keeps dashboard cards pictogram-free and shows the draw icon in detail without a prize image", async () => {
+  test("shows the ticket pictogram in the Viewer list and uses it as the detail fallback", async () => {
     cheminActif.value = "/dashboard/tirages";
     vi.mocked(listerTirages).mockResolvedValue([{
       id: "tirage-dashboard-sans-image",
@@ -121,10 +120,9 @@ describe("ListeTirages", () => {
     render(<ListeTirages />);
 
     const selection = await screen.findByRole("button", { name: /Tirage sans image/ });
-    expect(selection.querySelector("img, svg")).toBeNull();
+    expect(selection.querySelector(".skuup-raffle-viewer-ticket")?.getAttribute("aria-hidden")).toBe("true");
     const detail = document.getElementById("raffle-detail-tirage-dashboard-sans-image");
-    expect(detail?.querySelector(".skuup-dashboard-raffle-detail-icon img")?.getAttribute("src")).toContain("raffle-ticket.png");
-    expect(detail?.querySelector(".skuup-raffle-art")).toBeNull();
+    expect(detail?.querySelector(".skuup-raffle-art-ticket img")?.getAttribute("src")).toContain("raffle-ticket.png");
   });
 
   test("affiche un état vide", async () => {
@@ -160,7 +158,7 @@ describe("ListeTirages", () => {
 
     render(<ListeTirages />);
 
-    expect(await screen.findAllByText("Date indisponible")).toHaveLength(4);
+    expect(await screen.findAllByText("Date indisponible")).toHaveLength(5);
   });
 
   test("shows the official play icon on the dashboard participation button", async () => {

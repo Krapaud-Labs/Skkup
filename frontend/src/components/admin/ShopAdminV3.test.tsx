@@ -87,7 +87,7 @@ test("garde le focus dans le modal d’import et le rend au déclencheur", async
 
 test("applique le thème Admin partagé aux dialogues d’article et d’import", () => {
   expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-shop-dialog\s*\{[^}]*inline-size:\s*min\(42rem, 100%\);/);
-  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal-title\s*,[^}]*font-size:\s*clamp\(1\.45rem, 2vw, 1\.8rem\);/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal-title\s*,[^}]*font-size:\s*var\(--dashboard-modal-title-size\);/);
   expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-shop-form :is\(input:not\(\[type="checkbox"\]\), select, textarea\)\s*\{[^}]*background:\s*#100d1c;[^}]*color:\s*var\(--dashboard-ink\);/);
 });
 

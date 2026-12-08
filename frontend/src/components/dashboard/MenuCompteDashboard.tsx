@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { deconnexion } from "@/lib/auth";
@@ -18,13 +18,13 @@ export function MenuCompteDashboard({ profil }: MenuCompteDashboardProps) {
   const dernierDeclencheurRef = useRef<HTMLButtonElement | null>(null);
   const [ouvert, setOuvert] = useState(false);
   const [deconnexionEnCours, setDeconnexionEnCours] = useState(false);
-  const { langue, definirLangue } = useLanguage();
+  const { langue } = useLanguage();
   const t = traductions[langue];
 
   useEffect(() => {
     if (!ouvert) return;
     const premierControle = menuRef.current?.querySelector<HTMLElement>(
-      '[role="menuitem"], [role="menuitemradio"][tabindex="0"]',
+      '[role="menuitem"]',
     );
     premierControle?.focus();
   }, [ouvert]);
@@ -43,7 +43,7 @@ export function MenuCompteDashboard({ profil }: MenuCompteDashboardProps) {
       }
       if (event.key === "Tab") {
         const controles = Array.from(menuRef.current?.querySelectorAll<HTMLElement>(
-          '[role="menuitem"], [role="menuitemradio"][tabindex="0"]',
+          '[role="menuitem"]',
         ) ?? []);
         if (!controles.length) return;
         const premier = controles[0];
@@ -74,22 +74,6 @@ export function MenuCompteDashboard({ profil }: MenuCompteDashboardProps) {
 
   const pseudo = profil?.pseudo ?? "Compte";
 
-  function choisirLangue(nouvelleLangue: "fr" | "en") {
-    if (nouvelleLangue === langue) return;
-    definirLangue(nouvelleLangue);
-    requestAnimationFrame(() => {
-      menuRef.current
-        ?.querySelector<HTMLButtonElement>(`[data-account-language="${nouvelleLangue}"]`)
-        ?.focus();
-    });
-  }
-
-  function gererClavierLangue(event: ReactKeyboardEvent<HTMLButtonElement>) {
-    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
-    event.preventDefault();
-    choisirLangue(event.currentTarget.dataset.accountLanguage === "fr" ? "en" : "fr");
-  }
-
   return (
     <>
       <div className="relative" ref={menuRef}>
@@ -111,26 +95,6 @@ export function MenuCompteDashboard({ profil }: MenuCompteDashboardProps) {
           <div className="skuup-account-menu" role="menu" aria-label={`${langue === "en" ? "Account actions" : "Actions du compte"} ${pseudo}`}>
             <p className="px-3 pt-2 text-xs uppercase tracking-[.14em] text-white/45">{langue === "en" ? "Signed in as" : "Connecté en tant que"}</p>
             <p className="truncate px-3 pb-2 pt-1 text-sm text-white/75">{profil?.email ?? (langue === "en" ? "Loading..." : "Chargement...")}</p>
-            <div className="skuup-account-menu-divider" />
-            <div className="skuup-account-language" role="group" aria-label={t.language}>
-              <div className="skuup-account-language-control">
-                {(["fr", "en"] as const).map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={langue === code}
-                    tabIndex={langue === code ? 0 : -1}
-                    data-account-language={code}
-                    className="skuup-account-language-option"
-                    onClick={() => choisirLangue(code)}
-                    onKeyDown={gererClavierLangue}
-                  >
-                    {code.toUpperCase()}
-                  </button>
-                ))}
-              </div>
-            </div>
             <div className="skuup-account-menu-divider" />
             <Link href="/dashboard" role="menuitem" onClick={() => setOuvert(false)}>
               {t.dashboard}

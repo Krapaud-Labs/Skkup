@@ -42,6 +42,11 @@ describe("Admin announcements consumes shared dashboard tokens", () => {
     expect(announcements).toContain("calc(2.8rem + 12 * 3rem + 1.5rem + 2px)");
     expect(announcements).toContain("max-block-size: 564px;");
     expect(announcements).toContain("overflow: auto;");
+    expect(tokens).toContain("--dashboard-table-header-surface: #17122b;");
+    expect(tokens).toContain("--dashboard-table-header-ink: var(--dashboard-ink);");
+    expect(tokens).toContain("--dashboard-table-divider: var(--dashboard-line);");
+    expect(announcements).toContain("background: var(--dashboard-table-header-surface);");
+    expect(announcements).toContain("color: var(--dashboard-table-header-ink);");
   });
 
   it("keeps announcement date fields side by side and the edit footer outside the scroll area", () => {
@@ -54,5 +59,8 @@ describe("Admin announcements consumes shared dashboard tokens", () => {
     expect(adminShared).toContain("overflow-y: auto;");
     expect(adminShared).toContain(".skuup-premium-admin-shell .skuup-announcement-editor-actions {");
     expect(adminShared).toContain("position: sticky;");
+    expect(announcements).toContain(".skuup-announcement-editor-fields {");
+    expect(announcements).toContain("overscroll-behavior: contain;");
+    expect(announcements).toContain("background: var(--dashboard-modal-surface);");
   });
 });

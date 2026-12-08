@@ -201,7 +201,6 @@ export function SkkupIcon({
         aria-hidden="true"
       >
         <Image
-          {...props}
           src={visualSources[name].replace("#v=", "?v=")}
           alt=""
           width={size}

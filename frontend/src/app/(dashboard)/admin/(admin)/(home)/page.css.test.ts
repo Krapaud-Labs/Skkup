@@ -120,6 +120,8 @@ describe("Admin shared visual foundations", () => {
     expect(cockpitCss).not.toContain("rgb(4 15 43 / .72)");
     expect(cockpitCss).not.toContain("rgb(98 217 255 / .45)");
     expect(cockpitCss).toContain("minmax(0,1.33fr) minmax(0,1fr)");
+    expect(cockpitCss).toContain("background:var(--dashboard-table-header-surface)");
+    expect(cockpitCss).toContain("color:var(--dashboard-table-header-ink)");
   });
 
   it("keeps compact cockpit search/table spacing and wraps long identifiers", () => {
