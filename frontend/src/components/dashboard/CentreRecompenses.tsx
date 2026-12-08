@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import Image from "next/image";
 import { CarteGlow } from "@/components/ui/CarteGlow";
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
 import { ErreurApi } from "@/lib/api";
@@ -11,14 +12,37 @@ import {
   gratterCarte,
   preparerCarteAGratter,
   recupererCartesAGratter,
-  recupererProfil,
   recupererTicketsTirage,
   type CarteAGratter,
   type TicketsTirage,
 } from "@/lib/dashboard";
-import { illustrationCarteParPalier, libelleGainCarte } from "@/lib/scratch-card-reward";
+import { libelleGainCarte } from "@/lib/scratch-card-reward";
+import {
+  EVENEMENT_CARTE_DEBLOQUEE,
+  EVENEMENT_POINTS_MIS_A_JOUR,
+  EVENEMENT_STREAK_MIS_A_JOUR,
+} from "@/lib/temps-reel";
+import { useViewerDataFreshness } from "./useViewerDataFreshness";
+import { ViewerFreshnessStatus } from "./ViewerFreshnessStatus";
 
-type Filtre = "TOUTES" | "DISPONIBLES" | "UTILISEES";
+const EVENEMENTS_RECOMPENSES = [
+  EVENEMENT_CARTE_DEBLOQUEE,
+  EVENEMENT_POINTS_MIS_A_JOUR,
+  EVENEMENT_STREAK_MIS_A_JOUR,
+] as const;
+const VISUEL_CARTE_CLASSIQUE = "/assets/dashboard/rewards/scratch-ticket-classic.png";
+const VISUEL_CARTE_PREMIUM = "/assets/dashboard/rewards/scratch-ticket-premium.png";
+
+function visuelCarteRecompense(carte: CarteAGratter): string {
+  return carte.streakPalier >= 14 ? VISUEL_CARTE_PREMIUM : VISUEL_CARTE_CLASSIQUE;
+}
+
+function IllustrationCarteRecompense({ carte, used = false, detail = false }: { carte: CarteAGratter; used?: boolean; detail?: boolean }) {
+  return <div className={`skuup-rewards-card-art${detail ? " is-detail" : ""}${used ? " is-used" : ""}`} aria-hidden="true">
+    <Image className="skuup-rewards-ticket-artwork" src={visuelCarteRecompense(carte)} alt="" fill sizes={detail ? "(min-width: 901px) 34vw, 90vw" : "(min-width: 901px) 14vw, 42vw"} unoptimized loading={detail ? "eager" : "lazy"} />
+    {used && <span className="skuup-rewards-card-used-mark"><SkkupIcon name="check" size={20} /></span>}
+  </div>;
+}
 
 export function progressionPalier(streakActuel: number, palier: number) {
   return Math.min(Math.max(streakActuel, 0), Math.max(palier, 0));
@@ -29,137 +53,87 @@ export function CentreRecompenses() {
   const anglais = langue === "en";
   const t = anglais
     ? {
-        kicker: "Your rewards",
         title: "Rewards",
-        description:
-          "Use your points to unlock scratch cards and draw tickets.",
-        collection: "Your collection",
-        cards: "Scratch cards",
-        filters: "Reward filters",
-        all: "All",
-        available: "Available",
-        used: "Used",
-        scratch: "Scratch now",
+        collectionTitle: "Scratch card collection",
+        collectionDescription: "Find all your cards and scratch those that are available.",
+        collectionTotal: "Total collection",
+        availableCards: "Available",
+        details: "Card details",
+        availableStatus: "Card available",
+        possibleReward: "Possible reward",
+        scratch: "Scratch the card",
         opening: "Opening…",
-        noMatch: "No reward matches this filter.",
-        balance: "Your balance",
-        ticketsEarned: "tickets earned",
-        activity: "Recent activity",
-        recentTickets: "Recent tickets",
-        winner: "Winner",
-        openDraw: "Draw in progress",
-        closedDraw: "Draw closed · result pending",
-        notWinner: "Not a winner",
-        noTickets: "No ticket is linked to your account yet.",
-        guide: "How it works",
-        stepOne: "Earn points by watching eligible streams.",
-        stepTwo: "Exchange your points for available rewards.",
-        stepThree: "Find every operation in your history.",
-        selected: "Selected reward",
+        noMatch: "No scratch cards are available yet.",
         alreadyUsed: "This card has already been used.",
         variable: "Variable reward",
         tier: "Tier",
-        created: "Created on",
         validatedActivity: "Validated activity",
-        streakProgress: "Streak progress",
-        progressLabel: (value: number) =>
-          `Progress toward the ${value}-day tier`,
-        selectCard: "Select a reward card.",
         days: "days",
-        drawTicket: "Draw ticket",
-        streakBonus: "Streak bonus",
-        classic: "Classic scratch card",
+        selectCard: "Select a reward card.",
         usedReward: "Used reward",
         retry: "Retry",
         unavailable: "Rewards are temporarily unavailable.",
+        staleData: "The last confirmed data remains visible; the refresh failed.",
       }
     : {
-        kicker: "Tes récompenses",
         title: "Récompenses",
-        description:
-          "Utilise tes points pour débloquer des cartes à gratter et des tickets de tirage.",
-        collection: "Ta collection",
-        cards: "Cartes à gratter",
-        filters: "Filtres des récompenses",
-        all: "Toutes",
-        available: "Disponibles",
-        used: "Utilisées",
-        scratch: "Gratter maintenant",
+        collectionTitle: "Collection de cartes à gratter",
+        collectionDescription: "Retrouve ici toutes tes cartes et gratte celles disponibles.",
+        collectionTotal: "Collection totale",
+        availableCards: "Disponibles",
+        details: "Détail d’une carte",
+        availableStatus: "Carte disponible",
+        possibleReward: "Récompense possible",
+        scratch: "Gratter la carte",
         opening: "Ouverture…",
-        noMatch: "Aucune récompense ne correspond à ce filtre.",
-        balance: "Ton solde",
-        ticketsEarned: "tickets obtenus",
-        activity: "Activité réelle",
-        recentTickets: "Derniers tickets",
-        winner: "Gagnant",
-        openDraw: "Tirage en cours",
-        closedDraw: "Tirage clôturé · résultat en attente",
-        notWinner: "Non gagnant",
-        noTickets: "Aucun ticket n’est encore associé à ton compte.",
-        guide: "Comment ça marche ?",
-        stepOne: "Gagne des points en regardant les streams compatibles.",
-        stepTwo: "Échange tes points contre les récompenses disponibles.",
-        stepThree: "Retrouve chaque opération dans ton historique.",
-        selected: "Récompense sélectionnée",
+        noMatch: "Aucune carte à gratter pour le moment.",
         alreadyUsed: "Cette carte a déjà été utilisée.",
         variable: "Gain variable",
         tier: "Palier",
-        created: "Créée le",
         validatedActivity: "Activité validée",
-        streakProgress: "Progression de série",
-        progressLabel: (value: number) =>
-          `Progression vers le palier de ${value} jours`,
-        selectCard: "Sélectionne une carte récompense.",
         days: "jours",
-        drawTicket: "Ticket de tirage",
-        streakBonus: "Bonus de série",
-        classic: "Carte classique",
+        selectCard: "Sélectionne une carte récompense.",
         usedReward: "Récompense utilisée",
         retry: "Réessayer",
         unavailable: "Les récompenses sont temporairement indisponibles.",
+        staleData: "Les dernières données confirmées restent affichées, mais leur actualisation a échoué.",
       };
   const [cartes, setCartes] = useState<CarteAGratter[] | null>(null);
   const [tickets, setTickets] = useState<TicketsTirage | null>(null);
-  const [solde, setSolde] = useState<number | null>(null);
-  const [streakActuel, setStreakActuel] = useState<number | null>(null);
   const [selection, setSelection] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [tentative, setTentative] = useState(0);
-  const [filtre, setFiltre] = useState<Filtre>("TOUTES");
   const [carteEnCours, setCarteEnCours] = useState<string | null>(null);
   const [carteModal, setCarteModal] = useState<CarteAGratter | null>(null);
-  const [erreurAction, setErreurAction] = useState<string | null>(null);
+  const [freshness, setFreshness] = useState<boolean | null>(null);
 
   const charger = useCallback(async () => {
     setErreur(null);
     try {
-      const [cartesRecues, ticketsRecus, profil] = await Promise.all([
+      const [cartesRecues, ticketsRecus] = await Promise.all([
         recupererCartesAGratter(),
         recupererTicketsTirage(1, 6),
-        recupererProfil(),
       ]);
       setCartes(cartesRecues);
       setTickets(ticketsRecus);
-      setSolde(profil.soldePoints);
-      setStreakActuel(profil.streakActuel);
+      setFreshness(true);
       setSelection((courante) =>
-        courante && cartesRecues.some((carte) => carte.id === courante)
+        courante && cartesRecues.some((carte) => carte.id === courante && !carte.grattee)
           ? courante
-          : (cartesRecues[0]?.id ?? null),
+          : (cartesRecues.find((carte) => !carte.grattee)?.id ?? null),
       );
+      return true;
     } catch (exception: unknown) {
-      setErreur(
-        exception instanceof ErreurApi ? exception.message : t.unavailable,
-      );
+      setFreshness(false);
+      const message = exception instanceof ErreurApi ? exception.message : t.unavailable;
+      setErreur(message);
+      publierNotificationDashboard(t.title, message, "error");
+      return false;
     }
-  }, [anglais]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void charger();
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [charger, tentative]);
+  }, [t.title, t.unavailable]);
+  const { refreshNow } = useViewerDataFreshness(
+    charger,
+    { socketEvents: EVENEMENTS_RECOMPENSES },
+  );
 
   async function preparer(carte: CarteAGratter): Promise<string> {
     const resultat = await preparerCarteAGratter(carte.id);
@@ -167,25 +141,26 @@ export function CentreRecompenses() {
   }
 
   async function gratter(carte: CarteAGratter): Promise<string> {
-    if (carte.grattee || carteEnCours !== null) throw new Error(anglais ? "This card is already being opened." : "Cette carte est déjà en cours d’ouverture.");
+    if (carte.grattee || carteEnCours !== null) {
+      const message = anglais ? "This card is already being opened." : "Cette carte est déjà en cours d’ouverture.";
+      publierNotificationDashboard(anglais ? "Scratch card" : "Carte à gratter", message, "error");
+      throw new Error(message);
+    }
     setCarteEnCours(carte.id);
-    setErreurAction(null);
     try {
       const resultat = await gratterCarte(carte.id);
-      setCartes(
-        (courantes) =>
-          courantes?.map((item) =>
-            item.id === carte.id ? resultat.carte : item,
-          ) ?? courantes,
-      );
+      setCartes((courantes) => courantes?.map((item) => item.id === carte.id ? resultat.carte : item) ?? courantes);
+      setSelection((cartes ?? []).find((item) => item.id !== carte.id && !item.grattee)?.id ?? null);
       publierNotificationDashboard(
         anglais ? "Scratch card" : "Carte à gratter",
         libelleGainCarte(resultat.carte, anglais),
       );
       return libelleGainCarte(resultat.carte, anglais);
     } catch (exception: unknown) {
-      const message = exception instanceof ErreurApi ? exception.message : anglais ? "This card could not be opened." : "Cette carte ne peut pas être ouverte pour le moment.";
-      setErreurAction(message);
+      const message = exception instanceof ErreurApi
+        ? exception.message
+        : anglais ? "This card could not be opened." : "Cette carte ne peut pas être ouverte pour le moment.";
+      publierNotificationDashboard(anglais ? "Scratch card" : "Carte à gratter", message, "error");
       throw new Error(message);
     } finally {
       setCarteEnCours(null);
@@ -193,68 +168,32 @@ export function CentreRecompenses() {
   }
 
   const disponibles = useMemo(
-    () => cartes?.filter((carte) => !carte.grattee) ?? [],
+    () => (cartes ?? []).filter((carte) => !carte.grattee).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [cartes],
   );
-  const utilisees = useMemo(
-    () => cartes?.filter((carte) => carte.grattee) ?? [],
-    [cartes],
-  );
-  const libelleCarte = useCallback(
-    (carte: CarteAGratter) => {
-      if (carte.grattee) return t.usedReward;
-      if (carte.gainType === "TICKET") return t.drawTicket;
-      if (carte.streakPalier >= 14) return t.streakBonus;
-      return t.classic;
-    },
-    [t],
-  );
-  const classeIllustration = useCallback((carte: CarteAGratter) => {
-    if (carte.grattee) return "is-used";
-    if (carte.gainType === "TICKET") return "is-ticket";
-    if (carte.streakPalier >= 14) return "is-streak";
-    return "is-classic";
-  }, []);
-  const visibles = useMemo(() => {
-    const source =
-      filtre === "DISPONIBLES"
-        ? disponibles
-        : filtre === "UTILISEES"
-          ? utilisees
-          : (cartes ?? []);
-    return [...source].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [cartes, disponibles, filtre, utilisees]);
+  const libelleCarte = (carte: CarteAGratter) => {
+    if (carte.grattee) return t.usedReward;
+    return anglais ? "Reward card" : "Carte de récompense";
+  };
+  const classeIllustration = useCallback((carte: CarteAGratter) => carte.grattee ? "is-used" : "is-classic", []);
   const selectionnee =
-    visibles.find((carte) => carte.id === selection) ?? visibles[0] ?? null;
+    disponibles.find((carte) => carte.id === selection) ?? disponibles[0] ?? null;
+  const totalTickets = tickets && Number.isFinite(tickets.total)
+    ? tickets.total
+    : (tickets?.tickets?.length ?? 0);
   return (
-    <div className="skuup-dashboard-page">
-      <header className="skuup-dashboard-page-header">
-        <p className="skuup-kicker">{t.kicker}</p>
-        <h1 className="skuup-dashboard-page-title flex items-center gap-3"><SkkupIcon name="gift" size={38} />{t.title}</h1>
-        <p>{t.description}</p>
+    <div className="skuup-dashboard-page skuup-secondary-dashboard-page skuup-secondary-rewards">
+      <ViewerFreshnessStatus fresh={freshness} english={anglais} />
+      <header className="skuup-dashboard-page-header skuup-secondary-page-title">
+        <h1 className="skuup-dashboard-page-title">{t.title}</h1>
       </header>
-      {erreur ? (
-        <div role="alert" className="skuup-viewer-error">
-          <p>{erreur}</p>
-          <button
-            type="button"
-            className="skuup-button skuup-button-outline mt-3"
-            onClick={() => {
-              setCartes(null);
-              setTickets(null);
-              setSolde(null);
-              setStreakActuel(null);
-              setTentative((value) => value + 1);
-            }}
-          >
-            {t.retry}
-          </button>
-        </div>
-      ) : cartes === null ||
-        tickets === null ||
-        solde === null ||
-        streakActuel === null ? (
-        <section
+      {erreur && (
+        <button type="button" className="skuup-button skuup-button-outline" onClick={() => void refreshNow()}>
+          {t.retry}
+        </button>
+      )}
+      {cartes === null || tickets === null ? (
+        erreur ? null : <section
           role="status"
           aria-live="polite"
           aria-busy="true"
@@ -269,183 +208,67 @@ export function CentreRecompenses() {
               <span />
             </div>
           </CarteGlow>
-          <CarteGlow className="skuup-viewer-section skuup-rewards-balance">
-            <span className="skuup-loading-line skuup-loading-line-short" />
-            <span className="skuup-loading-line skuup-loading-line-title" />
-          </CarteGlow>
         </section>
       ) : (
         <div className="skuup-rewards-layout">
+          <section className="skuup-secondary-kpi-strip skuup-viewer-kpi-strip" aria-label={anglais ? "Reward summary" : "Résumé des récompenses"}>
+            <div className="skuup-viewer-kpi-segment"><span className="skuup-viewer-kpi-icon" aria-hidden="true"><SkkupIcon name="scratchCard" size={38} /></span><span className="skuup-viewer-kpi-copy"><small>{t.collectionTotal}</small><strong>{cartes.length} {cartes.length === 1 ? (anglais ? "card" : "carte") : (anglais ? "cards" : "cartes")}</strong></span></div>
+            <div className="skuup-viewer-kpi-segment"><span className="skuup-viewer-kpi-icon" aria-hidden="true"><SkkupIcon name="ticket" size={38} /></span><span className="skuup-viewer-kpi-copy"><small>{t.availableCards}</small><strong>{disponibles.length} {disponibles.length === 1 ? (anglais ? "card" : "carte") : (anglais ? "cards" : "cartes")}</strong></span></div>
+            <div className="skuup-viewer-kpi-segment"><span className="skuup-viewer-kpi-icon" aria-hidden="true"><SkkupIcon name="ticket" size={38} /></span><span className="skuup-viewer-kpi-copy"><small>{anglais ? "Tickets earned" : "Tickets acquis"}</small><strong>{totalTickets} {anglais ? "tickets" : "tickets"}</strong></span></div>
+          </section>
           <div className="skuup-rewards-main-grid">
           <CarteGlow className="skuup-viewer-section skuup-rewards-collection">
             <div className="skuup-secondary-heading">
               <div>
-                <p className="skuup-kicker">{t.collection}</p>
-                <h2>{t.cards}</h2>
+                <h2>{t.collectionTitle}</h2>
+                <p>{t.collectionDescription}</p>
               </div>
-              <SkkupIcon name="scratchCard" size={48} />
-            </div>
-            <div
-              className="skuup-rewards-filters"
-              role="tablist"
-              aria-label={t.filters}
-            >
-              {(
-                [
-                  ["TOUTES", t.all, cartes.length],
-                  ["DISPONIBLES", t.available, disponibles.length],
-                  ["UTILISEES", t.used, utilisees.length],
-                ] as const
-              ).map(([value, label, count]) => (
-                <button
-                  id={`reward-filter-${value.toLowerCase()}`}
-                  key={value}
-                  type="button"
-                  role="tab"
-                  aria-selected={filtre === value}
-                  aria-controls="reward-cards"
-                  className={filtre === value ? "is-active" : ""}
-                  onClick={() => setFiltre(value)}
-                >
-                  {label} <span>{count}</span>
-                </button>
-              ))}
             </div>
             <div
               id="reward-cards"
-              role="tabpanel"
-              aria-labelledby={`reward-filter-${filtre.toLowerCase()}`}
               className="skuup-rewards-collection-scroll skuup-rewards-scroll-region"
               tabIndex={0}
             >
-              {erreurAction && (
-                <p role="alert" className="skuup-viewer-action-message">
-                  {erreurAction}
-                </p>
-              )}
               <div className="skuup-rewards-grid">
-              {visibles.map((carte) => (
-                <article
+              {disponibles.map((carte) => (
+                <button
+                  type="button"
                   className={`skuup-scratch-card ${carte.grattee ? "is-used" : ""} ${carte.id === selectionnee?.id ? "is-selected" : ""}`}
                   key={carte.id}
+                  aria-pressed={carte.id === selectionnee?.id}
+                  aria-label={anglais ? `Select ${libelleCarte(carte)}` : `Sélectionner ${libelleCarte(carte)}`}
                   onClick={() => setSelection(carte.id)}
                 >
-                  <button
-                    type="button"
-                    className="skuup-sr-only"
-                    onClick={() => setSelection(carte.id)}
-                  >
-                    {anglais
-                      ? `Select ${libelleCarte(carte)}`
-                      : `Sélectionner ${libelleCarte(carte)}`}
-                  </button>
-                  <div
-                    className={`skuup-scratch-art ${classeIllustration(carte)}`}
-                    style={{ backgroundImage: `url("${illustrationCarteParPalier(carte.streakPalier)}")`, backgroundPosition: "center", backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundColor: "transparent" }}
-                    aria-hidden="true"
-                  >
-                  </div>
-                  <div className="skuup-scratch-card-heading">
-                    <h3>{libelleCarte(carte)}</h3>
-                  </div>
-                  <p>
-                    {carte.gainMontant === null
-                      ? carte.streakPalier > 0
-                        ? `${carte.streakPalier} ${t.days}`
-                        : t.validatedActivity
-                      : `${carte.gainMontant} points`}
-                  </p>
-                  {!carte.grattee && (
-                    <button
-                      type="button"
-                      className="skuup-button skuup-button-primary"
-                      disabled={carteEnCours !== null}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setErreurAction(null);
-                        setCarteModal(carte);
-                      }}
-                    >
-                      {carteEnCours === carte.id ? t.opening : t.scratch}
-                    </button>
-                  )}
-                </article>
+                  <div className={`skuup-scratch-art ${classeIllustration(carte)}`}><IllustrationCarteRecompense carte={carte} used={carte.grattee} /></div>
+                </button>
               ))}
               </div>
-              {visibles.length === 0 && (
-                <p className="skuup-viewer-empty"><SkkupIcon name="sparkle" size={30} className="skuup-rewards-empty-sparkle" /><span>{t.noMatch}</span></p>
+              {disponibles.length === 0 && (
+                <p className="skuup-viewer-empty"><SkkupIcon name="activity" size={30} className="skuup-rewards-empty-sparkle" /><span>{t.noMatch}</span></p>
               )}
             </div>
           </CarteGlow>
           <aside className="skuup-rewards-side-grid" aria-label={anglais ? "Reward summary" : "Résumé des récompenses"}>
-          <CarteGlow className="skuup-viewer-section skuup-rewards-balance">
-            <p className="skuup-kicker">{t.balance}</p>
-            <div className="skuup-rewards-balance-scroll skuup-rewards-scroll-region" tabIndex={0}>
-              <h2>{solde.toLocaleString("fr-FR")} points</h2>
-              <p className="mt-2 text-foreground-muted">
-                {tickets.total} {t.ticketsEarned}
-              </p>
-            </div>
-          </CarteGlow>
-
-          <CarteGlow className="skuup-viewer-section skuup-rewards-selected">
-            <p className="skuup-kicker">{t.selected}</p>
+          <CarteGlow className="skuup-viewer-section skuup-rewards-selected" tabIndex={0}>
             {selectionnee ? (
               <>
+                <div className="skuup-rewards-selected-heading">
+                  <h2>{t.details}</h2>
+                  <p>{selectionnee.grattee ? t.alreadyUsed : t.availableStatus}</p>
+                </div>
                 <div className="skuup-rewards-selected-content">
-                  <div className="skuup-rewards-selected-art" style={{ backgroundImage: `url("${illustrationCarteParPalier(selectionnee.streakPalier)}")`, backgroundPosition: "center", backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundColor: "transparent" }} aria-hidden="true" />
-                  <div className="skuup-rewards-selected-heading">
-                    <div>
-                      <h2>{libelleCarte(selectionnee)}</h2>
-                      {selectionnee.grattee && <p>{t.alreadyUsed}</p>}
-                    </div>
-                    <span className="skuup-badge">
-                      {selectionnee.gainMontant === null
-                        ? t.variable
-                        : `${selectionnee.gainMontant} pts`}
-                    </span>
+                  <div className="skuup-rewards-selected-art"><IllustrationCarteRecompense carte={selectionnee} used={selectionnee.grattee} detail /></div>
+                  <div className="skuup-rewards-possible">
+                    <SkkupIcon name="ticket" size={38} aria-hidden="true" />
+                    <span><small>{t.possibleReward}</small><strong>{selectionnee.grattee ? t.usedReward : t.variable}</strong></span>
                   </div>
-                  <dl className="skuup-rewards-selected-facts">
-                    <div>
-                      <dt>{t.tier}</dt>
-                      <dd>
-                        {selectionnee.streakPalier > 0
-                          ? `${selectionnee.streakPalier} ${t.days}`
-                          : t.validatedActivity}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t.created}</dt>
-                      <dd>
-                        {new Date(selectionnee.createdAt).toLocaleDateString(
-                          anglais ? "en-US" : "fr-FR",
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
-                  {selectionnee.streakPalier > 0 && (
-                    <div className="skuup-rewards-progress">
-                      <div>
-                        <span>{t.streakProgress}</span>
-                        <strong>
-                          {Math.min(streakActuel, selectionnee.streakPalier)} /{" "}
-                          {selectionnee.streakPalier} {t.days}
-                        </strong>
-                      </div>
-                      <progress
-                        max={selectionnee.streakPalier}
-                        value={Math.min(streakActuel, selectionnee.streakPalier)}
-                        aria-label={t.progressLabel(selectionnee.streakPalier)}
-                      />
-                    </div>
-                  )}
                 </div>
                 {!selectionnee.grattee && (
                   <button
                     type="button"
-                    className="skuup-button skuup-button-primary w-full"
+                    className="skuup-button skuup-button-primary skuup-rewards-selected-action"
                     disabled={carteEnCours !== null}
-                    onClick={() => { setErreurAction(null); setCarteModal(selectionnee); }}
+                    onClick={() => setCarteModal(selectionnee)}
                   >
                     {carteEnCours === selectionnee.id ? t.opening : t.scratch}
                   </button>
@@ -459,80 +282,19 @@ export function CentreRecompenses() {
           </CarteGlow>
           </aside>
           </div>
-          <div className="skuup-rewards-support-grid">
-          <CarteGlow className="skuup-viewer-section skuup-rewards-tickets">
-            <div className="skuup-secondary-heading">
-              <div>
-                <p className="skuup-kicker">{t.activity}</p>
-                <h2>{t.recentTickets}</h2>
-              </div>
-              <SkkupIcon name="ticket" size={25} />
-            </div>
-            {tickets.tickets.length > 0 ? (
-              <ul className="skuup-rewards-ticket-list skuup-rewards-scroll-region" tabIndex={0} aria-label={t.recentTickets}>
-                {tickets.tickets.slice(0, 4).map((ticket, index) => {
-                  const dernier = index === 0;
-                  const statut = ticket.raffleStatut === "OUVERT"
-                    ? t.openDraw
-                    : ticket.raffleStatut === "CLOTURE"
-                      ? t.closedDraw
-                      : ticket.gagnant
-                        ? t.winner
-                        : t.notWinner;
-                  return (
-                  <li key={ticket.ticketId} className={dernier ? "is-latest" : undefined}>
-                    <div>
-                      <strong>{ticket.raffleTitre}</strong>
-                      <time dateTime={ticket.obtenuLe}>
-                        {new Date(ticket.obtenuLe).toLocaleString(anglais ? "en-US" : "fr-FR", {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        })}
-                      </time>
-                      {ticket.raffleStatut === "TIRE" && ticket.gagnant && ticket.lot && (
-                        <span className="skuup-rewards-ticket-prize">{ticket.lot.nom}</span>
-                      )}
-                    </div>
-                    <span
-                      className={`skuup-badge skuup-rewards-ticket-status ${ticket.raffleStatut === "TIRE" && ticket.gagnant ? "is-success" : ""}`}
-                    >
-                      {statut}
-                    </span>
-                  </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="skuup-viewer-empty skuup-rewards-scroll-region" tabIndex={0}>{t.noTickets}</p>
-            )}
-          </CarteGlow>
-          <CarteGlow className="skuup-viewer-section skuup-rewards-how">
-            <div className="skuup-secondary-heading">
-              <div>
-                <p className="skuup-kicker">{t.guide}</p>
-                <h2>{t.guide}</h2>
-              </div>
-              <SkkupIcon name="points" size={25} />
-            </div>
-            <ol className="skuup-rewards-how-list skuup-rewards-scroll-region" tabIndex={0}>
-              <li>
-                <b>1</b>
-                <span>{t.stepOne}</span>
-              </li>
-              <li>
-                <b>2</b>
-                <span>{t.stepTwo}</span>
-              </li>
-              <li>
-                <b>3</b>
-                <span>{t.stepThree}</span>
-              </li>
-            </ol>
-          </CarteGlow>
-          </div>
         </div>
       )}
-      {carteModal && <ScratchCardModal card={carteModal} english={anglais} artwork={illustrationCarteParPalier(carteModal.streakPalier)} onClose={() => setCarteModal(null)} onPrepare={() => preparer(carteModal)} onReveal={() => gratter(carteModal)} />}
+      {carteModal && (
+        <ScratchCardModal
+          card={carteModal}
+          english={anglais}
+          artwork={visuelCarteRecompense(carteModal)}
+          scratchArea={{ left: 11, top: 48, width: 78, height: 28 }}
+          onClose={() => setCarteModal(null)}
+          onPrepare={() => preparer(carteModal)}
+          onReveal={() => gratter(carteModal)}
+        />
+      )}
     </div>
   );
 }

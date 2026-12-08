@@ -265,3 +265,17 @@ correspondante n’est fournie par le produit.
 La modération admin affiche le pseudo et l’e-mail déjà renvoyés par le contrat
 des signalements dans la file et le détail. Aucun identifiant ou contact n’est
 reconstitué côté interface.
+Lorsqu’une session atteint le seuil existant de cinq intervalles heartbeat
+identiques consécutifs, un signalement ouvert apparaît dans la file Admin; un
+administrateur décide ensuite de son statut via l’action auditée.
+
+Sur tablette et mobile, le détail d’un signalement s’ouvre dans un overlay
+porté au niveau du shell Admin, centré et borné à la hauteur disponible; le
+contenu défile dans le corps de la modale tandis que les actions restent
+accessibles. Le focus d’ouverture et de fermeture ne déplace pas la page. Ce
+comportement responsive doit être confirmé par les captures QA après rebuild.
+
+Les tableaux Boutique peuvent être parcourus au clavier avec les flèches
+gauche/droite lorsque leur zone défilante est focalisée. Le sommaire du
+règlement répond aux flèches haut/bas et aux touches Début/Fin; les consignes
+visuelles indiquent ces commandes.

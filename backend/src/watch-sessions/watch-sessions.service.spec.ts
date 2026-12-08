@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import {
   PointsTransactionType,
+  FraudFlagStatus,
   Platform,
   WatchSessionSource,
   WatchSessionStatus,
@@ -44,6 +45,7 @@ describe('WatchSessionsService', () => {
       findMany: jest.Mock;
     };
     pointsTransaction: { findMany: jest.Mock; create: jest.Mock };
+    fraudFlag: { createMany: jest.Mock };
     user: { update: jest.Mock };
     $queryRaw: jest.Mock;
     $transaction: jest.Mock;
@@ -75,6 +77,7 @@ describe('WatchSessionsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
         create: jest.fn(),
       },
+      fraudFlag: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
       user: { update: jest.fn().mockResolvedValue({ soldePoints: 100 }) },
       $queryRaw: jest.fn().mockResolvedValue([{ pg_advisory_xact_lock: '' }]),
       $transaction: jest.fn((cb: (tx: typeof prisma) => unknown) => cb(prisma)),
@@ -494,6 +497,89 @@ describe('WatchSessionsService', () => {
       data: { statut: WatchSessionStatus.INVALIDEE },
     });
     expect(prisma.$transaction).toHaveReturned();
+    expect(prisma.fraudFlag.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          userId: 'user-1',
+          watchSessionId: 'session-1',
+          type: 'HEARTBEAT_INTERVAL_IDENTIQUE',
+          details: '5 intervalles consécutifs de 30 s; session invalidée.',
+          statut: FraudFlagStatus.OUVERTE,
+        },
+      ],
+      skipDuplicates: true,
+    });
+  });
+
+  it('ne complète pas le seuil de fraude pendant une pause de lecture', async () => {
+    const maintenant = new Date('2026-11-30T12:00:00.000Z');
+    jest.useFakeTimers().setSystemTime(maintenant);
+    const dernierHeartbeatAt = new Date(maintenant.getTime() - 30_000);
+    prisma.watchSession.findUnique.mockResolvedValue({
+      ...sessionDeBase,
+      dernierIntervalleSecondes: 30,
+      intervallesIdentiquesConsecutifs: 4,
+      dernierHeartbeatAt,
+    });
+
+    try {
+      await expect(
+        service.heartbeat('user-1', 'session-1', {
+          positionLectureSecondes: 30,
+          enLecture: false,
+        }),
+      ).rejects.toThrow(BadRequestException);
+    } finally {
+      jest.useRealTimers();
+    }
+
+    expect(prisma.watchSession.updateMany).toHaveBeenCalledWith({
+      where: { id: 'session-1', dernierHeartbeatAt },
+      data: {
+        dernierHeartbeatAt: maintenant,
+        dernierIntervalleSecondes: null,
+        intervallesIdentiquesConsecutifs: 0,
+      },
+    });
+    expect(prisma.fraudFlag.createMany).not.toHaveBeenCalled();
+    expect(prisma.watchSession.updateMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { statut: WatchSessionStatus.INVALIDEE },
+      }),
+    );
+  });
+
+  it('ne complète pas le seuil avec un intervalle de lecture non plausible', async () => {
+    const maintenant = new Date('2026-11-30T12:00:00.000Z');
+    jest.useFakeTimers().setSystemTime(maintenant);
+    const dernierHeartbeatAt = new Date(maintenant.getTime() - 120_000);
+    prisma.watchSession.findUnique.mockResolvedValue({
+      ...sessionDeBase,
+      dernierIntervalleSecondes: 30,
+      intervallesIdentiquesConsecutifs: 4,
+      dernierHeartbeatAt,
+    });
+
+    try {
+      await expect(
+        service.heartbeat('user-1', 'session-1', {
+          positionLectureSecondes: 150,
+          enLecture: true,
+        }),
+      ).rejects.toThrow(BadRequestException);
+    } finally {
+      jest.useRealTimers();
+    }
+
+    expect(prisma.watchSession.updateMany).toHaveBeenCalledWith({
+      where: { id: 'session-1', dernierHeartbeatAt },
+      data: {
+        dernierHeartbeatAt: maintenant,
+        dernierIntervalleSecondes: null,
+        intervallesIdentiquesConsecutifs: 0,
+      },
+    });
+    expect(prisma.fraudFlag.createMany).not.toHaveBeenCalled();
   });
 
   it('conserve la resynchronisation avant de rejeter un intervalle invalide', async () => {
@@ -541,6 +627,7 @@ describe('WatchSessionsService', () => {
 
     expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
     expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(prisma.fraudFlag.createMany).not.toHaveBeenCalled();
   });
 
   // ─── Cas de test : fermeture de session ────────────────────────────────────

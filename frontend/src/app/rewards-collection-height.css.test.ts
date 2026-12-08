@@ -2,40 +2,65 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
+const css = readFileSync(
+  resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/recompenses/page.css"),
+  "utf8",
+);
+const shellCss = readFileSync(resolve(process.cwd(), "src/app/dashboard-shell.css"), "utf8");
+const rewardsComponent = readFileSync(resolve(process.cwd(), "src/components/dashboard/CentreRecompenses.tsx"), "utf8");
 
 describe("Dashboard rewards collection alignment", () => {
-  it("lets the collection stretch with the natural height of the side column on desktop", () => {
-    expect(css).toContain(".skuup-rewards-main-grid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(18rem,.85fr); align-items:stretch; gap:1rem; min-width:0; }");
-    expect(css).toContain(".skuup-rewards-collection { display:flex; flex-direction:column; box-sizing:border-box; block-size:auto; min-block-size:clamp(30rem,66vh,40rem); max-block-size:none; contain:size; overflow:hidden; padding:1.25rem; }");
-    expect(css).toContain(".skuup-rewards-collection-scroll { display:flex; flex:1 1 auto; flex-direction:column; min-block-size:0; overflow-x:hidden; overflow-y:auto;");
+  it("lets the collection fill its panel and scrolls its own card list", () => {
+    expect(css).toContain(".skuup-secondary-rewards .skuup-rewards-main-grid {\n  display: grid;");
+    expect(css).toContain("grid-template-columns: minmax(0, 1.22fr) minmax(19rem, .88fr);");
+    expect(css).toContain(".skuup-secondary-rewards .skuup-rewards-collection-scroll { display: flex;");
+    expect(css).toContain("overflow: auto;");
   });
 
-  it("keeps the collection's responsive height when the rewards panels stack", () => {
-    expect(css).toContain(".skuup-rewards-collection { block-size:min(60vh,36rem); min-block-size:22rem; }");
-    expect(css).toContain(".skuup-rewards-collection { block-size:min(58vh,34rem); min-block-size:20rem; padding:1rem; }");
+  it("uses the released ticket-panel space for the two main panels", () => {
+    expect(css).toContain("grid-template-rows: var(--dashboard-kpi-min-height, 6.25rem) minmax(0, 1fr);");
+    expect(css).toContain(".skuup-secondary-rewards .skuup-rewards-empty-sparkle { inline-size: 1.875rem; block-size: 1.875rem; flex: 0 0 1.875rem;");
+    expect(css).not.toContain(".skuup-secondary-rewards .skuup-rewards-empty-sparkle {\n    inline-size: 7.5rem;");
+    expect(css).not.toContain(".skuup-secondary-rewards .skuup-rewards-support-grid");
   });
 
-  it("brings the card title and duration closer without changing card height or artwork", () => {
-    const cardSelector = ".skuup-rewards-collection .skuup-rewards-grid .skuup-scratch-card";
-    const cardSelectorIndex = css.indexOf(cardSelector);
-    const cardRuleStart = css.indexOf("{", cardSelectorIndex);
-    const cardRuleEnd = css.indexOf("}", cardRuleStart);
-    const cardDeclarations = css.slice(cardRuleStart + 1, cardRuleEnd);
-
-    expect(cardDeclarations).toContain(
-      "grid-template-rows: auto minmax(2.75rem, auto) minmax(2.3em, auto) 2.75rem;",
-    );
-    expect(cardDeclarations).toContain("padding-block-end: 1.2rem;");
-    expect(css).toContain(".skuup-rewards-collection .skuup-rewards-grid .skuup-scratch-art {");
-    expect(css).toContain("aspect-ratio: 1672 / 941;");
+  it("stacks reward panels at the route breakpoints without fixed collection heights", () => {
+    expect(css).toContain("@media (max-width: 900px)");
+    expect(css).toContain(".skuup-secondary-rewards .skuup-rewards-layout { grid-template-rows: auto minmax(27rem, auto); overflow: visible; }");
+    expect(css).toContain("@media (max-width: 640px)");
+    expect(css).toContain(".skuup-secondary-rewards .skuup-rewards-main-grid { grid-template-columns: minmax(0, 1fr); }");
+    expect(css).not.toContain(".skuup-rewards-collection { block-size:");
   });
 
-  it("removes the action row only from used cards while keeping a focus ring", () => {
-    expect(css).toContain(
-      ".skuup-rewards-collection .skuup-rewards-grid .skuup-scratch-card.is-used {\n  grid-template-rows: auto minmax(2.75rem, auto) minmax(2.3em, auto);\n}",
-    );
-    expect(css).toContain(".skuup-scratch-card.is-used.is-selected:not(:focus-visible) {\n  outline:none;");
-    expect(css).toContain(".skuup-scratch-card.is-used.is-selected:focus-visible {\n  outline:2px solid");
+  it("keeps scratch artwork proportional and card labels readable", () => {
+    expect(css).toContain(".skuup-secondary-rewards .skuup-scratch-art { display: grid; inline-size: 100%; aspect-ratio: 4 / 3;");
+    expect(css).toContain(".skuup-secondary-rewards .skuup-scratch-card h3 { min-block-size: 2.3em;");
+    expect(css).toContain("overflow-wrap: anywhere; text-wrap: balance;");
+    expect(css).toContain(".skuup-secondary-rewards .skuup-scratch-card .skuup-badge { max-inline-size: 100%; overflow: hidden;");
+  });
+
+  it("fills the desktop collection height without stretching 4:3 card artwork", () => {
+    expect(css).toContain(".skuup-secondary-rewards .skuup-rewards-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: start;");
+    expect(css).toContain(".skuup-secondary-rewards .skuup-rewards-grid {\n    inline-size: 100%;\n    flex: 0 0 auto;\n    align-content: start;");
+    expect(css).not.toContain(".skuup-secondary-rewards .skuup-rewards-grid.is-sparse");
+    expect(css).toContain(".skuup-secondary-rewards .skuup-scratch-art { display: grid; inline-size: 100%; aspect-ratio: 4 / 3;");
+    expect(css).not.toContain("inline-size: min(100%, 45rem)");
+  });
+
+  it("keeps the segmented announcements KPI composition fluid across viewport sizes", () => {
+    expect(rewardsComponent).toContain("skuup-secondary-kpi-strip skuup-viewer-kpi-strip");
+    expect(shellCss).toContain(".skuup-viewer-kpi-strip");
+    expect(shellCss).toContain("grid-template-columns: var(--dashboard-kpi-icon-size-wide, 3.25rem) minmax(0, 1fr);");
+    expect(shellCss).toContain(".skuup-viewer-kpi-icon > :is(img, svg)");
+    expect(shellCss).toContain(".skuup-viewer-kpi-copy :is(small, p:first-child, span:first-child)");
+    expect(shellCss).toContain(".skuup-viewer-kpi-copy :is(strong, p:last-child)");
+    expect(shellCss).toContain("@media (max-width: 680px)");
+    expect(css).not.toContain("@media (min-width: 1600px)");
+  });
+
+  it("retains used-card and keyboard focus feedback", () => {
+    expect(css).toContain(".skuup-secondary-rewards .skuup-rewards-card-used-mark { position: absolute;");
+    expect(css).toContain(".skuup-secondary-rewards .skuup-rewards-scratch-action");
+    expect(shellCss).toContain(".skuup-app-shell :is(a, button, input, select, textarea):focus-visible { outline: var(--dashboard-focus-outline);");
   });
 });

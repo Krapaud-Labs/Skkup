@@ -5,6 +5,14 @@ owner: Mickael MUR
 
 # DASH-V3 - Formats et dimensions des assets
 
+État courant au 2026-12-02: le registre d’icônes a été migré vers 52 PNG néon
+V1 sous `frontend/public/assets/dashboard/icons/`; la pièce points reste
+inchangée sous `frontend/public/assets/icons/ui/points.png`. Les anciens chemins
+de ce document décrivent les mesures historiques 2026-10-26 et la comparaison
+de production de 2026-10-26, pas le runtime actuel. L’inventaire courant, avec
+les fichiers actifs et leurs SHA-256, est dans
+[`media-inventory.md`](media-inventory.md).
+
 Les assets raster générés sont servis avec une taille adaptée à leur usage,
 et non avec la résolution brute de génération.
 

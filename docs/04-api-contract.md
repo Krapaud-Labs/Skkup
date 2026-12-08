@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-19
+last_updated: 2026-11-30
 ---
 
 # 04. Contrat API (V1)
@@ -262,8 +262,66 @@ qu'il ouvre.
 
 ## Cartes à gratter (V1.0)
 
-- `GET /me/scratch-cards` : liste des cartes à gratter disponibles pour l'utilisateur
-- `POST /me/scratch-cards/:id/scratch` : gratte une carte et révèle le gain (points, ticket, ou autre récompense)
+- `GET /me/scratch-cards` : liste des cartes non utilisées du compte courant; chaque carte expose `classe` (`CLASSIC` ou `PREMIUM`), `streakPalier`, `grattee` et ses dates. Un résultat réservé reste masqué dans la liste.
+- `POST /me/scratch-cards/:id/prepare` : réserve idempotemment un résultat selon la classe et la table de probabilités d'ADR-022; le résultat ne peut pas être recalculé au rechargement.
+- `POST /me/scratch-cards/:id/scratch` : valide atomiquement le résultat préparé et crédite les points ou émet une carte Classic supplémentaire pour le gain Classic à 40 %. Les gains et événements temps réel sont déterminés côté serveur. Une nouvelle carte Classic gagnée suit les mêmes probabilités, reste non révélée et ne peut être accordée qu'une fois par carte source.
+- Le check-in quotidien attribue un ticket Classic; les bonus des jours 3, 7, 14 et 30 de série suivent `docs/01-features.md`. Les jours 14 et 30 peuvent aussi attribuer des tickets Premium.
+- Contrat cible à activer après la validation juridique écrite prévue par ADR-018. Avant cette validation, le frontend et le backend doivent refuser les mutations de grattage, d'achat de ticket concours et de tirage; ce document ne constitue pas une preuve d'activation.
+
+Le parrainage crédite 15 points au parrain et 15 points au filleul uniquement
+après vérification de l'adresse e-mail du compte inscrit. Chaque relation ne
+peut produire ces crédits qu'une fois; les protections contre auto-parrainage
+et abus doivent être appliquées côté serveur.
+
+### Contrat de conception ADR-022 — à revoir avant implémentation
+
+- Préserver les routes de préparation et de grattage existantes; leurs DTO
+  exposent explicitement `classe`, `origine`, `streakPalier` et `prepared`,
+  sans révéler un résultat réservé dans la liste ordinaire.
+- Le check-in répond avec `cartesDebloquees[]` (identifiant, classe, origine,
+  palier) et reste idempotent par utilisateur et jour métier; une propriété
+  `carteDebloquee` peut être maintenue temporairement pour les anciens clients.
+- Décision owner du 2026-11-23: le gain Premium « accès au concours » et
+  l'article boutique à 2 500 points créent le même droit d'accès, non expirant
+  et à usage unique. Il n'est pas rattaché à un tirage à l'émission/achat;
+  `POST /me/contest-access/:id/redeem` vérifie un tirage ouvert, consomme le
+  droit et crée atomiquement un `RaffleTicket` avec son `raffleId`. L'achat,
+  le grattage, la consommation du droit et les tirages demeurent fermés par
+  défaut jusqu'au gate de conception et à la validation juridique écrite.
+- Baseline referral réversible: un code fixé à l'inscription, une relation
+  par compte inscrit, aucun auto-parrainage ni attribution à un compte déjà
+  existant; les crédits +15/+15 sont atomiques et idempotents après
+  vérification e-mail. Réutiliser les contrôles anti-fraude existants, ajouter
+  limitation de débit et revue manuelle, sans collecte d'empreinte/appareil.
+  Garder ce parcours fermé tant que le flux e-mail et la politique anti-abus
+  ne sont pas opérationnels et validés.
+- Fuseau métier retenu comme baseline réversible: `Europe/Paris`; la clé du
+  jour est la date locale, avec fenêtres minuit-à-minuit et gestion DST,
+  indépendante du fuseau du processus. Aucun bonus rétroactif n'est accordé
+  aux comptes existants. La migration doit préserver le streak historique et
+  être revue avant exécution.
+- Vérification e-mail cible: `emailVerifiedAt` est la source de vérité;
+  une future intégration OAuth ne le renseigne que si le fournisseur affirme
+  `email_verified=true`.
+  Pour mot de passe, jeton aléatoire à usage unique stocké hashé, expirant,
+  lié au compte/adresse et soumis à limitation de débit. Baseline proposée:
+  32 octets CSPRNG, expiration à 24 h, invalidation au renvoi/changement
+  d'adresse, suppression du hash après consommation et purge quotidienne des
+  expirés. Quotas proposés: 3 renvois/heure et 10/jour par compte, 5 demandes
+  de vérification/heure par compte et 10/minute par IP, 10 confirmations/minute
+  par IP; réponse de renvoi générique (202). Ces seuils et durées restent à
+  valider selon la rétention et les risques d'abus. Sans fournisseur d'envoi,
+  vérification et parrainage restent fermés. Le `409` actuel de
+  `/auth/register` demeure un risque distinct d'énumération; le présent work
+  item ne le modifie pas.
+- La politique serveur de disponibilité des cartes, du grattage, des droits
+  concours et des tirages doit échouer en mode fermé. Les paramètres de
+  configuration proposés ont par défaut `false`; le check-in continue de
+  créditer les points et le streak même quand les cartes sont désactivées.
+- Les cartes et résultats existants sont `LEGACY` sans conversion; chaque
+  attribution nouvelle porte une clé unique et une version de règles. Solde,
+  ledger, carte enfant ou droit concours sont persistés dans la même
+  transaction.
 
 ## Boutique
 
@@ -271,6 +329,9 @@ La boutique échange les points acquis sur Skkup contre des codes promo, bons
 d'achat numériques ou tickets liés à un tirage ouvert. Il n'existe ni achat de
 points en argent, ni cash-out, ni conversion points → valeur monétaire. Les
 prix et limites éventuelles sont configurés par article dans l'administration.
+Le prix produit du ticket d'accès au concours est fixé à 2 500 points par
+ADR-022. Son achat public reste bloqué jusqu'à la validation juridique écrite
+du mécanisme et du règlement.
 
 Routes Viewer authentifiées par session web et `ViewerGuard` :
 
@@ -366,6 +427,18 @@ credential distinct. Un appel sans session valide échoue en `401`, un
 appel authentifié mais sans rôle `ADMIN` échoue en `403`. Voir
 docs/05-security.md pour le mécanisme de désignation du premier compte
 administrateur.
+
+`GET /admin/users/summary` renvoie les agrégats non identifiants
+`{ "total": number, "actifs": number, "desactives": number,
+"nouveaux7Jours": number }`. Les trois premiers portent sur l'ensemble des
+comptes; `nouveaux7Jours` compte les créations des 168 dernières heures selon
+l'horloge UTC du serveur. L'endpoint est couvert par le même `AdminGuard` et
+reste séparé de `GET /admin/users`, qui ne renvoie qu'une liste limitée à 100.
+
+`GET /admin/users?search=...` renvoie au plus 100 comptes avec le solde de
+points `soldePoints` et les compteurs agrégés `_count.raffleTickets` et
+`_count.scratchCards`. La réponse ne contient pas le détail des cartes à
+gratter.
 
 - `POST /admin/raffles` : création d'un tirage et de ses lots
 - `PATCH /admin/raffles/:id` : modification d'un tirage ouvert et remplacement contrôlé de ses lots ; les tirages publiés ou clôturés sont immuables.

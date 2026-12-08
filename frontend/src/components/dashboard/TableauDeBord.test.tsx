@@ -1,11 +1,16 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import sharp from "sharp";
 import { ErreurApi } from "@/lib/api";
+import { ecouterNotificationsDashboard } from "@/lib/dashboard-notifications";
 import { TopbarDashboard } from "@/components/dashboard/TopbarDashboard";
+import { DashboardToastHost } from "@/components/dashboard/DashboardToastHost";
 import { TableauDeBord } from "./TableauDeBord";
-import { imagesForSource } from "@/test-utils/next-image";
+import { imagesForSource, nextImageSource } from "@/test-utils/next-image";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const dashboardShellCss = readFileSync(resolve(process.cwd(), "src/app/dashboard-shell.css"), "utf8");
 
 // next/navigation, l'accès REST et le client temps réel sont simulés :
 // ces tests vérifient le rendu et la réaction aux événements, pas les
@@ -125,6 +130,8 @@ function preparerReponsesParDefaut() {
 }
 
 beforeEach(() => {
+  const unsubscribe = ecouterNotificationsDashboard(() => undefined);
+  unsubscribe();
   vi.clearAllMocks();
   langue.value = "fr";
   gestionnaires.clear();
@@ -141,7 +148,7 @@ describe("TableauDeBord", () => {
     render(<TableauDeBord />);
 
     const heading = await screen.findByRole("heading", { name: "Ton espace de progression" });
-    expect(imagesForSource(heading, "/assets/icons/ui/analytics.png")).toHaveLength(1);
+    expect(imagesForSource(heading, "/assets/dashboard/icons/activity.png")).toHaveLength(0);
     expect(useReducedMotion).toHaveBeenCalled();
   });
   for (const viewport of [
@@ -163,23 +170,126 @@ describe("TableauDeBord", () => {
     render(<TableauDeBord />);
 
     expect((await screen.findAllByText("120")).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("3 j")).toBeDefined();
-    expect(screen.getByText(/Aucune carte disponible/)).toBeDefined();
+    expect(screen.getByText("3 jours")).toBeDefined();
+    expect(screen.getByText("Aucun tirage ouvert.")).toBeTruthy();
+    expect(screen.getByText("Aucune carte dans ton inventaire.")).toBeTruthy();
+    expect(screen.queryByText(/En direct|À jour|Mis à jour/)).toBeNull();
     const hero = screen.getByRole("banner", { name: "Ton espace de progression" });
     const kpis = hero.closest(".skuup-viewer-v3-overview-shell")?.querySelector(".skuup-viewer-v3-kpis");
     const pointsIcon = [...(kpis?.querySelectorAll<HTMLImageElement>("img.skuup-generated-icon") ?? [])].find(
-      (image) => new URL(image.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")?.replace(/#.*$/, "") === "/assets/icons/ui/points.png",
+      (image) => new URL(image.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")?.replace(/[?#].*$/, "") === "/assets/icons/ui/points.png",
     );
-    expect(new URL(pointsIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/icons/ui/points.png#v=24a670d7");
-    const streakIcon = [...(kpis?.querySelectorAll<HTMLImageElement>("img.skuup-generated-icon") ?? [])].find(
-      (image) => new URL(image.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")?.replace(/#.*$/, "") === "/assets/icons/ui/flame.png",
+    expect(new URL(pointsIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/icons/ui/points.png?v=24a670d7");
+    const streakIcon = kpis?.querySelector<HTMLImageElement>(".skuup-stat-card:nth-child(2) .skuup-stat-icon img.skuup-generated-icon");
+    expect(new URL(streakIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/dashboard/icons/calendar.png?v=d4edec7a");
+    const ticketIcon = [...(kpis?.querySelectorAll<HTMLImageElement>("img.skuup-generated-icon") ?? [])].find(
+      (image) => new URL(image.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")?.replace(/[?#].*$/, "") === "/assets/dashboard/icons/raffle-ticket.png",
     );
-    expect(new URL(streakIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/icons/ui/flame.png#v=64f5c9ef");
-    expect(kpis?.innerHTML).toContain("ticket.png");
+    expect(new URL(ticketIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/dashboard/icons/raffle-ticket.png#v=5d2f9ea9");
     expect(kpis?.querySelector("img[src*='skkup-icon-ticket-s.png']")).toBeNull();
-    const scratchHeading = screen.getByRole("heading", { name: "Cartes à gratter" });
-    const rewardPanel = scratchHeading.closest(".skuup-dashboard-panel");
-    expect(rewardPanel?.querySelector("img[src*='scratchCard.png']")).not.toBeNull();
+    expect(kpis?.querySelector(".skuup-stat-meter, .skuup-stat-progress-label")).toBeNull();
+    expect(recupererCartesAGratter).toHaveBeenCalledTimes(1);
+    expect(recupererTiragesPublics).not.toHaveBeenCalled();
+  });
+
+  test("recharge les données après une déconnexion puis une reconnexion", async () => {
+    render(<TableauDeBord />);
+    await screen.findByRole("heading", { name: "Ton espace de progression" });
+    await waitFor(() => expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy());
+    act(() => gestionnaires.get("disconnect")?.(undefined));
+    await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(2));
+
+    let resolveProfil!: (value: typeof profilDeBase) => void;
+    let resolveResume!: (value: typeof resumeDashboardDeBase) => void;
+    let resolveTickets!: (value: typeof ticketsDeBase) => void;
+    vi.mocked(recupererProfil).mockReturnValueOnce(new Promise((resolve) => { resolveProfil = resolve; }));
+    vi.mocked(recupererResumeDashboard).mockReturnValueOnce(new Promise((resolve) => { resolveResume = resolve; }));
+    vi.mocked(recupererTicketsTirage).mockReturnValueOnce(new Promise((resolve) => { resolveTickets = resolve; }));
+    act(() => gestionnaires.get("connect")?.(undefined));
+
+    await act(async () => {
+      resolveProfil(profilDeBase);
+      resolveResume(resumeDashboardDeBase);
+      resolveTickets(ticketsDeBase);
+    });
+    await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(3));
+    expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
+  });
+
+  test("ne fabrique pas de total nul ni de fraîcheur globale si les tickets initiaux échouent", async () => {
+    vi.mocked(recupererTicketsTirage).mockRejectedValueOnce(new ErreurApi("Tickets indisponibles.", 503));
+    render(<><DashboardToastHost langue="fr" /><TableauDeBord /></>);
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Les tickets de tirage sont temporairement indisponibles.");
+    const ticketsKpi = screen.getAllByText("Tickets de tirage").find((element) => element.closest(".skuup-stat-card"))?.closest(".skuup-stat-card");
+    expect(ticketsKpi?.textContent).toContain("…");
+    expect(ticketsKpi?.textContent).not.toContain("0");
+    expect(screen.queryByText(/En direct|À jour|Mis à jour|Reconnexion/)).toBeNull();
+    expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy();
+    act(() => gestionnaires.get("disconnect")?.(undefined));
+    await waitFor(() => expect(recupererTicketsTirage).toHaveBeenCalledTimes(2));
+  });
+
+  test("un connect socket après un REST déjà en vol impose un rattrapage post-connexion", async () => {
+    render(<TableauDeBord />);
+    await screen.findByRole("heading", { name: "Ton espace de progression" });
+    await waitFor(() => expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy());
+
+    let resolveProfil!: (value: typeof profilDeBase) => void;
+    let resolveResume!: (value: typeof resumeDashboardDeBase) => void;
+    let resolveTickets!: (value: typeof ticketsDeBase) => void;
+    vi.mocked(recupererProfil).mockReturnValueOnce(new Promise((resolve) => { resolveProfil = resolve; }));
+    vi.mocked(recupererResumeDashboard).mockReturnValueOnce(new Promise((resolve) => { resolveResume = resolve; }));
+    vi.mocked(recupererTicketsTirage).mockReturnValueOnce(new Promise((resolve) => { resolveTickets = resolve; }));
+    act(() => window.dispatchEvent(new Event("focus")));
+    await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(2));
+
+    act(() => gestionnaires.get("connect")?.(undefined));
+    await act(async () => {
+      resolveProfil(profilDeBase);
+      resolveResume(resumeDashboardDeBase);
+      resolveTickets(ticketsDeBase);
+    });
+
+    await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(3));
+    expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy();
+  });
+
+  test("signale l’échec du rattrapage après connect et conserve les données", async () => {
+    render(<><DashboardToastHost langue="fr" /><TableauDeBord /></>);
+    await screen.findByRole("heading", { name: "Ton espace de progression" });
+    await waitFor(() => expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy());
+
+    vi.mocked(recupererProfil).mockRejectedValueOnce(new ErreurApi("Erreur réseau", 0));
+    vi.mocked(recupererResumeDashboard).mockRejectedValueOnce(new ErreurApi("Erreur réseau", 0));
+    vi.mocked(recupererTicketsTirage).mockRejectedValueOnce(new ErreurApi("Erreur réseau", 0));
+    act(() => gestionnaires.get("connect")?.(undefined));
+
+    await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("L’activité récente est temporairement indisponible.");
+  });
+
+  test("rattrape les données au retour réseau après un échec", async () => {
+    render(<><DashboardToastHost langue="fr" /><TableauDeBord /></>);
+    await screen.findByRole("heading", { name: "Ton espace de progression" });
+    await waitFor(() => expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy());
+
+    act(() => gestionnaires.get("disconnect")?.(undefined));
+    vi.mocked(recupererProfil).mockRejectedValueOnce(new ErreurApi("Erreur réseau", 0));
+    vi.mocked(recupererResumeDashboard).mockRejectedValueOnce(new ErreurApi("Erreur réseau", 0));
+    vi.mocked(recupererTicketsTirage).mockRejectedValueOnce(new ErreurApi("Erreur réseau", 0));
+    vi.mocked(recupererCartesAGratter).mockRejectedValueOnce(new ErreurApi("Erreur réseau", 0));
+
+    act(() => gestionnaires.get("connect")?.(undefined));
+    expect((await screen.findByRole("alert")).textContent).toContain("L’activité récente est temporairement indisponible.");
+
+    act(() => window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(4));
+    expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
+    await userEvent.click(screen.getByRole("button", { name: "Fermer la notification" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Les tickets de tirage sont temporairement indisponibles."));
   });
 
   test("affiche l’icône pièce devant chaque montant de l’activité récente", async () => {
@@ -194,13 +304,29 @@ describe("TableauDeBord", () => {
     expect(detailsVisite).not.toContain("Session non fournie");
     expect(detailsVisite).not.toContain("Session not provided");
     const pointsIcon = lignes?.[0].querySelector<HTMLImageElement>("img[data-icon='points'].skuup-generated-icon");
-    expect(new URL(pointsIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/icons/ui/points.png#v=24a670d7");
+    expect(new URL(pointsIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/icons/ui/points.png?v=24a670d7");
     expect(lignes?.[0].textContent).toContain("+5");
     const valeur = lignes?.[0].querySelector<HTMLElement>(".skuup-viewer-v3-activity-value");
     expect(valeur?.getAttribute("role")).toBe("group");
     expect(valeur?.getAttribute("aria-label")).toBe("+5 points");
     expect(valeur?.classList.contains("is-neutral")).toBe(false);
     expect(pointsIcon?.closest(".skuup-viewer-v3-activity-value")).toBe(valeur);
+  });
+
+  test("ouvre l’activité récente dans une modale accessible depuis le CTA", async () => {
+    const user = userEvent.setup();
+    render(<TableauDeBord />);
+    const trigger = await screen.findByRole("button", { name: "Voir l’activité" });
+    await user.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Historique de l’activité" });
+    expect(within(dialog).getByText("Visite quotidienne")).toBeTruthy();
+    expect(dialog.querySelector(".skuup-viewer-v3-activity-item .skuup-viewer-v3-activity-icon")).toBeTruthy();
+    expect(dashboardShellCss).toContain(".skuup-activity-history-dialog .skuup-viewer-v3-activity-item { display: grid;");
+    expect(dashboardShellCss).toContain("grid-template-columns: 2rem minmax(0, 1fr) auto;");
+    expect(dashboardShellCss).toMatch(/\.skuup-activity-history-dialog \.skuup-viewer-v3-activity-value \{[^}]*color:\s*var\(--dashboard-ink\);/);
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Historique de l’activité" })).toBeNull());
+    expect(document.activeElement).toBe(trigger);
   });
 
   test("affiche un achat boutique dans l’activité récente en français avec l’icône points", async () => {
@@ -285,6 +411,16 @@ describe("TableauDeBord", () => {
     expect(ligne?.lastElementChild).toBe(valeur);
   });
 
+  test("représente les visites quotidiennes par un calendrier dans l’activité", async () => {
+    render(<TableauDeBord />);
+
+    const liste = await screen.findByRole("list", { name: "Activité récente" });
+    const visite = within(liste).getByText("Visite quotidienne").closest("li");
+
+    const calendar = visite?.querySelector<HTMLImageElement>(".skuup-viewer-v3-activity-icon img.skuup-generated-icon");
+    expect(new URL(calendar?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/dashboard/icons/calendar.png?v=d4edec7a");
+  });
+
   test("n’affiche ni compteur ni raccourci dans le bloc des cartes à gratter", async () => {
     render(<TableauDeBord />);
 
@@ -295,6 +431,48 @@ describe("TableauDeBord", () => {
     expect(within(bloc as HTMLElement).queryByRole("link", { name: "Voir toutes les cartes" })).toBeNull();
   });
 
+  test("illustre les cartes encore disponibles et garde le compteur des cartes utilisées", async () => {
+    vi.mocked(recupererCartesAGratter).mockResolvedValue([
+      { id: "card-3", userId: "user-1", streakPalier: 3, grattee: false, gainType: null, gainMontant: null, createdAt: dateActiviteRecente(), gratteeAt: null },
+      { id: "card-7", userId: "user-1", streakPalier: 7, grattee: false, gainType: null, gainMontant: null, createdAt: dateActiviteRecente(), gratteeAt: null },
+      { id: "card-14", userId: "user-1", streakPalier: 14, grattee: true, gainType: "POINTS", gainMontant: 25, createdAt: dateActiviteRecente(), gratteeAt: dateActiviteRecente() },
+    ]);
+
+    render(<TableauDeBord />);
+
+    const titre = await screen.findByRole("heading", { name: "Cartes à gratter" });
+    const bloc = titre.closest(".skuup-dashboard-panel") as HTMLElement;
+    const images = [...bloc.querySelectorAll<HTMLImageElement>(".skuup-viewer-v3-scratch-card-image")];
+
+    expect(images.map(nextImageSource)).toEqual([
+      "/assets/dashboard/rewards/scratch-ticket-classic.png",
+      "/assets/dashboard/rewards/scratch-ticket-classic.png",
+    ]);
+    expect(bloc.textContent).toContain("2 cartes dans ton inventaire");
+    expect(bloc.textContent).toContain("1 déjà utilisée");
+    expect(bloc.querySelector(".skuup-viewer-v3-card-art-list button")).toBeNull();
+    expect(within(bloc).getByRole("button", { name: /gratter/i })).toHaveProperty("disabled", false);
+  });
+
+  test("affiche une illustration pour chacune des deux cartes de l’inventaire", async () => {
+    vi.mocked(recupererCartesAGratter).mockResolvedValue([
+      { id: "classic-1", userId: "user-1", streakPalier: 7, grattee: false, gainType: null, gainMontant: null, createdAt: dateActiviteRecente(), gratteeAt: null },
+      { id: "premium-1", userId: "user-1", streakPalier: 14, grattee: false, gainType: null, gainMontant: null, createdAt: dateActiviteRecente(), gratteeAt: null },
+    ]);
+
+    render(<TableauDeBord />);
+
+    const titre = await screen.findByRole("heading", { name: "Cartes à gratter" });
+    const bloc = titre.closest(".skuup-dashboard-panel") as HTMLElement;
+    const images = [...bloc.querySelectorAll<HTMLImageElement>(".skuup-viewer-v3-scratch-card-image")];
+
+    expect(images.map(nextImageSource)).toEqual([
+      "/assets/dashboard/rewards/scratch-ticket-classic.png",
+      "/assets/dashboard/rewards/scratch-ticket-premium.png",
+    ]);
+    expect(bloc.textContent).toContain("2 cartes dans ton inventaire");
+  });
+
   test("affiche le titre Dashboard sans logo S ni KPI dans son bloc", async () => {
     render(<TableauDeBord />);
 
@@ -303,10 +481,9 @@ describe("TableauDeBord", () => {
     const title = hero.querySelector("#viewer-dashboard-title");
 
     expect(logo).toBeNull();
-    const titleIcon = imagesForSource(title ?? hero, "/assets/icons/ui/analytics.png")[0];
-    expect(title?.className).toContain("flex items-center gap-3");
-    expect(titleIcon?.className).toContain("skuup-generated-icon size-10 shrink-0");
-    expect(imagesForSource(title ?? hero, "/assets/icons/ui/analytics.png")).toHaveLength(1);
+    expect(imagesForSource(title ?? hero, "/assets/dashboard/icons/activity.png")).toHaveLength(0);
+    expect(title?.textContent).toBe("Ton espace de progression");
+    expect(hero.querySelector(".skuup-kicker")).toBeNull();
     expect(hero.querySelectorAll(".skuup-stat-card")).toHaveLength(0);
     expect(hero.querySelector("img[src*='coin-points-transparent']")).toBeNull();
   });
@@ -416,26 +593,119 @@ describe("TableauDeBord", () => {
     expect(await screen.findByText("Chargement de l’activité…")).toBeDefined();
   });
 
-  test("affiche le chargement indépendant des cartes et des tickets", async () => {
-    vi.mocked(recupererCartesAGratter).mockImplementation(() => new Promise(() => undefined));
+  test("garde les panneaux de hasard neutres pendant le chargement des participations", async () => {
     vi.mocked(recupererTicketsTirage).mockImplementation(() => new Promise(() => undefined));
 
     render(<TableauDeBord />);
 
-    expect(await screen.findByText("Chargement des cartes…")).toBeDefined();
-    expect(screen.getByText("Chargement des tickets…")).toBeDefined();
+    expect(await screen.findByText("Aucun tirage ouvert.")).toBeTruthy();
+    expect(await screen.findByText("Aucune carte dans ton inventaire.")).toBeTruthy();
+    expect(screen.getByText("Chargement des participations…")).toBeDefined();
+    expect(recupererCartesAGratter).toHaveBeenCalledTimes(1);
   });
 
-  test("annonce l indisponibilité de la loterie sans masquer le dashboard", async () => {
-    vi.mocked(recupererTiragesPublics).mockRejectedValue(new ErreurApi("Erreur réseau", 0));
+  test("affiche un grattage actif pour une carte confirmée et garde le suivi API", async () => {
+    vi.mocked(recupererCartesAGratter).mockResolvedValue([
+      { id: "card-1", userId: "user-1", streakPalier: 3, grattee: false, gainType: null, gainMontant: null, createdAt: dateActiviteRecente(), gratteeAt: null },
+      { id: "card-2", userId: "user-1", streakPalier: 7, grattee: true, gainType: null, gainMontant: null, createdAt: dateActiviteRecente(), gratteeAt: dateActiviteRecente() },
+    ]);
 
     render(<TableauDeBord />);
 
-    expect(await screen.findByText("La loterie en cours est temporairement indisponible.")).toBeDefined();
-    expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
+    const actionGrattage = await screen.findByRole("button", { name: "Gratter la carte" });
+    expect(actionGrattage).toHaveProperty("disabled", false);
+    expect(document.querySelectorAll(".skuup-viewer-v3-card-inventory-summary .sr-only")[0]?.textContent)
+      .toBe("1 carte dans ton inventaire · 1 déjà utilisée");
+    expect(screen.queryByRole("link", { name: "Consulter les récompenses" })).toBeNull();
+    expect(preparerCarteAGratter).not.toHaveBeenCalled();
+    expect(gratterCarte).not.toHaveBeenCalled();
+    expect(recupererTiragesPublics).not.toHaveBeenCalled();
   });
 
-  test("présente uniquement le tirage courant et sa participation", async () => {
+  test("conserve l’inventaire confirmé si son actualisation échoue", async () => {
+    vi.mocked(recupererCartesAGratter).mockResolvedValueOnce([
+      { id: "card-1", userId: "user-1", streakPalier: 3, grattee: false, gainType: null, gainMontant: null, createdAt: dateActiviteRecente(), gratteeAt: null },
+    ]);
+    render(<><DashboardToastHost langue="fr" /><TableauDeBord /></>);
+    expect(await screen.findByRole("button", { name: "Gratter la carte" })).toHaveProperty("disabled", false);
+    expect(document.querySelectorAll(".skuup-viewer-v3-card-inventory-summary .sr-only")[0]?.textContent)
+      .toBe("1 carte dans ton inventaire");
+
+    vi.mocked(recupererCartesAGratter).mockRejectedValueOnce(new ErreurApi("Indisponible", 503));
+    act(() => gestionnaires.get("scratch-card:unlocked")?.(undefined));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("L’inventaire des cartes est temporairement indisponible.");
+    expect(document.querySelectorAll(".skuup-viewer-v3-card-inventory-summary .sr-only")[0]?.textContent)
+      .toBe("1 carte dans ton inventaire");
+  });
+
+  test("ouvre le ticket sélectionné et prépare son résultat via l’API", async () => {
+    const card = { id: "card-1", userId: "user-1", streakPalier: 3, grattee: false, gainType: null, gainMontant: null, createdAt: dateActiviteRecente(), gratteeAt: null };
+    vi.mocked(recupererCartesAGratter).mockResolvedValue([card]);
+    vi.mocked(preparerCarteAGratter).mockResolvedValue({ carte: { ...card, gainType: "points", gainMontant: 5 } });
+
+    render(<TableauDeBord />);
+    fireEvent.click(await screen.findByRole("button", { name: "Gratter la carte" }));
+
+    expect(await screen.findByRole("dialog", { name: "Gratte pour découvrir" })).toBeTruthy();
+    await waitFor(() => expect(preparerCarteAGratter).toHaveBeenCalledWith("card-1"));
+    expect(gratterCarte).not.toHaveBeenCalled();
+  });
+
+  test("neutralise les détails publics des tirages sans masquer les KPI personnels", async () => {
+    render(<TableauDeBord />);
+
+    expect(await screen.findByText("Aucun tirage ouvert.")).toBeTruthy();
+    expect(screen.getByText("Aucune carte dans ton inventaire.")).toBeTruthy();
+    const emptyInventory = screen.getByText("Aucune carte dans ton inventaire.").closest(".skuup-viewer-v3-card-inventory-empty");
+    const emptyInventoryIcon = emptyInventory?.querySelector("img");
+    expect(emptyInventoryIcon?.getAttribute("width")).toBe("120");
+    expect(emptyInventoryIcon?.getAttribute("height")).toBe("120");
+    expect(emptyInventoryIcon?.getAttribute("sizes")).toBe("(min-width: 1500px) 120px, 8vw");
+    const emptyParticipation = screen.getByText("Aucune participation pour le moment.").closest(".skuup-viewer-v3-empty-panel");
+    expect(emptyParticipation?.querySelector("img, svg")).toBeNull();
+    expect(document.querySelector(".skuup-viewer-v3-activity-list")?.classList.contains("mt-4")).toBe(false);
+    expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("0")).toBeDefined();
+    expect(recupererTiragesPublics).not.toHaveBeenCalled();
+  });
+
+  test("structure les états neutres et rend la liste de participations accessible au clavier", async () => {
+    vi.mocked(recupererTicketsTirage).mockResolvedValue({
+      tickets: Array.from({ length: 4 }, (_, index) => ({
+        ticketId: `ticket-${index + 1}`,
+        raffleId: `raffle-${index + 1}`,
+        raffleTitre: `Tirage ${index + 1}`,
+        raffleStatut: "OUVERT",
+        obtenuLe: "2026-10-02T10:00:00.000Z",
+        gagnant: false,
+        lot: null,
+      })),
+      page: 1,
+      limit: 10,
+      total: 4,
+      totalPages: 1,
+    });
+
+    render(<TableauDeBord />);
+
+    const neutralCopy = await screen.findByText("Aucun tirage ouvert.");
+    const neutralState = neutralCopy.closest(".skuup-viewer-v3-neutral-state");
+    expect(neutralState?.querySelector(".skuup-viewer-v3-empty-icon")).not.toBeNull();
+    expect(neutralCopy.closest(".skuup-viewer-v3-empty-copy")).not.toBeNull();
+    expect(screen.queryByText("Indisponible pour le moment")).toBeNull();
+
+    const list = await screen.findByRole("list", { name: "Tes participations" });
+    expect(list.getAttribute("tabindex")).toBe("0");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    Object.defineProperty(list, "scrollHeight", { configurable: true, value: 500 });
+    Object.defineProperty(list, "clientHeight", { configurable: true, value: 160 });
+    list.scrollTop = 0;
+    fireEvent.keyDown(list, { key: "End" });
+    expect(list.scrollTop).toBe(340);
+  });
+
+  test("affiche les participations personnelles sans charger les données publiques du tirage", async () => {
     vi.mocked(recupererTicketsTirage).mockResolvedValue({
       tickets: [
         { ticketId: "ticket-current", raffleId: "draw-current", raffleTitre: "Tirage octobre · simulation", raffleStatut: "OUVERT", obtenuLe: "2026-10-02T10:00:00.000Z", gagnant: false, lot: null },
@@ -450,14 +720,15 @@ describe("TableauDeBord", () => {
 
     render(<TableauDeBord />);
 
-    expect(await screen.findByRole("heading", { name: "Tirage octobre · simulation" })).toBeDefined();
-    expect(screen.queryByText(/1 ticket pour ce tirage/)).toBeNull();
-    expect(screen.queryByText("Tirage septembre · archive")).toBeNull();
-    expect(screen.queryByText(/tickets? disponible/i)).toBeNull();
-    expect(screen.getByRole("button", { name: "S’inscrire" })).toBeDefined();
+    expect(await screen.findByRole("list", { name: "Tes participations" })).toBeDefined();
+    expect(screen.getByText("Tirage octobre · simulation")).toBeDefined();
+    expect(screen.getByText("Tirage septembre · archive")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "S’inscrire" })).toBeNull();
+    expect(screen.queryByText("Carte cadeau")).toBeNull();
+    expect(recupererTiragesPublics).not.toHaveBeenCalled();
   });
 
-  test("garde un aperçu de deux lots et renvoie vers le détail sans faire défiler la carte", async () => {
+  test("n’affiche pas les lots publics ni un lien d’inscription depuis le dashboard", async () => {
     vi.mocked(recupererTiragesPublics).mockResolvedValue([{
       id: "draw-current", titre: "Tirage octobre · simulation", description: "Description longue masquée dans l’aperçu.",
       dateOuverture: "2026-10-01T00:00:00.000Z", dateTirage: "2026-10-31T00:00:00.000Z", statut: "OUVERT",
@@ -468,12 +739,12 @@ describe("TableauDeBord", () => {
 
     render(<TableauDeBord />);
 
-    expect(await screen.findByText("Lot 1")).toBeDefined();
-    expect(screen.getByText("Lot 2")).toBeDefined();
-    expect(screen.queryByText("Lot 3")).toBeNull();
-    expect(screen.getByRole("link", { name: "Voir les 5 lots" }).getAttribute("href")).toBe("/dashboard/tirages");
+    expect(await screen.findByText("Aucun tirage ouvert.")).toBeTruthy();
+    expect(screen.queryByText(/Lot [1-5]/)).toBeNull();
     expect(screen.queryByText("Description longue masquée dans l’aperçu.")).toBeNull();
-    expect(screen.getByRole("button", { name: "S’inscrire" })).toBeDefined();
+    expect(screen.queryByRole("link", { name: /Voir les 5 lots/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "S’inscrire" })).toBeNull();
+    expect(recupererTiragesPublics).not.toHaveBeenCalled();
   });
 
   test("conserve les sections disponibles lorsqu une section secondaire échoue", async () => {
@@ -481,7 +752,8 @@ describe("TableauDeBord", () => {
 
     render(<TableauDeBord />);
 
-    expect(await screen.findByText("L’activité récente est temporairement indisponible.")).toBeDefined();
+    expect(await screen.findByRole("button", { name: "Réessayer" })).toBeDefined();
+    expect(screen.queryByText("L’activité récente est temporairement indisponible.")).toBeNull();
     expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("heading", { name: "Cartes à gratter" })).toBeDefined();
   });
@@ -493,7 +765,8 @@ describe("TableauDeBord", () => {
 
     render(<TableauDeBord />);
 
-    await screen.findByText("L’activité récente est temporairement indisponible.");
+    await screen.findByRole("button", { name: "Réessayer" });
+    expect(screen.queryByText("L’activité récente est temporairement indisponible.")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
 
     expect(await screen.findByText("Visite quotidienne", { exact: true })).toBeDefined();
@@ -544,26 +817,25 @@ describe("TableauDeBord", () => {
     expect(listerStreams).not.toHaveBeenCalled();
   });
 
-  test("recharge les cartes après une notification temps réel", async () => {
+  test("ne réactive pas les appels de grattage après une mise à jour temps réel", async () => {
     render(<TableauDeBord />);
 
-    expect(await screen.findByText(/Aucune carte disponible/)).toBeDefined();
-
-    await waitFor(() => {
-      expect(gestionnaires.get("scratch-card:unlocked")).toBeDefined();
-    });
-    const gestionnaireCarte = gestionnaires.get("scratch-card:unlocked");
+    expect(await screen.findByText("Aucun tirage ouvert.")).toBeTruthy();
     act(() => {
-      gestionnaireCarte?.({ carteId: "carte-1", streakPalier: 7 });
+      gestionnaires.get("points:updated")?.({ soldePoints: 145, montant: 25, type: "WATCH_TIME" });
     });
 
-    await waitFor(() => expect(recupererCartesAGratter).toHaveBeenCalledTimes(2));
+    expect((await screen.findAllByText("145")).length).toBeGreaterThanOrEqual(1);
+    expect(recupererCartesAGratter).toHaveBeenCalledTimes(2);
+    expect(preparerCarteAGratter).not.toHaveBeenCalled();
+    expect(gratterCarte).not.toHaveBeenCalled();
+    expect(recupererTiragesPublics).not.toHaveBeenCalled();
   });
 
   test("valide automatiquement la visite quotidienne à la connexion", async () => {
     vi.mocked(enregistrerVisiteQuotidienne).mockResolvedValue({ streakActuel: 4, streakMax: 5, soldePoints: 125, pointsCredites: 5, carteDebloquee: null });
     vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, derniereVisiteAt: "2026-08-16T10:00:00.000Z" });
-    render(<><TopbarDashboard profil={{ ...profilDeBase, role: "VIEWER" }} /><TableauDeBord /></>);
+    render(<><DashboardToastHost langue="fr" /><TopbarDashboard profil={{ ...profilDeBase, role: "VIEWER" }} /><TableauDeBord /></>);
 
     await waitFor(() => expect(enregistrerVisiteQuotidienne).toHaveBeenCalledTimes(1));
     const confirmation = await screen.findByText("Visite confirmée : +5 points.");
@@ -574,81 +846,19 @@ describe("TableauDeBord", () => {
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
     await waitFor(() => expect(recupererAnnoncesViewer).toHaveBeenCalled());
     expect(document.querySelector(".skuup-viewer-notification-toast")?.textContent).toContain("Visite confirmée : +5 points.");
-    await waitFor(() => expect(document.querySelector(".skuup-viewer-notification-toast")).toBeNull(), { timeout: 6000 });
     expect(screen.getAllByText("125").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("4 j")).toBeDefined();
+    expect(screen.getByText("4 jours")).toBeDefined();
   }, 8000);
 
-  test("permet de gratter une carte et affiche le gain fonctionnel", async () => {
-    const carte = { id: "card-1", userId: "user-1", streakPalier: 7, grattee: false, gainType: "points", gainMontant: 10, createdAt: "2026-08-16T10:00:00.000Z", gratteeAt: null };
-    vi.mocked(recupererCartesAGratter).mockResolvedValue([carte]);
-    vi.mocked(preparerCarteAGratter).mockResolvedValue({ carte });
-    vi.mocked(gratterCarte).mockResolvedValue({ carte: { id: "card-1", userId: "user-1", streakPalier: 7, grattee: true, gainType: "points", gainMontant: 10, createdAt: "2026-08-16T10:00:00.000Z", gratteeAt: "2026-08-16T11:00:00.000Z" }, ticketCree: false });
-    let efface = false;
-    const gradient = { addColorStop: vi.fn() };
-    const contexteVoile = {
-      setTransform: vi.fn(),
-      createLinearGradient: vi.fn(() => gradient),
-      fillRect: vi.fn(() => { efface = false; }),
-      strokeStyle: "",
-      lineWidth: 1,
-      beginPath: vi.fn(),
-      moveTo: vi.fn(),
-      lineTo: vi.fn(),
-      stroke: vi.fn(),
-      globalCompositeOperation: "source-over",
-      fillStyle: "",
-      textAlign: "center",
-      textBaseline: "middle",
-      font: "",
-      fillText: vi.fn(),
-      getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => {
-        const data = new Uint8ClampedArray(width * height * 4);
-        for (let i = 3; i < data.length; i += 4) data[i] = efface ? 0 : 255;
-        return { data } as ImageData;
-      }),
-      arc: vi.fn(),
-      fill: vi.fn(() => { efface = true; }),
-    };
-    const fichierMasque = `${process.cwd()}/public/assets/dashboard/rewards/scratch-tier-07-foil-mask.png`;
-    const { data: alphaMasque } = await sharp(fichierMasque).resize(300, 150, { fit: "fill" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    const contexteMasque = {
-      clearRect: vi.fn(),
-      drawImage: vi.fn(),
-      getImageData: vi.fn(() => ({ data: alphaMasque } as unknown as ImageData)),
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
-      return (this.closest(".skuup-scratch-canvas-wrap") ? contexteVoile : contexteMasque) as unknown as CanvasRenderingContext2D;
-    });
-    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
-    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(1671);
-    const rectOriginal = HTMLElement.prototype.getBoundingClientRect;
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      if (this.classList.contains("skuup-scratch-canvas-wrap") || this instanceof HTMLCanvasElement) {
-        return { x: 0, y: 0, left: 0, top: 0, right: 300, bottom: 150, width: 300, height: 150, toJSON: () => ({}) } as DOMRect;
-      }
-      return rectOriginal.call(this);
-    });
-    render(<><TopbarDashboard profil={{ ...profilDeBase, role: "VIEWER" }} /><TableauDeBord /></>);
+  test("garde le grattage neutralisé sans appeler ses endpoints", async () => {
+    render(<TableauDeBord />);
 
-    await screen.findByText("Palier 7 j");
-    await userEvent.click(screen.getByRole("button", { name: "Gratter la carte" }));
-
-    expect(await screen.findByRole("dialog", { name: "Gratte pour découvrir" })).toBeDefined();
-    const imageMasque = document.querySelector<HTMLImageElement>(".skuup-scratch-modal-mask-source");
-    expect(imageMasque).not.toBeNull();
-    fireEvent.load(imageMasque!);
-    expect(preparerCarteAGratter).toHaveBeenCalledWith("card-1");
-    expect(await screen.findByText("+10 points")).toBeDefined();
+    expect(await screen.findByText("Aucun tirage ouvert.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Gratter la carte" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Gratter automatiquement" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Gratte pour découvrir" })).toBeNull();
+    expect(recupererCartesAGratter).toHaveBeenCalledTimes(1);
+    expect(preparerCarteAGratter).not.toHaveBeenCalled();
     expect(gratterCarte).not.toHaveBeenCalled();
-
-    const boutonAuto = screen.getByRole("button", { name: "Gratter automatiquement" });
-    await waitFor(() => expect(boutonAuto.hasAttribute("disabled")).toBe(false));
-    await userEvent.click(boutonAuto);
-    await waitFor(() => expect(gratterCarte).toHaveBeenCalledWith("card-1"));
-    const confirmation = await screen.findByText("+10 points", { selector: ".skuup-viewer-notification-toast" });
-    expect(confirmation.closest(".skuup-viewer-notification-toast")?.textContent).toContain("Carte à gratter");
-    expect(document.querySelector(".skuup-viewer-v3-hero-copy")?.textContent).not.toContain("+10 points");
-    expect(screen.queryByText("Palier 7 j")).toBeNull();
   });
 });

@@ -12,9 +12,8 @@ import {
 import { usePathname } from "next/navigation";
 import { MenuCompteDashboard } from "@/components/dashboard/MenuCompteDashboard";
 import {
-  ecouterNotificationsDashboard,
   ecouterStatutTirageDashboard,
-  type DashboardNotification,
+  publierNotificationDashboard,
 } from "@/lib/dashboard-notifications";
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
 import {
@@ -93,10 +92,12 @@ async function calculerTotalAnnoncesNonLues(
 
 export function TopbarDashboard({
   profil,
+  title,
   notificationLabel = "Notifications",
   admin = false,
 }: {
   profil: Profil | null;
+  title?: string;
   notificationLabel?: string;
   admin?: boolean;
 }) {
@@ -125,9 +126,6 @@ export function TopbarDashboard({
   const [erreur, setErreur] = useState(false);
   const [annonceSelectionnee, setAnnonceSelectionnee] =
     useState<AnnonceViewer | null>(null);
-  const [notificationToast, setNotificationToast] =
-    useState<DashboardNotification | null>(null);
-  const expirationToast = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dialogueAnnonce = useRef<HTMLDivElement>(null);
   const boutonNotifications = useRef<HTMLButtonElement>(null);
   const popoverNotifications = useRef<HTMLElement>(null);
@@ -229,7 +227,13 @@ export function TopbarDashboard({
         }
       })
       .catch(() => {
-        // Sans une réponse exacte, le badge reste masqué.
+        // Sans réponse exacte, le badge reste masqué et l’erreur est coalescée
+        // par le bus si le rafraîchissement temps réel recommence.
+        publierNotificationDashboard(
+          langue === "en" ? "Notifications" : "Notifications",
+          langue === "en" ? "Unable to refresh the unread notification count." : "Impossible d’actualiser le nombre de notifications non lues.",
+          "error",
+        );
       });
 
     return () => {
@@ -241,6 +245,7 @@ export function TopbarDashboard({
     annoncesLuesHydratees,
     profil?.id,
     signatureLectures,
+    langue,
   ]);
 
   const chargerAnnonces = useCallback(async () => {
@@ -258,11 +263,18 @@ export function TopbarDashboard({
         setAnnoncesChargeesPour(profilId);
       }
     } catch {
-      if (idRequete === requeteAnnonces.current) setErreur(true);
+      if (idRequete === requeteAnnonces.current) {
+        setErreur(true);
+        publierNotificationDashboard(
+          langue === "en" ? "Announcements" : "Annonces",
+          langue === "en" ? "Unable to load announcements." : "Impossible de charger les annonces.",
+          "error",
+        );
+      }
     } finally {
       if (idRequete === requeteAnnonces.current) setChargement(false);
     }
-  }, [profil?.id]);
+  }, [langue, profil?.id]);
 
   useEffect(() => {
     const profilId = profil?.id;
@@ -372,28 +384,18 @@ export function TopbarDashboard({
         setCurseurSuivant(resultat.nextCursor);
       }
     } catch {
-      if (idRequete === requeteAnnonces.current) setErreur(true);
+      if (idRequete === requeteAnnonces.current) {
+        setErreur(true);
+        publierNotificationDashboard(
+          langue === "en" ? "Announcements" : "Annonces",
+          langue === "en" ? "Unable to load more announcements." : "Impossible de charger les annonces suivantes.",
+          "error",
+        );
+      }
     } finally {
       if (idRequete === requeteAnnonces.current) setChargementSuivant(false);
     }
   }
-
-  useEffect(() => {
-    if (!profil?.id || admin) return;
-    const unsubscribe = ecouterNotificationsDashboard((notification) => {
-      setNotificationToast(notification);
-      if (expirationToast.current) clearTimeout(expirationToast.current);
-      expirationToast.current = setTimeout(
-        () => setNotificationToast(null),
-        5000,
-      );
-    });
-    return () => {
-      unsubscribe();
-      if (expirationToast.current) clearTimeout(expirationToast.current);
-      expirationToast.current = null;
-    };
-  }, [admin, profil?.id]);
 
   useEffect(() => {
     if (!profil?.id || admin) return;
@@ -466,10 +468,12 @@ export function TopbarDashboard({
   function rendreAnnonces() {
     return (
       <>
-        {chargement || (profil?.id && !annoncesChargees) ? (
+        {chargement || (!erreur && profil?.id && !annoncesChargees) ? (
           <p role="status">Chargement des annonces…</p>
         ) : erreur && annoncesActuelles.length === 0 ? (
-          <p role="alert">Impossible de charger les annonces.</p>
+          <button type="button" className="skuup-viewer-notification-item" onClick={() => void chargerAnnonces()}>
+            {langue === "en" ? "Retry" : "Réessayer"}
+          </button>
         ) : annoncesActuelles.length ? (
           annoncesActuelles.map((annonce) => {
             const nonLue =
@@ -498,7 +502,9 @@ export function TopbarDashboard({
           <p>Aucune annonce disponible.</p>
         )}
         {erreur && annoncesActuelles.length > 0 && (
-          <p role="alert">Impossible de charger les annonces suivantes.</p>
+          <button type="button" className="skuup-viewer-notification-item" onClick={() => void chargerPageSuivante()}>
+            {langue === "en" ? "Retry" : "Réessayer"}
+          </button>
         )}
         {curseurAnnoncesActuel && (
           <button
@@ -559,6 +565,7 @@ export function TopbarDashboard({
 
   return (
     <div className="skuup-viewer-topbar">
+      {title && <h1 className="skuup-viewer-topbar-title">{title}</h1>}
       <div className="skuup-viewer-topbar-actions">
         <div className="relative skuup-notification-anchor">
           <button
@@ -570,7 +577,7 @@ export function TopbarDashboard({
             aria-controls="viewer-notifications"
             onClick={basculerNotifications}
           >
-            <SkkupIcon name="bell" size={28} />
+            <SkkupIcon name="notificationBell" size={28} />
             {notificationsNonLues > 0 && (
               <span
                 className="skuup-viewer-notification-badge"
@@ -629,18 +636,6 @@ export function TopbarDashboard({
           )}
         </div>
         <MenuCompteDashboard profil={profil} />
-        {notificationToast && (
-          <div
-            className="skuup-viewer-notification-toast"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <strong>{notificationToast.title}</strong>
-            <br />
-            {notificationToast.message}
-          </div>
-        )}
       </div>
       {annonceSelectionnee &&
         typeof document !== "undefined" &&

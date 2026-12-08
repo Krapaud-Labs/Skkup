@@ -20,6 +20,8 @@ vi.mock("@/components/i18n/LanguageProvider", async () => {
 const genererCodeAppariement = vi.hoisted(() => vi.fn());
 const listerAppareilsApparies = vi.hoisted(() => vi.fn());
 const revoquerAppareil = vi.hoisted(() => vi.fn());
+const notifications = vi.hoisted(() => ({ publish: vi.fn() }));
+vi.mock("@/lib/dashboard-notifications", () => ({ publierNotificationDashboard: notifications.publish }));
 vi.mock("@/lib/extension", () => ({
   genererCodeAppariement,
   listerAppareilsApparies,
@@ -48,15 +50,34 @@ afterEach(() => {
 });
 
 describe("CodeAppariement", () => {
+  it("permet d’ouvrir et de fermer les navigateurs associés par un lien texte sans icône", async () => {
+    render(<CodeAppariement />);
+
+    const manage = screen.getByRole("button", { name: "Gérer les navigateurs associés" });
+    expect(manage.querySelector("img, svg")).toBeNull();
+    expect(manage.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(manage);
+    expect(await screen.findByRole("dialog")).toBeDefined();
+    expect(manage.getAttribute("aria-expanded")).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(manage.getAttribute("aria-expanded")).toBe("false");
+  });
+
   // ─── Génération et expiration du code ──────────────────────────────────────
 
-  it("n'affiche aucun code avant que l'utilisateur en demande un", () => {
+  it("réserve l’emplacement du code sans afficher de faux code avant la demande", () => {
     render(<CodeAppariement />);
 
     expect(genererCodeAppariement).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("button", { name: "Générer un code" }),
-    ).toBeDefined();
+    const codeSlot = screen.getByTestId("extension-pairing-code-slot");
+    expect(codeSlot.textContent).toContain("Le code apparaîtra ici");
+    expect(codeSlot.className).toContain("border");
+    expect(screen.queryByText(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/)).toBeNull();
+    const button = screen.getByRole("button", { name: "Générer un code" });
+    expect(button).toBeDefined();
+    expect(button.className).toContain("skuup-button-primary");
+    expect(button.querySelector("img")?.getAttribute("src")).toContain("key.png");
   });
 
   it("affiche le code généré et son temps restant", async () => {
@@ -72,6 +93,7 @@ describe("CodeAppariement", () => {
 
     expect(await screen.findByText("H4T7-K9MP-2XQZ")).toBeDefined();
     expect(screen.getByText(/Valable encore [45]:\d\d/)).toBeDefined();
+    expect(screen.queryByText("Le code apparaîtra ici")).toBeNull();
   });
 
   it("affiche les appareils exposés par le contrat et permet leur révocation", async () => {
@@ -105,6 +127,33 @@ describe("CodeAppariement", () => {
     await waitFor(() =>
       expect(revoquerAppareil).toHaveBeenCalledWith("pair-1"),
     );
+  });
+
+  it("affiche l’échec 503 de révocation uniquement en popup et garde la reprise", async () => {
+    const appareil = {
+      id: "pair-retry",
+      pairedAt: "2026-10-01T10:00:00.000Z",
+      expireAt: "2026-10-31T10:00:00.000Z",
+      statut: "ACTIF" as const,
+    };
+    listerAppareilsApparies.mockResolvedValue({ appareils: [appareil] });
+    revoquerAppareil
+      .mockRejectedValueOnce(new ErreurApi("Service indisponible.", 503))
+      .mockResolvedValueOnce(undefined);
+
+    render(<CodeAppariement devicesOpen />);
+    const revoke = await screen.findByRole("button", { name: "Révoquer" });
+    await userEvent.click(revoke);
+
+    await waitFor(() => expect(notifications.publish).toHaveBeenCalledWith("Appareils associés", "Service indisponible.", "error"));
+    expect(screen.queryByText("Service indisponible.", { selector: "p" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Appareils associés" })).toBeDefined();
+    expect(screen.getByText("Appareil associé")).toBeDefined();
+    expect(revoke.hasAttribute("disabled")).toBe(false);
+
+    await userEvent.click(revoke);
+    await waitFor(() => expect(revoquerAppareil).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText("Appareil associé")).toBeNull();
   });
 
   it("permet de relire l'état après une association dans l'extension", async () => {

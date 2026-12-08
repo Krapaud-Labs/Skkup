@@ -88,7 +88,7 @@ describe("ListeTirages", () => {
     const selection = await screen.findByRole("button", { name: /Tirage dashboard/ });
     expect(selection.querySelector(".skuup-raffle-card-status-line")).not.toBeNull();
     expect(selection.querySelector(".skuup-raffle-card-media .skuup-raffle-status")).toBeNull();
-    expect(selection.querySelector("img, svg")).toBeNull();
+    expect(selection.querySelector(".skuup-raffle-viewer-ticket")?.getAttribute("aria-hidden")).toBe("true");
     expect(selection.querySelector(".skuup-raffle-card-description")?.textContent).toContain("description utile");
     expect(Array.from(selection.querySelector(".skuup-raffle-card-body")!.children).map((element) => {
       if (element.classList.contains("skuup-raffle-card-status-line")) return "status";
@@ -97,14 +97,13 @@ describe("ListeTirages", () => {
       if (element.classList.contains("skuup-raffle-card-description")) return "description";
       if (element.classList.contains("skuup-raffle-card-meta")) return "metadata";
       return "unexpected";
-    })).toEqual(["status", "title", "prize", "description", "metadata"]);
+    })).toEqual(["title", "status", "prize", "description", "metadata"]);
     const detail = document.getElementById("raffle-detail-tirage-dashboard");
-    expect(detail?.querySelector(".skuup-dashboard-raffle-detail-icon img")?.getAttribute("src")).toContain("draws-v2.png");
     expect(detail?.querySelector(".skuup-raffle-art")).not.toBeNull();
     expect(detail?.querySelector(".skuup-raffle-art img")?.getAttribute("src")).toBe("https://example.test/lot.png");
   });
 
-  test("keeps dashboard cards pictogram-free and shows the draw icon in detail without a prize image", async () => {
+  test("shows the ticket pictogram in the Viewer list and uses it as the detail fallback", async () => {
     cheminActif.value = "/dashboard/tirages";
     vi.mocked(listerTirages).mockResolvedValue([{
       id: "tirage-dashboard-sans-image",
@@ -121,10 +120,9 @@ describe("ListeTirages", () => {
     render(<ListeTirages />);
 
     const selection = await screen.findByRole("button", { name: /Tirage sans image/ });
-    expect(selection.querySelector("img, svg")).toBeNull();
+    expect(selection.querySelector(".skuup-raffle-viewer-ticket")?.getAttribute("aria-hidden")).toBe("true");
     const detail = document.getElementById("raffle-detail-tirage-dashboard-sans-image");
-    expect(detail?.querySelector(".skuup-dashboard-raffle-detail-icon img")?.getAttribute("src")).toContain("draws-v2.png");
-    expect(detail?.querySelector(".skuup-raffle-art")).toBeNull();
+    expect(detail?.querySelector(".skuup-raffle-art-ticket img")?.getAttribute("src")).toContain("raffle-ticket.png");
   });
 
   test("affiche un état vide", async () => {
@@ -160,7 +158,30 @@ describe("ListeTirages", () => {
 
     render(<ListeTirages />);
 
-    expect(await screen.findAllByText("Date indisponible")).toHaveLength(4);
+    expect(await screen.findAllByText("Date indisponible")).toHaveLength(5);
+  });
+
+  test("shows the official play icon on the dashboard participation button", async () => {
+    cheminActif.value = "/dashboard/tirages";
+    vi.mocked(listerTirages).mockResolvedValue([{
+      id: "tirage-dashboard-ouvert",
+      titre: "Tirage dashboard ouvert",
+      description: "",
+      dateOuverture: "2026-08-15T18:00:00.000Z",
+      dateTirage: "2026-08-20T18:00:00.000Z",
+      statut: "OUVERT",
+      resultatPublieAt: null,
+      ticketsDistribues: 4,
+      lots: [],
+    }]);
+
+    render(<ListeTirages />);
+
+    const participate = await screen.findByRole("button", { name: "Participer" });
+    const icon = participate.querySelector("img");
+    expect(icon?.getAttribute("src")).toContain("play-button.png");
+    expect(icon?.getAttribute("width")).toBe("31");
+    expect(icon?.getAttribute("height")).toBe("31");
   });
 
   test("affiche l'erreur de l'API", async () => {
@@ -248,6 +269,39 @@ describe("ListeTirages", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Participer au tirage" }));
     expect(await screen.findByText("Participation indisponible pour le moment.")).toBeDefined();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  test("charge et affiche les gagnants du tirage sélectionné sur le dashboard avec son résumé segmenté", async () => {
+    cheminActif.value = "/dashboard/tirages";
+    vi.mocked(listerTirages).mockResolvedValue([{
+      id: "tirage-publie-dashboard",
+      titre: "Finale publiée",
+      description: "Résultat disponible.",
+      dateOuverture: "2026-08-15T18:00:00.000Z",
+      dateTirage: "2026-08-20T18:00:00.000Z",
+      statut: "TIRE",
+      resultatPublieAt: "2026-08-20T18:01:00.000Z",
+      ticketsDistribues: 24,
+      lots: [{ id: "lot-dashboard", nom: "Console", valeurEstimee: 450, quantite: 1, fournisseur: null }],
+    }]);
+    vi.mocked(recupererResultat).mockResolvedValue({
+      id: "tirage-publie-dashboard",
+      gagnants: [{ lotId: "lot-dashboard", lotNom: "Console", ticketId: "ticket-dashboard", pseudo: "Mina" }],
+    });
+
+    render(<ListeTirages viewer />);
+
+    expect(await screen.findByText("Mina")).toBeDefined();
+    expect(screen.getByText("Console", { selector: ".skuup-raffle-result li span" })).toBeDefined();
+    expect(recupererResultat).toHaveBeenCalledWith("tirage-publie-dashboard");
+    const summary = screen.getByRole("group", { name: "Résumé du tirage" });
+    expect(summary.classList.contains("skuup-raffle-summary-dashboard")).toBe(true);
+    const segments = summary.querySelectorAll(":scope > div");
+    expect(segments).toHaveLength(2);
+    expect(segments[0]?.querySelector(".skuup-raffle-summary-copy > span")?.textContent).toBe("lot à gagner");
+    expect(segments[0]?.querySelector(".skuup-raffle-summary-copy > strong")?.textContent).toBe("1");
+    expect(segments[1]?.querySelector(".skuup-raffle-summary-copy > span")?.textContent).toBe("tickets distribués");
+    expect(segments[1]?.querySelector(".skuup-raffle-summary-copy > strong")?.textContent).toBe("24");
   });
 
   test("calcule le temps restant depuis la date contractuelle du tirage ouvert", async () => {

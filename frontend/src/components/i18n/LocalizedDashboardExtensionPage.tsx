@@ -1,33 +1,33 @@
 "use client";
 
+import { useState } from "react";
 import { CodeAppariement } from "@/components/extension/CodeAppariement";
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
 import Image from "next/image";
-import { LocalizedDashboardExtension } from "./LocalizedDashboardExtension";
 import { useLanguage } from "./LanguageProvider";
+import { CHROME_WEB_STORE_URL } from "@/lib/extension";
 
 const copy = {
   fr: {
-    steps: [["Installer", "Installe l’extension depuis le Chrome Web Store."], ["Générer un code", "Crée un code unique et temporaire."], ["Associer", "Saisis le code dans l’extension."]], supported: "Plateformes compatibles", supportedDescription: "La détection fonctionne après l’association sur ces plateformes.", trust: "À retenir", privacy: "Un suivi simple et transparent", privacyDescription: "Les points sont validés côté serveur et l’extension reste limitée à son fonctionnement.", checks: ["Aucun accès à ton historique de navigation", "Aucune collecte de données personnelles", "Détection limitée aux lectures compatibles", "Validation des points effectuée côté serveur"],
+    steps: [["Installer", "Installer l’extension Skkup Viewer."], ["Générer un code", "Générer un code dans l’extension."], ["Associer", "Associer ton navigateur à ton compte."]], association: "Association du navigateur", associationDescription: "Associe ton navigateur à ton compte Skkup Viewer pour utiliser l’extension.", supported: "Plateformes de streaming compatibles", install: "Installation de l’extension", installDescription: "Ajoute l’extension Skkup Viewer à ton navigateur pour profiter de toutes les fonctionnalités.", installAria: "Installer l’extension Skkup depuis le Chrome Web Store", pairing: "Générer un code", connection: "Étapes de connexion", connectionDescription: "Suis ces étapes simples pour finaliser la connexion.", browser: "Chrome pour ordinateur",
   },
   en: {
-    steps: [["Install", "Install the extension from the Chrome Web Store."], ["Generate a code", "Create a unique temporary code."], ["Pair", "Enter the code in the extension."]], supported: "Supported platforms", supportedDescription: "Detection works after pairing on these platforms.", trust: "Good to know", privacy: "Simple and transparent tracking", privacyDescription: "Points are validated server-side and the extension stays limited to what it needs.", checks: ["No access to your browsing history", "No personal data collection", "Detection limited to supported playback", "Points validated server-side"],
+    steps: [["Install", "Install the Skkup Viewer extension."], ["Generate a code", "Generate a code in the extension."], ["Pair", "Pair your browser with your account."]], association: "Pair your browser", associationDescription: "Pair your browser with your Skkup Viewer account to use the extension.", supported: "Supported platforms", install: "Install the extension", installDescription: "Add Skkup Viewer to your browser to enjoy all its features.", installAria: "Install the Skkup extension from the Chrome Web Store", pairing: "Generate a code", connection: "Connection steps", connectionDescription: "Follow these simple steps to finish pairing.", browser: "Desktop Chrome",
   },
 } as const;
 
 export function LocalizedDashboardExtensionPage() {
   const { langue } = useLanguage();
   const t = copy[langue];
+  const [freshness, setFreshness] = useState<boolean | null>(null);
 
-  return <div className="skuup-dashboard-page skuup-extension-page">
-    <LocalizedDashboardExtension />
-    <section className="skuup-extension-unified-panel" data-testid="extension-unified-panel">
-      <div className="skuup-extension-step-row" data-testid="extension-step-row">{t.steps.map(([title, description], index) => <div key={title} data-testid={`extension-step-${index + 1}`}><b>{index + 1}</b><strong>{title}</strong><span>{description}</span></div>)}</div>
-      <CodeAppariement />
-      <div className="skuup-extension-unified-info">
-        <section aria-labelledby="extension-platforms-title"><p className="skuup-kicker">{t.supported}</p><h3 id="extension-platforms-title">{t.supportedDescription}</h3><div className="skuup-platform-grid"><article><Image src="/assets/platforms/twitch.png" alt="" width={24} height={24} /><strong>Twitch</strong></article><article><Image src="/assets/platforms/youtube.png" alt="" width={24} height={24} /><strong>YouTube</strong></article><article><Image src="/assets/platforms/kick.png" alt="" width={24} height={24} /><strong>Kick</strong></article></div></section>
-        <section aria-labelledby="extension-privacy-title"><p className="skuup-kicker">{t.trust}</p><h3 id="extension-privacy-title">{t.privacy}</h3><p className="skuup-extension-unified-description">{t.privacyDescription}</p><ul className="skuup-extension-check-list">{t.checks.map((check) => <li key={check}><SkkupIcon name="check" size={16} />{check}</li>)}</ul></section>
-      </div>
-    </section>
+  return <div className="skuup-dashboard-page skuup-secondary-dashboard-page skuup-extension-page">
+    {freshness !== null && <p className={`skuup-extension-freshness${freshness ? " is-fresh" : " is-stale"}`} role="status" aria-live="polite"><span aria-hidden="true" />{freshness ? (langue === "en" ? "Up to date" : "À jour") : (langue === "en" ? "Connection interrupted" : "Vérification interrompue")}</p>}
+    <div className="skuup-extension-reference-grid">
+      <section tabIndex={0} className="skuup-extension-reference-card skuup-extension-platform-card"><h2>{t.association}</h2><p>{t.associationDescription}</p><div className="skuup-extension-browser-art" aria-hidden="true"><Image src="/assets/dashboard/illustrations/extension-laptop-premium.png?v=42e36c83" alt="" width={1254} height={1254} sizes="(max-width: 900px) 80vw, 38vw" loading="eager" /></div><div className="skuup-platform-supported"><div className="skuup-platform-details"><p>{t.supported}</p><div className="skuup-platform-grid"><article><Image src="/assets/platforms/twitch.png" alt="" width={24} height={24} /><strong>Twitch</strong></article><article><Image src="/assets/platforms/youtube.png" alt="" width={24} height={24} /><strong>YouTube</strong></article><article><Image src="/assets/platforms/kick.png" alt="" width={24} height={24} /><strong>Kick</strong></article></div><small>{t.browser}</small></div></div></section>
+      <section tabIndex={0} className="skuup-extension-reference-card skuup-extension-install-card"><h2>{t.install}</h2><p>{t.installDescription}</p><div className="skuup-extension-install-art" aria-hidden="true"><Image src="/assets/dashboard/illustrations/extension-install-tile.png?v=70cac049" alt="" width={1254} height={1254} sizes="(max-width: 900px) 35vw, 16vw" loading="eager" /></div><a className="skuup-button skuup-button-primary skuup-extension-install-button" data-testid="extension-install-link" href={CHROME_WEB_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label={t.installAria}><SkkupIcon name="arrowUpRight" size={24} />{t.install}</a></section>
+      <section tabIndex={0} className="skuup-extension-reference-card skuup-extension-code-card"><h2>{t.pairing}</h2><CodeAppariement onFreshnessChange={setFreshness} /></section>
+      <section tabIndex={0} className="skuup-extension-reference-card skuup-extension-steps-card"><h2>{t.connection}</h2><p>{t.connectionDescription}</p><div className="skuup-extension-step-row" data-testid="extension-step-row">{t.steps.map(([title, description], index) => <div key={title} data-testid={`extension-step-${index + 1}`}><b>{index + 1}</b><strong>{title}</strong><span>{description}</span></div>)}</div></section>
+    </div>
   </div>;
 }

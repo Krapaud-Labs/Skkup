@@ -12,17 +12,17 @@ const pageIcons: Record<ClePage, SkkupIconName> = {
   streams: "streams",
 };
 
-export function LocalizedPageIntro({ page }: { page: ClePage }) {
+export function LocalizedPageIntro({ page, dashboardTitleOnly = false, hideDescription = false }: { page: ClePage; dashboardTitleOnly?: boolean; hideDescription?: boolean }) {
   const { langue } = useLanguage();
   const t = traductions[langue].pages[page];
   return (
     <>
-      <p className="skuup-kicker">{t.kicker}</p>
+      {!dashboardTitleOnly && <p className="skuup-kicker">{t.kicker}</p>}
       <div className="mt-2 flex items-center gap-3">
-        <SkkupIcon name={pageIcons[page]} size={40} />
-        <h1 className="text-4xl font-extrabold text-foreground">{t.title}</h1>
+        {!dashboardTitleOnly && <SkkupIcon name={pageIcons[page]} size={40} />}
+        <h1 className="text-4xl font-extrabold text-foreground">{dashboardTitleOnly && page === "rules" ? (langue === "en" ? "Rules" : "Règlement") : t.title}</h1>
       </div>
-      <p className="mt-3 max-w-2xl text-foreground-muted">{t.description}</p>
+      {!hideDescription && <p className="mt-3 max-w-2xl text-foreground-muted">{t.description}</p>}
     </>
   );
 }

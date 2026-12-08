@@ -1,28 +1,106 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { exerciseDialogKeyboard } from "@/test-utils/dialog-accessibility";
+import { DashboardToastHost } from "@/components/dashboard/DashboardToastHost";
 
-const api = vi.hoisted(() => ({ importCodes: vi.fn() }));
+const api = vi.hoisted(() => ({ importCodes: vi.fn(), listItems: vi.fn(), listPurchases: vi.fn(), createItem: vi.fn(), modifyItem: vi.fn(), deactivateItem: vi.fn() }));
 vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: "fr" }) }));
 vi.mock("@/components/admin/AdminSectionPage", () => ({ Shell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
 vi.mock("@/components/admin/AdminPageHeader", () => ({ AdminPageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 vi.mock("@/lib/shop", () => ({
-  creerArticleAdmin: vi.fn(), desactiverArticleAdmin: vi.fn(), modifierArticleAdmin: vi.fn(),
+  creerArticleAdmin: api.createItem, desactiverArticleAdmin: api.deactivateItem, modifierArticleAdmin: api.modifyItem,
   importerCodesAdmin: api.importCodes,
-  listerArticlesAdmin: vi.fn(async () => ({ items: [{ id: "item-1", type: "PROMO_CODE", nom: "Code test", description: "", imageUrl: null, costPoints: 100, maxPerUser: 1, raffleId: null, active: true, availableCodeCount: 2 }], total: 1, page: 1, limit: 50 })),
-  listerAchatsAdmin: vi.fn(async () => ({ items: [], total: 0, page: 1, limit: 25 })),
+  listerArticlesAdmin: api.listItems,
+  listerAchatsAdmin: api.listPurchases,
 }));
 
 import { ShopAdminV3 } from "./ShopAdminV3";
 
+const sharedAdminStyles = readFileSync(
+  resolve(process.cwd(), "src/app/(dashboard)/admin/admin-shared.css"),
+  "utf8",
+);
+
+const item = { id: "item-1", type: "PROMO_CODE", nom: "Code test", description: "", imageUrl: null, costPoints: 100, maxPerUser: 1, raffleId: null, active: true, availableCodeCount: 2 };
+const emptyResult = { items: [], total: 0, page: 1, limit: 50 };
+const emptyPurchases = { items: [], total: 0, page: 1, limit: 25 };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  api.listItems.mockResolvedValue({ items: [item], total: 1, page: 1, limit: 50 });
+  api.listPurchases.mockResolvedValue(emptyPurchases);
+});
+
+test("ouvre l’édition de l’article demandé par lien profond sans enregistrer", async () => {
+  const target = { ...item, id: "lot-51", nom: "Lot exact", description: "Article demandé" };
+  api.listItems
+    .mockResolvedValueOnce({ items: [item], total: 51, page: 1, limit: 50 })
+    .mockResolvedValueOnce({ items: [target], total: 51, page: 2, limit: 50 })
+    .mockResolvedValue({ items: [target], total: 51, page: 2, limit: 50 });
+
+  render(<ShopAdminV3 initialItemId="lot-51" />);
+
+  const dialog = await screen.findByRole("dialog", { name: "Modifier" });
+  expect(within(dialog).getByLabelText("Nom")).toHaveProperty("value", "Lot exact");
+  expect(within(dialog).getByLabelText("Description")).toHaveProperty("value", "Article demandé");
+  expect(api.listItems).toHaveBeenCalledWith(2, 50);
+  expect(api.createItem).not.toHaveBeenCalled();
+  expect(api.modifyItem).not.toHaveBeenCalled();
+  expect(api.deactivateItem).not.toHaveBeenCalled();
+});
+
+test("garde la boutique canonique fermée sans identifiant de lot", async () => {
+  render(<ShopAdminV3 />);
+  await screen.findByRole("region", { name: "Catalogue numérique" });
+  expect(screen.queryByRole("dialog", { name: "Modifier" })).toBeNull();
+});
+
 test("importe des codes et ne garde pas leur valeur dans l’interface Admin", async () => {
   api.importCodes.mockResolvedValue({ accepted: 1, rejected: 0 });
-  render(<ShopAdminV3 />);
+  render(<><DashboardToastHost langue="fr" /><ShopAdminV3 /></>);
   fireEvent.click(await screen.findByRole("button", { name: "Importer des codes" }));
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "SECRET-ADMIN-CODE" } });
   fireEvent.click(screen.getByRole("button", { name: "Importer" }));
 
   await waitFor(() => expect(api.importCodes).toHaveBeenCalledWith("item-1", ["SECRET-ADMIN-CODE"]));
-  await screen.findByRole("status");
+  const toast = await screen.findByRole("status");
   expect(document.body.textContent).not.toContain("SECRET-ADMIN-CODE");
-  expect(screen.getByRole("status").textContent).toContain("1 accepté");
+  expect(toast.textContent).toContain("1 accepté");
+});
+
+test("garde le focus dans le modal d’import et le rend au déclencheur", async () => {
+  const user = userEvent.setup();
+  render(<ShopAdminV3 />);
+  const trigger = await screen.findByRole("button", { name: "Importer des codes" });
+  await user.click(trigger);
+  const dialog = await screen.findByRole("dialog", { name: "Importer des codes" });
+  expect(dialog.classList.contains("skuup-admin-modal")).toBe(true);
+  expect(dialog.parentElement?.classList.contains("skuup-admin-modal-backdrop")).toBe(true);
+  const close = dialog.querySelector<HTMLButtonElement>(".skuup-shop-dialog-close");
+  expect(close).toBeTruthy();
+
+  exerciseDialogKeyboard(dialog, trigger, close!);
+});
+
+test("applique le thème Admin partagé aux dialogues d’article et d’import", () => {
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-shop-dialog\s*\{[^}]*inline-size:\s*min\(42rem, 100%\);/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal-title\s*,[^}]*font-size:\s*var\(--dashboard-modal-title-size\);/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-shop-form :is\(input:not\(\[type="checkbox"\]\), select, textarea\)\s*\{[^}]*background:\s*#100d1c;[^}]*color:\s*var\(--dashboard-ink\);/);
+});
+
+test("conserve les panneaux catalogue et achats quand les réponses API sont vides", async () => {
+  api.listItems.mockResolvedValue(emptyResult);
+  render(<ShopAdminV3 />);
+
+  const catalog = await screen.findByRole("region", { name: "Catalogue numérique" });
+  const purchases = await screen.findByRole("region", { name: "Achats récents" });
+  expect(catalog.classList.contains("skuup-admin-shop-catalog")).toBe(true);
+  expect(purchases.classList.contains("skuup-admin-shop-purchases")).toBe(true);
+  expect(within(catalog).getByText("Aucun article dans le catalogue.")).toBeTruthy();
+  expect(within(purchases).getByText("Aucun achat enregistré.")).toBeTruthy();
+  expect(within(catalog).getByText("Aucun article dans le catalogue.").classList.contains("skuup-admin-shop-state-empty")).toBe(true);
+  expect(within(purchases).getByText("Aucun achat enregistré.").classList.contains("skuup-admin-shop-state-empty")).toBe(true);
 });

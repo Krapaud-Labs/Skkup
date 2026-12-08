@@ -63,10 +63,12 @@ export function Shell({
   section,
   children,
   showSectionHeader = false,
+  title,
 }: {
   section: Section;
   children: ReactNode;
   showSectionHeader?: boolean;
+  title?: string;
 }) {
   const profil = useAdminProfil();
   const { langue } = useLanguage();
@@ -86,10 +88,11 @@ export function Shell({
             <Image
               src="/assets/brand/logos/skkup-wordmark-transparent.png"
               alt="Skkup"
-              width={190}
-              height={70}
+              width={2072}
+              height={759}
               priority
-              className="skuup-dashboard-wordmark"
+              className="skuup-dashboard-brand-image"
+              sizes="(max-width: 560px) 10rem, (max-width: 900px) 6rem, 12rem"
             />
           </Link>
       }
@@ -97,6 +100,7 @@ export function Shell({
       topbar={<TopbarDashboard
             admin
             profil={profil}
+            title={title}
             notificationLabel={t.notification}
           />}
     >
@@ -592,7 +596,7 @@ function Lots() {
             </button>
           </div>
           <div
-            className="skuup-admin-inventory-table"
+            className="skuup-admin-inventory-table skuup-admin-scroll-area"
             role="table"
             aria-label="Inventaire des lots"
           >
@@ -630,7 +634,7 @@ function Lots() {
                         referrerPolicy="no-referrer"
                       />
                     ) : (
-                      <SkkupIcon name="gift" size={18} />
+                      <SkkupIcon name="cube" size={18} />
                     )}
                   </span>
                   <strong>{lot.nom}</strong>

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { HTMLAttributes } from "react";
+import type { CSSProperties, HTMLAttributes } from "react";
 
 /**
  * Shared runtime register for compact functional pictograms and larger
@@ -29,14 +29,58 @@ export type SkkupIconName =
   | "bell"
   | "scratchCard"
   | "ticket"
-  | "flame"
   | "close"
-  | "favoriteHeart"
-  | "favoriteHeartActive"
   | "statusPending"
   | "warning"
+  | "arrowUpRight"
+  | "calendar"
+  | "cube"
+  | "userGroup"
+  | "statusCheck"
+  | "play"
+  | "clock"
+  | "shoppingCart"
+  | "storeBag"
+  | "magnifier"
+  | "lock"
+  | "envelope"
+  | "userAvatar"
+  | "extensionDownload"
+  | "inventoryStack"
+  | "priceTag"
+  | "archiveBox"
+  | "checkeredFlag"
+  | "userDisabled"
+  | "giftVoucher"
+  | "discountCoupon"
+  | "home"
+  | "notificationBell"
+  | "userNew"
+  | "activity"
+  | "ban"
+  | "cardStack"
+  | "checkStatus"
+  | "checkIcon"
+  | "chevronLeft"
+  | "chevronRight"
+  | "chevronUp"
+  | "cloudUpload"
+  | "coinsStack"
+  | "edit"
+  | "externalLink"
+  | "giftBox"
+  | "giftVoucherIcon"
+  | "idCard"
+  | "info"
+  | "key"
+  | "pause"
+  | "plus"
+  | "power"
+  | "settings"
+  | "sliders"
+  | "trendingUp"
   | "sparkle"
-  | "arrowUpRight";
+  | "flame";
 
 export type SkkupIllustrationName =
   | "extensionIllustration"
@@ -44,44 +88,89 @@ export type SkkupIllustrationName =
 
 export type SkkupVisualName = SkkupIconName | SkkupIllustrationName;
 
+const compactBellSource = "/assets/dashboard/icons/rendered/notification-bell.png#v=a808f501";
+
 const iconSources: Record<SkkupIconName, string> = {
-  analytics: "/assets/icons/ui/analytics.png#v=0d09d6a6",
-  streams: "/assets/icons/ui/streams.png#v=ded569a3",
-  draws: "/assets/icons/ui/draws-v2.png#v=0814d1b6",
-  extension: "/assets/icons/ui/extension.png#v=abd77811",
-  rules: "/assets/icons/ui/rules.png#v=0a5fde3d",
-  audit: "/assets/icons/ui/audit.png#v=70df5d83",
-  arrow: "/assets/icons/ui/arrow.png#v=67044f1d",
-  users: "/assets/icons/ui/users.png#v=017a91a7",
-  gift: "/assets/icons/ui/gift.png#v=97a8af24",
-  shop: "/assets/icons/ui/shop.png#v=aa70f45a",
-  megaphone: "/assets/icons/ui/megaphone.png#v=b6080e1b",
-  flag: "/assets/icons/ui/flag.png#v=83585ddd",
-  trophy: "/assets/icons/ui/trophy.png#v=02effb0c",
-  shield: "/assets/icons/ui/shield.png#v=f3e25c8b",
-  check: "/assets/icons/ui/check.png#v=cf39220f",
-  eye: "/assets/icons/ui/eye.png#v=9ace834b",
-  free: "/assets/icons/ui/free.png#v=3d742d90",
-  // Each fragment keys the optimized image cache to the active PNG content.
+  analytics: "/assets/dashboard/icons/activity.png#v=3de7aa17",
+  streams: "/assets/dashboard/icons/play-button.png#v=5e95d875",
+  draws: "/assets/dashboard/icons/raffle-ticket.png#v=5d2f9ea9",
+  extension: "/assets/dashboard/icons/extension.png#v=9ccc64d7",
+  rules: "/assets/dashboard/icons/document.png#v=58308661",
+  audit: "/assets/dashboard/icons/document.png#v=58308661",
+  arrow: "/assets/dashboard/icons/external-link.png#v=56060672",
+  users: "/assets/dashboard/icons/user-group.png#v=17f387ac",
+  gift: "/assets/dashboard/icons/gift-box.png#v=ea4e91e4",
+  shop: "/assets/dashboard/icons/store-bag.png#v=6d86c9f1",
+  megaphone: "/assets/dashboard/icons/megaphone.png#v=17dea66d",
+  flag: "/assets/dashboard/icons/flag.png#v=4c8127fc",
+  trophy: "/assets/dashboard/icons/prize-cube.png#v=960e5952",
+  shield: "/assets/dashboard/icons/lock.png#v=93453c38",
+  check: "/assets/dashboard/icons/check-status.png#v=68a29392",
+  eye: "/assets/dashboard/icons/eye.png#v=3f24eab9",
+  free: "/assets/dashboard/icons/discount-coupon.png#v=d7b5298f",
   points: "/assets/icons/ui/points.png#v=24a670d7",
-  chevronDown: "/assets/icons/ui/chevronDown.png#v=ed28850a",
-  timer: "/assets/icons/ui/timer.png#v=c99cc707",
-  bell: "/assets/icons/ui/bell.png#v=45b65735",
-  scratchCard: "/assets/icons/ui/scratchCard.png#v=6c0627b4",
-  ticket: "/assets/icons/ui/ticket.png#v=3108e55c",
-  flame: "/assets/icons/ui/flame.png#v=64f5c9ef",
-  close: "/assets/icons/ui/close.png#v=80c1408d",
-  favoriteHeart: "/assets/icons/ui/favorite-heart.png#v=6fd1c439",
-  favoriteHeartActive: "/assets/icons/ui/favorite-heart-active.png#v=73dc746c",
-  statusPending: "/assets/icons/ui/status-pending.png#v=38ecc482",
-  warning: "/assets/icons/ui/warning.png#v=32409074",
-  sparkle: "/assets/icons/ui/sparkle.png#v=2874a6d3",
-  arrowUpRight: "/assets/icons/ui/arrow-up-right.png#v=9f70f3b1",
+  chevronDown: "/assets/dashboard/icons/rendered/chevron-down.png#v=5232f67f",
+  timer: "/assets/dashboard/icons/clock.png#v=3d445f80",
+  bell: compactBellSource,
+  scratchCard: "/assets/dashboard/icons/card-stack.png#v=5f7c0916",
+  ticket: "/assets/dashboard/icons/raffle-ticket.png#v=5d2f9ea9",
+  close: "/assets/dashboard/icons/close.png#v=2e212c96",
+  statusPending: "/assets/dashboard/icons/clock.png#v=3d445f80",
+  warning: "/assets/dashboard/icons/warning.png#v=94ac3b8c",
+  arrowUpRight: "/assets/dashboard/icons/external-link.png#v=56060672",
+  calendar: "/assets/dashboard/icons/calendar.png#v=d4edec7a",
+  cube: "/assets/dashboard/icons/prize-cube.png#v=960e5952",
+  userGroup: "/assets/dashboard/icons/user-group.png#v=17f387ac",
+  statusCheck: "/assets/dashboard/icons/check-status.png#v=68a29392",
+  play: "/assets/dashboard/icons/play-button.png#v=5e95d875",
+  clock: "/assets/dashboard/icons/clock.png#v=3d445f80",
+  shoppingCart: "/assets/dashboard/icons/shopping-cart.png#v=e1f5d23f",
+  storeBag: "/assets/dashboard/icons/store-bag.png#v=6d86c9f1",
+  magnifier: "/assets/dashboard/icons/magnifier.png#v=14bd4af7",
+  lock: "/assets/dashboard/icons/lock.png#v=93453c38",
+  envelope: "/assets/dashboard/icons/envelope.png#v=4299c419",
+  userAvatar: "/assets/dashboard/icons/user-avatar.png#v=e5b9cf5f",
+  extensionDownload: "/assets/dashboard/icons/extension-download.png#v=f0c1a78a",
+  inventoryStack: "/assets/dashboard/icons/inventory-stack.png#v=0e07f70a",
+  priceTag: "/assets/dashboard/icons/discount-coupon.png#v=d7b5298f",
+  archiveBox: "/assets/dashboard/icons/archive-box.png#v=6f43fe1e",
+  checkeredFlag: "/assets/dashboard/icons/checkered-flag.png#v=8122b983",
+  userDisabled: "/assets/dashboard/icons/user-disabled.png#v=abb75773",
+  giftVoucher: "/assets/dashboard/icons/gift-voucher.png#v=b6d33f30",
+  discountCoupon: "/assets/dashboard/icons/discount-coupon.png#v=d7b5298f",
+  home: "/assets/dashboard/icons/home.png#v=835f328e",
+  notificationBell: compactBellSource,
+  userNew: "/assets/dashboard/icons/user-new.png#v=35f2045c",
+  activity: "/assets/dashboard/icons/activity.png#v=3de7aa17",
+  ban: "/assets/dashboard/icons/ban.png#v=2818baea",
+  cardStack: "/assets/dashboard/icons/card-stack.png#v=5f7c0916",
+  checkStatus: "/assets/dashboard/icons/check-status.png#v=68a29392",
+  checkIcon: "/assets/dashboard/icons/check.png#v=1b812eed",
+  chevronLeft: "/assets/dashboard/icons/chevron-left.png#v=16a89312",
+  chevronRight: "/assets/dashboard/icons/chevron-right.png#v=963c748e",
+  chevronUp: "/assets/dashboard/icons/chevron-up.png#v=fb56807d",
+  cloudUpload: "/assets/dashboard/icons/cloud-upload.png#v=c833d272",
+  coinsStack: "/assets/dashboard/icons/coins-stack.png#v=91386c86",
+  edit: "/assets/dashboard/icons/edit.png#v=7206f270",
+  externalLink: "/assets/dashboard/icons/external-link.png#v=56060672",
+  giftBox: "/assets/dashboard/icons/gift-box.png#v=ea4e91e4",
+  giftVoucherIcon: "/assets/dashboard/icons/gift-voucher.png#v=b6d33f30",
+  idCard: "/assets/dashboard/icons/id-card.png#v=9079d649",
+  info: "/assets/dashboard/icons/info.png#v=0eb59a14",
+  key: "/assets/dashboard/icons/key.png#v=ec58b661",
+  pause: "/assets/dashboard/icons/pause.png#v=e77cb8e2",
+  plus: "/assets/dashboard/icons/plus.png#v=da5a0cb4",
+  power: "/assets/dashboard/icons/power.png#v=078a4726",
+  settings: "/assets/dashboard/icons/settings.png#v=76a8b607",
+  sliders: "/assets/dashboard/icons/sliders.png#v=eb4603ea",
+  trendingUp: "/assets/dashboard/icons/trending-up.png#v=0bdfe9ff",
+  sparkle: "/assets/dashboard/icons/plus.png#v=da5a0cb4",
+  flame: "/assets/dashboard/icons/activity.png#v=3de7aa17",
 };
 
 const illustrationSources: Record<SkkupIllustrationName, string> = {
-  extensionIllustration: "/assets/dashboard/illustrations/skkup-icon-extension-dashboard.png",
-  ticketIllustration: "/assets/icons/ui/ticket.png#v=3108e55c",
+  extensionIllustration: "/assets/dashboard/illustrations/extension-install-tile.png#v=70cac049",
+  ticketIllustration: "/assets/dashboard/icons/raffle-ticket.png#v=5d2f9ea9",
 };
 
 const visualSources: Record<SkkupVisualName, string> = {
@@ -93,29 +182,31 @@ export function SkkupIcon({
   name,
   size = 24,
   sizes,
+  loading = "lazy",
   className = "",
   ...props
 }: {
   name: SkkupVisualName;
   size?: number;
   sizes?: string;
+  loading?: "eager" | "lazy";
   className?: string;
 } & Omit<HTMLAttributes<HTMLSpanElement>, "width" | "height">) {
   if (name === "gift") {
-    const renderedSize = Math.round(size * 1.66);
     return (
       <span
+        {...props}
         className={`skuup-gift-icon-frame ${className}`.trim()}
-        style={{ width: size, height: size }}
+        style={{ "--skuup-icon-size": `${size}px`, ...props.style } as CSSProperties}
         aria-hidden="true"
       >
         <Image
-          {...props}
-          src={visualSources[name]}
+          src={visualSources[name].replace("#v=", "?v=")}
           alt=""
-          width={renderedSize}
-          height={renderedSize}
+          width={size}
+          height={size}
           sizes={sizes}
+          loading={loading}
           className="skuup-generated-icon"
           aria-hidden="true"
         />
@@ -126,11 +217,13 @@ export function SkkupIcon({
   return (
     <Image
       {...props}
-      src={visualSources[name]}
+      src={visualSources[name].replace("#v=", "?v=")}
       alt=""
       width={size}
       height={size}
       sizes={sizes}
+      loading={loading}
+      unoptimized={name === "bell" || name === "notificationBell" || name === "chevronDown"}
       className={`skuup-generated-icon ${className}`.trim()}
       aria-hidden="true"
     />

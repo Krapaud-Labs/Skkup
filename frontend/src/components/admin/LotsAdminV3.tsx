@@ -65,7 +65,7 @@ function LotMedia({ lot, langue }: { lot: LotAdmin; langue: "fr" | "en" }) {
           onError={() => setImageIndisponible(true)}
         />
       ) : (
-        <SkkupIcon name="gift" size={18} />
+        <SkkupIcon name="cube" size={18} />
       )}
     </span>
   );
@@ -88,15 +88,23 @@ export function LotsAdminV3() {
     setLoading(true);
     void listerLotsAdmin(search)
       .then(setItems)
-      .catch((exception: unknown) => setError(exception instanceof ErreurApi && exception.statut === 403 ? t.forbidden : t.loadError))
+      .catch((exception: unknown) => {
+        const message = exception instanceof ErreurApi && exception.statut === 403 ? t.forbidden : t.loadError;
+        setError(message);
+        publierNotificationDashboard(langue === "en" ? "Prizes" : "Lots", message, "error");
+      })
       .finally(() => setLoading(false));
   }
   useEffect(() => {
     void listerLotsAdmin()
       .then(setItems)
-      .catch((exception: unknown) => setError(exception instanceof ErreurApi && exception.statut === 403 ? t.forbidden : t.loadError))
+      .catch((exception: unknown) => {
+        const message = exception instanceof ErreurApi && exception.statut === 403 ? t.forbidden : t.loadError;
+        setError(message);
+        publierNotificationDashboard(langue === "en" ? "Prizes" : "Lots", message, "error");
+      })
       .finally(() => setLoading(false));
-  }, [t.loadError, t.forbidden]);
+  }, [langue, t.loadError, t.forbidden]);
   function edit(lot: LotAdmin) {
     setEditing(lot);
     setForm({
@@ -154,7 +162,9 @@ export function LotsAdminV3() {
       publierNotificationDashboard(langue === "en" ? "Prize" : "Lot", editing ? t.updated : t.created);
       return true;
     } catch (exception: unknown) {
-      setError(exception instanceof ErreurApi && exception.statut === 403 ? t.forbidden : editing ? t.updateError : t.createError);
+      const message = exception instanceof ErreurApi && exception.statut === 403 ? t.forbidden : editing ? t.updateError : t.createError;
+      setError(message);
+      publierNotificationDashboard(langue === "en" ? "Prize" : "Lot", message, "error");
       return false;
     }
   }
@@ -170,7 +180,9 @@ export function LotsAdminV3() {
       setItems((all) => all.filter((item) => item.id !== lot.id));
       publierNotificationDashboard(langue === "en" ? "Prize" : "Lot", t.removed);
     } catch (exception: unknown) {
-      setError(exception instanceof ErreurApi && exception.statut === 403 ? t.forbidden : t.removeError);
+      const message = exception instanceof ErreurApi && exception.statut === 403 ? t.forbidden : t.removeError;
+      setError(message);
+      publierNotificationDashboard(langue === "en" ? "Prize" : "Lot", message, "error");
     }
   }
   const visible = items.filter(
@@ -216,28 +228,20 @@ export function LotsAdminV3() {
                 {visible.length} / {items.length}
               </span>
             </div>
-            {error && (
-              <p
-                role="alert"
-                className="skuup-admin-alert skuup-admin-alert-error"
-              >
-                {error}
-              </p>
-            )}
             <section
               className="skuup-inventory-kpi-strip"
               aria-label={t.metrics}
             >
               <div>
                 <span aria-hidden="true">
-                  <SkkupIcon name="gift" size={18} />
+                  <SkkupIcon name="cube" size={18} />
                 </span>
                 <strong>{items.length}</strong>
                 <small>{t.referenced}</small>
               </div>
               <div>
                 <span aria-hidden="true">
-                  <SkkupIcon name="check" size={18} />
+                  <SkkupIcon name="statusCheck" size={18} />
                 </span>
                 <strong>
                   {items.filter((lot) => lot.quantite > 3).length}
@@ -295,7 +299,7 @@ export function LotsAdminV3() {
                 onClick={() => load(query)}
                 disabled={loading}
               >
-                {loading ? t.loading : t.search}
+                {loading ? t.loading : error ? (langue === "en" ? "Try again" : "Réessayer") : t.search}
               </button>
             </div>
             <div
@@ -434,7 +438,7 @@ export function LotsAdminV3() {
                     <img src={form.imageUrl} alt={t.mediaAlt} />
                   ) : (
                     <div className="skuup-lots-drawer-preview-empty">
-                      <SkkupIcon name="gift" size={28} aria-hidden="true" />
+                      <SkkupIcon name="cube" size={28} aria-hidden="true" />
                       <span>{t.noMedia}</span>
                     </div>
                   )}

@@ -55,14 +55,13 @@ test("ferme le menu avec Escape et restitue le focus au déclencheur", async () 
   await waitFor(() => expect(document.activeElement).toBe(declencheur));
 });
 
-test("conserve un ordre de tabulation complet dans le menu administrateur", async () => {
+test("conserve un ordre de tabulation complet dans le menu administrateur sans sélecteur de langue", async () => {
   const utilisateur = userEvent.setup();
   render(<MenuCompteDashboard profil={{ ...profil, role: "ADMIN" }} />);
 
   const declencheur = screen.getByRole("button", { name: "Ouvrir le menu de Ada" });
   await utilisateur.click(declencheur);
   const elements = [
-    screen.getByRole("menuitemradio", { name: "FR" }),
     screen.getByRole("menuitem", { name: "Tableau de bord" }),
     screen.getByRole("menuitem", { name: "Mon compte" }),
     screen.getByRole("menuitem", { name: "Administration" }),
@@ -99,16 +98,13 @@ test("propose le dashboard dans le menu du compte", () => {
   expect(screen.getByRole("menuitem", { name: "Tableau de bord" }).getAttribute("href")).toBe("/dashboard");
 });
 
-test("propose un contrôle FR/EN segmenté sans libellés redondants ni select natif", () => {
+test("ne propose plus de sélecteur de langue dans le menu pseudo", () => {
   render(<MenuCompteDashboard profil={profil} />);
 
   const declencheur = screen.getByRole("button", { name: "Ouvrir le menu de Ada" });
   fireEvent.click(declencheur);
-  expect(screen.getByRole("group", { name: "Langue" })).not.toBeNull();
-  expect(screen.getByRole("menuitemradio", { name: "FR" }).getAttribute("aria-checked")).toBe("true");
-  expect(screen.getByRole("menuitemradio", { name: "FR" }).getAttribute("tabindex")).toBe("0");
-  expect(screen.getByRole("menuitemradio", { name: "EN" }).getAttribute("aria-checked")).toBe("false");
-  expect(screen.getByRole("menuitemradio", { name: "EN" }).getAttribute("tabindex")).toBe("-1");
+  expect(screen.queryByRole("group", { name: "Langue" })).toBeNull();
+  expect(screen.queryByRole("menuitemradio")).toBeNull();
   expect(screen.queryByRole("combobox")).toBeNull();
   expect(screen.queryByText("Langue de l’interface")).toBeNull();
   expect(screen.queryByRole("dialog")).toBeNull();

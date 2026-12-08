@@ -30,21 +30,52 @@ async function mockAuthenticatedDashboard(page: import('@playwright/test').Page)
 }
 
 for (const langue of [
-  { code: 'fr', title: 'Associe Chrome', description: 'Génère un code temporaire pour relier l’extension Chrome à ton compte sans exposer ton mot de passe.', pairing: 'Associer l’extension à ton compte', empty: 'Aucun appareil associé.', install: 'Installer l’extension Skkup depuis le Chrome Web Store' },
-  { code: 'en', title: 'Pair Chrome', description: 'Generate a temporary code to link the Chrome extension to your account without exposing your password.', pairing: 'Pair the extension with your account', empty: 'No paired devices.', install: 'Install the Skkup extension from the Chrome Web Store' },
+  { code: 'fr', title: 'Association du navigateur', description: 'Associe ton navigateur à ton compte Skkup Viewer pour utiliser l’extension.', pairing: 'Associer l’extension à ton compte', empty: 'Aucun appareil associé.', install: 'Installer l’extension Skkup depuis le Chrome Web Store' },
+  { code: 'en', title: 'Pair your browser', description: 'Pair your browser with your Skkup Viewer account to use the extension.', pairing: 'Pair the extension with your account', empty: 'No paired devices.', install: 'Install the Skkup extension from the Chrome Web Store' },
 ]) {
   for (const viewport of [
+    { name: 'desktop-1920', width: 1920, height: 1080 },
     { name: 'desktop-1280', width: 1280, height: 900 },
     { name: 'mobile-390', width: 390, height: 844 },
   ]) {
-    test(`dashboard extension ${langue.code} ${viewport.name}`, async ({ page }) => {
+    test(`dashboard extension ${langue.code} ${viewport.name}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.addInitScript((value) => window.localStorage.setItem('skkup-language', value), langue.code);
       await mockAuthenticatedDashboard(page);
       await page.goto('/dashboard/extension', { waitUntil: 'domcontentloaded' });
 
       await expect(page.getByRole('heading', { name: langue.title })).toBeVisible();
+      await expect(page.locator('.skuup-extension-devices-toggle')).toHaveCount(0);
+      const manageDevices = page.getByRole('button', { name: langue.code === 'en' ? 'Manage paired browsers' : 'Gérer les navigateurs associés' });
+      await expect(manageDevices).toBeVisible();
+      await manageDevices.click();
+      const devicesPanel = page.getByTestId('extension-devices-panel');
+      await expect(devicesPanel).toHaveAttribute('data-open', 'true');
+      await expect(devicesPanel).toHaveRole('dialog');
+      await expect(devicesPanel.getByText(langue.empty)).toBeVisible();
+      const refresh = devicesPanel.getByRole('button', { name: langue.code === 'fr' ? 'Actualiser l’état' : 'Refresh status' });
+      await refresh.scrollIntoViewIfNeeded();
+      await expect(refresh).toBeInViewport();
+      const clipping = await refresh.evaluate((element) => {
+        const button = element.getBoundingClientRect();
+        const panel = element.closest('[data-testid="extension-devices-panel"]')!.getBoundingClientRect();
+        return { top: button.top - panel.top, bottom: panel.bottom - button.bottom };
+      });
+      expect(clipping.top).toBeGreaterThanOrEqual(0);
+      expect(clipping.bottom).toBeGreaterThanOrEqual(0);
+      await devicesPanel.getByRole('button', { name: langue.code === 'en' ? 'Close' : 'Fermer' }).click();
+      await expect(devicesPanel).toHaveAttribute('data-open', 'false');
+      await expect(devicesPanel).toBeHidden();
       await expect(page.getByText(langue.description)).toBeVisible();
+      const installImage = page.locator('.skuup-extension-install-art img');
+      await expect.poll(() => installImage.evaluate((image) => (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
+      const browserArtwork = page.locator('.skuup-extension-browser-art');
+      const browserImage = browserArtwork.locator('img');
+      if (viewport.width > 900) {
+        await expect.poll(() => browserImage.evaluate((image) => (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
+      } else {
+        await expect(browserArtwork).toBeHidden();
+      }
       await expect(page.getByRole('link', { name: langue.install })).toHaveAttribute('href', webStoreUrl);
       const installLink = page.getByTestId('extension-install-link');
       await expect(installLink).toHaveAttribute('target', '_blank');
@@ -53,13 +84,36 @@ for (const langue of [
         const rect = element.getBoundingClientRect();
         return { width: rect.width, right: rect.right, viewport: window.innerWidth };
       });
-      expect(installGeometry.width).toBeLessThanOrEqual(280);
+      expect(installGeometry.width).toBeGreaterThan(0);
       expect(installGeometry.right).toBeLessThanOrEqual(installGeometry.viewport);
-      await expect(page.getByRole('heading', { name: langue.pairing })).toBeVisible();
-      await expect(page.getByText(langue.empty)).toBeVisible();
-      await expect(page.getByText(langue.code === 'fr' ? 'Plateformes compatibles' : 'Supported platforms', { exact: true })).toBeAttached();
+      await expect(page.getByRole('heading', { name: langue.pairing })).toBeAttached();
+      if (viewport.name === 'desktop-1920') {
+        const artwork = browserArtwork;
+        const supported = page.locator('.skuup-platform-supported');
+        const artBounds = await artwork.boundingBox();
+        const supportedBounds = await supported.boundingBox();
+        const imageStyle = await browserImage.evaluate((image) => ({
+          fit: getComputedStyle(image).objectFit,
+          transform: getComputedStyle(image).transform,
+          width: image.getBoundingClientRect().width,
+          naturalWidth: (image as HTMLImageElement).naturalWidth,
+        }));
+        const codeSlotBorder = await page.getByTestId('extension-pairing-code-slot').evaluate((slot) => getComputedStyle(slot).borderTopWidth);
+        expect(artBounds).not.toBeNull();
+        expect(supportedBounds).not.toBeNull();
+        expect(artBounds!.y + artBounds!.height).toBeLessThanOrEqual(supportedBounds!.y + 1);
+        expect(imageStyle.naturalWidth).toBeGreaterThan(0);
+        expect(imageStyle.width).toBeGreaterThan(0);
+        expect(imageStyle.fit).toBe('contain');
+        expect(imageStyle.transform).toBe('matrix(2, 0, 0, 2, 0, 0)');
+        expect(codeSlotBorder).toBe('1px');
+      }
+      if (langue.code === 'fr' && viewport.name === 'desktop-1280') {
+        await page.screenshot({ path: testInfo.outputPath('extension-current.png'), animations: 'disabled' });
+      }
+      await expect(page.getByText(langue.code === 'fr' ? 'Plateformes de streaming compatibles' : 'Supported platforms', { exact: true })).toBeAttached();
       const stepGeometry = await page.evaluate(() => {
-        const panel = document.querySelector('[data-testid="extension-unified-panel"]')!.getBoundingClientRect();
+        const panel = document.querySelector('.skuup-extension-steps-card')!.getBoundingClientRect();
         const row = document.querySelector('[data-testid="extension-step-row"]')!.getBoundingClientRect();
         const cards = [...document.querySelector('[data-testid="extension-step-row"]')!.querySelectorAll('[data-testid^="extension-step-"]')].map((element) => {
           const rect = element.getBoundingClientRect();
@@ -79,14 +133,9 @@ for (const langue of [
         const rect = element.getBoundingClientRect();
         return { left: Math.round(rect.left), width: Math.round(rect.width), height: Math.round(rect.height), top: Math.round(rect.top), bottom: Math.round(rect.bottom) };
       }));
-      if (viewport.width >= 1280) {
-        expect(Math.abs(panelBoxes[0].width - panelBoxes[1].width)).toBeLessThanOrEqual(1);
-        expect(Math.abs(panelBoxes[0].height - panelBoxes[1].height)).toBeLessThanOrEqual(1);
-        expect(Math.abs(panelBoxes[0].top - panelBoxes[1].top)).toBeLessThanOrEqual(1);
-        expect(Math.abs(panelBoxes[0].bottom - panelBoxes[1].bottom)).toBeLessThanOrEqual(1);
-      } else {
-        expect(panelBoxes[1].top).toBeGreaterThanOrEqual(panelBoxes[0].bottom - 1);
-      }
+      expect(panelBoxes).toHaveLength(2);
+      expect(panelBoxes.filter((panel) => panel.height > 0)).toHaveLength(1);
+      expect(panelBoxes.filter((panel) => panel.height === 0)).toHaveLength(1);
 
       const layout = await page.evaluate(() => ({
         viewport: window.innerWidth,

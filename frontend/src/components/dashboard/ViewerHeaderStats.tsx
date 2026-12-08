@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { recupererTicketsTirage, type Profil } from "@/lib/dashboard";
+import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 type ProfilHeader = Pick<Profil, "soldePoints" | "streakActuel">;
 
@@ -19,6 +21,7 @@ interface ViewerHeaderStatsValue {
 const ViewerHeaderStatsContext = createContext<ViewerHeaderStatsValue | null>(null);
 
 export function ViewerHeaderStatsProvider({ profil, children }: { profil: Profil; children: ReactNode }) {
+  const { langue } = useLanguage();
   const [profilStats, setProfilStats] = useState<ProfilHeader>({
     soldePoints: profil.soldePoints,
     streakActuel: profil.streakActuel,
@@ -61,6 +64,11 @@ export function ViewerHeaderStatsProvider({ profil, children }: { profil: Profil
       .catch(() => {
         setTicketsTotal(null);
         setTicketsError(true);
+        publierNotificationDashboard(
+          langue === "en" ? "Draw tickets" : "Tickets de tirage",
+          langue === "en" ? "Unable to load your draw ticket count." : "Impossible de charger le nombre de tickets de tirage.",
+          "error",
+        );
       })
       .finally(() => {
         setTicketsLoading(false);
@@ -69,7 +77,7 @@ export function ViewerHeaderStatsProvider({ profil, children }: { profil: Profil
 
     requeteEnCours.current = requete;
     return requete;
-  }, []);
+  }, [langue]);
 
   useEffect(() => {
     void refreshTickets();

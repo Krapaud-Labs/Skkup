@@ -14,10 +14,13 @@ import {
 } from "@/lib/extension";
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
 import {
-  connecterTempsReel,
   EVENEMENT_APPARIEMENTS_MIS_A_JOUR,
 } from "@/lib/temps-reel";
 import { traductions, useLanguage } from "@/components/i18n/LanguageProvider";
+import { useViewerDataFreshness } from "@/components/dashboard/useViewerDataFreshness";
+import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
+
+const EVENEMENTS_RAFRAICHISSEMENT_EXTENSION = [EVENEMENT_APPARIEMENTS_MIS_A_JOUR] as const;
 
 /**
  * Génération du code à recopier dans l'extension.
@@ -52,10 +55,16 @@ function libelleStatut(statut: AppareilApparie["statut"], t: ExtensionTranslatio
 
 // ─── Composant ───────────────────────────────────────────────────────────────
 
-export function CodeAppariement() {
+export function CodeAppariement({ onFreshnessChange, devicesOpen, onDevicesOpenChange }: { onFreshnessChange?: (fresh: boolean) => void; devicesOpen?: boolean; onDevicesOpenChange?: (open: boolean) => void } = {}) {
   const router = useRouter();
   const { langue } = useLanguage();
   const t = traductions[langue].extension;
+  const [localDevicesOpen, setLocalDevicesOpen] = useState(false);
+  const isDevicesOpen = devicesOpen ?? localDevicesOpen;
+  const setDevicesOpen = (open: boolean) => {
+    setLocalDevicesOpen(open);
+    onDevicesOpenChange?.(open);
+  };
 
   const [code, setCode] = useState<Code | null>(null);
   const [restant, setRestant] = useState(0);
@@ -68,34 +77,41 @@ export function CodeAppariement() {
   const [appareilEnCours, setAppareilEnCours] = useState<string | null>(null);
   const requeteAppareils = useRef(0);
 
-  const chargerAppareils = useCallback(() => {
+  const chargerAppareils = useCallback(async () => {
     const idRequete = ++requeteAppareils.current;
-    return listerAppareilsApparies()
-      .then((resultat) => {
-        if (idRequete !== requeteAppareils.current) return;
+    try {
+      const resultat = await listerAppareilsApparies();
+      if (idRequete !== requeteAppareils.current) return false;
         setAppareils(resultat.appareils);
         setAuthRequise(false);
-      })
-      .catch((exception: unknown) => {
-        if (idRequete !== requeteAppareils.current) return;
+      setErreurAppareils(null);
+      onFreshnessChange?.(true);
+      return true;
+    } catch (exception: unknown) {
+      if (idRequete !== requeteAppareils.current) return false;
         if (exception instanceof ErreurApi && exception.statut === 401) {
           setAuthRequise(true);
           setAppareils([]);
-          return;
+          onFreshnessChange?.(false);
+          return false;
         }
         setErreurAppareils(
           exception instanceof ErreurApi
             ? exception.message
             : t.apiDevicesError,
         );
-      });
-  }, [t]);
+      publierNotificationDashboard(langue === "en" ? "Paired devices" : "Appareils associés", exception instanceof ErreurApi ? exception.message : t.apiDevicesError, "error");
+      onFreshnessChange?.(false);
+      return false;
+    } finally {
+      setChargementAppareils(false);
+    }
+  }, [langue, onFreshnessChange, t]);
 
-  const actualiserAppareils = useCallback(() => {
-    setErreurAppareils(null);
-    setAuthRequise(false);
-    return chargerAppareils();
-  }, [chargerAppareils]);
+  const { refreshNow } = useViewerDataFreshness(
+    chargerAppareils,
+    { socketEvents: EVENEMENTS_RAFRAICHISSEMENT_EXTENSION },
+  );
 
   // Le code affiché sert de cible au focus après génération, pour que la
   // lecture d'écran annonce le code sans que l'usager ait à le chercher.
@@ -113,29 +129,6 @@ export function CodeAppariement() {
     return () => window.clearInterval(minuterie);
   }, [code]);
 
-  useEffect(() => {
-    let actif = true;
-    chargerAppareils().finally(() => {
-      if (actif) setChargementAppareils(false);
-    });
-    return () => {
-      actif = false;
-    };
-  }, [chargerAppareils]);
-
-  useEffect(() => {
-    const socket = connecterTempsReel();
-    const surAppariementsMisAJour = () => {
-      setErreurAppareils(null);
-      void chargerAppareils();
-    };
-    socket.on(EVENEMENT_APPARIEMENTS_MIS_A_JOUR, surAppariementsMisAJour);
-    return () => {
-      socket.off(EVENEMENT_APPARIEMENTS_MIS_A_JOUR, surAppariementsMisAJour);
-      socket.disconnect();
-    };
-  }, [chargerAppareils]);
-
   const revoquer = async (appareil: AppareilApparie) => {
     setAppareilEnCours(appareil.id);
     setErreurAppareils(null);
@@ -144,6 +137,7 @@ export function CodeAppariement() {
       setAppareils((anciens) =>
         anciens.filter((item) => item.id !== appareil.id),
       );
+      publierNotificationDashboard(langue === "en" ? "Paired devices" : "Appareils associés", langue === "en" ? "Device disconnected." : "Appareil déconnecté.");
     } catch (exception: unknown) {
       if (exception instanceof ErreurApi && exception.statut === 401) {
         router.push("/connexion");
@@ -154,6 +148,7 @@ export function CodeAppariement() {
           ? exception.message
             : t.apiRevokeError,
       );
+      publierNotificationDashboard(langue === "en" ? "Paired devices" : "Appareils associés", exception instanceof ErreurApi ? exception.message : t.apiRevokeError, "error");
     } finally {
       setAppareilEnCours(null);
     }
@@ -167,6 +162,7 @@ export function CodeAppariement() {
         setCode(resultat);
         setRestant(secondesRestantes(resultat.expireAt));
         zoneCode.current?.focus();
+        publierNotificationDashboard(langue === "en" ? "Extension" : "Extension", langue === "en" ? "A pairing code is ready." : "Un code d’association est prêt.");
       })
       .catch((exception: unknown) => {
         // Le backend est seul juge de l'accès : une 401 signifie que la
@@ -180,9 +176,10 @@ export function CodeAppariement() {
             ? exception.message
             : t.apiCodeError,
         );
+        publierNotificationDashboard(langue === "en" ? "Extension" : "Extension", exception instanceof ErreurApi ? exception.message : t.apiCodeError, "error");
       })
       .finally(() => setEnCours(false));
-  }, [router, t]);
+  }, [langue, router, t]);
 
   const expire = code !== null && restant === 0;
   const appareilsCourants = appareils.filter((appareil) => appareil.statut === "ACTIF");
@@ -196,29 +193,38 @@ export function CodeAppariement() {
     <div className="grid items-stretch gap-5 xl:grid-cols-2" data-testid="extension-pairing-grid">
       <CarteGlow className="flex h-full flex-col gap-4" data-testid="extension-pairing-panel">
           <h2 className="text-xl font-bold text-foreground">{t.pairingTitle}</h2>
-        <p className="text-sm text-foreground-muted">
+        <p className="skuup-extension-pairing-description text-sm text-foreground-muted">
           {t.pairingDescription}
         </p>
+        <button type="button" className="skuup-extension-devices-link" aria-expanded={isDevicesOpen} aria-controls="extension-paired-devices" onClick={() => setDevicesOpen(true)}>
+          {langue === "en" ? "Manage paired browsers" : "Gérer les navigateurs associés"}
+        </button>
 
-        {code !== null && (
-          <div className="rounded-2xl border border-accent-violet-light/40 bg-background/60 p-4 text-center">
-            <p
-              ref={zoneCode}
-              tabIndex={-1}
-              className="font-mono text-2xl font-bold tracking-[0.25em] text-foreground"
-            >
-              {code.code}
+        <div className="flex min-h-[5.5rem] flex-col justify-center rounded-xl border border-accent-violet-light/40 bg-background/60 p-4 text-center" data-testid="extension-pairing-code-slot">
+          {code !== null ? (
+            <>
+              <p
+                ref={zoneCode}
+                tabIndex={-1}
+                className="font-mono text-2xl font-bold tracking-[0.25em] text-foreground"
+              >
+                {code.code}
+              </p>
+              <p
+                className="mt-2 text-xs text-foreground-muted"
+                aria-live="polite"
+              >
+                {expire
+                  ? t.expiredCode
+                  : t.remainingCode(formaterDuree(restant))}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-foreground-muted" aria-live="polite">
+              {t.codePlaceholder}
             </p>
-            <p
-              className="mt-2 text-xs text-foreground-muted"
-              aria-live="polite"
-            >
-              {expire
-                ? t.expiredCode
-                : t.remainingCode(formaterDuree(restant))}
-            </p>
-          </div>
-        )}
+          )}
+        </div>
 
         {erreur !== null && (
           <p
@@ -233,8 +239,10 @@ export function CodeAppariement() {
           type="button"
           onClick={generer}
           disabled={enCours}
-          className="w-full sm:w-auto"
+          aria-describedby="extension-pairing-limit"
+          className="skuup-button skuup-button-primary w-full sm:w-auto"
         >
+          <SkkupIcon name="key" size={30} aria-hidden="true" />
           {enCours
             ? t.generatingCode
             : code === null
@@ -242,12 +250,13 @@ export function CodeAppariement() {
               : t.generateAnotherCode}
         </BoutonCTA>
 
-        <p className="text-center text-xs text-foreground-muted">
+        <p id="extension-pairing-limit" className="skuup-extension-pairing-limit text-center text-xs text-foreground-muted">
           {t.pairingLimit}
         </p>
       </CarteGlow>
 
-      <CarteGlow className="flex h-full flex-col gap-4" data-testid="extension-devices-panel">
+      <CarteGlow id="extension-paired-devices" className="flex h-full flex-col gap-4" role={isDevicesOpen ? "dialog" : undefined} aria-modal={isDevicesOpen ? true : undefined} aria-labelledby="extension-pairings-title" data-testid="extension-devices-panel" data-open={isDevicesOpen ? "true" : "false"}>
+        <button type="button" className="skuup-extension-devices-close" onClick={() => setDevicesOpen(false)}>{langue === "en" ? "Close" : "Fermer"}</button>
         <div>
           <h2 id="extension-pairings-title" className="text-xl font-bold text-foreground">
             {t.pairedDevicesTitle}
@@ -267,14 +276,6 @@ export function CodeAppariement() {
         {chargementAppareils && (
           <p className="text-sm text-foreground-muted" role="status">
             {t.loadingDevices}
-          </p>
-        )}
-        {erreurAppareils !== null && (
-          <p
-            role="alert"
-            className="rounded-2xl border border-red-400/50 bg-red-500/10 px-4 py-3 text-sm text-red-200"
-          >
-            {erreurAppareils}
           </p>
         )}
         {appareilsVides && (
@@ -326,7 +327,7 @@ export function CodeAppariement() {
             type="button"
             variante="secondaire"
             className="px-3 py-2 text-xs"
-            onClick={() => void actualiserAppareils()}
+            onClick={() => void refreshNow()}
           >
             {t.refreshDevices}
           </BoutonCTA>

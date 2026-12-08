@@ -27,7 +27,7 @@ test("regroupe les parcours internes dans le tableau de bord", () => {
   expect(rulesLink.getAttribute("href")).toBe("/dashboard/reglement");
   expect(screen.queryByRole("link", { name: "Lire le règlement" })).toBeNull();
   const rulesIcon = rulesLink.querySelector<HTMLImageElement>("img");
-  expect(new URL(rulesIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toContain("rules.png");
+  expect(new URL(rulesIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toContain("document.png");
   expect(rulesIcon?.getAttribute("width")).toBe("25");
   expect(rulesIcon?.getAttribute("sizes")).toBe("1.55rem");
   expect(screen.queryByRole("link", { name: /Gérer l’extension/ })).toBeNull();

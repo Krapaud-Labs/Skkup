@@ -2,7 +2,189 @@
 
 ## Statut
 
-`draft`, cadrage UX/UI de DASH-V3. Aucun composant produit n'est modifié par ce document.
+`design-gate=verified` pour le périmètre Dashboard, après approbation owner des
+références et revue indépendante PASS du 2026-11-21. La readiness globale MVP
+reste `review`. L'exception scoped consignée dans le Goal limite l'implémentation
+à l'UI et aux contrats existants; tout changement structurel rouvre les portes
+concernées. Aucun composant produit n'est modifié par ce document.
+
+[Maquettes Viewer approuvées](skkup-dashboard-references/README.md#maquettes-viewer-approuvées-le-20-novembre-2026) le 20 novembre 2026 pour les six pages secondaires.
+
+## Décisions de cadrage confirmées — 2026-11-20
+
+Ces décisions viennent de la demande du propriétaire et cadrent cette refonte.
+Elles ne ferment pas la readiness globale et n'autorisent pas à elles seules
+l'implémentation.
+
+| Sujet | Décision confirmée | Limite |
+| --- | --- | --- |
+| Périmètre | Shell commun, accueil et pages secondaires des espaces Viewer et Admin; livraison par phases | Les rôles, permissions, données et fonctions existants sont conservés |
+| Accueil sans scroll | `/dashboard` et `/admin` sans défilement de page aux références desktop 1280×900 et 1440×900; panneaux longs avec zone de défilement interne accessible | Page fluide et défilement vertical autorisé sur mobile, petit écran et fort zoom; aucun contenu ni contrôle ne doit être tronqué |
+| Contenus | Création, consultation et modification en modal; les éditeurs complexes utilisent une modal plein écran et restent responsives | Suppression, publication et autres opérations à impact gardent une confirmation distincte et les permissions actuelles |
+| Temps réel | Réutiliser les événements WebSocket existants; rattraper les données canoniques après reconnexion; repli de 30 s visible pour les domaines sans événement | Aucun événement ni contrat backend ajouté; cadence technique réversible; aucun compteur fictif |
+
+## Périmètre réel et références approuvées
+
+Les maquettes plein écran du dossier
+[`skkup-dashboard-references`](skkup-dashboard-references/README.md) sont les
+références visuelles approuvées. Elles fixent structure, densité et style; leurs
+valeurs et contenus d'exemple ne sont jamais des données produit. La maquette
+Admin d'accueil montre une modale ouverte uniquement pour illustrer la
+modalité; l'accueil livré s'ouvre sans modale.
+
+Les deux espaces partagent le shell et les règles de composition premium. La
+navigation, les données et les actions restent propres au rôle. Le périmètre
+est limité aux routes déjà présentes :
+
+| Espace | Route | Fonction réelle et source de référence |
+| --- | --- | --- |
+| Viewer | `/dashboard` | Résumé, solde/série, activité, récompenses et participations; `TableauDeBord`, APIs `/me`, `/me/dashboard/summary`, `/me/raffle-tickets`, `/raffles`. |
+| Viewer | `/dashboard/recompenses` | Cartes, gains et tickets; `CentreRecompenses`, APIs `/me`, `/me/scratch-cards`, `/me/raffle-tickets`. |
+| Viewer | `/dashboard/boutique` | Catalogue, achats, révélation sur demande; `BoutiqueViewer`, APIs `/shop/items`, `/me/shop/purchases`. |
+| Viewer | `/dashboard/tirages` | Liste, détails, participation et résultats; `ListeTirages`, API `/raffles` et résultat `/raffles/:id/result`. |
+| Viewer | `/dashboard/reglement` | Règlement local complet, douze articles; aucune source REST. |
+| Viewer | `/dashboard/extension` | Installation, code temporaire généré sur le site et appareils; APIs `/extension/pairing-token`, `/extension/pairings`. |
+| Viewer | `/dashboard/compte` | Profil, solde/série, date d'inscription et changement de mot de passe; `/me`, `PATCH /auth/password`. |
+| Admin | `/admin` | Résumé opérationnel fourni par `/admin/dashboard/summary`. |
+| Admin | `/admin/raffles` | Gestion des tirages et historique; `/admin/raffles`, `/admin/raffles/:id/history` et mutations existantes. |
+| Admin | `/admin/shop` | Articles, achats, stock et import de codes; `/admin/shop/items`, `/admin/shop/purchases` et mutations existantes. |
+| Admin | `/admin/announcements` | Recherche, édition, publication, archivage/restauration et historique; `/admin/announcements`. |
+| Admin | `/admin/moderation` | Alertes de fraude, détail et qualification; `/admin/fraud/flags` et mutations de statut. |
+| Admin | `/admin/users` | Recherche, filtres, détail et état de compte; `/admin/users` et mutation de statut. |
+
+Les alias ne créent pas d'écrans supplémentaires : `/dashboard/streams`
+redirige vers `/dashboard`, `/dashboard/historique` vers `#history`,
+`/dashboard/admin` vers `/admin`, et `/admin/lots` vers `/admin/shop`.
+`/admin/audit/route.ts` est une route API, pas un écran. Aucun journal d'audit
+n'est ajouté au site.
+
+Les images approuvées représentent les pages et modales listées dans l'index
+des références. Les six modales illustrées sont la base visuelle des parcours
+complexes; les autres consultations/créations/modifications reprennent le même
+système sans inventer de fonctionnalité. Les modales ne remplacent pas les
+routes navigables.
+
+### Règle de modal
+
+Toute action de création, consultation détaillée ou modification ouvre une
+modal nommée, avec contexte, validation de champs, erreurs, sauvegarde et
+annulation. Pour les éditeurs longs, la modal s'étend à presque tout l'écran
+desktop et devient plein écran sur les viewports étroits. Elle prend et rend le
+focus, fonctionne au clavier, ferme par Échap lorsque l'action est sûre et garde
+une confirmation séparée pour les mutations à impact. Les pages de consultation
+et leurs URLs restent navigables directement.
+
+### Contrat de fraîcheur des données
+
+- Réutiliser les événements Socket.IO déjà définis; ne pas créer de nouveaux
+  événements backend dans cette refonte. Un événement rafraîchit uniquement les
+  sources qu'il représente, puis l'interface relit les données REST canoniques.
+- À la déconnexion, conserver les dernières valeurs confirmées et afficher un
+  statut de reconnexion ainsi que l'heure de dernière vérification REST. La
+  connexion Socket.IO seule ne signifie pas que les données sont fraîches.
+- À la reconnexion et au retour sur l'onglet, relire les sources de la route.
+  Retirer le statut périmé seulement après succès; en cas d'échec, garder les
+  données confirmées et proposer une reprise.
+- Pour les sources sans événement, retenir un repli REST toutes les 30 secondes
+  sur l'onglet visible, suspendu en arrière-plan et relancé au retour. Cette
+  cadence est un défaut technique réversible. Éviter les appels simultanés.
+  Aucun `POST`, `PATCH` ou `DELETE` n'est rejoué automatiquement.
+- Ne jamais relire automatiquement un code d'achat révélé. Les mutations
+  actualisent l'écran depuis la réponse serveur puis, si nécessaire, par REST.
+
+| Route | Événements déjà définis | Rattrapage / repli REST |
+| --- | --- | --- |
+| `/dashboard` | `points:updated`, `streak:updated`, `scratch-card:unlocked`, `raffle:status`, `raffle:result` | Résumé, profil, cartes, tickets et tirages autorisés à la reconnexion; repli pour annonces et autres sources sans événement. |
+| `/dashboard/recompenses` | Aucun abonnement de page actuel | Profil, cartes et tickets au focus/reconnexion; repli si visibles et autorisés. |
+| `/dashboard/boutique` | Aucun événement boutique défini | Catalogue et achats au focus/reconnexion et repli; révélation sur action explicite uniquement. |
+| `/dashboard/tirages` | `raffle:status`, `raffle:result` existent, sans abonnement de page actuel | Relecture au focus/reconnexion; ne pas réactiver les fonctions désactivées par ADR-018. |
+| `/dashboard/reglement` | Aucun, document statique | Aucun polling ni appel réseau. |
+| `/dashboard/extension` | `extension:pairings-updated` | Relecture des appareils à l'événement/reconnexion; ne pas régénérer automatiquement le code. |
+| `/dashboard/compte` | Aucun abonnement de page actuel | Profil au focus/reconnexion et repli si affiché. |
+| `/admin` | `users:count`, `raffle:status`, `raffle:result` | Relecture du résumé à l'événement/reconnexion; repli pour les sources sans événement. |
+| `/admin/raffles` | `raffle:status`, `raffle:result` existent; certaines mutations manuelles n'émettent pas `raffle:status` | Relecture après mutation, focus et reconnexion; repli. |
+| `/admin/shop`, `/admin/announcements`, `/admin/moderation`, `/admin/users` | Aucun événement dédié | Relecture après mutation, focus, reconnexion et repli; `users:count` ne remplace pas la liste utilisateur. |
+
+Cette matrice décrit le comportement cible, pas une preuve de fonctionnement
+actuel. Les événements sont dans `frontend/src/lib/temps-reel.ts`; les
+abonnements et endpoints existants sont cartographiés dans le rapport de
+référence du work item. Les erreurs 401/403 gardent les règles de session et
+permissions actuelles.
+
+### Application d'ADR-018
+
+Tant que la validation juridique écrite n'est pas acquise, aucune action
+publique de hasard ou de grattage ne doit être déclenchée par les accueils :
+
+- masquer ou désactiver les CTA de grattage et de participation; ne pas appeler
+  les mutations correspondantes;
+- remplacer leurs panneaux par un état neutre, sans compteurs fictifs; montrer
+  les métriques personnelles de tickets seulement si l'API les confirme;
+- les cartes déjà détenues peuvent apparaître comme inventaire, sans action de
+  grattage;
+- n'afficher en boutique que les récompenses garanties autorisées; aucun ticket
+  de tirage ou avantage aléatoire achetable avec des points;
+- résultats privés par défaut; aucune donnée d'un autre participant ajoutée.
+
+## Améliorations complémentaires proposées
+
+Ces idées ne sont pas encore approuvées et ne doivent pas élargir la première
+phase sans décision du propriétaire.
+
+1. **Action suivante contextualisée** : une seule recommandation visible par
+   espace, calculée à partir d'un état métier vérifiable, avec explication
+   courte de sa priorité.
+2. **Palette de recherche Admin** : rechercher rapidement une section, un
+   utilisateur ou un contenu uniquement dans les résultats permis par les
+   garde-fous existants; accès clavier et raccourci documenté.
+3. **Filtres mémorisés** : retrouver les filtres de listes Admin les plus
+   utilisés sans modifier les droits ni les résultats serveur.
+4. **État de fraîcheur partagé** : afficher « en direct », « reconnexion » ou
+   « dernière mise à jour » de façon homogène au lieu d'un spinner permanent.
+
+Le choix recommandé pour la première phase est l'action contextuelle et l'état
+de fraîcheur. La palette de recherche et les filtres mémorisés peuvent suivre
+après la refonte de base.
+
+## Critères d'acceptation de la cible
+
+- À 1280×900 et 1440×900, `/dashboard` et `/admin` ne créent pas de défilement
+  vertical du document après chargement; les données longues défilent seulement
+  dans des régions nommées et utilisables au clavier.
+- À 320, 390 et 768 CSS px, les pages secondaires restent fluides, sans
+  débordement horizontal du document ni action masquée; les modals complexes
+  passent en plein écran.
+- À 1024×768, à 200 % de zoom et en reflow à 400 %, le contenu reste accessible;
+  un défilement de page peut apparaître si nécessaire à la lisibilité.
+- Chaque type de contenu a un parcours create/read/update en modal, états
+  loading/vide/erreur/succès, validation, permission, annulation et confirmation
+  lorsque l'action est à impact.
+- En QA à deux sessions synthétiques, les événements supportés actualisent le
+  panneau sans reload, sans doublon et avec un délai cible inférieur à 2 s après
+  réception; les tests couvrent connexion perdue, reconnexion et rattrapage REST.
+- Aucun endpoint, calcul de points, règle de tirage, permission ou donnée
+  sensible ne change sans décision et preuve distinctes.
+
+## Phases de réalisation proposées
+
+1. **Geler le design** : terminé. Références, routes/actions/données, ADR-018,
+   modales, règles responsive et matrice temps réel relus indépendamment; gate
+   Dashboard `verified` le 2026-11-21.
+2. **Socle partagé et accueils** : shell, états, modals, fraîcheur live, puis
+   Viewer et Admin desktop/mobile.
+3. **Pages secondaires** : migration par domaines et parcours CRUD, sans changer
+   les contrats métier ou la séparation Viewer/Admin.
+4. **Recette et livraison** : tests navigateur, clavier/focus, responsive/zoom,
+   événements en deux sessions, revue indépendante et PR unique vers `dev`.
+
+Pour ce work item, l'implémentation est conditionnée à la validation du gate
+Dashboard : références approuvées, cartographie des routes réelles, traitement
+ADR-018, règles responsive et modales, matrice de fraîcheur, puis revue
+indépendante `PASS`. Ce gate ciblé ne modifie pas et ne clôt pas la readiness
+globale MVP, qui conserve son statut propre dans
+[`design-readiness.md`](design-readiness.md). Aucun changement d'architecture,
+de contrat API ou de données n'est inclus dans cette refonte; tout besoin
+structurel nouveau rouvrira les portes globales applicables.
 
 ## Audit de l'existant
 
@@ -16,24 +198,13 @@ Le rapport indépendant [90-audit-dashboards-ux.md](../audits/90-audit-dashboard
 | Mobile | tests Playwright responsive | absence de preuve sur une navigation 2.0 dédiée | navigation compacte persistante, actions principales toujours accessibles |
 | États | composants et tests unitaires dispersés | états non décrits dans une architecture commune | contrat d'état partagé pour loading, vide, erreur, succès, permissions et reprise |
 
-## Nouvelle architecture de l'information
+## Architecture des écrans
 
-### Viewer
-
-1. `Vue d'ensemble` : solde, streak, progression du jour, prochaine action.
-2. `Gagner des points` : streams, session active, plafond et feedback en temps réel.
-3. `Récompenses` : cartes, tickets, tirages et historique utile.
-4. `Règles et aide` : règlement, FAQ, sécurité et support.
-5. `Compte` : profil, mot de passe, appareils, langue et déconnexion.
-
-### Admin
-
-1. `Cockpit` : santé du service, alertes, tâches et activité récente.
-2. `Utilisateurs et fraude` : signaux, décisions, révocations et audit.
-3. `Tirages` : prochains tirages, participants, lots, exécution et résultats.
-4. `Contenu` : landing, FAQ, règlement, annonces et versions.
-5. `Catalogue` : streams, sponsors et médias.
-6. `Paramètres` : accès, sécurité, intégrations et exploitation.
+La navigation comprend uniquement les routes réelles du tableau « Périmètre
+réel et références approuvées ». Les redirections restent des redirections.
+Aucune section streams autonome, FAQ, paramètres ou catalogue média n'est
+introduite par cette refonte. Chaque écran reprend la maquette approuvée
+correspondante et conserve ses fonctionnalités, contrats et permissions.
 
 ## Principes premium
 
@@ -88,22 +259,23 @@ Mesure de contraste relative effectuée sur les couples de tokens et les styles 
 
 Chaque composant doit proposer une variante loading, vide, erreur, disabled et focus. Les variantes admin ne doivent pas exposer une donnée ou une action hors permission.
 
+Les retours de succès et d’erreur des actions Viewer et Admin sont également
+présentés dans une popup accessible, avec un hôte unique persistant, une file
+ordonnée et des rôles live adaptés (`status` pour le succès, `alert` pour
+l’erreur). Les contrôles de reprise et les formulaires restent dans leur
+contexte; une popup ne remplace ni le dialogue ouvert ni les données saisies.
+
 ## Contrat des écrans
 
 Chaque écran doit définir : titre et contexte, action principale, navigation locale éventuelle, état loading, état vide, erreur récupérable, erreur bloquante, succès, permission insuffisante, contenu responsive et ordre clavier.
 
-## Contenu et actions prioritaires
+## Routes et actions prioritaires
 
-| Écran | Information immédiatement visible | Action principale | Actions secondaires |
-| --- | --- | --- | --- |
-| Viewer - Vue d'ensemble | points du jour, streak, progression vers le plafond, prochaine récompense | `Commencer à gagner des points` | historique, règles, compte |
-| Viewer - Gagner des points | stream choisi, session active, points validés, plafond | `Démarrer / reprendre la session` | changer de stream, fermer, aide |
-| Viewer - Récompenses | cartes, tickets, prochains tirages et résultats | `Ouvrir la récompense disponible` | historique, règles du tirage |
-| Admin - Cockpit | alertes, tâches en attente, santé et activité | `Traiter la tâche prioritaire` | filtrer, audit, paramètres |
-| Admin - Fraude | signaux ouverts, niveau, contexte et activité | `Examiner le signal` | ignorer, suspendre selon permission, historique |
-| Admin - Tirages | prochains tirages, statut, tickets, lots | `Ouvrir ou exécuter le tirage` | modifier, participants, audit |
-
-Règle de contenu : un écran ne doit pas présenter plusieurs appels visuels concurrents. Les actions à impact utilisateur affichent une confirmation, une justification et une possibilité de reprise ou de réexamen.
+Les routes, composants et fonctions réels sont recensés dans le tableau
+« Périmètre réel et références approuvées ». Chaque maquette est rapprochée de
+son composant et de sa source avant intégration. Les actions ne sont affichées
+que si elles existent dans le code et sont autorisées pour le rôle et l'état
+métier courants.
 
 ## États d'interface 2.0
 
@@ -111,41 +283,47 @@ Règle de contenu : un écran ne doit pas présenter plusieurs appels visuels co
 | --- | --- | --- |
 | Loading | squelette ou zone contextualisée | conserver la structure et l'action principale |
 | Vide | explication, raison et prochaine action | ne jamais afficher une carte vide sans contexte |
-| Erreur récupérable | message compréhensible et retry | conserver les données confirmées et limiter les retries |
+| Erreur récupérable | popup globale compréhensible et action de reprise locale | conserver les données confirmées et limiter les retries; ne pas répéter le message dans le bloc ou dialogue |
 | Erreur bloquante | impact et étape suivante | empêcher l'action incohérente et préserver l'audit |
-| Succès | résultat, conséquence et prochaine action | message accessible `role=status` ou équivalent |
+| Succès | popup accessible, résultat métier conservé dans le contenu | un seul message de succès visible; préserver résultat et prochaine action |
 | Permission insuffisante | refus expliqué sans fuite de données | retour vers une zone autorisée |
 | Session expirée | reconnexion claire, état sûr conservé | aucun crédit ni écriture protégée sans session |
 | Responsive compact | priorité aux données et à l'action principale | navigation condensée, tableaux transformés sans perte |
 
-## Matrice écrans et variantes
+## Matrice des états par familles d'écrans
 
-| Espace | Écran | Loading | Vide | Erreur / permission | Action dominante |
-| --- | --- | --- | --- | --- | --- |
-| Viewer | Vue d'ensemble | squelette des métriques | expliquer le démarrage | retry ou reconnexion | Commencer à gagner des points |
-| Viewer | Gagner des points | stream et session en squelette | expliquer l'absence de stream | reprise de session ou aide | Démarrer / reprendre la session |
-| Viewer | Récompenses | cartes placeholders | expliquer le prochain gain | retry / règles | Ouvrir la récompense disponible |
-| Viewer | Règles et aide | sections placeholders | proposer support | retry de contenu | Consulter le règlement |
-| Viewer | Compte | profil placeholder | proposer compléter le profil | reconnexion | Gérer le compte |
-| Admin | Cockpit | métriques et tâches skeleton | expliquer absence d'activité | retry / accès | Traiter la tâche prioritaire |
-| Admin | Utilisateurs et fraude | lignes skeleton | aucun signal expliqué | permission ou retry | Examiner le signal |
-| Admin | Tirages | tirages skeleton | prochain tirage expliqué | permission ou retry | Ouvrir / exécuter le tirage |
-| Admin | Contenu | pages skeleton | aucune page expliquée | permission ou retry | Ouvrir le contenu |
-| Admin | Catalogue | streams skeleton | aucun stream expliqué | permission ou retry | Ajouter un stream |
-| Admin | Paramètres | sections skeleton | configuration initiale | permission ou retry | Ouvrir les paramètres |
+| Espace | Famille | Loading | Vide / erreur | Action |
+| --- | --- | --- | --- | --- |
+| Viewer | Accueil | Résumé réel en chargement | État neutre conforme à ADR-018; reprise réseau ou session | CTA autorisé selon ADR-018 |
+| Viewer | Récompenses, boutique, tirages | Données contractuelles | État vide explicite, erreur récupérable | Action disponible selon ADR-018; aucune écriture automatique |
+| Viewer | Règlement, extension, compte | Document ou profil réel | Erreur récupérable; vide seulement si le contrat le permet | Lecture, génération de code ou modification existante |
+| Admin | Accueil | Résumé de l'API | Aucune tâche en attente ou erreur récupérable | Lien vers route existante et autorisée |
+| Admin | Tirages, boutique, annonces | Listes de l'API | Aucun élément ou erreur récupérable | Création/consultation/modification en modal |
+| Admin | Modération, utilisateurs | Résultats filtrés de l'API | Aucun résultat ou erreur récupérable sans perte de contexte | Détail/modification en modal selon permission |
 
-Chaque ligne doit être représentée dans la maquette de référence desktop et mobile; les états d'erreur et de permission ne doivent jamais exposer de données non autorisées.
+Chaque écran conserve les états loading, vide, erreur, succès et permission
+insuffisante pertinents. Une erreur ne devient jamais une liste vide; les
+valeurs précédemment confirmées restent visibles lorsque leur actualisation
+échoue.
 
 ## Responsive et accessibilité à valider
 
 | Dimension | Règle de conception | Preuve attendue avant implémentation |
 | --- | --- | --- |
-| Breakpoints | desktop conserve la navigation contextuelle; tablette réduit les panneaux; mobile empile le contenu et garde l'action principale visible | capture ou maquette des trois largeurs |
+| Breakpoints | desktop conserve la navigation contextuelle; tablette compacte le shell si nécessaire; mobile empile le contenu et garde actions et contexte accessibles | vérifier aux largeurs QA; les maquettes approuvées sont les références desktop |
 | Navigation clavier | ordre de tabulation suit le parcours visuel; focus toujours visible; aucun piège dans les dialogues | test clavier Playwright sur chaque shell |
 | Lecteur d'écran | titres hiérarchisés, landmarks, nom accessible pour chaque action, annonces d'état non redondantes | audit automatisé complété par parcours manuel |
 | Contraste | texte, contrôles, focus et états d'erreur respectent le niveau AA; la couleur ne porte jamais seule l'information | mesure des tokens finaux et rapport d'audit |
 | Mouvement | animation non indispensable; `prefers-reduced-motion: reduce` supprime transitions et effets non essentiels | test avec préférence réduite activée |
-| Tableaux et listes | sur mobile, chaque ligne conserve son contexte et ses actions; les données ne sont pas tronquées silencieusement | maquette mobile et test de contenu long |
+| Tableaux et listes | sur mobile, chaque ligne devient une carte contextualisée si nécessaire; aucun champ ou action n'est tronqué silencieusement | test de contenu long et navigation clavier |
+
+Règles de composition : les deux accueils restent sans scroll de page sur
+desktop cible; les pages liste/détail sont côte à côte quand la référence
+l'établit, puis empilées avec retour sur mobile. Le règlement et le compte
+s'empilent naturellement. Les tableaux denses deviennent des cartes sans perte
+de champs ou d'actions. Les modales complexes deviennent plein écran sur
+viewport étroit (seuil technique proposé : 768 px), avec commandes accessibles
+et corps défilant.
 
 Ces règles sont les critères de conception retenus. Les contrôles automatisés de structure, responsive et clavier de l'implémentation sont passés; la revue visuelle indépendante et la vérification manuelle des contrastes restent des contrôles de clôture.
 
@@ -229,5 +407,5 @@ Les artefacts PNG correspondants sont versionnés pour les largeurs desktop, tab
 Chaque étape doit rester réversible et conserver les contrats métier existants. Aucun endpoint, calcul de points ou contrôle de permission ne doit être modifié par la refonte visuelle.
 
 ---
-last_updated: 2026-10-03
+last_updated: 2026-11-21
 ---

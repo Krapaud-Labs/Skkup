@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ErreurApi } from "@/lib/api";
 import { HistoriquePointsViewer } from "./HistoriquePointsViewer";
+import { DashboardToastHost } from "./DashboardToastHost";
 import { imagesForSource } from "@/test-utils/next-image";
 
 const langue = vi.hoisted(() => ({ value: "fr" as "fr" | "en" }));
@@ -73,13 +74,13 @@ beforeEach(() => {
 
 describe("HistoriquePointsViewer", () => {
   test("affiche le glyphe points à côté du titre de page", async () => {
-    render(<HistoriquePointsViewer />);
+    render(<><DashboardToastHost langue="fr" /><HistoriquePointsViewer /></>);
     const title = await screen.findByRole("heading", { level: 1, name: "Historique des points" });
     expect(imagesForSource(title, "/assets/icons/ui/points.png")).toHaveLength(1);
   });
 
   test("affiche les mouvements, le détail sélectionné et les sessions vides", async () => {
-    render(<HistoriquePointsViewer />);
+    render(<><DashboardToastHost langue={langue.value} /><HistoriquePointsViewer /></>);
 
     expect(await screen.findByRole("heading", { name: "Historique des points" })).toBeDefined();
     expect(screen.getByRole("row", { name: /Visite quotidienne/ }).textContent).toContain("+5 pts");
@@ -92,7 +93,7 @@ describe("HistoriquePointsViewer", () => {
 
   test("filtre les mouvements par type et met à jour le total affiché", async () => {
     const user = userEvent.setup();
-    render(<HistoriquePointsViewer />);
+    render(<><DashboardToastHost langue={langue.value} /><HistoriquePointsViewer /></>);
     await screen.findByRole("row", { name: /Visite quotidienne/ });
 
     await user.selectOptions(screen.getByLabelText("Type"), "CARTE_A_GRATTER");
@@ -108,7 +109,7 @@ describe("HistoriquePointsViewer", () => {
       ...historique,
       transactions: [{ id: "tx-shop", userId: "user-1", type: "SHOP_PURCHASE", montant: -100, createdAt: "2026-10-12T10:00:00.000Z" }],
     });
-    render(<HistoriquePointsViewer />);
+    render(<><DashboardToastHost langue={langue.value} /><HistoriquePointsViewer /></>);
 
     expect(await screen.findByRole("row", { name: /Achat boutique/ })).toBeDefined();
     await user.selectOptions(screen.getByLabelText("Type"), "SHOP_PURCHASE");
@@ -123,7 +124,7 @@ describe("HistoriquePointsViewer", () => {
       ...historique,
       transactions: [{ id: "tx-shop", userId: "user-1", type: "SHOP_PURCHASE", montant: -100, createdAt: "2026-10-12T10:00:00.000Z" }],
     });
-    render(<HistoriquePointsViewer />);
+    render(<><DashboardToastHost langue={langue.value} /><HistoriquePointsViewer /></>);
 
     expect(await screen.findByRole("row", { name: /Shop purchase/ })).toBeDefined();
     await user.selectOptions(screen.getByLabelText("Type"), "SHOP_PURCHASE");
@@ -137,7 +138,7 @@ describe("HistoriquePointsViewer", () => {
       .mockResolvedValueOnce(historique)
       .mockResolvedValueOnce({ ...historique, page: 2, transactions: [] });
 
-    render(<HistoriquePointsViewer />);
+    render(<><DashboardToastHost langue={langue.value} /><HistoriquePointsViewer /></>);
     await screen.findByRole("row", { name: /Visite quotidienne/ });
     await user.click(screen.getByRole("button", { name: "Suivante" }));
 
@@ -152,7 +153,7 @@ describe("HistoriquePointsViewer", () => {
       .mockRejectedValueOnce(new ErreurApi("Service indisponible", 503))
       .mockResolvedValueOnce(historique);
 
-    render(<HistoriquePointsViewer />);
+    render(<><DashboardToastHost langue={langue.value} /><HistoriquePointsViewer /></>);
     expect((await screen.findByRole("alert")).textContent).toContain("Service indisponible");
 
     await user.click(screen.getByRole("button", { name: "Réessayer" }));

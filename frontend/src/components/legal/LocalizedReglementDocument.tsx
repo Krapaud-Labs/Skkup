@@ -4,6 +4,11 @@ import { reglementMarkdown } from "@/content/reglement";
 import { reglementMarkdownEn } from "@/content/reglement-en";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import Link from "next/link";
+import { useCallback, useState } from "react";
+import { SkkupIcon } from "@/components/ui/SkkupIcon";
+import { ViewerFreshnessStatus } from "@/components/dashboard/ViewerFreshnessStatus";
+import { useViewerDataFreshness } from "@/components/dashboard/useViewerDataFreshness";
+import { recupererProfil } from "@/lib/dashboard";
 
 function nettoyerMarkdown(texte: string) {
   return texte.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1").replace(/`([^`]+)`/g, "$1");
@@ -27,7 +32,22 @@ export const clauseExtension = {
 
 export function LocalizedReglementDocument() {
   const { langue } = useLanguage();
-  const lignes = (langue === "en" ? reglementMarkdownEn : reglementMarkdown).split("\n");
+  const source = langue === "en" ? reglementMarkdownEn : reglementMarkdown;
+  const articles = source.split(/(?=^## Article \d+)/m).filter((section) => /^## Article \d+/m.test(section));
+  const [articleActif, setArticleActif] = useState(0);
+  const [freshness, setFreshness] = useState<boolean | null>(null);
+  const actualiserProfil = useCallback(async () => {
+    try {
+      await recupererProfil();
+      setFreshness(true);
+      return true;
+    } catch {
+      setFreshness(false);
+      return false;
+    }
+  }, []);
+  useViewerDataFreshness(actualiserProfil);
+  const lignes = (articles[articleActif] ?? "").split("\n");
   const blocs: React.ReactNode[] = [];
   let liste: string[] = [];
   const viderListe = () => {
@@ -56,5 +76,36 @@ export function LocalizedReglementDocument() {
     blocs.push(<p key={index} className="skuup-reglement-paragraph">{rendreMarkdown(texte)}</p>);
   });
   viderListe();
-  return <>{blocs}</>;
+  const titreArticle = (article: string) => article.match(/^##\s+(.+)$/m)?.[1] ?? "";
+  const anglais = langue === "en";
+  return <div className="skuup-reglement-reader">
+    <ViewerFreshnessStatus fresh={freshness} english={anglais} />
+    <nav className="skuup-reglement-toc" tabIndex={0} aria-label={anglais ? "Rules table of contents" : "Sommaire du règlement"} onKeyDown={(event) => {
+      const panel = event.currentTarget.querySelector<HTMLElement>(".skuup-reglement-article-list");
+      if (!panel) return;
+      const step = Math.max(48, Math.round(panel.clientHeight * 0.35));
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        panel.scrollBy({ top: event.key === "ArrowDown" ? step : -step, behavior: "smooth" });
+      } else if (event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        panel.scrollTo({ top: event.key === "Home" ? 0 : panel.scrollHeight, behavior: "smooth" });
+      }
+    }}>
+      <p className="skuup-kicker">{anglais ? "Contents" : "Sommaire"}</p>
+      <p className="skuup-reglement-toc-description">{anglais ? "Rules document" : "Document du règlement"}</p>
+      <div className="skuup-reglement-article-list">
+        {articles.map((article, index) => <button key={titreArticle(article)} type="button" className={index === articleActif ? "is-active" : ""} aria-current={index === articleActif ? "page" : undefined} onClick={() => setArticleActif(index)}><SkkupIcon name="rules" size={22} aria-hidden="true" /><span>{titreArticle(article)}</span></button>)}
+      </div>
+    </nav>
+    <div className="skuup-reglement-article">
+      <header className="skuup-reglement-document-heading"><SkkupIcon name="rules" size={44} /><h2>{anglais ? "Rules document" : "Document du règlement"}</h2></header>
+      <div className="skuup-reglement-article-content" tabIndex={0}>{blocs}</div>
+      <footer className="skuup-reglement-pagination">
+        <button type="button" onClick={() => setArticleActif((index) => Math.max(0, index - 1))} disabled={articleActif === 0}>{anglais ? "Previous article" : "Article précédent"}</button>
+        <span>{anglais ? `Article ${articleActif + 1} of ${articles.length}` : `Article ${articleActif + 1} sur ${articles.length}`}</span>
+        <button type="button" onClick={() => setArticleActif((index) => Math.min(articles.length - 1, index + 1))} disabled={articleActif === articles.length - 1}>{anglais ? "Next article" : "Article suivant"}</button>
+      </footer>
+    </div>
+  </div>;
 }

@@ -1,13 +1,27 @@
 /* eslint-disable @next/next/no-img-element */
-import { render, screen, waitFor } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
+import { exerciseDialogKeyboard } from "@/test-utils/dialog-accessibility";
+
+const sharedAdminStyles = readFileSync(
+  resolve(process.cwd(), "src/app/(dashboard)/admin/admin-shared.css"),
+  "utf8",
+);
+const raffleRouteStyles = readFileSync(
+  resolve(process.cwd(), "src/app/(dashboard)/admin/(admin)/raffles/page.css"),
+  "utf8",
+);
 
 const state = vi.hoisted(() => ({ langue: "fr" as "fr" | "en", ErreurApi: class extends Error { statut: number; constructor(message: string, statut: number) { super(message); this.statut = statut; } } }));
-const api = vi.hoisted(() => ({ lister: vi.fn(), history: vi.fn(), draw: vi.fn() }));
+const api = vi.hoisted(() => ({ lister: vi.fn(), history: vi.fn(), draw: vi.fn(), update: vi.fn() }));
+const notification = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/admin", () => ({ listerTiragesAdmin: api.lister, historiqueTirage: api.history, executerTirage: api.draw }));
+vi.mock("@/lib/admin", () => ({ listerTiragesAdmin: api.lister, historiqueTirage: api.history, executerTirage: api.draw, modifierTirage: api.update }));
 vi.mock("@/lib/api", () => ({ ErreurApi: state.ErreurApi }));
+vi.mock("@/lib/dashboard-notifications", () => ({ publierNotificationDashboard: notification }));
 vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: state.langue }) }));
 vi.mock("@/components/admin/AdminSectionPage", () => ({ Shell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
 vi.mock("next/image", () => ({ default: (props: React.ImgHTMLAttributes<HTMLImageElement> & { unoptimized?: boolean }) => { const { unoptimized, ...imageProps } = props; void unoptimized; return <img alt={imageProps.alt ?? ""} {...imageProps} />; } }));
@@ -19,22 +33,83 @@ const raffle = {
   lots: [{ id: "lot-1", nom: "Console", valeurEstimee: "499 €", quantite: 1, fournisseur: "Sponsor", imageUrl: null }], audits: [], _count: { tickets: 12, winners: 0 },
 };
 
+test("borne le tableau desktop à huit lignes tout en gardant son scroll interne", () => {
+  expect(raffleRouteStyles).toContain("block-size: calc(3.5rem + 8 * 4.55rem + .5rem);");
+  expect(raffleRouteStyles).toContain("max-block-size: calc(3.5rem + 8 * 4.55rem + .5rem);");
+  expect(raffleRouteStyles).toContain("overflow: auto;");
+  expect(raffleRouteStyles).toContain("overscroll-behavior: contain;");
+  expect(raffleRouteStyles).toContain(".skuup-premium-admin-shell .skuup-raffles-table tbody tr");
+});
+
+test("affiche un numéro métier séquentiel sans exposer l’identifiant technique", async () => {
+  api.lister.mockResolvedValue([
+    raffle,
+    { ...raffle, id: "dashblocks_local_raffle_02", titre: "Tirage de printemps" },
+  ]);
+  render(<RafflesAdminV3 />);
+
+  const rows = await screen.findAllByRole("row");
+  expect(within(rows[1]).getAllByRole("cell")[0].textContent).toBe("#1");
+  expect(within(rows[2]).getAllByRole("cell")[0].textContent).toBe("#2");
+  expect(screen.queryByText(/dashblocks_local/)).toBeNull();
+});
+
 beforeEach(() => {
   state.langue = "fr";
   vi.clearAllMocks();
+  notification.mockClear();
   api.lister.mockResolvedValue([raffle]);
   api.history.mockResolvedValue([]);
   api.draw.mockResolvedValue({ resultHash: "hash-real" });
+  api.update.mockImplementation(async (_id: string, value: { lots?: Array<Record<string, unknown>> }) => ({ ...raffle, ...value, lots: value.lots?.map((lot, index) => ({ id: `updated-${index}`, ...lot })) ?? raffle.lots }));
   vi.stubGlobal("confirm", vi.fn(() => true));
+});
+
+test("le détail Tirages conserve ses cartes responsives et empile les faits à 320 px", async () => {
+  const user = userEvent.setup();
+  render(<RafflesAdminV3 />);
+  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
+
+  const dialog = screen.getByRole("dialog");
+  expect(dialog.classList.contains("skuup-raffle-admin-modal")).toBe(true);
+  expect(dialog.querySelector(".skuup-raffle-prize-card")).toBeTruthy();
+  expect(dialog.querySelector(".skuup-raffle-period-card")).toBeTruthy();
+  expect(dialog.querySelector(".skuup-raffle-kpi-strip")).toBeTruthy();
+  expect(dialog.querySelector(".skuup-raffle-steps")?.children).toHaveLength(3);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-raffle-detail-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1\.6fr\) minmax\(17rem, \.8fr\);/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-raffle-steps\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-raffle-admin-modal \.skuup-raffle-steps\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-raffle-admin-modal \.skuup-raffle-steps > span > small\s*\{[^}]*overflow-wrap:\s*normal;[^}]*word-break:\s*normal;[^}]*hyphens:\s*none;/);
+  expect(sharedAdminStyles).toContain(".skuup-premium-admin-shell .skuup-admin-modal-title,");
+  expect(sharedAdminStyles).toContain("font-size: var(--dashboard-modal-title-size);");
+  expect(sharedAdminStyles).toContain("font-weight: 800;");
+  expect(sharedAdminStyles).toContain(
+    ".skuup-premium-admin-shell .skuup-raffle-fact-row > span {\n  display: grid;\n  min-width: 0;",
+  );
+  expect(sharedAdminStyles).toContain(
+    "@media (max-width: 400px) {\n  .skuup-premium-admin-shell .skuup-raffle-admin-main {\n    padding: 3rem .75rem .75rem;",
+  );
+  expect(sharedAdminStyles).toContain(
+    ".skuup-premium-admin-shell .skuup-raffle-fact-row {\n    grid-template-columns: minmax(0, 1fr);",
+  );
+  expect(sharedAdminStyles).toContain(
+    ".skuup-premium-admin-shell .skuup-raffle-admin-main .skuup-raffle-section-heading > div {\n    flex: 1 1 100%;",
+  );
+  expect(sharedAdminStyles).toContain(
+    ".skuup-premium-admin-shell .skuup-raffle-steps {\n    display: grid;\n    min-width: 0;\n    grid-template-columns: minmax(0, 1fr);",
+  );
+  expect(sharedAdminStyles).toContain(
+    ".skuup-premium-admin-shell .skuup-raffle-steps > span > small {\n    grid-column: 2;\n    min-width: 0;\n    overflow-wrap: anywhere;",
+  );
 });
 
 test("localise le cockpit tirages et formate les dates en anglais", async () => {
   state.langue = "en";
   render(<RafflesAdminV3 />);
 
-  expect(await screen.findByRole("heading", { name: "Draws to manage" })).toBeTruthy();
-  expect(screen.getByText("Review draws, their prizes, dates and entries, then check prerequisites before execution.")).toBeTruthy();
+  expect(await screen.findByText("Total draws")).toBeTruthy();
   expect(screen.getByLabelText("Search draws")).toBeTruthy();
+  await userEvent.setup().click(screen.getByRole("button", { name: /Gérer|Manage/ }));
   expect(screen.getByText("Entry period")).toBeTruthy();
   expect(screen.getAllByText(/Jan 2, 2026/).length).toBeGreaterThan(0);
 });
@@ -43,7 +118,7 @@ test("rend les PNG de validation et d’alerte selon l’état des prérequis", 
   api.lister.mockResolvedValue([{ ...raffle, statut: "CLOTURE", lots: [] }]);
   const { container } = render(<RafflesAdminV3 />);
 
-  await screen.findByRole("heading", { name: "Soirée finale" });
+  await screen.findByRole("button", { name: /Gérer|Manage/ }).then((button) => userEvent.setup().click(button));
   const sourceOf = (image: HTMLImageElement | null) => {
     const renderedUrl = new URL(image?.getAttribute("src") ?? "", "http://localhost");
     const originalSource = renderedUrl.searchParams.get("url");
@@ -52,10 +127,52 @@ test("rend les PNG de validation et d’alerte selon l’état des prérequis", 
       : renderedUrl.pathname;
   };
   const iconSources = [...container.querySelectorAll<HTMLImageElement>("img.skuup-generated-icon")].map(sourceOf);
-  expect(iconSources).toContain("/assets/icons/ui/check.png");
-  expect(iconSources.filter((source) => source === "/assets/icons/ui/warning.png")).toHaveLength(2);
-  expect(sourceOf(screen.getByRole("button", { name: /Voir l’annonce/ }).querySelector("img"))).toBe("/assets/icons/ui/arrow-up-right.png");
-  expect(sourceOf(screen.getByRole("button", { name: /Plus d’actions/ }).querySelector("img"))).toBe("/assets/icons/ui/chevronDown.png");
+  expect(iconSources).toContain("/assets/dashboard/icons/check-status.png");
+  expect(iconSources.filter((source) => source === "/assets/dashboard/icons/warning.png")).toHaveLength(2);
+  expect(sourceOf(screen.getByRole("button", { name: /Voir l’annonce/ }).querySelector("img"))).toBe("/assets/dashboard/icons/external-link.png");
+  expect(screen.queryByRole("button", { name: "Plus d’actions" })).toBeNull();
+});
+
+test("donne une hiérarchie de titre claire aux dialogues de création et édition", async () => {
+  const user = userEvent.setup();
+  render(<RafflesAdminV3 />);
+  await user.click(await screen.findByRole("button", { name: "Nouveau tirage" }));
+  const createHeading = screen.getByRole("heading", { name: "Nouveau tirage" });
+  expect(createHeading.classList.contains("skuup-admin-modal-title")).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Fermer la création du tirage" }));
+  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
+  await user.click(screen.getByRole("button", { name: "Modifier le tirage" }));
+  expect(screen.getByRole("heading", { name: "Modifier le tirage" }).classList.contains("skuup-admin-modal-title")).toBe(true);
+});
+
+test("modifie le tirage ouvert et tous ses lots via la modale avec un popup de succès", async () => {
+  const secondLot = { id: "lot-2", nom: "Casque", valeurEstimee: "199", quantite: 2, fournisseur: "Partenaire", sponsorId: "sponsor-2", imageUrl: "https://example.test/casque.png" };
+  api.lister.mockResolvedValue([{ ...raffle, lots: [...raffle.lots, secondLot] }]);
+  const user = userEvent.setup();
+  render(<RafflesAdminV3 />);
+  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
+  await user.click(screen.getByRole("button", { name: "Modifier le tirage" }));
+  const dialog = screen.getByRole("dialog", { name: "Modifier le tirage" });
+  expect(screen.queryByRole("dialog", { name: /Gérer un tirage: Soirée finale/ })).toBeNull();
+  expect(dialog.querySelectorAll("fieldset")).toHaveLength(2);
+  await user.clear(screen.getByLabelText("Titre"));
+  await user.type(screen.getByLabelText("Titre"), "Soirée mise à jour");
+  await user.click(screen.getByRole("button", { name: "Enregistrer les modifications" }));
+  await waitFor(() => expect(api.update).toHaveBeenCalledWith("raffle-1", expect.objectContaining({ titre: "Soirée mise à jour", lots: expect.arrayContaining([expect.objectContaining({ nom: "Console" }), expect.objectContaining({ nom: "Casque", sponsorId: "sponsor-2", imageUrl: "https://example.test/casque.png" })]) })));
+  expect(notification).toHaveBeenCalledWith("Tirages", "Tirage modifié.");
+  expect(screen.queryByRole("dialog", { name: "Modifier le tirage" })).toBeNull();
+  expect(screen.getByText("Soirée mise à jour")).toBeTruthy();
+});
+
+test("garde la modale ouverte et publie le refus de modification en popup", async () => {
+  api.update.mockRejectedValue(new state.ErreurApi("Conflict", 409));
+  const user = userEvent.setup();
+  render(<RafflesAdminV3 />);
+  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
+  await user.click(screen.getByRole("button", { name: "Modifier le tirage" }));
+  await user.click(screen.getByRole("button", { name: "Enregistrer les modifications" }));
+  expect(notification).toHaveBeenCalledWith("Tirages", "Conflict", "error");
+  expect(screen.getByRole("dialog", { name: "Modifier le tirage" })).toBeTruthy();
 });
 
 test("filtre les tirages et conserve un état vide explicite", async () => {
@@ -64,29 +181,43 @@ test("filtre les tirages et conserve un état vide explicite", async () => {
   render(<RafflesAdminV3 />);
   const search = await screen.findByLabelText("Rechercher un tirage");
   await user.type(search, "inconnu");
-  expect(screen.getByText("Aucun tirage ne correspond à la recherche.")).toBeTruthy();
+  expect(screen.getAllByText("Aucun tirage ne correspond aux filtres.").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("cell", { name: raffle.titre })).toBeNull();
 });
 
 test("exécute un tirage ouvert avec les entrées contractuelles", async () => {
   const user = userEvent.setup();
   render(<RafflesAdminV3 />);
-  await screen.findByRole("heading", { name: "Soirée finale" });
+  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
   await user.type(screen.getByLabelText("Graine exploitant"), "seed");
   await user.type(screen.getByLabelText("Entropie publique"), "entropy");
   await user.click(screen.getByRole("button", { name: "Exécuter le tirage" }));
   await waitFor(() => expect(api.draw).toHaveBeenCalledWith("raffle-1", "seed", "entropy"));
-  expect((await screen.findByRole("status")).textContent).toContain("Tirage exécuté");
+  expect(notification).toHaveBeenCalledWith("Exécution du tirage", expect.stringContaining("Tirage exécuté"));
+});
+
+test("gère focus, tabulation et fermeture clavier dans le détail du tirage", async () => {
+  const user = userEvent.setup();
+  render(<RafflesAdminV3 />);
+  const trigger = await screen.findByRole("button", { name: /Gérer|Manage/ });
+  await user.click(trigger);
+  await screen.findByRole("heading", { name: "Soirée finale" });
+  exerciseDialogKeyboard(
+    screen.getByRole("dialog"),
+    trigger,
+    screen.getByRole("button", { name: "Fermer le détail du tirage" }),
+  );
 });
 
 test("annonce explicitement une permission refusée par l’API", async () => {
   api.draw.mockRejectedValue(new state.ErreurApi("Forbidden", 403));
   const user = userEvent.setup();
   render(<RafflesAdminV3 />);
-  await screen.findByRole("heading", { name: "Soirée finale" });
+  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
   await user.type(screen.getByLabelText("Graine exploitant"), "seed");
   await user.type(screen.getByLabelText("Entropie publique"), "entropy");
   await user.click(screen.getByRole("button", { name: "Exécuter le tirage" }));
-  expect((await screen.findByRole("alert")).textContent).toContain("comptes autorisés");
+  expect(notification).toHaveBeenCalledWith("Tirages", expect.stringContaining("comptes autorisés"), "error");
 });
 
 test("expose le chargement API avant la liste", () => {

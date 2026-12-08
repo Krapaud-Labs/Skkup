@@ -2,58 +2,45 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
-
-function viewer850BreakpointWithDrawsPanel() {
-  const blocks = [...css.matchAll(/@media\s*\(max-width:\s*850px\)\s*\{([\s\S]*?)\n\}/g)];
-  return blocks.reverse().find((match) => match[1].includes(".skuup-viewer-v3-draws-panel"))?.[1] ?? "";
-}
+const homeCss = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/(home)/page.css"), "utf8");
+const shellCss = readFileSync(resolve(process.cwd(), "src/app/dashboard-shell.css"), "utf8");
+const homeComponent = readFileSync(resolve(process.cwd(), "src/components/dashboard/TableauDeBord.tsx"), "utf8");
+const raffleCss = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/tirages/page.css"), "utf8");
+const rewardsCss = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/recompenses/page.css"), "utf8");
+const extensionCss = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/extension/page.css"), "utf8");
+const accountCss = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/compte/page.css"), "utf8");
 
 describe("viewer DASH-V3 visual composition", () => {
-  it("defines a dedicated hero using the existing dashboard asset", () => {
-    expect(css).toContain(".skuup-viewer-v3-hero");
-    expect(css).toContain(".skuup-viewer-v3-hero-mark");
-    expect(css).toContain("filter:drop-shadow(0 0 1rem rgb(168 85 247 / .42))");
-    expect(css).toContain(".skuup-viewer-topbar-actions { position:relative; display:flex; align-items:center; gap:.75rem; margin-left:auto; }");
-    expect(css).toContain(".skuup-account-label { max-width:5.5rem; }");
-    expect(css).toContain(".skuup-balance-coin { display:block; height:1.25rem; width:1.25rem; object-fit:contain; }");
+  it("defines the dashboard hero and its existing mark in the route component", () => {
+    expect(homeComponent).toContain("skuup-viewer-v3-hero");
+    expect(homeComponent).toContain("skuup-viewer-v3-hero-copy");
+    expect(homeCss).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-section-heading");
+    expect(homeCss).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-list");
+    expect(homeComponent).not.toContain("skuup-viewer-v3-title-icon");
   });
 
-  it("does not reserve a decorative icon slot before dashboard block titles", () => {
-    expect(css).not.toContain(".skuup-viewer-v3-title-icon");
+  it("keeps KPI hierarchy and empty states visible at narrow widths", () => {
+    expect(homeCss).toContain("grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr);");
+    expect(homeCss).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-empty");
+    expect(homeCss).toContain("@media (max-width: 900px)");
+    expect(shellCss).toContain("@media (max-width: 680px)");
+    expect(shellCss).toContain(".skuup-viewer-kpi-strip");
   });
 
-  it("keeps KPI hierarchy and empty panels visible at narrow widths", () => {
-    expect(css).toContain(".skuup-viewer-v3-empty-panel");
-    expect(css).toContain("grid-template-columns:auto minmax(0,1fr)");
-    expect(css).toContain("@media (max-width: 700px)");
+  it("preserves natural card artwork and panel flow on desktop and mobile", () => {
+    expect(homeCss).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-scratch-card-image");
+    expect(homeCss).toContain("object-fit: contain;");
+    expect(homeCss).toContain("block-size: auto;");
+    expect(homeCss).toContain(".skuup-viewer-dashboard-home .skuup-dashboard-panel {");
+    expect(homeCss).toContain("block-size: 100%;");
+    expect(homeCss).toContain("@media (max-width: 900px)");
+    expect(homeCss).toContain("overflow: visible;");
   });
 
-  it("keeps the rewards card at its natural baseline and confines the draw to that row", () => {
-    expect(css).toContain(".skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell) .skuup-viewer-v3-scratch-panel { height: auto; min-height: 0; align-self: start; }");
-    expect(css).toContain(".skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell) .skuup-viewer-v3-rewards-grid {\n  grid-template-columns: minmax(0, 1.55fr) minmax(22rem, .9fr);\n  position: relative;\n}");
-    expect(css).toContain(".skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell) .skuup-viewer-v3-draws-panel { position: absolute; grid-area: 1 / 2 / 2 / 3; inset: 0; min-height: 0; overflow-y: auto;");
-    expect(css).toContain(".skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell) .skuup-viewer-v3-draws-panel { overflow: hidden; }");
-    expect(css).not.toContain(".skuup-viewer-v3-rewards-grid {\n  grid-template-columns: minmax(0, 1.55fr) minmax(22rem, .9fr);\n  align-items: stretch;");
-    const mobileStacking = viewer850BreakpointWithDrawsPanel();
-    expect(mobileStacking).toContain(".skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell) .skuup-viewer-v3-rewards-grid { position: static; }");
-    expect(mobileStacking).toContain(".skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell) .skuup-viewer-v3-draws-panel { position: static; grid-area: auto; inset: auto; height: auto; min-height: 0; align-self: start; overflow: visible; }");
-  });
-
-  it("shows a compact preview of lots without nested scrolling", () => {
-    expect(css).toContain(".skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell) .skuup-dashboard-raffle-lots-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; margin-top: .65rem; min-block-size: 0; max-block-size: none; overflow: visible; }");
-    expect(css.lastIndexOf(".skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell) .skuup-dashboard-raffle-lots-compact {")).toBeGreaterThan(css.lastIndexOf(".skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell) .skuup-dashboard-raffle-lots {"));
-    expect(css).toContain(".skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell) .skuup-dashboard-draw-summary { display: grid; grid-template-columns: minmax(0, 1fr);");
-    expect(css).toContain(".skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell) .skuup-dashboard-raffle-more");
-    const mobileStacking = viewer850BreakpointWithDrawsPanel();
-    expect(mobileStacking).toContain(".skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell) .skuup-dashboard-raffle-lots { min-block-size: 0; }");
-  });
-
-  it("defines the secondary viewer fidelity rhythm without adding data fields", () => {
-    expect(css).toContain(".skuup-premium-dashboard-shell .skuup-stream-card");
-    expect(css).toContain(".skuup-premium-dashboard-shell .skuup-history-detail");
-    expect(css).toContain(".skuup-premium-dashboard-shell .skuup-rewards-selected-art");
-    expect(css).toContain(".skuup-premium-dashboard-shell .skuup-extension-step-row > div");
-    expect(css).toContain(".skuup-premium-dashboard-shell .skuup-viewer-loading");
+  it("keeps secondary routes scoped to their own stylesheets", () => {
+    expect(raffleCss).toContain(".skuup-dashboard-raffles-page .skuup-raffles-list");
+    expect(rewardsCss).toContain(".skuup-secondary-rewards .skuup-rewards-selected-content");
+    expect(extensionCss).toContain(".skuup-extension-page .skuup-platform-grid");
+    expect(accountCss).toContain(".skuup-secondary-account");
   });
 });
