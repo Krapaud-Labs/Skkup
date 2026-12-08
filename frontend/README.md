@@ -1330,8 +1330,9 @@ cartes Classic/Premium restent inchangés.
 
 Les noms logiques `draws`, `ticket` et `ticketIllustration` partagent le fichier
 V1 `dashboard/icons/raffle-ticket.png`, sans étoile. `gift` pointe sur
-`gift-box.png`; son cadre conserve la taille fonctionnelle et son image est
-agrandie à 166 % pour compenser les marges transparentes, sans retoucher le PNG.
+`gift-box.png`; son cadre conserve la taille demandée et l’image reste à 100 %
+avec `object-fit: contain` et un débordement visible. Le rendu préserve ainsi
+l’illustration complète et son halo, sans agrandissement ni recadrage du PNG.
 Le KPI Viewer points garde sa taille déclarée de 48 × 48 px dans `BandeauStats`;
 les autres icônes du bandeau gardent leur dimension spécifique ou 22 px.
 
