@@ -289,7 +289,7 @@ describe("TableauDeBord", () => {
     await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(4));
     expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
     await userEvent.click(screen.getByRole("button", { name: "Fermer la notification" }));
-    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Les tickets de tirage sont temporairement indisponibles."));
   });
 
   test("affiche l’icône pièce devant chaque montant de l’activité récente", async () => {
