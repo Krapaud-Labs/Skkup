@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function PageMotDePasseOublie() {
-  return <ParcoursEmailPublic mode="demande-reinitialisation" />;
+  return <ParcoursEmailPublic mode="mot-de-passe-oublie" />;
 }

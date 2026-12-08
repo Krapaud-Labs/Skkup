@@ -93,11 +93,11 @@ Any substantial change is dated and archived with the version of the applicable 
 
 ## Article 11. Access to the rules
 
-The rules are available free of charge on Skkup throughout the game and for five years after the last draw to which they apply. A copy may be requested at skkup.pro@gmail.com.
+The rules are available free of charge on Skkup throughout the game and for five years after the last draw to which they apply. A copy may be requested at contact@skkup.fr.
 
 ## Article 12. Complaints and applicable law
 
-Any complaint about the game must be sent to skkup.pro@gmail.com within 30 days of the disputed event, with enough information to identify the relevant account and draw.
+Any complaint about the game must be sent to contact@skkup.fr within 30 days of the disputed event, with enough information to identify the relevant account and draw.
 These rules are governed by French law. After a prior written complaint has remained unresolved, the consumer may use the free mediation service provided by the consumer mediator responsible for the Organiser, to be completed here: CNPM Médiation Consommation, 27 Avenue de la libération, 42400 Saint-Chamond - CNPM-Médiation-Consommation.eu. Mandatory territorial jurisdiction rules remain applicable.
 - [French Consumer Code, Articles L. 121-1 and L. 121-20](https://www.legifrance.gouv.fr/codes/id/LEGISCTA000032227242);
 - [DGCCRF, “Lotteries: regulated commercial practices”](https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/loterie-des-pratiques-commerciales-reglementees), updated 11 March 2026;

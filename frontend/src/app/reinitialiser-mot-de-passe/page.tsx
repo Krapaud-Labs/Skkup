@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function PageReinitialiserMotDePasse() {
-  return <ParcoursEmailPublic mode="reinitialisation" />;
+  return <ParcoursEmailPublic mode="reinitialiser-mot-de-passe" />;
 }

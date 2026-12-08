@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function PageVerifierEmail() {
-  return <ParcoursEmailPublic mode="verification" />;
+  return <ParcoursEmailPublic mode="verifier-email" />;
 }

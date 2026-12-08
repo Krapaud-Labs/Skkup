@@ -1999,3 +1999,11 @@ lignes pour conserver la largeur nécessaire aux libellés, sans couper les mots
 Le panneau de détail Signalements reste dans la page master/detail. Son CTA et
 la modale redondante ont été supprimés à la demande du propriétaire; les boutons
 de traitement et d’ignorance restent dans ce panneau.
+
+## Pages publiques, règlement et identité visuelle
+
+La vitrine 1920 × 1080 utilise les PNG de coffre et de courbes lumineuses validés dans `public/assets/marketing/hero/`. Les cartes de la deuxième section centrent leurs métriques et n’ajoutent aucun cercle bleu autour des icônes. Les pages Connexion et Inscription conservent leur composition, avec une échelle adaptée au grand écran.
+
+La vitrine affiche le règlement dans un document continu en modal. Le panneau d’acceptation à l’inscription réutilise le document sans fond interne, avec alignement à gauche et barre de défilement violette. L’affichage du règlement du dashboard reste séparé.
+
+Le pseudo du compte et son menu partagent leurs styles via `src/app/account-menu.css`, chargé depuis le layout global. Les parcours publics de contact, vérification d’adresse et récupération du mot de passe utilisent le thème vitrine et les fenêtres de succès ou d’erreur Skkup.

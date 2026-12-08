@@ -8,7 +8,7 @@ export function LocalizedAuthIntro({ mode }: { mode: "connexion" | "inscription"
   const t = traductions[langue].auth[mode];
 
   return (
-    <div className="mx-auto w-full max-w-xl text-left">
+    <div className="skuup-auth-intro mx-auto w-full max-w-xl text-left">
       <p className="skuup-kicker">{t.kicker}</p>
       <h1 className="mt-3 text-4xl font-extrabold leading-tight sm:text-6xl">
         {t.titleLine}
