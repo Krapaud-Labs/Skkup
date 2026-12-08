@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { CHROME_WEB_STORE_URL } from "@/lib/extension";
+import { imagesForSource } from "@/test-utils/next-image";
 import { LocalizedDashboardExtensionPage } from "./LocalizedDashboardExtensionPage";
 
 vi.mock("./LanguageProvider", () => ({
@@ -16,7 +17,7 @@ describe("LocalizedDashboardExtension", () => {
     expect(lien.getAttribute("href")).toBe(CHROME_WEB_STORE_URL);
     expect(lien.getAttribute("target")).toBe("_blank");
     expect(screen.getByRole("heading", { name: "Association du navigateur" })).toBeDefined();
-    expect(lien.querySelector("img[src*='/assets/dashboard/icons/external-link.png']")).not.toBeNull();
+    expect(imagesForSource(lien, "/assets/dashboard/icons/external-link.png")).toHaveLength(1);
     expect(screen.queryByText(/Firefox|Edge/)).toBeNull();
   });
 });

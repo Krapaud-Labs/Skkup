@@ -286,7 +286,7 @@ describe("TableauDeBord", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("L’activité récente est temporairement indisponible.");
 
     act(() => window.dispatchEvent(new Event("online")));
-    await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(4));
     expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
     await userEvent.click(screen.getByRole("button", { name: "Fermer la notification" }));
     expect(screen.queryByRole("alert")).toBeNull();
