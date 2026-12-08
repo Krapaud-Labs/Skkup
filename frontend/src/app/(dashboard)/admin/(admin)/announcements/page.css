@@ -286,7 +286,6 @@
 
   .skuup-premium-admin-shell .skuup-announcement-status-filter.is-active {
     border-color: var(--dashboard-accent);
-    background: linear-gradient(120deg, var(--dashboard-accent), var(--dashboard-accent-strong));
     color: white;
   }
 

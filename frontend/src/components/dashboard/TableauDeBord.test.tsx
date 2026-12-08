@@ -256,7 +256,7 @@ describe("TableauDeBord", () => {
   });
 
   test("signale l’échec du rattrapage après connect et conserve les données", async () => {
-    render(<TableauDeBord />);
+    render(<><DashboardToastHost langue="fr" /><TableauDeBord /></>);
     await screen.findByRole("heading", { name: "Ton espace de progression" });
     await waitFor(() => expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy());
 
@@ -268,11 +268,11 @@ describe("TableauDeBord", () => {
     await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(2));
     expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy();
-    expect(await screen.findByText("L’activité récente est temporairement indisponible.")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("L’activité récente est temporairement indisponible.");
   });
 
   test("rattrape les données au retour réseau après un échec", async () => {
-    render(<TableauDeBord />);
+    render(<><DashboardToastHost langue="fr" /><TableauDeBord /></>);
     await screen.findByRole("heading", { name: "Ton espace de progression" });
     await waitFor(() => expect(screen.getByText("Visite quotidienne", { exact: true })).toBeTruthy());
 
@@ -283,11 +283,13 @@ describe("TableauDeBord", () => {
     vi.mocked(recupererCartesAGratter).mockRejectedValueOnce(new ErreurApi("Erreur réseau", 0));
 
     act(() => gestionnaires.get("connect")?.(undefined));
-    await screen.findByText("L’activité récente est temporairement indisponible.");
+    expect((await screen.findByRole("alert")).textContent).toContain("L’activité récente est temporairement indisponible.");
 
     act(() => window.dispatchEvent(new Event("online")));
-    await waitFor(() => expect(screen.queryByText("L’activité récente est temporairement indisponible.")).toBeNull());
+    await waitFor(() => expect(recupererResumeDashboard).toHaveBeenCalledTimes(3));
     expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
+    await userEvent.click(screen.getByRole("button", { name: "Fermer la notification" }));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   test("affiche l’icône pièce devant chaque montant de l’activité récente", async () => {

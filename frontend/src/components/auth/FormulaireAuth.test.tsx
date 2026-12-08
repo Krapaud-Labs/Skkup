@@ -196,7 +196,7 @@ describe("mode inscription", () => {
     const dialog = screen.getByRole("dialog", { name: "Règlement du jeu" });
     const scrollport = dialog.querySelector(".skuup-auth-rules-scroll");
     expect(scrollport).not.toBeNull();
-    expect(within(scrollport as HTMLElement).getByText("Article 1. Objet et durée")).toBeDefined();
+    expect(within(scrollport as HTMLElement).getByRole("heading", { level: 2, name: "Article 1. Objet et durée" })).toBeDefined();
     const acceptation = screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement du jeu." });
     const continuer = screen.getByRole("button", { name: "J’accepte le règlement et je continue" });
     expect(continuer.hasAttribute("disabled")).toBe(true);

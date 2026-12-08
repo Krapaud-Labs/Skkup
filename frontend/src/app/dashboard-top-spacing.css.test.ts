@@ -9,9 +9,10 @@ describe("shared Dashboard Viewer top spacing", () => {
   it("reduces the shared topbar and secondary page gaps within Viewer only", () => {
     expect(shellCss).toContain(".skuup-viewer-topbar { display: flex; min-height: var(--dashboard-topbar-min-height);");
     expect(shellCss).toContain("margin-bottom: var(--dashboard-topbar-margin-after)");
-    expect(rulesCss).toContain(".skuup-premium-dashboard-content:has(.skuup-secondary-rules) > .skuup-dashboard-page {\n  display: grid;");
-    expect(rulesCss).toContain("gap: clamp(.65rem, 1.1vh, 1rem);");
-    expect(rulesCss).toContain("padding: clamp(.7rem, 1.2vh, 1rem) clamp(.9rem, 1.8vw, 1.6rem) .75rem;");
+    expect(rulesCss).toMatch(/\.skuup-premium-dashboard-content:has\(\.skuup-secondary-rules\)\s*>\s*\.skuup-dashboard-page\s*\{/);
+    expect(rulesCss).toContain("row-gap: var(--dashboard-page-row-gap);");
+    expect(rulesCss).toContain("column-gap: var(--dashboard-page-column-gap);");
+    expect(rulesCss).toContain("padding: var(--dashboard-page-padding);");
   });
 
   it("keeps the Admin shell outside the spacing override", () => {

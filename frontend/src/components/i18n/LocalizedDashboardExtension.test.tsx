@@ -16,7 +16,7 @@ describe("LocalizedDashboardExtension", () => {
     expect(lien.getAttribute("href")).toBe(CHROME_WEB_STORE_URL);
     expect(lien.getAttribute("target")).toBe("_blank");
     expect(screen.getByRole("heading", { name: "Association du navigateur" })).toBeDefined();
-    expect(lien.querySelector("img[src*='arrow-up-right.png']")).not.toBeNull();
+    expect(lien.querySelector("img[src*='/assets/dashboard/icons/external-link.png']")).not.toBeNull();
     expect(screen.queryByText(/Firefox|Edge/)).toBeNull();
   });
 });

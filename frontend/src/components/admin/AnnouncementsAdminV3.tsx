@@ -650,7 +650,7 @@ export function AnnouncementsAdminV3() {
                 <button
                   key={filter.value}
                   type="button"
-                  className={`skuup-announcement-status-filter ${status === filter.value ? "is-active" : ""}`}
+                  className={`skuup-admin-neon-filter skuup-announcement-status-filter ${status === filter.value ? "is-active" : ""}`}
                   aria-pressed={status === filter.value}
                   onClick={() => setStatus(filter.value)}
                 >
