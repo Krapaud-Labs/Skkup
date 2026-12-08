@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ErreurApi } from "@/lib/api";
 import { FormulaireAuth } from "./FormulaireAuth";
@@ -194,6 +194,10 @@ describe("mode inscription", () => {
     render(<FormulaireAuth mode="inscription" />);
 
     expect(screen.getByRole("dialog", { name: "Règlement du jeu" })).toBeDefined();
+    const dialog = screen.getByRole("dialog", { name: "Règlement du jeu" });
+    const scrollport = dialog.querySelector(".skuup-auth-rules-scroll");
+    expect(scrollport).not.toBeNull();
+    expect(within(scrollport as HTMLElement).getByRole("heading", { level: 2, name: "Article 1. Objet et durée" })).toBeDefined();
     expect(screen.getAllByText("Article 1. Objet et durée").length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /Article 12\. Réclamations et droit applicable/ })).toBeDefined();
     expect(screen.queryByRole("button", { name: /article précédent|article suivant/i })).toBeNull();
