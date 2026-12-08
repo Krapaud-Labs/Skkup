@@ -14,6 +14,11 @@ const cockpitSource = readFileSync(
   resolve(process.cwd(), "src/app/(dashboard)/admin/(admin)/(home)/page.tsx"),
   "utf8",
 );
+const tokenCss = readFileSync(resolve(process.cwd(), "src/app/design-tokens.css"), "utf8");
+const announcementsCss = readFileSync(
+  resolve(process.cwd(), "src/app/(dashboard)/admin/(admin)/announcements/page.css"),
+  "utf8",
+);
 
 function blockFor(selector: string, source = sharedCss) {
   const start = source.indexOf(`${selector} {`);
@@ -25,6 +30,21 @@ function blockFor(selector: string, source = sharedCss) {
 }
 
 describe("Admin shared visual foundations", () => {
+  it.each([1280, 1440])("preserves readable cockpit columns and panel scrolling at %ipx", (width) => {
+    expect(width).toBeGreaterThan(900);
+    expect(cockpitCss).toContain("@media (min-width: 901px) and (max-width: 1599px)");
+    expect(cockpitCss).toContain("grid-template-columns: minmax(0, 1.8fr) minmax(17rem, 1fr);");
+    expect(cockpitCss).toContain("flex-wrap: wrap;");
+    expect(cockpitCss).toContain("overscroll-behavior: contain;");
+  });
+
+  it.each([1280, 1440])("keeps Home report and announcement rows readable at %ipx", (width) => {
+    expect(width).toBeGreaterThan(900);
+    expect(cockpitCss).toContain("height: calc(100dvh - 8rem);");
+    expect(cockpitCss).toContain(".skuup-admin-main-cockpit .skuup-admin-home-list-row {\n    flex: 0 0 2.9rem;\n    min-block-size: 2.9rem;");
+    expect(cockpitCss).toContain(".skuup-admin-home-list {\n    min-height: 0;\n    overflow: auto;");
+  });
+
   it("prevents the entry animation from causing document scroll on the Admin shell", () => {
     const adminContent = blockFor(
       ".skuup-premium-dashboard-shell.skuup-dashboard-shared-frame.skuup-premium-admin-shell > .skuup-premium-dashboard-content",
@@ -42,8 +62,8 @@ describe("Admin shared visual foundations", () => {
     expect(sharedCss).toMatch(
       /\.skuup-premium-admin-shell \.skuup-admin-bottom-grid\s*\{\s*grid-template-columns: minmax\(0, 1\.2fr\) minmax\(0, 1fr\);/,
     );
-    expect(cockpitSource.indexOf('aria-labelledby="moderation-title"')).toBeLessThan(
-      cockpitSource.indexOf('aria-labelledby="operations-title"'),
+    expect(cockpitSource.indexOf('aria-labelledby="operations-title"')).toBeLessThan(
+      cockpitSource.indexOf('aria-labelledby="moderation-title"'),
     );
     expect(cockpitSource.indexOf('aria-labelledby="lots-title"')).toBeLessThan(
       cockpitSource.indexOf('aria-labelledby="announcements-title"'),
@@ -97,13 +117,59 @@ describe("Admin shared visual foundations", () => {
   });
 
   it("consumes shared dashboard spacing and scrollbar tokens without changing cockpit composition", () => {
-    expect(cockpitCss).toContain("row-gap: var(--dashboard-content-gap);");
+    expect(cockpitCss).toContain("row-gap: var(--dashboard-page-row-gap);");
+    expect(cockpitCss).toContain("row-gap: 24px;");
+    expect(cockpitCss).toContain("column-gap: 24px;");
     expect(cockpitCss).toContain("padding: var(--dashboard-panel-content-inset);");
     expect(cockpitCss).toContain("scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);");
     expect(cockpitCss).toContain("background: var(--dashboard-scrollbar-thumb);");
     expect(cockpitCss).not.toContain("rgb(4 15 43 / .72)");
     expect(cockpitCss).not.toContain("rgb(98 217 255 / .45)");
     expect(cockpitCss).toContain("minmax(0,1.33fr) minmax(0,1fr)");
+  });
+
+  it("keeps Home list labels at route typography despite shared KPI value rules", () => {
+    expect(cockpitCss).toContain(
+      ".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-home-list-row strong",
+    );
+    expect(cockpitCss).toContain("font-size: .98rem;");
+    expect(cockpitCss).toContain("line-height: 1.25;");
+  });
+
+  it("uses canonical title, panel spacing, and KPI typography tokens across Admin routes", () => {
+    expect(sharedCss).toContain("font-size: var(--dashboard-type-page-title);");
+    expect(cockpitCss).toContain("font-size:var(--dashboard-type-page-title);");
+    expect(cockpitCss).toContain("font-size: var(--dashboard-type-page-title);");
+    expect(announcementsCss).not.toContain("font-size: clamp(1.6rem, 2.4vw, 2rem);");
+    expect(sharedCss).toContain("padding: var(--dashboard-panel-content-inset);");
+    expect(sharedCss).toContain("padding: var(--dashboard-panel-heading-padding);");
+    expect(sharedCss).toContain("gap: var(--dashboard-panel-heading-gap);");
+    expect(sharedCss).toContain("font-size: var(--dashboard-kpi-label-size-prominent);");
+    expect(sharedCss).toContain("font-size: var(--dashboard-kpi-value-size-prominent);");
+    expect(sharedCss).toContain("width: var(--dashboard-kpi-icon-size-wide);");
+    expect(tokenCss).toContain("--dashboard-kpi-value-size-wide:");
+    expect(cockpitCss).not.toContain("font-size: clamp(2rem, 2.5vw, 2.4rem);");
+  });
+
+  it("keeps compact cockpit search/table spacing and wraps long identifiers", () => {
+    expect(cockpitCss).toContain("@media (max-width: 900px)");
+    expect(cockpitCss).toContain(".skuup-admin-main-cockpit .skuup-admin-search");
+    expect(cockpitCss).toContain("margin-block-end: .65rem;");
+    expect(cockpitCss).toContain(".skuup-admin-table-row > span:first-child small");
+    expect(cockpitCss).toContain("overflow-wrap: anywhere;");
+    expect(cockpitCss).toContain("white-space: normal;");
+  });
+
+  it("stacks the raffle panel action below its title on narrow phones", () => {
+    expect(cockpitCss).toContain('@media (max-width: 480px)');
+    expect(cockpitCss).toContain('section[aria-labelledby="operations-title"] .skuup-admin-panel-heading {\n    align-items: stretch;\n    flex-direction: column;');
+    expect(cockpitCss).toContain('section[aria-labelledby="operations-title"] .skuup-admin-panel-heading > div {\n    width: 100%;');
+    expect(cockpitCss).toContain('section[aria-labelledby="operations-title"] .skuup-admin-panel-link {\n    align-self: flex-end;');
+  });
+
+  it("uses shared colors and casing for the actual cockpit table headers", () => {
+    expect(cockpitCss).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-main-cockpit \.skuup-admin-table-head\s*\{[^}]*position: sticky;[^}]*background: var\(--dashboard-table-header-surface\);[^}]*color: var\(--dashboard-table-header-ink\);[^}]*text-transform: none;/);
+    expect(cockpitCss).toContain("border-block-end: 1px solid var(--dashboard-table-divider);");
   });
 
   it("caps cockpit data scrollers and separates moderation and user row content", () => {

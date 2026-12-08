@@ -650,7 +650,7 @@ export function AnnouncementsAdminV3() {
                 <button
                   key={filter.value}
                   type="button"
-                  className={`skuup-announcement-status-filter ${status === filter.value ? "is-active" : ""}`}
+                  className={`skuup-admin-neon-filter skuup-announcement-status-filter ${status === filter.value ? "is-active" : ""}`}
                   aria-pressed={status === filter.value}
                   onClick={() => setStatus(filter.value)}
                 >
@@ -754,7 +754,7 @@ export function AnnouncementsAdminV3() {
               >
                 ●
               </span>
-              <div>
+              <div className="skuup-announcement-selected-copy">
                 <strong>{selected.titre}</strong>
                 <span>
                   {t.lastData} {formatDate(selected.createdAt, langue, t)}
@@ -808,78 +808,55 @@ export function AnnouncementsAdminV3() {
           </div>}
           <div
             id="announcement-editor-panel"
+            className={`skuup-announcement-editor-panel${tab === "edition" ? " is-editing" : ""}`}
             role="tabpanel"
             aria-labelledby={selected ? `announcement-tab-${tab === "edition" ? "edition" : tab === "revisions" ? "revisions" : "history"}` : "announcement-editor-title"}
           >
             {tab === "edition" ? (
               <>
-                <p className="skuup-kicker">
-                  {selected ? t.controlledEdit : t.newResource}
-                </p>
+                {selected && <p className="skuup-kicker">{t.controlledEdit}</p>}
                 <h2 className="skuup-admin-modal-title" id="announcement-editor-title">
-                  {selected ? t.editAnnouncement : t.createAnnouncement}
+                  {selected ? t.editAnnouncement : t.newAnnouncement}
                 </h2>
-                <label className="skuup-admin-field mt-5">
-                  {t.titleField}
-                  <input
-                    className="skuup-admin-input"
-                    required
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                  />
-                </label>
-                <label className="skuup-admin-field mt-3">
-                  {t.messageField}
-                  <textarea
-                    className="skuup-admin-input min-h-40"
-                    required
-                    value={text}
-                    onChange={(event) => setText(event.target.value)}
-                  />
-                </label>
-                <div className="skuup-announcement-date-grid mt-3">
-                  <label className="skuup-admin-field">
-                    {t.start}
+                <div className="skuup-announcement-editor-fields">
+                  <label className="skuup-admin-field mt-3">
+                    {t.titleField}
                     <input
                       className="skuup-admin-input"
-                      type="datetime-local"
-                      value={debutAt}
-                      onChange={(event) => setDebutAt(event.target.value)}
+                      required
+                      value={title}
+                      onChange={(event) => setTitle(event.target.value)}
                     />
                   </label>
-                  <label className="skuup-admin-field">
-                    {t.end}
-                    <input
-                      className="skuup-admin-input"
-                      type="datetime-local"
-                      value={finAt}
-                      onChange={(event) => setFinAt(event.target.value)}
+                  <label className="skuup-admin-field mt-3">
+                    {t.messageField}
+                    <textarea
+                      className="skuup-admin-input min-h-40"
+                      required
+                      value={text}
+                      onChange={(event) => setText(event.target.value)}
                     />
                   </label>
-                </div>
-                <div className="skuup-announcement-editor-actions">
-                  <button type="button" className="skuup-button skuup-button-outline" onClick={() => !saving && setEditorOpen(false)} disabled={saving}>{t.cancel}</button>
-                  <button
-                    className="skuup-button skuup-button-primary"
-                    disabled={saving || selected?.status === "ARCHIVED"}
-                  >
-                    {saving ? t.saving : selected ? t.save : t.create}
-                  </button>
-                  {selected && selected.status !== "ARCHIVED" && (
-                    <button
-                      type="button"
-                      className="skuup-button skuup-button-outline"
-                      onClick={() => void toggle(selected)}
-                      disabled={saving}
-                    >
-                      <span className="inline-flex items-center gap-1">{selected.status === "DRAFT" ? <SkkupIcon name="megaphone" size={16} /> : <SkkupIcon name="archiveBox" size={16} />}{selected.status === "DRAFT" ? t.publish : t.archive}</span>
-                    </button>
-                  )}
-                  {selected?.status === "ARCHIVED" && (
-                    <button type="button" className="skuup-button skuup-button-outline" onClick={() => void toggle(selected)} disabled={saving}>
-                      <span className="inline-flex items-center gap-1"><SkkupIcon name="archiveBox" size={16} />{t.restore}</span>
-                    </button>
-                  )}
+                  <div className="skuup-announcement-date-grid mt-3">
+                    <label className="skuup-admin-field">
+                      {t.start}
+                      <input
+                        className="skuup-admin-input"
+                        type="datetime-local"
+                        value={debutAt}
+                        onChange={(event) => setDebutAt(event.target.value)}
+                      />
+                    </label>
+                    <label className="skuup-admin-field">
+                      {t.end}
+                      <input
+                        className="skuup-admin-input"
+                        type="datetime-local"
+                        value={finAt}
+                        onChange={(event) => setFinAt(event.target.value)}
+                      />
+                    </label>
+                  </div>
                 </div>
               </>
             ) : (
@@ -921,6 +898,30 @@ export function AnnouncementsAdminV3() {
               </section>
             )}
           </div>
+          {tab === "edition" && <div className="skuup-announcement-editor-actions">
+                  <button type="button" className="skuup-button skuup-button-outline" onClick={() => !saving && setEditorOpen(false)} disabled={saving}>{t.cancel}</button>
+                  <button
+                    className="skuup-button skuup-button-primary"
+                    disabled={saving || selected?.status === "ARCHIVED"}
+                  >
+                    {saving ? t.saving : selected ? t.save : t.create}
+                  </button>
+                  {selected && selected.status !== "ARCHIVED" && (
+                    <button
+                      type="button"
+                      className="skuup-button skuup-button-outline"
+                      onClick={() => void toggle(selected)}
+                      disabled={saving}
+                    >
+                      <span className="inline-flex items-center gap-1">{selected.status === "DRAFT" ? <SkkupIcon name="megaphone" size={16} /> : <SkkupIcon name="archiveBox" size={16} />}{selected.status === "DRAFT" ? t.publish : t.archive}</span>
+                    </button>
+                  )}
+                  {selected?.status === "ARCHIVED" && (
+                    <button type="button" className="skuup-button skuup-button-outline" onClick={() => void toggle(selected)} disabled={saving}>
+                      <span className="inline-flex items-center gap-1"><SkkupIcon name="archiveBox" size={16} />{t.restore}</span>
+                    </button>
+                  )}
+                </div>}
         </form></div>}
       </div>
     </Shell>

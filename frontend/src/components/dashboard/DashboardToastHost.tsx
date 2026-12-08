@@ -37,6 +37,7 @@ export function DashboardToastHost({ langue }: { langue: "fr" | "en" }) {
   return (
     <div
       className={`skuup-viewer-notification-toast${notification.type === "error" ? " is-error" : " is-success"}`}
+      data-placement="responsive"
       role={notification.type === "error" ? "alert" : "status"}
       aria-live={notification.type === "error" ? "assertive" : "polite"}
       aria-atomic="true"

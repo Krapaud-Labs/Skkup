@@ -1,4 +1,6 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ecouterNotificationsDashboard, publierNotificationDashboard } from "@/lib/dashboard-notifications";
 import { DashboardToastHost } from "./DashboardToastHost";
@@ -24,10 +26,20 @@ test("affiche chaque succès et erreur en popup accessible, dans l’ordre", () 
 
   expect(screen.getByRole("status").textContent).toContain("Action terminée.");
   expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("status").getAttribute("data-placement")).toBe("responsive");
 
   act(() => vi.advanceTimersByTime(5000));
 
   const alert = screen.getByRole("alert");
   expect(alert.textContent).toContain("Réessaie.");
   expect(alert.getAttribute("aria-live")).toBe("assertive");
+});
+
+test("réserve le toast dans le flux mobile pour ne masquer aucun bloc", () => {
+  const css = readFileSync(resolve(process.cwd(), "src/app/dashboard-shell.css"), "utf8");
+  const mobileRules = css.match(/@media \(max-width: 900px\)\s*\{([^]*?)\n\}/)?.[1] ?? "";
+  expect(mobileRules).toMatch(/\.skuup-viewer-notification-toast\s*\{[^}]*position:\s*static/);
+  expect(mobileRules).toMatch(/\.skuup-viewer-notification-toast\s*\{[^}]*inset:\s*auto/);
+  expect(mobileRules).toMatch(/\.skuup-viewer-notification-toast\s*\{[^}]*transform:\s*none/);
+  expect(mobileRules).not.toMatch(/inset-block-end:\s*\.75rem/);
 });

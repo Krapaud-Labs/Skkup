@@ -208,7 +208,7 @@ test("présente l’échec de chargement en popup et garde une reprise compacte"
   render(<><DashboardToastHost langue="fr" /><TopbarDashboard profil={profil} /></>);
 
   expect((await screen.findByRole("alert")).textContent).toContain("Impossible de charger les annonces.");
-  fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Notifications(?:,|$)/ }));
   const region = screen.getByRole("region", { name: "Notifications" });
   expect(within(region).queryByText("Impossible de charger les annonces.")).toBeNull();
   fireEvent.click(await within(region).findByRole("button", { name: "Réessayer" }));
@@ -480,7 +480,7 @@ test("la cible CSS conserve une fermeture de modal de 44×44 CSS px", () => {
     "utf8",
   );
   const rule =
-    css.match(/\.skuup-viewer-announcement-close\s*\{([^}]+)\}/)?.[1] ?? "";
+    css.match(/^\.skuup-viewer-announcement-close\s*\{([^}]+)\}/m)?.[1] ?? "";
   expect(rule).toMatch(/width\s*:\s*2\.75rem/);
   expect(rule).toMatch(/height\s*:\s*2\.75rem/);
 });

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const homeCss = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/(home)/page.css"), "utf8");
+const shellCss = readFileSync(resolve(process.cwd(), "src/app/dashboard-shell.css"), "utf8");
 const homeComponent = readFileSync(resolve(process.cwd(), "src/components/dashboard/TableauDeBord.tsx"), "utf8");
 const raffleCss = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/tirages/page.css"), "utf8");
 const rewardsCss = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/recompenses/page.css"), "utf8");
@@ -19,15 +20,17 @@ describe("viewer DASH-V3 visual composition", () => {
   });
 
   it("keeps KPI hierarchy and empty states visible at narrow widths", () => {
-    expect(homeCss).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-kpis");
-    expect(homeCss).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-empty-panel");
-    expect(homeCss).toContain("@media (max-width: 680px)");
-    expect(homeCss).toContain("grid-template-columns: minmax(0, 1fr);");
+    expect(homeCss).toContain("grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr);");
+    expect(homeCss).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-empty");
+    expect(homeCss).toContain("@media (max-width: 900px)");
+    expect(shellCss).toContain("@media (max-width: 680px)");
+    expect(shellCss).toContain(".skuup-viewer-kpi-strip");
   });
 
   it("preserves natural card artwork and panel flow on desktop and mobile", () => {
-    expect(homeCss).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-scratch-card");
-    expect(homeCss).toContain("aspect-ratio: 1.58 / 1;");
+    expect(homeCss).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-scratch-card-image");
+    expect(homeCss).toContain("object-fit: contain;");
+    expect(homeCss).toContain("block-size: auto;");
     expect(homeCss).toContain(".skuup-viewer-dashboard-home .skuup-dashboard-panel {");
     expect(homeCss).toContain("block-size: 100%;");
     expect(homeCss).toContain("@media (max-width: 900px)");

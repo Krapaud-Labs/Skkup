@@ -37,14 +37,20 @@ describe("registre PNG des pictogrammes Skkup", () => {
         image?.getAttribute("src") ?? "",
         "http://localhost",
       );
-      expect(optimizedImageUrl.pathname, name).toBe("/_next/image");
-      expect(optimizedImageUrl.searchParams.get("url"), name).toMatch(
-        /^\/assets\/.+\.png(?:\?v=.*)?$/,
-      );
+      const directIcon = name === "bell" || name === "notificationBell" || name === "chevronDown";
+      if (directIcon) {
+        expect(optimizedImageUrl.pathname, name).toMatch(/^\/assets\/dashboard\/icons\/rendered\/(notification-bell|chevron-down)\.png$/);
+        expect(image?.getAttribute("srcset"), name).toBeNull();
+      } else {
+        expect(optimizedImageUrl.pathname, name).toBe("/_next/image");
+      }
       expect(image?.getAttribute("aria-hidden"), name).toBe("true");
       expect(image?.getAttribute("alt"), name).toBe("");
       expect(container.querySelector("[data-brand-mark]"), name).toBeNull();
-      const source = optimizedImageUrl.searchParams.get("url") ?? "";
+      const source = directIcon
+        ? optimizedImageUrl.pathname + optimizedImageUrl.search
+        : optimizedImageUrl.searchParams.get("url") ?? "";
+      expect(source, name).toMatch(/^\/assets\/.+\.png\?v=[0-9a-f]{8}$/);
       const relativeAsset = source.replace(/^\/assets\//, "").replace(/\?.*$/, "");
       const assetPath = resolve(process.cwd(), "public/assets", relativeAsset);
       expect(existsSync(assetPath), name).toBe(true);
@@ -54,17 +60,29 @@ describe("registre PNG des pictogrammes Skkup", () => {
     }
   });
 
-  it.each([17, 18, 24, 28, 34, 38, 42])("cadre le PNG cadeau à %ipx malgré ses marges transparentes", (size) => {
+  it.each([
+    ["bell", "notification-bell"],
+    ["notificationBell", "notification-bell"],
+    ["chevronDown", "chevron-down"],
+  ] as const)("rend %s avec un dérivé PNG local de 96 px", (name, filename) => {
+    const { container } = render(<SkkupIcon name={name} />);
+    const image = container.querySelector("img.skuup-generated-icon");
+    const pathname = new URL(image?.getAttribute("src") ?? "", "http://localhost").pathname;
+    expect(pathname).toBe(`/assets/dashboard/icons/rendered/${filename}.png`);
+    const png = readFileSync(resolve(process.cwd(), `public${pathname}`));
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([96, 96]);
+  });
+
+  it.each([17, 18, 24, 28, 34, 38, 42])("affiche le PNG cadeau entier dans son cadre de %ipx", (size) => {
     const { container } = render(<SkkupIcon name="gift" size={size} />);
     const frame = container.querySelector<HTMLElement>(".skuup-gift-icon-frame");
     const image = container.querySelector<HTMLImageElement>("img.skuup-generated-icon");
 
-    expect(frame?.style.width).toBe(`${size}px`);
-    expect(frame?.style.height).toBe(`${size}px`);
-    expect(image?.getAttribute("width")).toBe(String(Math.round(size * 1.66)));
-    expect(image?.getAttribute("height")).toBe(String(Math.round(size * 1.66)));
-    expect(sharedIconCss).toContain(".skuup-gift-icon-frame { position: relative; display: inline-block; flex: 0 0 auto; overflow: hidden; vertical-align: middle; }");
-    expect(sharedIconCss).toContain(".skuup-gift-icon-frame > .skuup-generated-icon { position: absolute; top: 50%; left: 50%; width: 166%; height: 166%; max-width: none; transform: translate(-50%, -50%); }");
+    expect(frame?.style.getPropertyValue("--skuup-icon-size")).toBe(`${size}px`);
+    expect(image?.getAttribute("width")).toBe(String(size));
+    expect(image?.getAttribute("height")).toBe(String(size));
+    expect(sharedIconCss).toContain(".skuup-gift-icon-frame { position: relative; display: inline-block; flex: 0 0 auto; width: var(--skuup-icon-size, 24px); height: var(--skuup-icon-size, 24px); overflow: visible; vertical-align: middle; }");
+    expect(sharedIconCss).toContain(".skuup-gift-icon-frame > .skuup-generated-icon { position: absolute; inset: 0; width: 100%; height: 100%; max-width: 100%; object-fit: contain; }");
   });
 
   it.each([

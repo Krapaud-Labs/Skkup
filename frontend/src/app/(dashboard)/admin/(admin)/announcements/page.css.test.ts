@@ -1,0 +1,56 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const css = readFileSync(
+  resolve(process.cwd(), "src/app/(dashboard)/admin/(admin)/announcements/page.css"),
+  "utf8",
+);
+const sharedCss = readFileSync(
+  resolve(process.cwd(), "src/app/(dashboard)/admin/admin-shared.css"),
+  "utf8",
+);
+
+describe("Admin announcement compact filters", () => {
+  it("keeps the announcement header on the shared opaque table style", () => {
+    expect(css).toMatch(/\.skuup-premium-admin-shell \.skuup-announcements-page \.skuup-announcements-table-panel \.skuup-announcements-table-head\s*\{[^}]*background: var\(--dashboard-table-header-surface\);[^}]*color: var\(--dashboard-table-header-ink\);[^}]*text-transform: none;/);
+    expect(css).toMatch(/\.skuup-premium-admin-shell \.skuup-announcements-page \.skuup-announcements-table-panel \.skuup-announcements-table-head\s*\{[^}]*border-block-end: 1px solid var\(--dashboard-table-divider\);/);
+  });
+
+  it("separates status filters and keeps the table in its internal scroller", () => {
+    expect(css).toContain("@media (max-width: 900px)");
+    expect(css).toContain(".skuup-announcements-status-filters {");
+    expect(css).toContain("flex-wrap: wrap;");
+    expect(css).toContain("gap: .4rem;");
+    expect(css).toContain(".skuup-announcement-status-filter {");
+    expect(css).toContain("white-space: normal;");
+    expect(css).toContain(".skuup-announcements-record-list {");
+    expect(css).toContain("overscroll-behavior: contain;");
+  });
+
+  it.each([1280, 1440])("wraps the state filters at %ipx desktop width", (width) => {
+    expect(width).toBeGreaterThan(900);
+    expect(css).toContain("@media (min-width: 901px) and (max-width: 1599px)");
+    expect(css).toMatch(/\.skuup-announcements-page \.skuup-announcements-status-filters\s*\{[^}]*flex-wrap: wrap;[^}]*white-space: normal;/);
+    expect(css).toMatch(/\.skuup-announcements-page \.skuup-announcement-status-filter\s*\{[^}]*min-inline-size: max-content;[^}]*white-space: nowrap;/);
+  });
+
+  it.each([1280, 1440])("gives announcement filters space and aligns headers to data at %ipx", (width) => {
+    expect(width).toBeGreaterThan(900);
+    expect(css).toContain("grid-template-columns: minmax(12rem, auto) minmax(0, 1fr);");
+    expect(css).toContain(".skuup-announcements-toolbar > .skuup-button {\n    grid-column: 1;");
+    expect(css).toContain(".skuup-announcements-filters {\n    display: grid;\n    min-inline-size: 0;\n    grid-column: 2;");
+    expect(css).toContain("flex: 0 0 auto;\n    min-inline-size: max-content;");
+    expect(sharedCss).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-table-head > span:nth-child(3) {\n    grid-column: 3;");
+    expect(sharedCss).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-table-head > span:nth-child(2) {\n    grid-column: 2;");
+    expect(sharedCss).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-table-head {\n    box-sizing: border-box;\n    inline-size: calc(100% - 10rem);\n    padding-inline: .7rem;");
+    expect(sharedCss).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcement-record-select {\n    box-sizing: border-box;\n    grid-template-columns: minmax(0, 1.8fr) minmax(8rem, 1.1fr) minmax(6.5rem, .7fr) minmax(0, 0fr) minmax(0, 0fr);\n    padding: .35rem 10rem .35rem .7rem;");
+    expect(css).toContain("inline-size: calc(100% - 14rem);");
+    expect(css).toContain("grid-template-columns: minmax(0, 1.8fr) minmax(8rem, 1.1fr) minmax(6.5rem, .7fr);");
+    expect(css).toContain("padding: .35rem .7rem;");
+    expect(css).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-table-panel .skuup-announcement-record {\n    grid-template-columns: minmax(0, 1fr) 14rem;");
+    expect(css).toContain("grid-column: 1;\n    inline-size: 100%;");
+    expect(css).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-table-panel .skuup-announcements-table-head {");
+    expect(css).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-table-panel .skuup-announcement-record-select {");
+  });
+});

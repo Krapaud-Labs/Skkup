@@ -21,6 +21,23 @@ describe("Tirages Viewer scroll confinement", () => {
     expect(css).toContain("overflow: auto;\n  overscroll-behavior: contain;");
   });
 
+  it("keeps compact Viewer raffle pages within viewport height and scrolls inside panels", () => {
+    const viewportRules = css.slice(css.indexOf("/* Keep the stacked raffle panels within the viewport"));
+    expect(viewportRules).toContain("grid-template-rows: auto minmax(0, 1fr);");
+    expect(viewportRules).toContain("overflow: hidden !important;");
+    expect(viewportRules).toContain("grid-template-rows: repeat(2, minmax(0, 1fr));");
+    expect(viewportRules).toContain(".skuup-premium-dashboard-content:has(.skuup-dashboard-raffles-page) .skuup-raffles-list-column {");
+    expect(viewportRules).toContain(".skuup-premium-dashboard-content:has(.skuup-dashboard-raffles-page) .skuup-raffle-detail {");
+    expect(viewportRules).toContain("overflow: auto;\n    overscroll-behavior: contain;");
+    expect(viewportRules).toContain(".skuup-dashboard-raffles-page .skuup-raffles-list-heading p { display: none; }");
+    expect(viewportRules).toContain(".skuup-dashboard-raffles-page .skuup-raffles-tabs {");
+    expect(viewportRules).toContain("inline-size: 100%;");
+    expect(viewportRules).toContain("flex-wrap: wrap;");
+    expect(viewportRules).toContain(".skuup-dashboard-raffles-page .skuup-raffles-tabs button {");
+    expect(viewportRules).not.toContain("min-block-size: 24rem;");
+    expect(viewportRules).not.toContain("min-block-size: 46rem;");
+  });
+
   it("centers metadata in a responsive two-column detail grid", () => {
     expect(css).toContain(`${route} .skuup-raffle-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));`);
     expect(css).toContain(`${route} .skuup-raffle-meta > div { border-radius: .6rem;`);
@@ -44,10 +61,45 @@ describe("Tirages Viewer scroll confinement", () => {
     expect(css).toContain(`${route} .skuup-raffles-list {\n  display: flex;`);
   });
 
-  it("reflows the list/detail workspace into page flow on mobile", () => {
-    const mobileRules = css.slice(css.indexOf("@media (max-width: 900px)"));
-    expect(mobileRules).toContain(`${route} > .skuup-raffles-workspace { grid-template-rows: auto auto; overflow: visible; }`);
-    expect(mobileRules).toContain(`${route} .skuup-raffles-master-detail { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(12rem, auto) minmax(20rem, auto); }`);
-    expect(mobileRules).toContain(`${route} .skuup-raffles-list { max-block-size: 28rem; }`);
+  it("fills the desktop workspace and themes the detail pane scrollbar", () => {
+    expect(css).toContain(`${route} .skuup-raffles-master-detail {\n    block-size: 100%;\n    min-block-size: 0;`);
+    expect(css).toContain(`${route} .skuup-raffle-detail {\n    min-block-size: 0;\n    scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);\n    scrollbar-width: thin;`);
+  });
+
+  it("keeps the desktop list to six visible rows without nested panel surfaces", () => {
+    expect(css).toContain(`${route} .skuup-raffles-toolbar {\n    border: 0;\n    background: transparent;\n    padding: 0;`);
+    expect(css).toContain(`${route} .skuup-raffles-list {\n    flex: 0 1 auto;\n    max-block-size: 32.8rem;\n    border: 0;`);
+    expect(css).toContain(".skuup-raffle-list-item {\n    grid-template-columns: 3.75rem minmax(0, 1fr) auto;\n    min-block-size: 5rem;");
+  });
+
+  it("places the desktop detail ticket to the right of its ordered copy", () => {
+    expect(css).toContain(`${route} .skuup-raffle-detail-hero {\n    grid-template-columns: minmax(0, 1fr) clamp(8rem, 12vw, 10rem);`);
+    expect(css).toContain(`${route} .skuup-raffle-detail-hero > :first-child {\n    grid-column: 2;\n    grid-row: 1;`);
+    expect(css).toContain(`${route} .skuup-raffle-detail-hero > :last-child {\n    grid-column: 1;\n    grid-row: 1;`);
+    expect(css).toContain("padding-inline-start: .5rem;");
+  });
+
+  it("uses the desktop detail height for the prize section and renders gift icons at 48px", () => {
+    expect(drawList).toContain('<SkkupIcon name="gift" size={estDashboard ? 48 : 18} className={estDashboard ? "skuup-raffle-prize-gift" : ""} aria-hidden="true" />');
+    expect(css).toContain(`${route} .skuup-raffle-detail {\n    grid-template-rows: auto auto minmax(0, 1fr) auto;\n    align-content: stretch;`);
+    expect(css).toContain(`${route} .skuup-raffle-prizes {\n    display: flex;\n    min-block-size: 0;\n    flex-direction: column;`);
+    expect(css).toContain(`${route} .skuup-raffle-prizes li > :is(svg, img) {\n    inline-size: 3rem;\n    block-size: 3rem;\n    flex: 0 0 3rem;`);
+    expect(css).toContain(`${route} .skuup-raffle-prize-gift > .skuup-generated-icon {\n    transform: scale(1.25);`);
+  });
+
+  it("bounds the stacked compact panels and gives the detail its own scroll", () => {
+    const compactLayout = css.slice(css.indexOf("/* Keep the stacked raffle panels within the viewport"));
+    expect(compactLayout).toContain(".skuup-dashboard-raffles-page > .skuup-raffles-workspace {");
+    expect(compactLayout).toContain("grid-template-rows: minmax(0, 1fr);");
+    expect(compactLayout).toContain(".skuup-premium-dashboard-content:has(.skuup-dashboard-raffles-page) .skuup-raffles-master-detail {");
+    expect(compactLayout).toContain("grid-template-rows: repeat(2, minmax(0, 1fr));");
+    expect(compactLayout).toContain(".skuup-premium-dashboard-content:has(.skuup-dashboard-raffles-page) .skuup-raffles-list-column {");
+    expect(compactLayout).toContain("grid-row: 1;");
+    expect(compactLayout).toContain(".skuup-premium-dashboard-content:has(.skuup-dashboard-raffles-page) .skuup-raffle-detail {");
+    expect(compactLayout).toContain("grid-row: 2;");
+    expect(compactLayout).toContain("overflow: auto;\n    overscroll-behavior: contain;");
+    expect(compactLayout).toContain(".skuup-premium-dashboard-content:has(.skuup-dashboard-raffles-page) .skuup-raffles-list {");
+    expect(compactLayout).not.toContain("min-block-size: 24rem;");
+    expect(compactLayout).not.toContain("min-block-size: 46rem;");
   });
 });

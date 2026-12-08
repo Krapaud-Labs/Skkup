@@ -46,7 +46,7 @@ const user = {
   role: "VIEWER",
   actif: true,
   soldePoints: 42,
-  streakActuel: 7,
+  streakActuel: 1,
   createdAt: "2026-10-01T08:00:00.000Z",
   _count: { watchSessions: 3, raffleTickets: 2, scratchCards: 4 },
 };
@@ -58,6 +58,16 @@ beforeEach(() => {
   mocks.summary.mockResolvedValue({ total: 1284, actifs: 1197, desactives: 87, nouveaux7Jours: 42 });
   mocks.update.mockResolvedValue({ ...user, actif: false });
   window.confirm = vi.fn(() => true);
+});
+
+test("associe l’icône utilisateur nouveau au KPI des sept derniers jours", async () => {
+  render(<><DashboardToastHost langue="fr" /><UsersAdminV3 /></>);
+
+  const kpi = (await screen.findByText("Nouveaux (7 jours)")).closest("article");
+  expect(kpi).toBeTruthy();
+  expect(kpi?.querySelector("img.skuup-generated-icon")?.getAttribute("src")).toContain(
+    "user-new.png",
+  );
 });
 
 test("localise la recherche, les filtres et le détail en anglais", async () => {
@@ -73,17 +83,33 @@ test("localise la recherche, les filtres et le détail en anglais", async () => 
   expect(await screen.findByText("1,284")).toBeTruthy();
   expect(screen.getByRole("complementary", { name: "Account preview" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Alice" })).toBeTruthy();
-  const accountPreview = within(screen.getByRole("complementary", { name: "Account preview" }));
+  const previewNode = screen.getByRole("complementary", { name: "Account preview" });
+  const accountPreview = within(previewNode);
   for (const label of ["Points balance", "Scratch cards", "Raffle tickets", "Login streak"])
     expect(accountPreview.getByText(label)).toBeTruthy();
-  for (const value of ["42 pts", "4", "2", "7 days"])
+  for (const value of ["42 pts", "4", "2", "1 day"])
     expect(accountPreview.getByText(value)).toBeTruthy();
+  expect(accountPreview.getByRole("heading", { level: 3, name: "Account activity" })).toBeTruthy();
+  expect(previewNode.querySelectorAll(".skuup-user-preview-facts > div")).toHaveLength(7);
+  expect(previewNode.querySelectorAll(".skuup-user-preview-fact-icon")).toHaveLength(7);
   expect(screen.queryByRole("dialog")).toBeNull();
   await utilisateur.click(screen.getByRole("button", { name: /NovaAdmin/ }));
   expect(screen.getByRole("heading", { name: "NovaAdmin" })).toBeTruthy();
   expect(screen.getAllByText("Administrator").length).toBeGreaterThan(1);
   expect((screen.getByRole("button", { name: "Enable account" }) as HTMLButtonElement).disabled).toBe(false);
   expect(screen.queryByRole("button", { name: "Disable account" })).toBeNull();
+});
+
+test("localise au pluriel la série de connexion", async () => {
+  mocks.list.mockResolvedValueOnce([{ ...user, streakActuel: 2 }]);
+  const { unmount } = render(<><DashboardToastHost langue="fr" /><UsersAdminV3 /></>);
+  expect(await screen.findByText("2 jours")).toBeTruthy();
+  unmount();
+
+  mocks.language.value = "en";
+  mocks.list.mockResolvedValueOnce([{ ...user, streakActuel: 2 }]);
+  render(<><DashboardToastHost langue="en" /><UsersAdminV3 /></>);
+  expect(await screen.findByText("2 days")).toBeTruthy();
 });
 
 test("garde les états vides du tableau et de l’aperçu dans leurs panneaux", async () => {
@@ -107,7 +133,7 @@ test("affiche une erreur 403 lors de la mutation du statut", async () => {
   const accountPreview = within(await screen.findByRole("complementary", { name: "Aperçu du compte" }));
   for (const label of ["Solde de points", "Cartes à gratter", "Tickets de tirage", "Série de connexion"])
     expect(accountPreview.getByText(label)).toBeTruthy();
-  for (const value of ["42 pts", "4", "2", "7 jours"])
+  for (const value of ["42 pts", "4", "2", "1 jour"])
     expect(accountPreview.getByText(value)).toBeTruthy();
   expect(accountPreview.getByRole("button", { name: "Désactiver le compte" })).toBeTruthy();
   expect(accountPreview.queryByRole("button", { name: "Activer le compte" })).toBeNull();

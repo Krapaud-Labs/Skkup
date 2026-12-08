@@ -333,8 +333,8 @@ export function BoutiqueViewer() {
                 })}
               </div>
             )}
+            {!catalogLoading && catalogTotal > PAGE_SIZE && <div className="skuup-shop-pagination"><button className="skuup-button skuup-button-outline" type="button" disabled={catalogPage <= 1} onClick={() => void chargerCatalogue(catalogPage - 1)}>{t.previous}</button><span>{t.page(catalogPage, catalogPages)}</span><button className="skuup-button skuup-button-outline" type="button" disabled={catalogPage >= catalogPages} onClick={() => void chargerCatalogue(catalogPage + 1)}>{t.next}</button></div>}
           </div>
-          {!catalogLoading && catalogTotal > PAGE_SIZE && <div className="skuup-shop-pagination"><button className="skuup-button skuup-button-outline" type="button" disabled={catalogPage <= 1} onClick={() => void chargerCatalogue(catalogPage - 1)}>{t.previous}</button><span>{t.page(catalogPage, catalogPages)}</span><button className="skuup-button skuup-button-outline" type="button" disabled={catalogPage >= catalogPages} onClick={() => void chargerCatalogue(catalogPage + 1)}>{t.next}</button></div>}
         </section>
 
         <section className="skuup-shop-detail" aria-labelledby="shop-detail-title">
@@ -343,12 +343,14 @@ export function BoutiqueViewer() {
             const outOfStock = (selectedItem.availableQuantity ?? 0) <= 0;
             const limitReached = selectedItem.remainingForUser !== null && selectedItem.remainingForUser <= 0;
             const shortOnPoints = profil !== null && profil.soldePoints < selectedItem.costPoints;
-            return <div className="skuup-shop-detail-content" tabIndex={0}>
-              {selectedItem.imageUrl ? <Image className="skuup-shop-detail-image" src={selectedItem.imageUrl} alt={t.imageAlt(selectedItem.nom)} width={600} height={400} unoptimized referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} /> : <div className="skuup-shop-detail-image skuup-shop-image-placeholder" aria-hidden="true"><SkkupIcon name={iconArticle(selectedItem.type)} size={168} /></div>}
-              <h3>{selectedItem.nom}</h3>
-              <p className="skuup-shop-detail-description">{selectedItem.description}</p>
-              <div className="skuup-shop-detail-price"><SkkupIcon name="points" size={28} /><strong>{selectedItem.costPoints.toLocaleString(anglais ? "en-US" : "fr-FR")} {t.points}</strong></div>
-              {shortOnPoints && <small className="skuup-shop-hint">{t.pointsShort}</small>}
+            return <div className="skuup-shop-detail-content">
+              <div className="skuup-shop-detail-scroll" tabIndex={0}>
+                {selectedItem.imageUrl ? <Image className="skuup-shop-detail-image" src={selectedItem.imageUrl} alt={t.imageAlt(selectedItem.nom)} width={600} height={400} unoptimized referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} /> : <div className="skuup-shop-detail-image skuup-shop-image-placeholder" aria-hidden="true"><SkkupIcon name={iconArticle(selectedItem.type)} size={168} /></div>}
+                <h3>{selectedItem.nom}</h3>
+                <p className="skuup-shop-detail-description">{selectedItem.description}</p>
+                <div className="skuup-shop-detail-price"><SkkupIcon name="points" size={28} /><strong>{selectedItem.costPoints.toLocaleString(anglais ? "en-US" : "fr-FR")} {t.points}</strong></div>
+                {shortOnPoints && <small className="skuup-shop-hint">{t.pointsShort}</small>}
+              </div>
               <button className="skuup-button skuup-button-primary" type="button" disabled={outOfStock || limitReached || shortOnPoints || !profil} onClick={() => {
                 if (selectedItem.type === "RAFFLE_TICKET") return;
                 triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;

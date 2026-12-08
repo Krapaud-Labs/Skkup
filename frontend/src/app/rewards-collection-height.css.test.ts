@@ -61,6 +61,6 @@ describe("Dashboard rewards collection alignment", () => {
   it("retains used-card and keyboard focus feedback", () => {
     expect(css).toContain(".skuup-secondary-rewards .skuup-rewards-card-used-mark { position: absolute;");
     expect(css).toContain(".skuup-secondary-rewards .skuup-rewards-scratch-action");
-    expect(shellCss).toContain(".skuup-app-shell :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #f0abfc;");
+    expect(shellCss).toContain(".skuup-app-shell :is(a, button, input, select, textarea):focus-visible { outline: var(--dashboard-focus-outline);");
   });
 });

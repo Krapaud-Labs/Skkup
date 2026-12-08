@@ -4,6 +4,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { EvenementAnnonceAdmin } from "@/lib/admin";
+import { ecouterNotificationsDashboard } from "@/lib/dashboard-notifications";
+import { DashboardToastHost } from "@/components/dashboard/DashboardToastHost";
 import { exerciseDialogKeyboard } from "@/test-utils/dialog-accessibility";
 
 const sharedAdminStyles = readFileSync(
@@ -75,12 +77,14 @@ const announcement = {
 };
 
 beforeEach(() => {
+  const unsubscribe = ecouterNotificationsDashboard(() => undefined);
+  unsubscribe();
+  vi.resetAllMocks();
   vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({
     matches: false,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }));
-  vi.clearAllMocks();
   language.value = "fr";
   listerAnnonces.mockResolvedValue([announcement]);
   historiqueAnnonce.mockResolvedValue([]);
@@ -100,8 +104,7 @@ test("affiche les seules métadonnées contractuelles de l’annonce sans colonn
   expect(
     (await screen.findAllByText("Maintenance planifiée")).length,
   ).toBeGreaterThanOrEqual(1);
-  expect(screen.getByText(/01\/10\/2026.*01\/10\/2026/)).toBeTruthy();
-  expect(screen.getAllByText(/30\/09\/2026/).length).toBeGreaterThanOrEqual(1);
+  expect(screen.getByText(/1 oct\. 2026/)).toBeTruthy();
   expect(screen.queryByText("Version")).toBeNull();
   expect(screen.queryByText("Auteur")).toBeNull();
   expect(
@@ -109,12 +112,13 @@ test("affiche les seules métadonnées contractuelles de l’annonce sans colonn
       name: "Ouvrir l’annonce Maintenance planifiée",
     }),
   ).toBeTruthy();
-  expect(
-    screen
-      .getByRole("button", { name: "Ouvrir l’annonce Maintenance planifiée" })
-      .querySelector(".skuup-announcement-record-action img")
-      ?.getAttribute("src"),
-  ).toMatch(/arrow/);
+  const record = screen.getByRole("button", { name: "Ouvrir l’annonce Maintenance planifiée" });
+  expect(record.querySelector("time")?.getAttribute("datetime")).toBe(announcement.debutAt);
+  expect(screen.getByRole("button", { name: "Modifier: Maintenance planifiée" })).toBeTruthy();
+  await userEvent.setup().click(screen.getByRole("button", { name: "Voir: Maintenance planifiée" }));
+  const dialog = within(screen.getByRole("dialog", { name: "Maintenance planifiée" }));
+  expect(dialog.getByText(/1 oct\. 2026.*1 oct\. 2026/)).toBeTruthy();
+  expect(dialog.getByText(/30 sept\. 2026/)).toBeTruthy();
 });
 
 test("conserve la sélection et les actions réelles depuis une carte responsive", async () => {
@@ -216,12 +220,12 @@ test("localise le cockpit en anglais et conserve les dates contractuelles", asyn
   render(<AnnouncementsAdminV3 />);
 
   expect(
-    await screen.findByRole("heading", { name: "Announcements and content" }),
+    await screen.findByRole("heading", { name: "Published announcements" }),
   ).toBeTruthy();
   expect(
     screen.getByRole("textbox", { name: "Search announcements" }),
   ).toBeTruthy();
-  expect(screen.getByText(/10\/1\/26/)).toBeTruthy();
+  expect(screen.getByText(/Oct 1, 2026/)).toBeTruthy();
   const expiredTab = await screen.findByRole("tab", { name: /Expired/ });
   await userEvent.setup().click(expiredTab);
   expect(within(screen.getByRole("tabpanel")).getByText("Expired")).toBeTruthy();
@@ -251,11 +255,11 @@ test("stylise la consultation annonce en lignes de métadonnées et CTA compact"
 });
 
 test("le système modal Admin partagé centre le dialogue et borne son défilement", () => {
-  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal-backdrop\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;[^}]*background:\s*rgb\(/);
-  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal\s*\{[^}]*max-block-size:\s*calc\(100dvh - 2rem\);[^}]*overflow-y:\s*auto;/);
-  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal\s*\{[^}]*background:\s*linear-gradient\(145deg, #1f1734, #120e22\);/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal-backdrop\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;[^}]*background:\s*var\(--dashboard-modal-overlay-surface\);/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal\s*\{[^}]*max-block-size:\s*var\(--dashboard-modal-max-block-size\);[^}]*overflow-y:\s*auto;/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal\s*\{[^}]*background:\s*var\(--dashboard-modal-surface\);/);
   expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-announcement-editor\s*\{[^}]*inline-size:\s*min\(40rem, 100%\);[^}]*background:\s*linear-gradient\(145deg, #1f1734, #10091f\);/);
-  expect(sharedAdminStyles).toMatch(/@media\s*\(max-width:\s*700px\)[\s\S]*?\.skuup-premium-admin-shell \.skuup-admin-modal\s*\{[^}]*max-block-size:\s*calc\(100dvh - 1rem\);/);
+  expect(sharedAdminStyles).toMatch(/@media\s*\(max-width:\s*700px\)[\s\S]*?\.skuup-premium-admin-shell \.skuup-admin-modal\s*\{[^}]*max-block-size:\s*var\(--dashboard-modal-max-block-size-compact\);/);
 });
 
 test("relie les onglets aux panneaux par des identifiants ARIA stables", async () => {
@@ -284,7 +288,7 @@ test("relie les onglets aux panneaux par des identifiants ARIA stables", async (
 test("expose une erreur d’autorisation explicite lors de l’enregistrement", async () => {
   const user = userEvent.setup();
   modifierAnnonce.mockRejectedValueOnce(new apiError("forbidden", 403));
-  render(<AnnouncementsAdminV3 />);
+  render(<><DashboardToastHost langue="fr" /><AnnouncementsAdminV3 /></>);
 
   await user.click(
     await screen.findByRole("button", {
@@ -319,17 +323,17 @@ test("réinitialise l’éditeur pour créer une annonce sans débordement de fo
   const user = userEvent.setup();
   render(<AnnouncementsAdminV3 />);
 
-  await user.click(screen.getByRole("button", { name: "＋ Nouvelle annonce" }));
+  await user.click(screen.getByRole("button", { name: "Nouvelle annonce" }));
 
   expect(
-    screen.getByRole("heading", { name: "Créer une annonce" }),
+    screen.getByRole("heading", { name: "Nouvelle annonce" }),
   ).toBeTruthy();
   expect((screen.getByLabelText("Titre") as HTMLInputElement).value).toBe("");
   expect((screen.getByLabelText("Message") as HTMLTextAreaElement).value).toBe(
     "",
   );
   expect(screen.getByRole("button", { name: "Créer l’annonce" })).toBeTruthy();
-  const dialog = screen.getByRole("dialog", { name: "Créer une annonce" });
+  const dialog = screen.getByRole("dialog", { name: "Nouvelle annonce" });
   expect(dialog.classList.contains("skuup-admin-modal")).toBe(true);
   expect(dialog.parentElement?.classList.contains("skuup-admin-modal-backdrop")).toBe(true);
 });
@@ -347,7 +351,7 @@ test("conserve le brouillon sans répéter l’échec dans la modale", async () 
   await user.type(message, "Le contenu reste présent après le refus.");
   await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
 
-  const dialog = screen.getByRole("dialog", { name: "Créer une annonce" });
+  const dialog = screen.getByRole("dialog", { name: "Nouvelle annonce" });
   expect(dialog.querySelector('[role="alert"]')).toBeNull();
   expect(dialog.getAttribute("aria-describedby")).toBeNull();
   expect(within(dialog).queryByText("Enregistrement impossible.")).toBeNull();
@@ -367,7 +371,7 @@ test("permet de reprendre après une erreur de chargement", async () => {
     .mockRejectedValueOnce(new Error("service indisponible"))
     .mockResolvedValueOnce([announcement]);
 
-  render(<AnnouncementsAdminV3 />);
+  render(<><DashboardToastHost langue="fr" /><AnnouncementsAdminV3 /></>);
 
   expect((await screen.findByRole("alert")).textContent).toContain(
     "Impossible de charger les annonces.",
@@ -382,7 +386,7 @@ test("permet de reprendre après une erreur de chargement", async () => {
       name: "Ouvrir l’annonce Maintenance planifiée",
     }),
   ).toBeTruthy();
-  expect(screen.queryByText("Impossible de charger les annonces.")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
   expect(listerAnnonces).toHaveBeenCalledTimes(2);
 });
 test("crée une annonce en brouillon puis la publie par action explicite", async () => {
@@ -407,7 +411,7 @@ test("crée une annonce en brouillon puis la publie par action explicite", async
     .mockResolvedValueOnce([createdEvent])
     .mockResolvedValueOnce([publishedEvent, createdEvent]);
   render(<AnnouncementsAdminV3 />);
-  await user.click(await screen.findByRole("button", { name: "＋ Nouvelle annonce" }));
+  await user.click(await screen.findByRole("button", { name: "Nouvelle annonce" }));
   await user.type(screen.getByLabelText("Titre"), "Nouvelle règle");
   await user.type(screen.getByLabelText("Message"), "Le texte de la règle.");
   creerAnnonce.mockResolvedValueOnce(draft);
@@ -436,6 +440,7 @@ test("restaure une annonce archivée avec son événement d’archive", async ()
   listerAnnonces.mockResolvedValueOnce([archived]);
   historiqueAnnonce.mockResolvedValue([{ id: "archive-event-1", action: "ANNOUNCEMENT_ARCHIVED", metadata: {}, actorId: "admin", createdAt: "2026-10-01T10:00:00.000Z" }]);
   render(<AnnouncementsAdminV3 />);
+  await user.click(await screen.findByRole("tab", { name: /Archivées/ }));
   await user.click(await screen.findByRole("button", { name: "Ouvrir l’annonce Maintenance planifiée" }));
   await user.click(await screen.findByRole("button", { name: "Restaurer" }));
   await waitFor(() => expect(restaurerAnnonce).toHaveBeenCalledWith(archived.id, "archive-event-1"));

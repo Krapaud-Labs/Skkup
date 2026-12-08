@@ -2,11 +2,12 @@
 .skuup-premium-dashboard-content:has(.skuup-secondary-account) > .skuup-secondary-account {
   display: flex;
   flex-direction: column;
-  gap: clamp(.55rem, .9vh, .8rem);
+  row-gap: var(--dashboard-page-row-gap);
+  column-gap: var(--dashboard-page-column-gap);
   min-inline-size: 0;
   min-block-size: 0;
   overflow: hidden;
-  padding: clamp(.6rem, 1vh, .85rem) clamp(.85rem, 1.8vw, 1.6rem) .75rem;
+  padding: var(--dashboard-page-padding);
 }
 
 .skuup-secondary-account {
@@ -19,7 +20,8 @@
   min-inline-size: 0;
   min-block-size: 0;
   flex-direction: column;
-  gap: clamp(.55rem, .9vh, .8rem);
+  row-gap: var(--dashboard-page-row-gap);
+  column-gap: var(--dashboard-page-column-gap);
   overflow: hidden;
   color: var(--account-ink);
   font-size: var(--dashboard-type-body);
@@ -42,16 +44,17 @@
 .skuup-secondary-account .skuup-account-layout {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: 11rem 17.8rem 21rem;
+  grid-template-rows: minmax(11rem, 11fr) minmax(17.8rem, 17.8fr) minmax(21rem, 21fr);
   grid-template-areas:
     "profile profile"
     "details activity"
     "security security";
-  gap: 1.25rem;
+  row-gap: var(--dashboard-section-row-gap);
+  column-gap: var(--dashboard-section-column-gap);
   min-inline-size: 0;
   min-block-size: 0;
-  flex: 0 0 auto;
-  align-content: start;
+  flex: 1 1 0;
+  align-content: stretch;
   overflow: hidden;
 }
 
@@ -85,9 +88,9 @@
 }
 .skuup-secondary-account .skuup-account-avatar::after {
   position: absolute;
-  inset-inline-end: -1.25rem;
+  inset-block: 0;
+  inset-inline-end: -.5rem;
   inline-size: 1px;
-  block-size: 100%;
   background: var(--account-line);
   content: "";
 }
@@ -122,7 +125,7 @@
   grid-area: activity;
   flex-direction: column;
 }
-.skuup-secondary-account .skuup-viewer-section > h2 { font-size: clamp(1.35rem, 1.85vw, 1.7rem); font-weight: 800; line-height: 1.15;}
+.skuup-secondary-account .skuup-viewer-section > h2 { font-size: var(--dashboard-type-section-title); font-weight: 800; line-height: var(--dashboard-section-title-line-height);}
 .skuup-secondary-account .skuup-viewer-section > p { font-size: clamp(.9rem, 1.05vw, 1rem); line-height: 1.35;}
 .skuup-secondary-account .skuup-account-facts {
   display: grid;
@@ -224,6 +227,21 @@
 .skuup-secondary-account .skuup-account-password-form form > button { min-block-size: 2.2rem; justify-self: end; padding: .4rem .85rem; font-size: .78rem;}
 .skuup-secondary-account .skuup-account-password-form .skuup-account-password-actions { display: flex; justify-content: flex-end; gap: .6rem; margin-block-start: .5rem;}
 .skuup-secondary-account .skuup-account-password-form .skuup-account-password-actions button { min-block-size: 2.4rem; padding: .35rem 1rem; white-space: nowrap;}
+.skuup-secondary-account .skuup-account-password-form .skuup-account-neon-button {
+  border-color: rgb(224 132 255 / 92%);
+  background: transparent;
+  color: #fff;
+  box-shadow: 0 0 .45rem rgb(203 84 255 / 54%), inset 0 0 .35rem rgb(203 84 255 / 18%);
+  transition: box-shadow 180ms ease, border-color 180ms ease, transform 120ms ease;
+}
+.skuup-secondary-account .skuup-account-password-form .skuup-account-neon-button:hover:not(:disabled) {
+  border-color: #f1b1ff;
+  box-shadow: 0 0 .75rem rgb(222 102 255 / 82%), 0 0 1.3rem rgb(136 70 255 / 38%), inset 0 0 .45rem rgb(222 102 255 / 24%);
+}
+.skuup-secondary-account .skuup-account-password-form .skuup-account-neon-button:active:not(:disabled) {
+  transform: scale(.98);
+  box-shadow: 0 0 .3rem rgb(222 102 255 / 74%), inset 0 0 .65rem rgb(222 102 255 / 32%);
+}
 
 @media (min-width: 901px) and (min-height: 901px) {
   .skuup-secondary-account .skuup-account-password-form form { gap: .1rem; margin-block-start: .1rem;}
@@ -244,7 +262,7 @@
       "security security";
   }
   .skuup-secondary-account .skuup-account-profile-hero h2 { font-size: clamp(1.5rem, 2vw, 1.9rem);}
-  .skuup-secondary-account .skuup-viewer-section > h2 { font-size: clamp(1.35rem, 1.85vw, 1.7rem);}
+  .skuup-secondary-account .skuup-viewer-section > h2 { font-size: var(--dashboard-type-section-title); line-height: var(--dashboard-section-title-line-height);}
   .skuup-secondary-account .skuup-viewer-section > p { font-size: .95rem;}
   .skuup-secondary-account .skuup-account-facts dd,
   .skuup-secondary-account .skuup-account-streak small,
@@ -279,7 +297,19 @@
   }
   .skuup-secondary-account .skuup-account-detail-grid { grid-template-columns: minmax(0, 1fr); }
   .skuup-secondary-account .skuup-viewer-section { min-block-size: 12rem;}
-  .skuup-secondary-account .skuup-account-password { min-block-size: 15rem;}
+  .skuup-secondary-account .skuup-account-password {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-block-size: 15rem;
+  }
+  .skuup-secondary-account .skuup-account-password-heading { grid-column: 1; }
+  .skuup-secondary-account .skuup-account-password-icon { display: none; }
+  .skuup-secondary-account .skuup-account-password-form {
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
 }
 
 @media (max-width: 480px) {
@@ -289,11 +319,66 @@
   .skuup-secondary-account .skuup-account-password-form form > button { max-inline-size: 100%; white-space: nowrap;}
 }
 
+@media (max-width: 900px) {
+  .skuup-premium-dashboard-content:has(.skuup-secondary-account) .skuup-secondary-account .skuup-account-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(4, minmax(12rem, auto));
+    flex: 0 0 auto;
+    min-block-size: max-content;
+    overflow: visible;
+  }
+
+  .skuup-premium-dashboard-content:has(.skuup-secondary-account) .skuup-secondary-account .skuup-account-facts {
+    grid-template-rows: repeat(3, minmax(2.5rem, auto));
+    overflow: auto;
+  }
+
+  .skuup-premium-dashboard-content:has(.skuup-secondary-account) .skuup-secondary-account .skuup-account-facts > div {
+    min-block-size: 2.5rem;
+  }
+
+  @media (max-width: 360px) {
+    .skuup-premium-dashboard-content:has(.skuup-secondary-account) .skuup-secondary-account .skuup-account-profile-hero {
+      grid-template-columns: 3.5rem minmax(0, 1fr);
+      gap: .65rem;
+      padding-inline: .75rem;
+      padding-block: .75rem;
+    }
+    .skuup-premium-dashboard-content:has(.skuup-secondary-account) .skuup-secondary-account .skuup-account-profile-hero > .skuup-account-avatar {
+      inline-size: 3.5rem;
+      block-size: 3.5rem;
+    }
+    .skuup-premium-dashboard-content:has(.skuup-secondary-account) .skuup-secondary-account .skuup-account-profile-hero :is(h2, p, span) {
+      min-inline-size: 0;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+    .skuup-premium-dashboard-content:has(.skuup-secondary-account) .skuup-secondary-account .skuup-account-profile-hero h2 {
+      margin-block: 0 .1rem;
+      font-size: 1.25rem;
+      line-height: 1.05;
+    }
+    .skuup-premium-dashboard-content:has(.skuup-secondary-account) .skuup-secondary-account .skuup-account-profile-hero p {
+      font-size: .75rem;
+      line-height: 1.15;
+    }
+    .skuup-premium-dashboard-content:has(.skuup-secondary-account) .skuup-secondary-account .skuup-account-profile-hero small {
+      margin-block-start: .15rem;
+      font-size: .72rem;
+      line-height: 1.1;
+    }
+    .skuup-premium-dashboard-content:has(.skuup-secondary-account) .skuup-secondary-account .skuup-account-profile-hero strong {
+      font-size: 1rem;
+      line-height: 1.1;
+    }
+  }
+}
+
 @media (min-width: 1600px) and (min-height: 1050px) {
   .skuup-secondary-account .skuup-account-profile-hero {
     gap: 3.4rem;
     padding-inline-start: 3rem;}
-  .skuup-secondary-account .skuup-account-avatar::after { inset-inline-end: -1.9rem; }
   .skuup-secondary-account .skuup-account-facts > div > :is(img, svg) { inline-size: 2.2rem; block-size: 2.2rem; }
   .skuup-secondary-account .skuup-account-extension .skuup-button {
     inline-size: 6rem;
@@ -306,4 +391,53 @@
   .skuup-secondary-account .skuup-account-password-form input { min-block-size: 2.2rem; padding: .3rem .6rem; font-size: .9rem;}
   .skuup-secondary-account .skuup-account-password-form .skuup-account-password-actions { gap: .75rem;}
   .skuup-secondary-account .skuup-account-password-form .skuup-account-password-actions button { min-block-size: 2.45rem; padding: .35rem 1.1rem;}
+}
+
+/* Keep profile sections inside the compact viewport; each section can scroll. */
+@media (max-width: 900px) {
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-secondary-account) {
+    block-size: 100dvh;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-secondary-account) > .skuup-premium-dashboard-shell {
+    block-size: 100dvh;
+    min-block-size: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-secondary-account) .skuup-premium-dashboard-content {
+    block-size: auto !important;
+    min-block-size: 0 !important;
+    flex: 1 1 0;
+    overflow: hidden !important;
+  }
+  .skuup-premium-dashboard-content:has(.skuup-secondary-account) > .skuup-secondary-account {
+    display: flex;
+    block-size: 100%;
+    min-block-size: 0;
+    flex: 1 1 0;
+    overflow: hidden;
+  }
+  .skuup-premium-dashboard-content:has(.skuup-secondary-account) .skuup-secondary-account .skuup-account-layout {
+    /* Keep all four sections usable while their longer contents scroll locally. */
+    grid-template-rows: minmax(7.5rem, 1.15fr) repeat(2, minmax(6rem, 1fr)) minmax(7rem, 1.3fr);
+    block-size: 100%;
+    min-block-size: 0;
+    flex: 1 1 0;
+    overflow: hidden;
+  }
+  .skuup-secondary-account .skuup-account-layout > :is(.skuup-account-profile-hero, .skuup-account-details, .skuup-account-activity-extension, .skuup-account-password) {
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  /* The two middle cards are real DOM children of the display:contents wrapper. */
+  .skuup-secondary-account .skuup-account-layout > .skuup-account-detail-grid > :is(.skuup-account-details, .skuup-account-activity-extension) {
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .skuup-secondary-account .skuup-viewer-section > p { display: none; }
+  .skuup-secondary-account .skuup-account-password-heading > p { display: none; }
 }

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const shellCss = readFileSync(resolve(process.cwd(), "src/app/dashboard-shell.css"), "utf8");
+const accountMenuCss = readFileSync(resolve(process.cwd(), "src/app/account-menu.css"), "utf8");
 const designTokens = readFileSync(resolve(process.cwd(), "src/app/design-tokens.css"), "utf8");
 const viewerRoot = "src/app/(dashboard)/dashboard/(viewer)";
 const viewerSheets = [
@@ -24,22 +25,42 @@ describe("shared Viewer dashboard visual primitives", () => {
     expect(designTokens).toContain("--dashboard-type-page-title: clamp(2.1rem, 3vw, 2.75rem);");
     expect(designTokens).toContain("--dashboard-type-section-title: clamp(1.2rem, 1.9vw, 1.65rem);");
     expect(designTokens).toContain("--dashboard-type-subtitle: clamp(.95rem, 1vw, 1rem);");
-    expect(designTokens).toContain("--dashboard-type-body: .92rem;");
+    expect(designTokens).toContain("--dashboard-type-body: 1rem;");
     expect(shellCss).toContain(".skuup-premium-dashboard-nav-link.skuup-premium-dashboard-nav-active");
     expect(shellCss).toContain(".skuup-viewer-topbar {");
-    expect(shellCss).toContain(".skuup-account-trigger { min-block-size: 2.5rem; border: 0; border-radius: 0;");
+    expect(accountMenuCss).toContain(".skuup-account-trigger {");
+    expect(shellCss).not.toContain(".skuup-account-trigger");
+    expect(shellCss).toContain(".skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-dashboard-brand-image { max-inline-size: 9.2rem; }");
+    expect(shellCss).toContain(".skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-viewer-wordmark { inline-size: min(100%, 9.2rem); block-size: auto; }");
+  });
+
+  it("expands the Viewer shell to one full-width track at tablet and mobile breakpoints", () => {
+    expect(shellCss).toContain(".skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) > .skuup-premium-dashboard-shell.skuup-dashboard-shared-frame { grid-template-columns: minmax(0, 1fr); block-size: auto;");
   });
 
   it("keeps route sheets focused on their page composition rather than shell overrides", () => {
     for (const sheet of viewerSheets) {
-      expect(sheet).not.toContain(".skuup-dashboard-host:has(");
+      const shellScopedSelectors = sheet.match(/[^{}]*\.skuup-dashboard-host:has\([^{}]*\)\s*[^{}]*\{/g) ?? [];
+      const allowedRouteScope = sheet.includes(".skuup-secondary-shop")
+        ? ".skuup-secondary-shop"
+        : sheet.includes(".skuup-secondary-account")
+          ? ".skuup-secondary-account"
+          : sheet.includes(".skuup-dashboard-raffles-page")
+            ? ".skuup-dashboard-raffles-page"
+            : null;
+      if (allowedRouteScope) {
+        expect(shellScopedSelectors.length).toBeGreaterThan(0);
+        expect(shellScopedSelectors.every((selector) => selector.includes(allowedRouteScope))).toBe(true);
+      } else expect(shellScopedSelectors).toHaveLength(0);
       expect(sheet).not.toContain(".skuup-premium-dashboard-nav {");
       expect(sheet).not.toContain("> .skuup-viewer-topbar {");
       expect(sheet).not.toContain("--viewer-page-title-size");
       expect(sheet).not.toContain("--viewer-body-size");
       const buttonRules = sheet.match(/[^{}]*\.skuup-button[^{}]*\{[^{}]*\}/g) ?? [];
       for (const buttonRule of buttonRules) {
-        expect(buttonRule).not.toMatch(/(?:background(?:-color|-image)?|box-shadow|border(?:-color|-radius)?):/);
+        expect(buttonRule).not.toMatch(/(?:background(?:-color|-image)?|box-shadow|border(?:-color)?):/);
+        const radius = buttonRule.match(/border-radius:\s*([^;]+)/)?.[1];
+        if (radius) expect(radius.trim()).toBe("var(--dashboard-radius-control)");
       }
     }
   });

@@ -42,13 +42,16 @@ export function UsersAdminV3() {
     disabled: en ? "Disabled" : "Désactivés",
     newUsers: en ? "New (7 days)" : "Nouveaux (7 jours)",
     account: en ? "Account preview" : "Aperçu du compte",
+    accountActivity: en ? "Account activity" : "Activité du compte",
     pseudo: en ? "Username" : "Pseudo",
     points: en ? "Points balance" : "Solde de points",
     scratchCards: en ? "Scratch cards" : "Cartes à gratter",
     raffleTickets: en ? "Raffle tickets" : "Tickets de tirage",
     streak: en ? "Login streak" : "Série de connexion",
     pointsUnit: "pts",
-    days: en ? "days" : "jours",
+    dayUnit: (count: number) => en
+      ? count === 1 ? "day" : "days"
+      : count === 1 ? "jour" : "jours",
     loadError: en
       ? "Unable to load users."
       : "Impossible de charger les utilisateurs.",
@@ -172,7 +175,7 @@ export function UsersAdminV3() {
             <strong>{summaryLoading ? "…" : summary?.desactives != null ? formatCount(summary.desactives) : "—"}</strong>
           </article>
           <article>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="eye" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="userNew" size={32} /></span>
             <span>{text.newUsers}</span>
             <strong>{summaryLoading ? "…" : summary?.nouveaux7Jours != null ? formatCount(summary.nouveaux7Jours) : "—"}</strong>
           </article>
@@ -226,6 +229,9 @@ export function UsersAdminV3() {
                 </div>
               </details>
             </div>
+            <p className="skuup-users-table-scroll-hint" aria-hidden="true">
+              {en ? "Swipe horizontally to see every column." : "Faites défiler horizontalement pour voir toutes les colonnes."}
+            </p>
             <div className="skuup-users-table-wrap skuup-admin-scroll-area" tabIndex={0} aria-label={en ? "User table" : "Table des utilisateurs"} aria-busy={loading}>
               <table>
                 <thead>
@@ -299,15 +305,20 @@ export function UsersAdminV3() {
                 </span>
                 </div>
               </div>
-              <dl className="skuup-user-preview-facts">
-                <div><dt><SkkupIcon name="userAvatar" size={20} />{text.pseudo}</dt><dd>{selected.pseudo}</dd></div>
-                <div><dt><SkkupIcon name="cube" size={20} />{text.role}</dt><dd>{text.roleLabel(selected.role)}</dd></div>
-                <div><dt><SkkupIcon name="statusCheck" size={20} />{text.status}</dt><dd>{selected.actif ? text.activeStatus : text.disabledStatus}</dd></div>
-                <div><dt><SkkupIcon name="points" size={20} />{text.points}</dt><dd>{formatCount(selected.soldePoints)} {text.pointsUnit}</dd></div>
-                <div><dt><SkkupIcon name="scratchCard" size={20} />{text.scratchCards}</dt><dd>{formatCount(selected._count.scratchCards)}</dd></div>
-                <div><dt><SkkupIcon name="ticket" size={20} />{text.raffleTickets}</dt><dd>{formatCount(selected._count.raffleTickets)}</dd></div>
-                <div><dt><SkkupIcon name="trendingUp" size={20} />{text.streak}</dt><dd>{formatCount(selected.streakActuel)} {text.days}</dd></div>
+              <dl className="skuup-user-preview-facts skuup-user-preview-facts--identity">
+                <div><dt><span className="skuup-user-preview-fact-icon" aria-hidden="true"><SkkupIcon name="userAvatar" size={23} /></span><span>{text.pseudo}</span></dt><dd>{selected.pseudo}</dd></div>
+                <div><dt><span className="skuup-user-preview-fact-icon" aria-hidden="true"><SkkupIcon name="cube" size={23} /></span><span>{text.role}</span></dt><dd>{text.roleLabel(selected.role)}</dd></div>
+                <div><dt><span className="skuup-user-preview-fact-icon" aria-hidden="true"><SkkupIcon name="statusCheck" size={23} /></span><span>{text.status}</span></dt><dd>{selected.actif ? text.activeStatus : text.disabledStatus}</dd></div>
               </dl>
+              <section className="skuup-user-preview-activity" aria-labelledby="user-preview-activity-heading">
+                <h3 id="user-preview-activity-heading">{text.accountActivity}</h3>
+                <dl className="skuup-user-preview-facts skuup-user-preview-facts--activity">
+                  <div><dt><span className="skuup-user-preview-fact-icon" aria-hidden="true"><SkkupIcon name="points" size={23} /></span><span>{text.points}</span></dt><dd>{formatCount(selected.soldePoints)} {text.pointsUnit}</dd></div>
+                  <div><dt><span className="skuup-user-preview-fact-icon" aria-hidden="true"><SkkupIcon name="scratchCard" size={23} /></span><span>{text.scratchCards}</span></dt><dd>{formatCount(selected._count.scratchCards)}</dd></div>
+                  <div><dt><span className="skuup-user-preview-fact-icon" aria-hidden="true"><SkkupIcon name="ticket" size={23} /></span><span>{text.raffleTickets}</span></dt><dd>{formatCount(selected._count.raffleTickets)}</dd></div>
+                  <div><dt><span className="skuup-user-preview-fact-icon" aria-hidden="true"><SkkupIcon name="trendingUp" size={23} /></span><span>{text.streak}</span></dt><dd>{formatCount(selected.streakActuel)} {text.dayUnit(selected.streakActuel)}</dd></div>
+                </dl>
+              </section>
               </div>
               <div className="skuup-user-preview-actions">
                 {selected.actif ? (

@@ -58,8 +58,8 @@ body {
 .skuup-language-switcher option { color: #081226; background: #fff; }
 @keyframes skuup-meter-pulse { 0% { transform: translateX(0); } 100% { transform: translateX(385%); } }
 .skuup-generated-icon { display: block; flex: 0 0 auto; object-fit: contain; }
-.skuup-gift-icon-frame { position: relative; display: inline-block; flex: 0 0 auto; overflow: hidden; vertical-align: middle; }
-.skuup-gift-icon-frame > .skuup-generated-icon { position: absolute; top: 50%; left: 50%; width: 166%; height: 166%; max-width: none; transform: translate(-50%, -50%); }
+.skuup-gift-icon-frame { position: relative; display: inline-block; flex: 0 0 auto; overflow: visible; vertical-align: middle; }
+.skuup-gift-icon-frame > .skuup-generated-icon { position: absolute; inset: 0; width: 100%; height: 100%; max-width: 100%; object-fit: contain; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }

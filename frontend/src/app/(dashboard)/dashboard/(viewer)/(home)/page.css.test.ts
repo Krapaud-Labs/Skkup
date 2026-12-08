@@ -48,4 +48,19 @@ describe("Viewer home desktop composition", () => {
     expect(shellCss).toContain(".skuup-viewer-kpi-segment");
     expect(shellCss).toContain(".skuup-viewer-kpi-copy");
   });
+
+  it("uses the canonical dashboard panel padding token", () => {
+    expect(css).toContain("padding: var(--dashboard-panel-padding);");
+  });
+
+  it("keeps the scratch action fully inside its fixed card at standard desktop widths", () => {
+    const standardDesktop = css.slice(
+      css.indexOf("/* Keep the scratch CTA inside its fixed card on standard desktop viewports. */"),
+      css.indexOf(".skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) > .skuup-viewer-dashboard-home"),
+    );
+    expect(standardDesktop).toContain("@media (min-width: 901px) and (max-width: 1599px)");
+    expect(standardDesktop).toContain("block-size: 6.5rem;");
+    expect(standardDesktop).toContain("min-block-size: 2.65rem;");
+    expect(standardDesktop).toContain("margin-block-start: .25rem;");
+  });
 });

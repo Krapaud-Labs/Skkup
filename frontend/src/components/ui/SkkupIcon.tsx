@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { HTMLAttributes } from "react";
+import type { CSSProperties, HTMLAttributes } from "react";
 
 /**
  * Shared runtime register for compact functional pictograms and larger
@@ -86,6 +86,8 @@ export type SkkupIllustrationName =
 
 export type SkkupVisualName = SkkupIconName | SkkupIllustrationName;
 
+const compactBellSource = "/assets/dashboard/icons/rendered/notification-bell.png#v=a808f501";
+
 const iconSources: Record<SkkupIconName, string> = {
   analytics: "/assets/dashboard/icons/activity.png#v=3de7aa17",
   streams: "/assets/dashboard/icons/play-button.png#v=5e95d875",
@@ -105,9 +107,9 @@ const iconSources: Record<SkkupIconName, string> = {
   eye: "/assets/dashboard/icons/eye.png#v=3f24eab9",
   free: "/assets/dashboard/icons/discount-coupon.png#v=d7b5298f",
   points: "/assets/icons/ui/points.png#v=24a670d7",
-  chevronDown: "/assets/dashboard/icons/chevron-down.png#v=3771e425",
+  chevronDown: "/assets/dashboard/icons/rendered/chevron-down.png#v=5232f67f",
   timer: "/assets/dashboard/icons/clock.png#v=3d445f80",
-  bell: "/assets/dashboard/icons/notification-bell.png#v=6726a62d",
+  bell: compactBellSource,
   scratchCard: "/assets/dashboard/icons/card-stack.png#v=5f7c0916",
   ticket: "/assets/dashboard/icons/raffle-ticket.png#v=5d2f9ea9",
   close: "/assets/dashboard/icons/close.png#v=2e212c96",
@@ -135,7 +137,7 @@ const iconSources: Record<SkkupIconName, string> = {
   giftVoucher: "/assets/dashboard/icons/gift-voucher.png#v=b6d33f30",
   discountCoupon: "/assets/dashboard/icons/discount-coupon.png#v=d7b5298f",
   home: "/assets/dashboard/icons/home.png#v=835f328e",
-  notificationBell: "/assets/dashboard/icons/notification-bell.png#v=6726a62d",
+  notificationBell: compactBellSource,
   userNew: "/assets/dashboard/icons/user-new.png#v=35f2045c",
   activity: "/assets/dashboard/icons/activity.png#v=3de7aa17",
   ban: "/assets/dashboard/icons/ban.png#v=2818baea",
@@ -187,19 +189,18 @@ export function SkkupIcon({
   className?: string;
 } & Omit<HTMLAttributes<HTMLSpanElement>, "width" | "height">) {
   if (name === "gift") {
-    const renderedSize = Math.round(size * 1.66);
     return (
       <span
+        {...props}
         className={`skuup-gift-icon-frame ${className}`.trim()}
-        style={{ width: size, height: size }}
+        style={{ "--skuup-icon-size": `${size}px`, ...props.style } as CSSProperties}
         aria-hidden="true"
       >
         <Image
-          {...props}
           src={visualSources[name].replace("#v=", "?v=")}
           alt=""
-          width={renderedSize}
-          height={renderedSize}
+          width={size}
+          height={size}
           sizes={sizes}
           loading={loading}
           className="skuup-generated-icon"
@@ -218,6 +219,7 @@ export function SkkupIcon({
       height={size}
       sizes={sizes}
       loading={loading}
+      unoptimized={name === "bell" || name === "notificationBell" || name === "chevronDown"}
       className={`skuup-generated-icon ${className}`.trim()}
       aria-hidden="true"
     />

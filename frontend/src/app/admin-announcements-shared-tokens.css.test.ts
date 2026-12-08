@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 const tokens = readFileSync(resolve(process.cwd(), "src/app/design-tokens.css"), "utf8");
 const adminShared = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/admin/admin-shared.css"), "utf8");
 const announcements = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/admin/(admin)/announcements/page.css"), "utf8");
+const announcementsComponent = readFileSync(resolve(process.cwd(), "src/components/admin/AnnouncementsAdminV3.tsx"), "utf8");
 
 describe("Admin announcements consumes shared dashboard tokens", () => {
   it("defines role-neutral compact and prominent KPI sizes", () => {
@@ -36,9 +37,24 @@ describe("Admin announcements consumes shared dashboard tokens", () => {
     expect(announcements).toContain("text-align: var(--dashboard-table-cell-align);");
   });
 
-  it("preserves the six-filter KPI strip and the twelve-row table viewport", () => {
+  it("preserves the six-filter KPI strip and lets the table fill the desktop route", () => {
     expect(announcements).toContain("grid-template-columns: repeat(6, minmax(0, 1fr));");
-    expect(announcements).toContain("calc(2.8rem + 12 * 3rem + 1.5rem + 2px)");
+    expect(announcements).toContain(".skuup-premium-admin-shell .skuup-announcements-table-panel {");
+    expect(announcements).toContain("flex: 1 1 0;");
+    expect(announcements).toContain("block-size: auto;");
+    expect(announcements).toContain("max-block-size: none;");
+    expect(announcements).not.toContain("max-block-size: 564px;");
     expect(announcements).toContain("overflow: auto;");
+  });
+
+  it("keeps announcement date fields side by side and the edit footer outside the scroll area", () => {
+    expect(announcementsComponent).toContain("selected ? t.editAnnouncement : t.newAnnouncement");
+    expect(announcementsComponent).toContain("className=\"skuup-announcement-selected-copy\"");
+    expect(announcementsComponent).toContain("className=\"skuup-announcement-editor-fields\"");
+    expect(announcements).toContain(".skuup-announcement-date-grid {");
+    expect(announcements).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
+    expect(announcements).toContain(".skuup-announcement-editor-panel.is-editing");
+    expect(announcements).toContain(".skuup-announcement-editor-actions {");
+    expect(announcements).toContain("scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);");
   });
 });
