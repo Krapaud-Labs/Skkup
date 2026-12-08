@@ -1,0 +1,72 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, test } from "vitest";
+
+const authCss = readFileSync(resolve(process.cwd(), "src/app/auth/auth-pages.css"), "utf8");
+const publicRulesComponent = readFileSync(resolve(process.cwd(), "src/components/legal/ReglementVitrineModal.tsx"), "utf8");
+const registrationFormComponent = readFileSync(resolve(process.cwd(), "src/components/auth/FormulaireAuth.tsx"), "utf8");
+
+test("only the registration rules document removes its inner violet panel background", () => {
+  expect(authCss).toContain(".skuup-auth-rules-dialog .skuup-auth-rules-scroll .skuup-vitrine-rules-content { background: transparent; }");
+  expect(registrationFormComponent).toContain('className="skuup-auth-rules-dialog flex');
+  expect(registrationFormComponent).toContain('className="skuup-auth-rules-scroll skuup-violet-scrollbar');
+  expect(publicRulesComponent).toContain("rounded-2xl bg-violet-950/25");
+  expect(publicRulesComponent).toContain('<ReglementVitrineDocument className="flex-1 rounded-none rounded-b-2xl" />');
+});
+
+test("registration rules actions use the scoped transparent neon button treatment", () => {
+  const rulesDialogStyles = authCss.match(/\.skuup-auth-rules-dialog \.skuup-auth-rules-action \{([^}]*)\}/)?.[1] ?? "";
+  expect(registrationFormComponent).toContain("skuup-auth-rules-action--close");
+  expect(registrationFormComponent).toContain('className="skuup-auth-rules-action mt-4 w-full');
+  expect(registrationFormComponent).toContain('className="skuup-auth-rules-action mt-3 w-full');
+  expect(rulesDialogStyles).toContain("background: transparent");
+  expect(authCss).toContain(".skuup-auth-rules-action:hover:not(:disabled)");
+  expect(authCss).toContain(".skuup-auth-rules-action:active:not(:disabled)");
+  expect(authCss).toContain(".skuup-auth-rules-action:focus-visible");
+});
+
+test("the post-consent registration submit uses the dashboard neon button treatment", () => {
+  const submitStyles = authCss.match(/\.skuup-auth-card--inscription \.skuup-auth-submit \{([^}]*)\}/)?.[1] ?? "";
+  expect(registrationFormComponent).toContain('mode === "inscription" ? "skuup-auth-submit" : ""');
+  expect(submitStyles).toContain("background: transparent");
+  expect(submitStyles).toContain("background-image: none");
+  expect(authCss).toContain(".skuup-auth-card--inscription .skuup-auth-submit:hover:not(:disabled)");
+  expect(authCss).toContain(".skuup-auth-card--inscription .skuup-auth-submit:active:not(:disabled)");
+  expect(authCss).toContain(".skuup-auth-card--inscription .skuup-auth-submit:disabled");
+  expect(authCss).toContain(".skuup-auth-card--inscription .skuup-auth-submit:focus-visible");
+});
+
+describe("auth desktop layout", () => {
+  test("enlarges the two-column login composition only on wide desktop", () => {
+    expect(authCss).toContain("@media (min-width: 1600px)");
+    expect(authCss).toContain(".skuup-auth-page-layout--connexion");
+    expect(authCss).toContain("grid-template-columns: minmax(0, 48.6rem) 37.8rem");
+    expect(authCss).toContain("transform: scale(1.35)");
+  });
+
+  test("expands the registration composition on wide desktop without changing its order", () => {
+    expect(authCss).toContain(".skuup-auth-page-layout--inscription {");
+    expect(authCss).toContain("max-width: 96rem");
+    expect(authCss).toContain("grid-template-columns: minmax(0, 48.6rem) 37.8rem");
+    expect(authCss).toContain(".skuup-auth-page-layout--inscription > .skuup-auth-intro");
+    expect(authCss).toContain(".skuup-auth-page-layout--inscription > .skuup-auth-card--inscription");
+    const registrationCardRule = authCss.match(/\.skuup-auth-page-layout--inscription > \.skuup-auth-card--inscription \{([^}]*)\}/)?.[1] ?? "";
+    expect(registrationCardRule).toContain("width: 100%");
+    expect(registrationCardRule).toContain("max-width: 37.8rem");
+    expect(registrationCardRule).not.toContain("transform");
+  });
+
+  test("gives the registration rules dialog a spaced two-column contents list", () => {
+    expect(authCss).toContain(".skuup-auth-rules-dialog");
+    expect(authCss).toContain("height: min(94vh, 64rem)");
+    expect(authCss).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+    expect(authCss).toContain("gap: .55rem .75rem");
+    expect(authCss).toContain(".skuup-auth-rules-scroll .skuup-reglement-article-list > button");
+  });
+
+  test("separates the previous, current and next article controls", () => {
+    expect(authCss).toContain(".skuup-auth-rules-scroll .skuup-reglement-pagination {");
+    expect(authCss).toContain("justify-content: space-between");
+    expect(authCss).toContain("gap: 1rem");
+  });
+});

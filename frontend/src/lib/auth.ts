@@ -47,6 +47,22 @@ export interface ChangementMotDePasse {
   nouveauMotDePasse: string;
 }
 
+export interface DemandeReinitialisationMotDePasse {
+  email: string;
+}
+
+export interface ConfirmationReinitialisationMotDePasse {
+  token: string;
+  nouveauMotDePasse: string;
+}
+
+export interface MessageContact {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}
+
 // ─── Requêtes authentifiées ──────────────────────────────────────────────────
 
 /**
@@ -89,46 +105,9 @@ export function inscription(
   return authentifier("/auth/register", identifiants);
 }
 
-/** Récupère le code personnel partageable du compte connecté. */
+/** Récupère le code de parrainage personnel du compte connecté. */
 export function recupererCodeParrainage(): Promise<ReponseCodeParrainage> {
   return fetchAuthentifie<ReponseCodeParrainage>("/auth/referral-code");
-}
-
-/** Envoie une demande de réinitialisation avec une réponse neutre. */
-export function demanderReinitialisationMotDePasse(email: string): Promise<void> {
-  return requeteApi<void>("/auth/password-reset/request", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
-  });
-}
-
-/** Consomme le lien de réinitialisation et révoque les sessions côté serveur. */
-export function confirmerReinitialisationMotDePasse(donnees: {
-  token: string;
-  nouveauMotDePasse: string;
-}): Promise<void> {
-  return requeteApi<void>("/auth/password-reset/confirm", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(donnees),
-  });
-}
-
-/** Confirme l'adresse à partir du jeton à usage unique du lien reçu. */
-export function confirmerAdresseEmail(token: string): Promise<void> {
-  return requeteApi<void>("/auth/email-verification/confirm", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token }),
-  });
-}
-
-/** Renvoye un lien de vérification pour le compte de la session courante. */
-export function renvoyerVerificationEmail(): Promise<void> {
-  return fetchAuthentifie<void>("/auth/email-verification/resend", {
-    method: "POST",
-  });
 }
 
 /** État de session anonyme ou authentifiée, sans réponse 401 pour l'anonyme. */
@@ -154,4 +133,49 @@ export function changerMotDePasse(
  */
 export function deconnexion(): Promise<void> {
   return fetchAuthentifie<void>("/auth/logout", { method: "POST" });
+}
+
+/** Demande un lien de récupération, sans révéler si l'adresse existe. */
+export function demanderReinitialisationMotDePasse(email: string): Promise<void> {
+  return requeteApi<void>("/auth/password-reset/request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email } satisfies DemandeReinitialisationMotDePasse),
+  });
+}
+
+/** Confirme le nouveau mot de passe avec le jeton à usage unique du message. */
+export function confirmerReinitialisationMotDePasse(
+  donnees: ConfirmationReinitialisationMotDePasse,
+): Promise<void> {
+  return requeteApi<void>("/auth/password-reset/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(donnees),
+  });
+}
+
+/** Confirme l'adresse avec un jeton reçu dans le fragment de l'URL. */
+export function confirmerAdresseEmail(token: string): Promise<void> {
+  return requeteApi<void>("/auth/email-verification/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+}
+
+/** Renvoie le lien d'activation à la session actuellement connectée. */
+export function renvoyerVerificationEmail(): Promise<void> {
+  return fetchAuthentifie<void>("/auth/email-verification/resend", {
+    method: "POST",
+  });
+}
+
+/** Envoie une demande de contact à la destination configurée côté serveur. */
+export function envoyerMessageContact(donnees: MessageContact): Promise<void> {
+  return requeteApi<void>("/contact", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(donnees),
+  });
 }

@@ -1,7 +1,147 @@
 /* Existing sign-in and sign-up styling, kept unchanged and grouped by purpose. */
 .skuup-auth-card { border-color: rgb(132 171 255 / .22); background: linear-gradient(145deg, rgb(13 32 68 / .96), rgb(7 19 45 / .98)); box-shadow: inset 0 0 28px rgb(124 58 237 / .06), 0 1rem 2rem rgb(3 8 17 / .24); }
 .skuup-auth-card:hover, .skuup-auth-card:focus-within { border-color: rgb(182 149 255 / .72); box-shadow: inset 0 0 28px rgb(124 58 237 / .12), 0 0 28px rgb(168 85 247 / .2); }
+.skuup-auth-card--inscription .skuup-auth-submit {
+  min-height: var(--dashboard-button-min-height, 2.75rem);
+  padding: var(--dashboard-button-padding, .75rem 1.25rem);
+  border: 1.5px solid rgb(239 121 255 / 96%);
+  border-radius: var(--dashboard-radius-control, .6rem);
+  background: transparent;
+  background-image: none;
+  color: #fff;
+  box-shadow: inset 0 0 8px rgb(217 70 239 / 9%), 0 0 15px rgb(168 85 247 / 30%);
+  transition: var(--dashboard-motion-control, border-color 180ms ease, box-shadow 180ms ease, transform 120ms ease);
+}
+.skuup-auth-card--inscription .skuup-auth-submit:hover:not(:disabled) { border-color: #efb4ff; background: transparent; background-image: none; box-shadow: inset 0 0 10px rgb(217 70 239 / 12%), 0 0 20px rgb(217 70 239 / 48%); color: #fff; transform: translateY(-1px); }
+.skuup-auth-card--inscription .skuup-auth-submit:active:not(:disabled) { background: transparent; background-image: none; box-shadow: inset 0 0 12px rgb(217 70 239 / 24%), 0 0 10px rgb(168 85 247 / 48%); transform: scale(.98); }
+.skuup-auth-card--inscription .skuup-auth-submit:disabled { border-color: rgb(182 149 255 / 35%); background: transparent; background-image: none; box-shadow: none; color: var(--dashboard-muted, rgb(232 221 255 / 62%)); opacity: 1; }
+.skuup-auth-card--inscription .skuup-auth-submit:focus-visible { outline: var(--dashboard-focus-outline, 2px solid #e879f9); outline-offset: var(--dashboard-focus-outline-offset, 3px); }
 .skuup-auth-rules-scroll { min-height: 0; overscroll-behavior: contain; scrollbar-color: var(--dashboard-accent) rgb(4 15 43 / .72); scrollbar-width: thin; }
+.skuup-auth-rules-dialog .skuup-auth-rules-scroll .skuup-vitrine-rules-content { background: transparent; }
+.skuup-auth-rules-dialog .skuup-auth-rules-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  padding: .7rem 1.15rem;
+  border: 1px solid rgb(190 127 255 / 62%);
+  border-radius: 999px;
+  background: transparent;
+  color: #f8f4ff;
+  box-shadow: inset 0 0 0 1px rgb(190 127 255 / 8%);
+  text-decoration: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease, color 180ms ease, transform 120ms ease;
+}
+.skuup-auth-rules-dialog .skuup-auth-rules-action:hover:not(:disabled) {
+  border-color: #e879f9;
+  color: #fff;
+  box-shadow: 0 0 8px rgb(217 70 239 / 55%), 0 0 20px rgb(168 85 247 / 38%), inset 0 0 12px rgb(217 70 239 / 10%);
+}
+.skuup-auth-rules-dialog .skuup-auth-rules-action:active:not(:disabled) { transform: scale(.98); box-shadow: 0 0 5px rgb(217 70 239 / 60%), inset 0 0 14px rgb(168 85 247 / 22%); }
+.skuup-auth-rules-dialog .skuup-auth-rules-action:focus-visible { outline: 2px solid #e879f9; outline-offset: 3px; }
+.skuup-auth-rules-dialog .skuup-auth-rules-action:disabled { border-color: rgb(190 127 255 / 28%); color: rgb(248 244 255 / 55%); box-shadow: none; }
+.skuup-auth-rules-dialog .skuup-auth-rules-action--close { width: 2.75rem; min-width: 2.75rem; padding: .25rem; }
 .skuup-auth-rules-scroll::-webkit-scrollbar { width: .55rem; }
 .skuup-auth-rules-scroll::-webkit-scrollbar-track { border-radius: 999px; background: rgb(4 15 43 / .72); }
 .skuup-auth-rules-scroll::-webkit-scrollbar-thumb { border: 1px solid rgb(182 149 255 / .45); border-radius: 999px; background: linear-gradient(180deg, #a855f7, #d946ef); }
+.skuup-auth-popup-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgb(5 3 16 / 78%); backdrop-filter: blur(8px); }
+.skuup-auth-popup { width: min(100%, 31rem); border: 1px solid rgb(190 127 255 / 62%); border-radius: 1.25rem; background: linear-gradient(145deg, rgb(30 20 48 / 98%), rgb(14 10 28 / 99%)); padding: clamp(1.25rem, 4vw, 2rem); color: #f8f4ff; box-shadow: 0 0 2rem rgb(156 54 255 / 24%), 0 1.5rem 4rem rgb(0 0 0 / 48%); }
+.skuup-auth-popup.is-error { border-color: rgb(255 104 167 / 70%); box-shadow: 0 0 2rem rgb(255 36 151 / 20%), 0 1.5rem 4rem rgb(0 0 0 / 48%); }
+.skuup-auth-popup h2 { font-size: 1.35rem; font-weight: 800; }
+.skuup-auth-popup p { margin-top: .75rem; color: rgb(232 222 247 / 82%); line-height: 1.6; }
+.skuup-auth-popup-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; margin-top: 1.5rem; }
+.skuup-mail-page { width: min(100% - 2rem, 40rem); margin: auto; padding-block: 2rem; }
+.skuup-mail-page .skuup-auth-card { width: 100%; max-width: none; }
+.skuup-mail-page textarea { min-height: 9rem; resize: vertical; }
+@media (max-width: 520px) { .skuup-auth-popup-actions { flex-direction: column-reverse; } .skuup-auth-popup-actions > button { width: 100%; } }
+
+/* Les pages gardent leur composition intro à gauche / formulaire à droite.
+   À grand écran, les deux colonnes grandissent ensemble sans changer d'ordre. */
+@media (min-width: 1600px) {
+  .skuup-auth-page-layout--connexion {
+    max-width: 96rem;
+    grid-template-columns: minmax(0, 48.6rem) 37.8rem;
+    column-gap: 5.4rem;
+  }
+
+  .skuup-auth-page-layout--connexion > .skuup-auth-intro {
+    transform: scale(1.35);
+    transform-origin: center;
+  }
+
+  .skuup-auth-page-layout--connexion > .skuup-auth-card--connexion {
+    transform: scale(1.35);
+    transform-origin: center;
+  }
+
+  .skuup-auth-page-layout--inscription {
+    max-width: 96rem;
+    grid-template-columns: minmax(0, 48.6rem) 37.8rem;
+    column-gap: 5.4rem;
+  }
+
+  .skuup-auth-page-layout--inscription > .skuup-auth-intro {
+    transform: scale(1.35);
+    transform-origin: center;
+  }
+
+  .skuup-auth-page-layout--inscription > .skuup-auth-card--inscription {
+    width: 100%;
+    max-width: 37.8rem;
+  }
+
+  .skuup-auth-rules-dialog {
+    width: min(100%, 52rem);
+    max-width: 52rem;
+    height: min(94vh, 64rem);
+  }
+
+  .skuup-auth-rules-scroll .skuup-reglement-toc {
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+  }
+
+  .skuup-auth-rules-scroll .skuup-reglement-article-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .55rem .75rem;
+    margin-block: .6rem 1rem;
+  }
+
+  .skuup-auth-rules-scroll .skuup-reglement-article-list > button {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    align-items: start;
+    gap: .6rem;
+    min-width: 0;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: .65rem .75rem;
+    border: 1px solid rgb(190 127 255 / 28%);
+    border-radius: .65rem;
+    background: rgb(20 12 38 / 36%);
+    color: #eee8f8;
+    text-align: left;
+    line-height: 1.4;
+  }
+
+  .skuup-auth-rules-scroll .skuup-reglement-article-list > button :is(svg, img) {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: 0 0 1.25rem;
+  }
+
+  .skuup-auth-rules-scroll .skuup-reglement-article-list > button > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .skuup-auth-rules-scroll .skuup-reglement-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}

@@ -36,17 +36,13 @@ html.skuup-homepage-wheel-animating { scroll-snap-type: none !important; scroll-
 
 .skuup-home-intro > .skuup-home-hero-artwork { position: absolute; inset: 0 0 auto; z-index: 0; width: 100%; height: 100svh; overflow: visible; pointer-events: none; }
 
-.skuup-home-hero-artboard { position: absolute; top: 50%; left: 50%; width: min(1740px, 100vw, calc(100svh * 1.92477876)); aspect-ratio: 1740 / 904; overflow: visible; transform: translate(-50%, -50%); }
+.skuup-home-hero-artboard { position: absolute; bottom: 0; left: 50%; width: min(1740px, 100vw, calc(100svh * 1.92477876)); aspect-ratio: 1740 / 904; overflow: visible; transform: translateX(-50%); }
 
-.skuup-home-hero-artboard img { position: absolute; display: block; height: auto; object-fit: fill; pointer-events: none; }
+.skuup-home-hero-artboard img { position: absolute; display: block; height: auto; object-fit: contain; pointer-events: none; }
 
-.skuup-home-hero-curve { z-index: 1; }
+.skuup-home-hero-curves { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: auto; overflow: visible; pointer-events: none; }
 
-.skuup-home-hero-curve-upper { left: 50.3%; top: -.3%; width: 40%; height: 80% !important; filter: brightness(1.12) saturate(1.15) hue-rotate(8deg) drop-shadow(0 0 2px rgb(255 210 255 / .62)) drop-shadow(0 0 7px rgb(255 70 238 / .24)); }
-
-.skuup-home-hero-curve-lower { left: calc(19% + 40px); top: 46.6%; width: 50.3%; height: 60.4% !important; transform: none; filter: brightness(1.15) saturate(1.22) hue-rotate(8deg) drop-shadow(0 0 2px rgb(255 200 255 / .7)) drop-shadow(0 0 8px rgb(255 70 232 / .28)); }
-
-.skuup-home-hero-treasure { left: calc(48.05% + 40px); top: -2.2%; z-index: 2; width: 78.74%; height: auto; transform: scaleX(1.18) scaleY(1.02); transform-origin: 41.7% 55.2%; filter: brightness(1.04) saturate(1.06) drop-shadow(0 0 2px rgb(255 205 118 / .18)); }
+.skuup-home-hero-treasure { left: 0; top: 0; z-index: 2; width: 100%; height: auto; filter: none; }
 
 .skuup-home-intro > .skuup-public-header--home { position: relative; z-index: 4; }
 
@@ -81,11 +77,55 @@ html.skuup-homepage-wheel-animating { scroll-snap-type: none !important; scroll-
 @media (min-width: 768px) {
   .skuup-homepage #lots .skuup-home-trust-grid { margin-block: clamp(2.5rem, 5svh, 4rem) clamp(2rem, 3svh, 3rem); }
   .skuup-homepage #lots .skuup-stats .skuup-stat { align-content: center; }
+  .skuup-vitrine.skuup-homepage #lots .skuup-stats > .skuup-stat { grid-template-columns: minmax(0, 1fr) !important; justify-items: center !important; gap: .35rem; text-align: center !important; }
+  .skuup-vitrine.skuup-homepage #lots .skuup-stats > .skuup-stat > .skuup-stat-icon { grid-row: auto !important; }
   .skuup-homepage #fonctionnement > .skuup-reveal { align-content: stretch; grid-template-rows: minmax(0, 1fr) auto minmax(0, .75fr) auto auto; }
   .skuup-homepage #fonctionnement > .skuup-reveal > :first-child { grid-row: 2; }
   .skuup-homepage #fonctionnement > .skuup-reveal > #engagement { grid-row: 4; }
   .skuup-homepage #fonctionnement > .skuup-reveal > footer { grid-row: 5; }
   .skuup-homepage #fonctionnement .skuup-home-steps-grid { margin-block: clamp(2.25rem, 3.6svh, 3rem) clamp(2.25rem, 3svh, 3rem); }
+}
+
+/* At standard large desktop resolutions, let the public homepage use the
+   available canvas while preserving its existing section and card order. */
+@media (min-width: 1600px) {
+  .skuup-homepage .skuup-home-intro > .skuup-public-header--home { width: calc(100% - 8rem); padding: 2rem 0 0; }
+  .skuup-home-hero-artboard { top: auto; bottom: 0; width: min(100vw, calc(100svh * 1.92477876)); transform: translateX(-50%); }
+  .skuup-home-hero-treasure { filter: none; mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent 100%); -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent 100%); }
+  .skuup-homepage .skuup-hero-treasure .skuup-hero-copy { max-width: 42rem; transform: translate(60px, -2rem); }
+  .skuup-homepage .skuup-hero-treasure h1 { font-size: 6rem; }
+  .skuup-homepage .skuup-hero-treasure .skuup-hero-copy > p:last-of-type { max-width: 44rem; font-size: 1.2rem; line-height: 1.75; }
+  .skuup-homepage #lots,
+  .skuup-homepage #fonctionnement {
+    width: min(calc(100% - 6rem), 100rem);
+    max-width: 100rem;
+    box-sizing: border-box;
+  }
+
+  .skuup-homepage #lots .skuup-home-trust-content { width: 100%; }
+  .skuup-homepage #lots .skuup-stats { width: 100%; max-width: none; }
+  .skuup-homepage #fonctionnement > .skuup-reveal,
+  .skuup-homepage #fonctionnement > .skuup-reveal > :first-child { width: 100%; }
+  .skuup-homepage #fonctionnement > .skuup-reveal > :first-child { max-width: none; }
+  .skuup-homepage #fonctionnement > .skuup-reveal > #engagement,
+  .skuup-homepage #fonctionnement > .skuup-reveal > footer { width: min(calc(100% - 3rem), 100rem); max-width: 100rem; justify-self: center; }
+  .skuup-homepage #engagement > .max-w-5xl { width: 100%; max-width: none; }
+  .skuup-homepage #fonctionnement > .skuup-reveal { grid-template-rows: minmax(0, .35fr) auto minmax(0, .35fr) auto auto; }
+  .skuup-homepage #fonctionnement .skuup-home-steps-grid { gap: clamp(1.5rem, 1.8vw, 2.25rem); }
+  .skuup-homepage .skuup-section-title { font-size: 2.5rem; }
+  .skuup-homepage .skuup-home-trust-grid > .skuup-lot { padding: 2rem; }
+  .skuup-homepage .skuup-lot-visual { height: 9.5rem; }
+  .skuup-homepage .skuup-lot-visual .skuup-home-lot-icon { width: 64px; height: 64px; max-width: 100%; object-fit: contain; }
+  .skuup-homepage .skuup-lot-visual .skuup-gift-icon-frame.skuup-home-lot-icon { width: 64px; height: 64px; }
+  .skuup-homepage .skuup-lot h3,
+  .skuup-homepage .skuup-step h3 { font-size: 1.3rem; }
+  .skuup-homepage .skuup-lot p,
+  .skuup-homepage .skuup-step p { font-size: 1rem; }
+  .skuup-homepage .skuup-step-content { min-height: 10rem; padding: 1.5rem 1.75rem 1.75rem; }
+  .skuup-homepage .skuup-home-trust-grid { gap: clamp(1.25rem, 1.5vw, 1.75rem); }
+  .skuup-homepage .skuup-home-trust-grid .skuup-stat { padding: 1.5rem; }
+  .skuup-homepage .skuup-home-trust-grid .skuup-stat strong { font-size: 1.4rem; }
+  .skuup-homepage .skuup-home-trust-grid .skuup-stat span:last-child { font-size: .9rem; }
 }
 
 .skuup-homepage .skuup-home-scroll-indicator { position: absolute; inset-inline: 0; inset-block-end: max(.5rem, env(safe-area-inset-bottom)); display: grid; min-height: 3rem; place-items: center; color: #f5d0fe; pointer-events: none; }
@@ -106,7 +146,7 @@ html.skuup-homepage-wheel-animating { scroll-snap-type: none !important; scroll-
 
 .skuup-stat-sparkle { position:absolute; top:.55rem; right:.6rem; opacity:.85; }
 
-.skuup-vitrine .skuup-stat-icon { display:grid; grid-row:span 2; width:3rem; height:3rem; place-items:center; margin:0; border:1px solid rgb(98 217 255 / .3); border-radius:50%; background:radial-gradient(circle,rgb(124 58 237 / .45),rgb(15 29 52 / .8)); color:#d8b4fe; box-shadow:0 0 1.2rem rgb(124 58 237 / .25); }
+.skuup-vitrine .skuup-stat-icon { display:grid; grid-row:span 2; width:3rem; height:3rem; place-items:center; margin:0; border:0; border-radius:0; background:transparent; color:#d8b4fe; box-shadow:none; }
 
 .skuup-vitrine .skuup-stat-icon-image { border: 0; background: transparent; box-shadow: none; }
 
@@ -137,6 +177,18 @@ html.skuup-homepage-wheel-animating { scroll-snap-type: none !important; scroll-
   .skuup-hero-treasure .skuup-hero-copy { transform: translateY(1.9rem); }
   .skuup-hero-treasure h1 { font-size: 5.125rem; }
   .skuup-hero-treasure .skuup-treasure-orbit { position: absolute; top: -7.5rem; right: -45vw; width: 84vw; height: auto; min-height: 0; align-items: flex-start; justify-content: flex-end; margin: 0; }
+}
+
+@media (min-width: 1600px) {
+  .skuup-homepage .skuup-hero-treasure { width: min(calc(100% - 6rem), 100rem); }
+  .skuup-homepage .skuup-hero-treasure h1 { font-size: 6rem; }
+  .skuup-homepage .skuup-hero-treasure .skuup-hero-copy { max-width: 42rem; }
+}
+
+/* A short browser viewport must use the full desktop width; its artboard may
+   extend above the viewport while staying bottom-anchored and undistorted. */
+@media (min-width: 1600px) and (max-height: 980px) {
+  .skuup-homepage .skuup-home-hero-artboard { width: min(100vw, 1920px); }
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -255,11 +307,7 @@ html.skuup-homepage-wheel-animating { scroll-snap-type: none !important; scroll-
   .skuup-hero-treasure { width: 100%; min-height: 0; gap: 1.5rem; padding: 2rem 1.5rem 1rem; }
   .skuup-hero-treasure .skuup-treasure-orbit { min-height: clamp(16rem, 78vw, 23rem); transform: none; }
   .skuup-home-hero-artboard { top: auto; bottom: 0; left: 0; width: 100vw; height: 65.9vw; aspect-ratio: auto; transform: none; }
-  .skuup-home-hero-curve-upper { left: calc(50.3% - 37.42vw); }
-  .skuup-home-hero-curve-lower { left: calc(15.9% - 37.42vw + 2.299vw); }
-  .skuup-home-hero-curve-lower { top: 33.2%; transform: none; }
-  .skuup-home-hero-treasure { left: calc(48.05% - 37.42vw + 2.299vw); top: -2.2%; width: 78.74%; }
-  .skuup-home-hero-curve-upper { top: 0; }
+  .skuup-home-hero-treasure { left: 0; top: 0; width: 100%; }
   .skuup-stat { padding: .8rem .65rem; }
   .skuup-stat strong { font-size: 1rem; }
   .skuup-public-header .skuup-logo { width: 6.2rem; }

@@ -37,7 +37,38 @@ test("applique la variante d’en-tête réservée à la page d’accueil", () =
   expect(container.querySelector("header.skuup-public-header--home")).not.toBeNull();
 });
 
-test("affiche la composition PNG du hero avec ses trois couches décoratives", () => {
+test("affiche le coffret de la quatrième étape avec son illustration de marque officielle", () => {
+  render(<Home />);
+  const steps = document.querySelectorAll("#fonctionnement .skuup-step");
+  const rewardImage = steps[3]?.querySelector(".skuup-step-media img");
+  const rewardImages = steps[3]?.querySelectorAll(".skuup-step-media img");
+
+  expect(steps).toHaveLength(4);
+  expect(decodeURIComponent(rewardImage?.getAttribute("src") ?? "")).toContain(
+    "/assets/marketing/steps/skkup-step-reward.png",
+  );
+  expect(rewardImage?.getAttribute("alt")).toContain("symbole S posé sur le couvercle");
+  expect(rewardImages).toHaveLength(1);
+});
+
+test("n’affiche pas les libellés d’action dans les trois cartes Lots", () => {
+  render(<Home />);
+  const cards = Array.from(document.querySelectorAll("#lots .skuup-home-trust-grid .skuup-lot"));
+
+  expect(cards).toHaveLength(3);
+  expect(cards.every((card) => card.querySelector(".skuup-badge") === null)).toBe(true);
+  expect(cards.every((card) => card.querySelector(".skuup-home-lot-icon") !== null)).toBe(true);
+  expect(cards.every((card) => card.querySelector(".skuup-lot-visual img")?.getAttribute("width") === "42")).toBe(true);
+  expect(cards.every((card) => card.querySelector(".skuup-lot-visual img")?.getAttribute("sizes") === "(min-width: 1600px) 64px, 42px")).toBe(true);
+  expect(cards.map((card) => card.textContent?.trim())).toEqual([
+    expect.stringContaining("Lots partenaires"),
+    expect.stringContaining("Prochains tirages"),
+    expect.stringContaining("Résultats publics"),
+  ]);
+  expect(document.querySelector("#lots")?.textContent).not.toMatch(/Voir les streams|Consulter les tirages|Transparence/);
+});
+
+test("affiche les courbes générées et le coffre comme couches PNG distinctes du hero", () => {
   render(<Home />);
   const artwork = document.querySelector('.skuup-home-hero-artwork');
   const images = Array.from(artwork?.querySelectorAll('img') ?? []);
@@ -45,11 +76,14 @@ test("affiche la composition PNG du hero avec ses trois couches décoratives", (
 
   expect(artwork).not.toBeNull();
   expect(artwork?.getAttribute('aria-hidden')).toBe('true');
-  expect(sources).toHaveLength(3);
+  expect(sources).toHaveLength(2);
   expect(images.every((image) => image.getAttribute('aria-hidden') === 'true')).toBe(true);
-  expect(sources[0]).toContain('/assets/marketing/hero/hero-light-loop-upper.png');
-  expect(sources[1]).toContain('/assets/marketing/hero/hero-light-trail-lower.png');
-  expect(sources[2]).toContain('/assets/marketing/hero/treasure-base.png');
+  expect(sources[0]).toContain('/assets/marketing/hero/hero-light-curves-generated-v1.png');
+  expect(sources[1]).toContain('/assets/marketing/hero/treasure-hero-integrated-shadow-v3.png');
+  expect(sources[0]).not.toContain('/_next/image');
+  expect(artwork?.querySelector('.skuup-home-hero-curves')).not.toBeNull();
+  expect(images.every((image) => image.getAttribute('width') === '1740')).toBe(true);
+  expect(images.every((image) => image.getAttribute('height') === '904')).toBe(true);
   expect(document.querySelector('.skuup-hero-copy h1')).not.toBeNull();
   expect(screen.getByRole('link', { name: 'Je commence gratuitement' }).getAttribute('href')).toBe('/connexion');
 });

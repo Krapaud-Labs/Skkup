@@ -41,9 +41,8 @@ export default function Home() {
     <section className="skuup-home-snap-section skuup-home-intro">
       <div aria-hidden="true" className="skuup-home-hero-artwork">
         <div className="skuup-home-hero-artboard">
-          <Image aria-hidden="true" className="skuup-home-hero-curve skuup-home-hero-curve-upper" src="/assets/marketing/hero/hero-light-loop-upper.png" alt="" width={2494} height={2728} sizes="100vw" priority />
-          <Image aria-hidden="true" className="skuup-home-hero-curve skuup-home-hero-curve-lower" src="/assets/marketing/hero/hero-light-trail-lower.png" alt="" width={2496} height={1721} sizes="100vw" priority />
-          <Image aria-hidden="true" className="skuup-home-hero-treasure" src="/assets/marketing/hero/treasure-base.png" alt="" width={1371} height={1148} sizes="100vw" priority />
+          <Image aria-hidden="true" className="skuup-home-hero-curves" src="/assets/marketing/hero/hero-light-curves-generated-v1.png" alt="" width={1740} height={904} sizes="100vw" priority unoptimized />
+          <Image aria-hidden="true" className="skuup-home-hero-treasure" src="/assets/marketing/hero/treasure-hero-integrated-shadow-v3.png" alt="" width={1740} height={904} sizes="100vw" priority />
         </div>
       </div>
       <EnteteVitrine variant="home" actionHref="/connexion" actionLabel="Se connecter" />

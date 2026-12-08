@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BoutonCTA } from "@/components/ui/BoutonCTA";
@@ -9,7 +9,8 @@ import { SkkupIcon } from "@/components/ui/SkkupIcon";
 import { ErreurApi } from "@/lib/api";
 import { connexion, inscription } from "@/lib/auth";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
-import { LocalizedReglementDocument } from "@/components/legal/LocalizedReglementDocument";
+import { ReglementVitrineDocument } from "@/components/legal/ReglementVitrineModal";
+import { PopupAuth } from "@/components/auth/PopupAuth";
 
 /**
  * Formulaire partagé entre la connexion et l'inscription : les deux pages
@@ -27,8 +28,8 @@ interface FormulaireAuthProps {
 // ─── Textes par mode ─────────────────────────────────────────────────────────
 
 const textes = {
-  fr: { connexion: { titre: "Connexion", sousTitre: "Retrouve tes points, ta série et tes cartes à gratter.", bouton: "Je me connecte", boutonEnCours: "Connexion en cours...", invite: "Pas encore de compte ?", lien: "/inscription", libelleLien: "Créer un compte", motDePasseOublie: "Mot de passe oublié ?" }, inscription: { titre: "Créer un compte", sousTitre: "Gagne des points en regardant tes streams préférés.", bouton: "Je crée mon compte", boutonEnCours: "Création en cours...", invite: "Tu as déjà un compte ?", lien: "/connexion", libelleLien: "Se connecter", motDePasseOublie: "Mot de passe oublié ?" }, pseudo: "Pseudo", email: "Adresse email", password: "Mot de passe", confirmPassword: "Confirmer le mot de passe", referralCode: "Code de parrainage (facultatif)", passwordRules: ["12 caractères minimum", "Une majuscule", "Une minuscule", "Un chiffre", "Un symbole"], passwordValid: "Mot de passe conforme", passwordInvalid: "Le mot de passe ne respecte pas encore toutes les contraintes.", rulesTitle: "Règlement du jeu", acceptRules: "J’ai lu et j’accepte le règlement du jeu.", acceptRulesAction: "J’accepte le règlement et je continue", refuseRules: "Refuser et retourner à la vitrine", closeRules: "Fermer le règlement" },
-  en: { connexion: { titre: "Log in", sousTitre: "Find your points, streak and scratch cards.", bouton: "Log in", boutonEnCours: "Logging in...", invite: "Do not have an account yet?", lien: "/inscription", libelleLien: "Create an account", motDePasseOublie: "Forgot password?" }, inscription: { titre: "Create account", sousTitre: "Earn points while watching your favourite streams.", bouton: "Create my account", boutonEnCours: "Creating account...", invite: "Already have an account?", lien: "/connexion", libelleLien: "Log in", motDePasseOublie: "Forgot password?" }, pseudo: "Username", email: "Email address", password: "Password", confirmPassword: "Confirm password", referralCode: "Referral code (optional)", passwordRules: ["At least 12 characters", "One uppercase letter", "One lowercase letter", "One number", "One symbol"], passwordValid: "Password meets the requirements", passwordInvalid: "The password does not meet all requirements yet.", rulesTitle: "Game rules", acceptRules: "I have read and accept the game rules.", acceptRulesAction: "I accept the rules and continue", refuseRules: "Decline and return to the homepage", closeRules: "Close game rules" },
+  fr: { connexion: { titre: "Connexion", sousTitre: "Retrouve tes points, ta série et tes cartes à gratter.", bouton: "Je me connecte", boutonEnCours: "Connexion en cours...", invite: "Pas encore de compte ?", lien: "/inscription", libelleLien: "Créer un compte" }, inscription: { titre: "Créer un compte", sousTitre: "Gagne des points en regardant tes streams préférés.", bouton: "Je crée mon compte", boutonEnCours: "Création en cours...", invite: "Tu as déjà un compte ?", lien: "/connexion", libelleLien: "Se connecter" }, pseudo: "Pseudo", email: "Adresse email", password: "Mot de passe", confirmPassword: "Confirmer le mot de passe", referralCode: "Code de parrainage (facultatif)", passwordRules: ["12 caractères minimum", "Une majuscule", "Une minuscule", "Un chiffre", "Un symbole"], passwordValid: "Mot de passe conforme", passwordInvalid: "Le mot de passe ne respecte pas encore toutes les contraintes.", rulesTitle: "Règlement du jeu", acceptRules: "J’ai lu et j’accepte le règlement du jeu.", acceptRulesAction: "J’accepte le règlement et je continue", refuseRules: "Refuser et retourner à la vitrine", closeRules: "Fermer le règlement" },
+  en: { connexion: { titre: "Log in", sousTitre: "Find your points, streak and scratch cards.", bouton: "Log in", boutonEnCours: "Logging in...", invite: "Do not have an account yet?", lien: "/inscription", libelleLien: "Create an account" }, inscription: { titre: "Create an account", sousTitre: "Earn points while watching your favourite streams.", bouton: "Create my account", boutonEnCours: "Creating account...", invite: "Already have an account?", lien: "/connexion", libelleLien: "Log in" }, pseudo: "Username", email: "Email address", password: "Password", confirmPassword: "Confirm password", referralCode: "Referral code (optional)", passwordRules: ["At least 12 characters", "One uppercase letter", "One lowercase letter", "One number", "One symbol"], passwordValid: "Password meets the requirements", passwordInvalid: "The password does not meet all requirements yet.", rulesTitle: "Game rules", acceptRules: "I have read and accept the game rules.", acceptRulesAction: "I accept the rules and continue", refuseRules: "Decline and return to the homepage", closeRules: "Close game rules" },
 } as const;
 // ─── Styles de champ ─────────────────────────────────────────────────────────
 
@@ -56,6 +57,14 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
   const [reglementAccepte, setReglementAccepte] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
+
+  useEffect(() => {
+    if (mode !== "inscription" || reglementAccepte) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [mode, reglementAccepte]);
+
   const reglesMotDePasse = [motDePasse.length >= 12, /[A-Z]/.test(motDePasse), /[a-z]/.test(motDePasse), /\d/.test(motDePasse), /[^A-Za-z0-9]/.test(motDePasse)];
   const motDePasseValide = reglesMotDePasse.every(Boolean);
 
@@ -90,7 +99,7 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
       }
       // Le cookie de session est déjà posé par la réponse : refresh() force
       // les composants serveur à se re-rendre avec l'état connecté.
-      router.push("/dashboard");
+      router.push(mode === "inscription" ? "/verifier-email?inscription=1" : "/dashboard");
       router.refresh();
     } catch (exception) {
       setErreur(
@@ -103,12 +112,12 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
   }
 
   return (
-    <CarteGlow className="skuup-auth-card w-full max-w-md">
+    <>
+    <CarteGlow className={`skuup-auth-card skuup-auth-card--${mode} w-full max-w-md`}>
       <h2 className="text-3xl font-extrabold text-foreground">
         {t.titre}
       </h2>
       <p className="mt-2 text-sm text-foreground-muted">{t.sousTitre}</p>
-      {mode === "connexion" && <Link href="/mot-de-passe-oublie" className="mt-3 inline-block text-sm font-semibold text-accent-cta hover:underline">{t.motDePasseOublie}</Link>}
 
       {mode === "inscription" && !reglementAccepte && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" role="presentation">
@@ -120,7 +129,7 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
             onKeyDown={(evenement) => {
               if (evenement.key === "Escape") refuserReglement();
             }}
-            className="flex max-h-[calc(100vh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-accent-violet-light/40 bg-background shadow-2xl"
+            className="skuup-auth-rules-dialog flex max-h-[calc(100vh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-accent-violet-light/40 bg-background shadow-2xl"
           >
             <div className="flex items-start justify-between gap-4 border-b border-accent-violet-light/20 px-6 py-5 sm:px-8">
               <div>
@@ -129,20 +138,20 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
                 {estAnglais ? "Please read and accept the game rules before creating your account." : "Lis et accepte le règlement du jeu avant de créer ton compte."}
               </p>
               </div>
-              <button type="button" aria-label={textes[langue].closeRules} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-foreground-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-violet-light" onClick={refuserReglement}><SkkupIcon name="close" size={16} /></button>
+              <button type="button" aria-label={textes[langue].closeRules} className="skuup-auth-rules-action skuup-auth-rules-action--close inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-foreground-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-violet-light" onClick={refuserReglement}><SkkupIcon name="close" size={16} /></button>
             </div>
-            <div className="skuup-auth-rules-scroll overflow-y-auto px-6 py-5 text-sm text-foreground-muted sm:px-8">
-              <LocalizedReglementDocument />
+            <div className="skuup-auth-rules-scroll skuup-violet-scrollbar flex min-h-0 w-full flex-1 flex-col overflow-y-auto px-6 py-5 text-left text-sm text-foreground-muted sm:px-8">
+              <ReglementVitrineDocument scrollable={false} className="rounded-none bg-transparent px-0 py-0 sm:px-0 sm:py-0" />
             </div>
             <div className="border-t border-accent-violet-light/20 px-6 py-5 sm:px-8">
               <label className="flex items-start gap-3 text-sm text-foreground-muted" htmlFor="acceptReglement">
                 <input id="acceptReglement" name="acceptReglement" type="checkbox" checked={reglementLu} onChange={(evenement) => setReglementLu(evenement.target.checked)} autoFocus className="mt-1 size-4 accent-accent-violet-light" />
                 <span>{textes[langue].acceptRules}</span>
               </label>
-              <BoutonCTA type="button" className="mt-4 w-full disabled:cursor-not-allowed disabled:opacity-60" disabled={!reglementLu} onClick={() => { setReglementAccepte(true); setErreur(null); }}>
+              <BoutonCTA type="button" className="skuup-auth-rules-action mt-4 w-full disabled:cursor-not-allowed disabled:opacity-60" disabled={!reglementLu} onClick={() => { setReglementAccepte(true); setErreur(null); }}>
                 {textes[langue].acceptRulesAction}
               </BoutonCTA>
-              <button type="button" className="mt-3 w-full text-sm text-foreground-muted underline-offset-4 hover:text-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-violet-light" onClick={refuserReglement}>
+              <button type="button" className="skuup-auth-rules-action mt-3 w-full text-sm text-foreground-muted underline-offset-4 hover:text-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-violet-light" onClick={refuserReglement}>
                 {textes[langue].refuseRules}
               </button>
             </div>
@@ -223,6 +232,11 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
               {motDePasseValide && <p className="text-emerald-300">{textes[langue].passwordValid}</p>}
             </div>
           )}
+          {mode === "connexion" && (
+            <Link href="/mot-de-passe-oublie" className="self-end text-xs font-semibold text-accent-cta hover:underline">
+              {estAnglais ? "Forgot your password?" : "Mot de passe oublié ?"}
+            </Link>
+          )}
         </div>
 
         {mode === "inscription" && (
@@ -242,24 +256,12 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
               required
               aria-invalid={confirmationMotDePasse.length > 0 && motDePasse !== confirmationMotDePasse}
             />
-            {confirmationMotDePasse.length > 0 && motDePasse !== confirmationMotDePasse && (
-              <p className="text-xs text-red-200">{estAnglais ? "Passwords do not match." : "Les mots de passe ne correspondent pas."}</p>
-            )}
           </div>
-        )}
-
-        {erreur && (
-          <p
-            role="alert"
-            className="rounded-2xl border border-red-400/50 bg-red-500/10 px-4 py-3 text-sm text-red-200"
-          >
-            {erreur}
-          </p>
         )}
 
         <BoutonCTA
           type="submit"
-          className="mt-2 w-full disabled:cursor-not-allowed disabled:opacity-60"
+          className={`${mode === "inscription" ? "skuup-auth-submit" : ""} mt-2 w-full disabled:cursor-not-allowed disabled:opacity-60`}
           disabled={enCours}
         >
           {enCours ? t.boutonEnCours : t.bouton}
@@ -276,5 +278,7 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
         </Link>
       </p>
     </CarteGlow>
+    {erreur && <PopupAuth titre={estAnglais ? "Unable to continue" : "Action impossible"} message={erreur} type="error" bouton={estAnglais ? "Close" : "Fermer"} onFermer={() => setErreur(null)} />}
+    </>
   );
 }

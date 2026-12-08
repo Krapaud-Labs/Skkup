@@ -18,13 +18,13 @@ const imageAlts = {
     "Un viewer installe l’extension Skkup sur son ordinateur",
     "Un viewer regarde le direct d’un streamer depuis son bureau",
     "Un viewer accumule des points en regardant un direct",
-    "Un viewer tient un coffret cadeau Skkup fermé",
+    "Un viewer tient un coffret cadeau Skkup avec le symbole S posé sur le couvercle",
   ],
   en: [
     "A viewer installs the Skkup extension on their computer",
     "A viewer watches a streamer’s live broadcast from their desk",
     "A viewer earns points by watching a live broadcast",
-    "A viewer holds a closed Skkup gift box",
+    "A viewer holds a Skkup gift box with the S symbol resting on the lid",
   ],
 } as const;
 

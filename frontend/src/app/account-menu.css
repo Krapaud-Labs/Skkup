@@ -1,0 +1,19 @@
+/* One shared account-menu baseline for public, Viewer and Admin headers. */
+.skuup-account-trigger {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: .55rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: rgb(168 85 247 / 10%);
+  padding: .25rem .65rem .25rem .3rem;
+  color: var(--dashboard-ink);
+  cursor: pointer;
+}
+.skuup-account-trigger:focus-visible { outline: 2px solid var(--dashboard-border-selected); outline-offset: 3px; }
+.skuup-account-label { max-width: 9rem; overflow: hidden; font-size: .78rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.skuup-account-menu { position: absolute; z-index: 40; top: calc(100% + .5rem); right: 0; display: grid; width: min(19rem, calc(100vw - 1.5rem)); gap: .35rem; border: 1px solid var(--dashboard-border-panel); border-radius: .85rem; background: #17122b; padding: .75rem; color: var(--dashboard-ink); box-shadow: var(--dashboard-shadow-panel); }
+.skuup-account-menu > a, .skuup-account-menu > button { display: block; border-radius: .5rem; padding: .6rem .7rem; color: inherit; text-align: left; text-decoration: none; }
+.skuup-account-menu > a:hover, .skuup-account-menu > button:hover, .skuup-account-menu > a:focus-visible, .skuup-account-menu > button:focus-visible { background: rgb(168 85 247 / 14%); outline: none; }
+.skuup-account-menu-divider { height: 1px; background: var(--dashboard-line); }
