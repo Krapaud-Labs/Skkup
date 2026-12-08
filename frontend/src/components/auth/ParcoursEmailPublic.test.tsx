@@ -23,7 +23,7 @@ describe("ParcoursEmailPublic", () => {
     window.history.replaceState(window.history.state, "", `/verifier-email?source=mail#token=${token}`);
     vi.mocked(confirmerAdresseEmail).mockResolvedValue(undefined);
 
-    render(<ParcoursEmailPublic mode="verification" />);
+    render(<ParcoursEmailPublic mode="verifier-email" />);
 
     await screen.findByText("Adresse e-mail vérifiée.");
     expect(window.location.pathname + window.location.search + window.location.hash).toBe("/verifier-email?source=mail");
@@ -33,7 +33,7 @@ describe("ParcoursEmailPublic", () => {
 
   test("poste la demande de récupération et affiche une réponse neutre", async () => {
     vi.mocked(demanderReinitialisationMotDePasse).mockResolvedValue(undefined);
-    render(<ParcoursEmailPublic mode="demande-reinitialisation" />);
+    render(<ParcoursEmailPublic mode="mot-de-passe-oublie" />);
     fireEvent.change(screen.getByLabelText("Adresse e-mail"), { target: { value: "user@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
 
@@ -45,7 +45,7 @@ describe("ParcoursEmailPublic", () => {
     const token = "r".repeat(64);
     window.history.replaceState(window.history.state, "", `/reinitialiser-mot-de-passe#token=${token}`);
     vi.mocked(confirmerReinitialisationMotDePasse).mockResolvedValue(undefined);
-    render(<ParcoursEmailPublic mode="reinitialisation" />);
+    render(<ParcoursEmailPublic mode="reinitialiser-mot-de-passe" />);
     const password = await screen.findByLabelText("Nouveau mot de passe");
     fireEvent.change(password, { target: { value: "SecurePassword123!" } });
     fireEvent.change(screen.getByLabelText("Confirmer le mot de passe"), { target: { value: "SecurePassword123!" } });
