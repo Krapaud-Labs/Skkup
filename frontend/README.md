@@ -1480,6 +1480,10 @@ Les jobs CI ciblent les labels Linux génériques des runners auto-hébergés du
 
 La configuration Playwright laisse jusqu'à 30 secondes aux assertions de visibilité du shell et 60 secondes à chaque scénario afin d'absorber la compilation à froid, l'hydratation Next.js et le parcours clavier complet lorsque le runner exécute la suite avec un seul worker. Le parcours clavier focalise tous les nœuds rendus dans une seule évaluation navigateur puis vérifie `document.activeElement`, pour éviter que l'attente d'actionability de Playwright ne masque le résultat sur les runners VPS.
 
+Le scénario `extension-keyboard-a11y.spec.ts` attend la réponse HTTP 200 de
+`/auth/session` avant de focaliser le bouton d’appariement. Le contrôle visible
+du bouton seul ne prouve pas que React a hydraté ses gestionnaires clavier.
+
 Le contrôle `npm run test:e2e` lance un smoke test Chromium sur ordinateur et mobile. La matrice live DASH-V3 couvre les 14 routes déclarées aux largeurs 320, 768 et 1280 px, ainsi qu'un contrôle paysage avec zoom 200 %. Elle vérifie l'absence de débordement horizontal, la présence d'un titre accessible, les noms des contrôles, leur focus, les labels de champs, les alternatives des images, le respect de `prefers-reduced-motion` et, sur les contrôles tactiles explicites, une zone minimale de 44×44 px. Les preuves live authentifiées nécessitent `QA_BASE_URL` et soit `QA_EMAIL`/`QA_PASSWORD`, soit `QA_STORAGE_STATE` pointant vers une session QA existante. Avec un storage state, aucun login ni secret n'est généré et la session est réutilisée telle quelle. Pour la stack Docker locale, `docker-compose.override.yml` peut publier les routes HTTPS sur `https://localhost` et `/api`; définir `QA_LOCAL_HTTPS=1` pour accepter le certificat local dans Playwright. La CI lance aussi ce smoke test sans cible QA externe, sur un port isolé, afin de toujours tester le frontend issu du commit contrôlé et d'éviter les collisions avec un déploiement déjà présent sur le runner.
 
 La fixture de `responsive-accessibility.spec.ts` normalise les routes API
@@ -1995,3 +1999,10 @@ lignes pour conserver la largeur nécessaire aux libellés, sans couper les mots
 Le panneau de détail Signalements reste dans la page master/detail. Son CTA et
 la modale redondante ont été supprimés à la demande du propriétaire; les boutons
 de traitement et d’ignorance restent dans ce panneau.
+## Pages publiques, règlement et identité visuelle
+
+La vitrine 1920 × 1080 utilise les PNG de coffre et de courbes lumineuses validés dans `public/assets/marketing/hero/`. Les cartes de la deuxième section centrent leurs métriques et n’ajoutent aucun cercle bleu autour des icônes. Les pages Connexion et Inscription conservent leur composition, avec une échelle adaptée au grand écran.
+
+La vitrine affiche le règlement dans un document continu en modal. Le panneau d’acceptation à l’inscription réutilise le document sans fond interne, avec alignement à gauche et barre de défilement violette. L’affichage du règlement du dashboard reste séparé.
+
+Le pseudo du compte et son menu partagent leurs styles via `src/app/account-menu.css`, chargé depuis le layout global. Les parcours publics de contact, vérification d’adresse et récupération du mot de passe utilisent le thème vitrine et les fenêtres de succès ou d’erreur Skkup.

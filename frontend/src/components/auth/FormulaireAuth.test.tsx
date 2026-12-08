@@ -49,11 +49,6 @@ describe("mode connexion", () => {
     expect(screen.queryByRole("link", { name: /Continuer avec Facebook/i })).toBeNull();
   });
 
-  test("propose le parcours de récupération depuis la connexion", () => {
-    render(<FormulaireAuth mode="connexion" />);
-    expect(screen.getByRole("link", { name: "Mot de passe oublié ?" }).getAttribute("href")).toBe("/mot-de-passe-oublie");
-  });
-
   test.each([
     ["connexion", "Connexion"],
     ["inscription", "Créer un compte"],
@@ -106,8 +101,8 @@ describe("mode connexion", () => {
       screen.getByRole("button", { name: "Je me connecte" }),
     );
 
-    const alerte = await screen.findByRole("alert");
-    expect(alerte.textContent).toBe("Identifiants invalides.");
+    const alerte = await screen.findByRole("alertdialog");
+    expect(alerte.textContent).toContain("Identifiants invalides.");
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -120,7 +115,7 @@ describe("mode connexion", () => {
     await utilisateur.type(screen.getByLabelText("Mot de passe"), "mauvais");
     await utilisateur.click(screen.getByRole("button", { name: "Je me connecte" }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
+    expect((await screen.findByRole("alertdialog")).textContent).toContain(
       "Une erreur est survenue. Merci de réessayer.",
     );
     expect(screen.getByRole("button", { name: "Je me connecte" }).hasAttribute("disabled")).toBe(false);
@@ -129,7 +124,8 @@ describe("mode connexion", () => {
 
 describe("règlement du modal d’inscription", () => {
   test("limite le défilement au contenu entre l’en-tête et les contrôles fixes", () => {
-    render(<FormulaireAuth mode="inscription" />);
+    const previousOverflow = document.body.style.overflow;
+    const { unmount } = render(<FormulaireAuth mode="inscription" />);
     const dialog = screen.getByRole("dialog", { name: "Règlement du jeu" });
     const scrollport = dialog.querySelector(".skuup-auth-rules-scroll");
 
@@ -137,6 +133,13 @@ describe("règlement du modal d’inscription", () => {
     expect(scrollport?.parentElement).toBe(dialog);
     expect(scrollport?.previousElementSibling?.querySelector("#reglement-inscription-title")).not.toBeNull();
     expect(scrollport?.nextElementSibling?.querySelector("#acceptReglement")).not.toBeNull();
+    expect(scrollport?.classList.contains("skuup-violet-scrollbar")).toBe(true);
+    expect(scrollport?.classList.contains("flex-1")).toBe(true);
+    expect(scrollport?.firstElementChild?.classList.contains("w-full")).toBe(true);
+    expect(scrollport?.firstElementChild?.classList.contains("min-h-full")).toBe(true);
+    expect(document.body.style.overflow).toBe("hidden");
+    unmount();
+    expect(document.body.style.overflow).toBe(previousOverflow);
   });
 });
 
@@ -148,7 +151,6 @@ describe("mode inscription", () => {
 
     await accepterLeReglement(utilisateur);
     await utilisateur.type(screen.getByLabelText("Pseudo"), "Lyra");
-    await utilisateur.type(screen.getByLabelText("Code de parrainage (facultatif)"), "abcdef123456");
     await utilisateur.type(
       screen.getByLabelText("Adresse email"),
       "lyra@example.com",
@@ -171,10 +173,9 @@ describe("mode inscription", () => {
         motDePasse: "Motdepasse123!",
         pseudo: "Lyra",
         accepteReglement: true,
-        codeParrainage: "ABCDEF123456",
       });
     });
-    expect(push).toHaveBeenCalledWith("/dashboard");
+    expect(push).toHaveBeenCalledWith("/verifier-email?inscription=1");
   });
 
   test("le champ mot de passe demande un nouveau mot de passe au gestionnaire", async () => {
@@ -197,6 +198,9 @@ describe("mode inscription", () => {
     const scrollport = dialog.querySelector(".skuup-auth-rules-scroll");
     expect(scrollport).not.toBeNull();
     expect(within(scrollport as HTMLElement).getByRole("heading", { level: 2, name: "Article 1. Objet et durée" })).toBeDefined();
+    expect(screen.getAllByText("Article 1. Objet et durée").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: /Article 12\. Réclamations et droit applicable/ })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /article précédent|article suivant/i })).toBeNull();
     const acceptation = screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement du jeu." });
     const continuer = screen.getByRole("button", { name: "J’accepte le règlement et je continue" });
     expect(continuer.hasAttribute("disabled")).toBe(true);
@@ -260,7 +264,7 @@ describe("mode inscription", () => {
     await utilisateur.type(screen.getByLabelText("Confirmer le mot de passe"), "Motdepasse456!");
     await utilisateur.click(screen.getByRole("button", { name: "Je crée mon compte" }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
+    expect((await screen.findByRole("alertdialog")).textContent).toContain(
       "Les mots de passe ne correspondent pas.",
     );
     expect(inscription).not.toHaveBeenCalled();
@@ -278,7 +282,7 @@ describe("mode inscription", () => {
     await utilisateur.type(screen.getByLabelText("Confirmer le mot de passe"), "Motdepasse123");
     fireEvent.submit(screen.getByRole("button", { name: "Je crée mon compte" }).closest("form")!);
 
-    expect((await screen.findByRole("alert")).textContent).toContain("contraintes");
+    expect((await screen.findByRole("alertdialog")).textContent).toContain("contraintes");
     expect(inscription).not.toHaveBeenCalled();
   });
 

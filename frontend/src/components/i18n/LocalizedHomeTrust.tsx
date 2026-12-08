@@ -20,12 +20,11 @@ export function LocalizedHomeTrust() {
             <h2 className="skuup-section-title">{t.lotsTitle}</h2>
           </div>
           <div className="skuup-home-trust-grid mt-8 mb-8 grid gap-5 md:grid-cols-3">
-            {t.lots.map(([title, description, badge], index) => (
+            {t.lots.map(([title, description], index) => (
               <article key={title} className="skuup-lot">
-                <div className="skuup-lot-visual"><SkkupIcon name={lotIcons[index]} size={42} /></div>
+                <div className="skuup-lot-visual"><SkkupIcon name={lotIcons[index]} size={42} sizes="(min-width: 1600px) 64px, 42px" className="skuup-home-lot-icon" /></div>
                 <h3>{title}</h3>
                 <p>{description}</p>
-                <span className="skuup-badge"><SkkupIcon name="draws" size={12} /> {badge}</span>
               </article>
             ))}
           </div>

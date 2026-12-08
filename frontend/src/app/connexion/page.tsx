@@ -15,7 +15,7 @@ export default function PageConnexion() {
   return (
     <main className="skuup-vitrine flex min-h-svh flex-col">
       <EnteteVitrine actionHref="/inscription" actionLabel="S'inscrire" />
-      <section className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 content-center items-center justify-items-center gap-12 px-6 py-8 lg:grid-cols-[minmax(0,1fr)_30rem]">
+      <section className="skuup-auth-page-layout skuup-auth-page-layout--connexion mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 content-center items-center justify-items-center gap-12 px-6 py-8 lg:grid-cols-[minmax(0,1fr)_30rem]">
         <LocalizedAuthIntro mode="connexion" />
         <FormulaireAuth mode="connexion" />
       </section>

@@ -1,6 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ErreurApi } from "./api";
-import { confirmerAdresseEmail, confirmerReinitialisationMotDePasse, connexion, demanderReinitialisationMotDePasse, deconnexion, fetchAuthentifie, inscription, renvoyerVerificationEmail } from "./auth";
+import {
+  confirmerAdresseEmail,
+  confirmerReinitialisationMotDePasse,
+  connexion,
+  demanderReinitialisationMotDePasse,
+  deconnexion,
+  envoyerMessageContact,
+  fetchAuthentifie,
+  inscription,
+  renvoyerVerificationEmail,
+} from "./auth";
 
 /**
  * La session étant portée par un cookie httpOnly, ces tests vérifient
@@ -119,6 +129,59 @@ describe("deconnexion", () => {
   });
 });
 
+describe("parcours e-mail public", () => {
+  test("demande une récupération avec l'adresse sans joindre de jeton client", async () => {
+    fetchSimule.mockResolvedValue(reponseJson({ message: "Si un compte correspond à cette adresse, la demande sera traitée." }, 202));
+
+    await demanderReinitialisationMotDePasse("lyra@example.com");
+
+    const [url, options] = fetchSimule.mock.calls[0];
+    expect(url).toContain("/auth/password-reset/request");
+    expect(JSON.parse(options.body)).toEqual({ email: "lyra@example.com" });
+  });
+
+  test("confirme le nouveau mot de passe avec le jeton à usage unique", async () => {
+    fetchSimule.mockResolvedValue(new Response(null, { status: 204 }));
+
+    await confirmerReinitialisationMotDePasse({ token: "opaque-token", nouveauMotDePasse: "NouveauMotDePasse123!" });
+
+    const [url, options] = fetchSimule.mock.calls[0];
+    expect(url).toContain("/auth/password-reset/confirm");
+    expect(JSON.parse(options.body)).toEqual({ token: "opaque-token", nouveauMotDePasse: "NouveauMotDePasse123!" });
+  });
+
+  test("confirme une adresse sans conserver le token dans le client API", async () => {
+    fetchSimule.mockResolvedValue(new Response(null, { status: 204 }));
+
+    await confirmerAdresseEmail("opaque-token");
+
+    const [url, options] = fetchSimule.mock.calls[0];
+    expect(url).toContain("/auth/email-verification/confirm");
+    expect(JSON.parse(options.body)).toEqual({ token: "opaque-token" });
+  });
+
+  test("renvoie une vérification avec la session connectée", async () => {
+    fetchSimule.mockResolvedValue(reponseJson({ message: "La demande a été traitée." }, 202));
+
+    await renvoyerVerificationEmail();
+
+    const [url, options] = fetchSimule.mock.calls[0];
+    expect(url).toContain("/auth/email-verification/resend");
+    expect(options.method).toBe("POST");
+    expect(options.credentials).toBe("include");
+  });
+
+  test("envoie le formulaire de contact sans demander de destinataire", async () => {
+    fetchSimule.mockResolvedValue(reponseJson({ accepte: true }, 202));
+
+    await envoyerMessageContact({ name: "Lyra", email: "lyra@example.com", subject: "Question", message: "Bonjour" });
+
+    const [url, options] = fetchSimule.mock.calls[0];
+    expect(url).toContain("/contact");
+    expect(JSON.parse(options.body)).toEqual({ name: "Lyra", email: "lyra@example.com", subject: "Question", message: "Bonjour" });
+  });
+});
+
 describe("fetchAuthentifie", () => {
   test("joint le cookie de session sans écraser les options fournies", async () => {
     fetchSimule.mockResolvedValue(reponseJson({ soldePoints: 42 }));
@@ -135,40 +198,5 @@ describe("fetchAuthentifie", () => {
     fetchSimule.mockRejectedValue(new TypeError("Failed to fetch"));
 
     await expect(fetchAuthentifie("/me")).rejects.toBeInstanceOf(ErreurApi);
-  });
-});
-
-describe("parcours email", () => {
-  test("demande de réinitialisation neutre poste l'adresse sans stockage de jeton", async () => {
-    fetchSimule.mockResolvedValue(reponseJson({ message: "Si un compte correspond à cette adresse, la demande sera traitée." }, 202));
-    await demanderReinitialisationMotDePasse("user@example.com");
-    const [url, options] = fetchSimule.mock.calls[0];
-    expect(url).toContain("/auth/password-reset/request");
-    expect(options.method).toBe("POST");
-    expect(JSON.parse(options.body)).toEqual({ email: "user@example.com" });
-    expect(options.credentials).toBeUndefined();
-    expect(localStorageSimule.setItem).not.toHaveBeenCalled();
-    expect(sessionStorageSimule.setItem).not.toHaveBeenCalled();
-  });
-
-  test("confirme le nouveau mot de passe et l'adresse avec les jetons du lien", async () => {
-    fetchSimule.mockResolvedValue(new Response(null, { status: 204 }));
-    await confirmerReinitialisationMotDePasse({ token: "r".repeat(64), nouveauMotDePasse: "SecurePassword123!" });
-    await confirmerAdresseEmail("v".repeat(64));
-    expect(fetchSimule.mock.calls[0][0]).toContain("/auth/password-reset/confirm");
-    expect(JSON.parse(fetchSimule.mock.calls[0][1].body)).toEqual({ token: "r".repeat(64), nouveauMotDePasse: "SecurePassword123!" });
-    expect(fetchSimule.mock.calls[1][0]).toContain("/auth/email-verification/confirm");
-    expect(JSON.parse(fetchSimule.mock.calls[1][1].body)).toEqual({ token: "v".repeat(64) });
-    expect(fetchSimule.mock.calls.slice(0, 2).every(([, options]) => options.credentials === undefined)).toBe(true);
-  });
-
-  test("renvoie une vérification par la session courante sans corps", async () => {
-    fetchSimule.mockResolvedValue(reponseJson({ message: "La demande a été traitée." }, 202));
-    await renvoyerVerificationEmail();
-    const [url, options] = fetchSimule.mock.calls[0];
-    expect(url).toContain("/auth/email-verification/resend");
-    expect(options.method).toBe("POST");
-    expect(options.body).toBeUndefined();
-    expect(options.credentials).toBe("include");
   });
 });

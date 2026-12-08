@@ -32,6 +32,17 @@ describe("home page scroll snapping", () => {
     expect(css).not.toContain(".skuup-homepage #fonctionnement .skuup-home-steps-grid .skuup-step-content { flex:");
   });
 
+  it("uses more of a 1920px desktop canvas without changing mobile rules or card order", () => {
+    expect(css).toContain("@media (min-width: 1600px)");
+    expect(css).toContain("width: min(calc(100% - 6rem), 100rem);");
+    expect(css).toContain(".skuup-homepage #lots .skuup-stats { width: 100%; max-width: none; }");
+    expect(css).toContain(".skuup-homepage #engagement > .max-w-5xl { width: 100%; max-width: none; }");
+    expect(css).toContain(".skuup-homepage #fonctionnement > .skuup-reveal { grid-template-rows: minmax(0, .35fr) auto minmax(0, .35fr) auto auto; }");
+    expect(css).toContain(".skuup-step-media { position: relative; aspect-ratio: 16 / 10;");
+    expect(css).toContain("@media (max-width: 640px)");
+    expect(css).toContain(".skuup-hero-treasure { width: 100%; min-height: 0;");
+  });
+
   it("keeps the original halo intensity and ends the radial just below the hero image", () => {
     expect(css).toContain("radial-gradient(ellipse 28rem 16rem at 66% 48%, rgb(117 30 255 / .28), transparent 100%)");
     expect(css).toContain("radial-gradient(ellipse 24rem 9.5rem at 50% 72%, rgb(117 30 255 / .28), transparent 100%)");

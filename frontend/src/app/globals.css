@@ -58,8 +58,15 @@ body {
 .skuup-language-switcher option { color: #081226; background: #fff; }
 @keyframes skuup-meter-pulse { 0% { transform: translateX(0); } 100% { transform: translateX(385%); } }
 .skuup-generated-icon { display: block; flex: 0 0 auto; object-fit: contain; }
-.skuup-gift-icon-frame { position: relative; display: inline-block; flex: 0 0 auto; overflow: hidden; vertical-align: middle; }
-.skuup-gift-icon-frame > .skuup-generated-icon { position: absolute; top: 50%; left: 50%; width: 166%; height: 166%; max-width: none; object-fit: contain; transform: translate(-50%, -50%); }
+.skuup-gift-icon-frame { position: relative; display: inline-block; flex: 0 0 auto; width: var(--skuup-icon-size, 24px); height: var(--skuup-icon-size, 24px); overflow: visible; vertical-align: middle; }
+.skuup-gift-icon-frame > .skuup-generated-icon { position: absolute; inset: 0; width: 100%; height: 100%; max-width: 100%; object-fit: contain; }
+
+/* Scrollbar violette partagee pour les documents vitrine. */
+.skuup-violet-scrollbar { scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track); scrollbar-width: thin; }
+.skuup-violet-scrollbar::-webkit-scrollbar { width: var(--dashboard-scrollbar-size); height: var(--dashboard-scrollbar-size); }
+.skuup-violet-scrollbar::-webkit-scrollbar-track { border-radius: 999px; background: var(--dashboard-scrollbar-track); }
+.skuup-violet-scrollbar::-webkit-scrollbar-thumb { border: 1px solid rgb(182 149 255 / .35); border-radius: 999px; background: var(--dashboard-scrollbar-thumb); }
+.skuup-vitrine-rules-content { text-align: left; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }

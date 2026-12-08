@@ -3,6 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import "./storefront.css";
 import "./auth/auth-pages.css";
+import "./account-menu.css";
 import "./dashboard-shell.css";
 import { NavigationGlobale } from "@/components/navigation/NavigationGlobale";
 import { LanguageProvider } from "@/components/i18n/LanguageProvider";
