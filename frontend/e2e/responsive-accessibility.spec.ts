@@ -178,6 +178,10 @@ for (const path of ['/dashboard', '/admin']) {
     await expect(page.locator('main').first()).toBeVisible();
     await expect(page.locator('.skuup-premium-dashboard-shell')).toBeVisible();
     expect(await page.locator('.skuup-premium-dashboard-shell main').count()).toBe(1);
+    const mobileNavigation = page.locator('.skuup-dashboard-mobile-navigation');
+    if (await mobileNavigation.count() && !await mobileNavigation.evaluate((element) => (element as HTMLDetailsElement).open)) {
+      await mobileNavigation.locator('summary').click();
+    }
 
     const controlsWithoutNames = await page.locator('button, a').evaluateAll((elements) => elements.filter((element) => {
       const name = element.getAttribute('aria-label')?.trim() || element.textContent?.trim();
@@ -284,8 +288,8 @@ for (const width of [1100, 1101, 1200, 1280, 1300, 1301]) {
     const layout = await page.evaluate(() => {
       const header = document.querySelector<HTMLElement>('.skuup-announcements-table-head');
       const headerAction = header?.lastElementChild as HTMLElement | null;
-      const record = document.querySelector<HTMLElement>('.skuup-announcement-record-select');
-      const recordAction = record?.querySelector<HTMLElement>('.skuup-announcement-record-action');
+      const record = document.querySelector<HTMLElement>('.skuup-announcement-record');
+      const recordAction = record?.querySelector<HTMLElement>('.skuup-announcement-record-actions');
       const bounds = (element: HTMLElement | null | undefined) => {
         if (!element) return null;
         const { left, right } = element.getBoundingClientRect();
@@ -308,7 +312,7 @@ for (const width of [1100, 1101, 1200, 1280, 1300, 1301]) {
     expect(layout.recordAction!.right).toBeLessThanOrEqual(layout.record!.right + 1);
     expect(layout.headerAction!.scrollWidth).toBeLessThanOrEqual(layout.headerAction!.clientWidth);
     expect(layout.recordAction!.scrollWidth).toBeLessThanOrEqual(layout.recordAction!.clientWidth);
-    expect(layout.headerCells).toHaveLength(5);
+    expect(layout.headerCells).toHaveLength(4);
     for (const cell of layout.headerCells) {
       expect(cell!.scrollWidth).toBeLessThanOrEqual(cell!.clientWidth);
     }
@@ -381,6 +385,9 @@ for (const viewport of [
 
     const navigation = shell.locator('nav');
     await expect(navigation).toHaveAttribute('aria-label', /.+/);
+    if (viewport.width <= 900) {
+      await shell.locator('.skuup-dashboard-mobile-navigation > summary').click();
+    }
     const links = navigation.getByRole('link');
     expect(await links.count()).toBeGreaterThan(0);
     for (let index = 0; index < await links.count(); index += 1) {

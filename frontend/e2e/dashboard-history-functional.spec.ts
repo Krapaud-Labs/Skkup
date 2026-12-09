@@ -77,8 +77,15 @@ test("redirige l’ancien historique vers l’activité récente en français", 
   await expect(activity).toBeVisible();
   await expect(activity).toContainText("Temps de visionnage");
   await expect(activity).toContainText("Twitch · 1 min validées");
-  await activity.focus();
-  await expect(activity).toBeFocused();
+  const viewActivity = page.getByRole("button", { name: "Voir l’activité" });
+  await viewActivity.focus();
+  await expect(viewActivity).toBeFocused();
+  await viewActivity.press("Enter");
+  const activityDialog = page.getByRole("dialog", { name: "Historique de l’activité" });
+  await expect(activityDialog).toBeVisible();
+  await expect(activityDialog.getByRole("list", { name: "Activité récente" })).toContainText(
+    "Twitch · 1 min validées",
+  );
 });
 
 test("redirige l’ancien historique vers l’activité récente en anglais", async ({

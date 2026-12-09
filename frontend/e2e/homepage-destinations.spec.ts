@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('vitrine expose les destinations principales sans dépendre du backend', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/', { waitUntil: 'networkidle' });
 
   const hrefs = await page.locator('a').evaluateAll((links) =>
     links.map((link) => link.getAttribute('href')).filter((href): href is string => Boolean(href)),
@@ -12,8 +12,8 @@ test('vitrine expose les destinations principales sans dépendre du backend', as
     '/connexion',
     '/faq',
     '/confidentialite',
-    '/reglement',
-    'mailto:skkup.pro@gmail.com',
+    '/contact',
+    '#fonctionnement',
   ]));
 
   await expect(page.locator('#lots')).toBeVisible();
@@ -22,7 +22,12 @@ test('vitrine expose les destinations principales sans dépendre du backend', as
   await expect(page.locator('a[href="/dashboard"]')).toHaveCount(0);
   await expect(page.locator('a[href="/#lots"]')).toHaveCount(0);
   await expect(page.locator('a[href="/tirages"]')).toHaveCount(0);
-  await expect(page.locator('a[href="/connexion"]')).toHaveCount(3);
+  await expect(page.locator('a[href="/reglement"]')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact');
+  const rulesButton = page.getByRole('button', { name: 'Règlement' });
+  await rulesButton.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Fermer le règlement' }).click();
   await page.getByRole('link', { name: 'FAQ' }).click();
   await expect(page).toHaveURL(/\/faq$/);
   await expect(page.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();

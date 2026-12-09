@@ -11,7 +11,7 @@ test('admin overview keeps KPI and operations grids responsive by viewport width
   await page.setContent(`
     <html>
       <head><meta name="viewport" content="width=device-width, initial-scale=1" /></head>
-      <body><div class="skuup-dashboard-host skuup-premium-admin-shell skuup-admin-main-cockpit">
+      <body><div class="skuup-dashboard-host"><div class="skuup-premium-admin-shell"><div class="skuup-admin-main-cockpit">
           <div class="skuup-admin-kpi-grid" aria-label="KPI cockpit">
             ${['Tirages ouverts', 'Lots disponibles', 'Annonces publiées', 'Signalements'].map((label) => `
               <a class="skuup-admin-kpi" href="#">
@@ -25,7 +25,7 @@ test('admin overview keeps KPI and operations grids responsive by viewport width
         <section class="skuup-admin-dashboard-grid" aria-label="Opérations">
           <div>Opérations</div><div>Activité</div>
         </section>
-      </div></body>
+      </div></div></div></body>
     </html>
   `);
   await page.addStyleTag({ content: designTokensCss });

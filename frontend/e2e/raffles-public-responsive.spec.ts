@@ -49,9 +49,17 @@ for (const viewport of [
     await expect(page.getByRole('heading', { name: 'Tirage ouvert QA' })).toBeVisible();
     await expect(page.getByRole('group', { name: /Statut des tirages|Draw status/ })).toBeVisible();
     await expect(page.getByRole('textbox', { name: /Rechercher un tirage|Search a draw/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Tous 2|All 2/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Ouvert 1|Open 1/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Tiré 1|Résultat publié 1|Result published 1/ })).toBeVisible();
+    const statusFilters = page.getByRole('group', { name: /Statut des tirages|Draw status/ });
+    const allFilter = statusFilters.getByRole('button', { name: /^(Tous|All)\s*2$/ });
+    const openFilter = statusFilters.getByRole('button', { name: /^(Ouvert|Open)\s*1$/ });
+    const publishedFilter = statusFilters.getByRole('button', { name: /^(Tiré|Résultat publié|Result published)\s*1$/ });
+    await expect(allFilter).toBeVisible();
+    await expect(openFilter).toBeVisible();
+    await expect(publishedFilter).toBeVisible();
+    await expect(allFilter).toHaveAttribute('aria-pressed', 'true');
+    await publishedFilter.click();
+    await expect(page.getByRole('button', { name: /Tirage publié QA/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Tirage ouvert QA/ })).toHaveCount(0);
 
     const layout = await page.evaluate(() => ({
       viewport: window.innerWidth,

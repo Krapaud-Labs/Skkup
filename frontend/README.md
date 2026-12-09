@@ -1476,6 +1476,8 @@ Le contrôle complémentaire `npm run test:e2e:chrome-responsive` utilise la ver
 
 Les parcours fonctionnels ciblés suivent les contrats UI actuels sans retirer de couverture métier : l’inscription vérifie le POST de création puis l’écran `/verifier-email?inscription=1`; la participation à un tirage vérifie le POST réussi et la disparition du bouton « Participer »; le règlement public utilise les boutons de sommaire pour sélectionner les articles 3 et 12; le cockpit Admin vérifie ses groupes de pilotage et liens vers le tirage; les récompenses suivent la collection, le détail de carte, le CTA de grattage et la confirmation. Ces scénarios sont définis dans `inscription-reglement.spec.ts`, `dashboard-raffles-functional.spec.ts`, `reglement-public-responsive.spec.ts`, `admin-cockpit-functional.spec.ts` et `dashboard-rewards-functional.spec.ts` et s’exécutent toujours dans la suite complète.
 
+Les E2E des destinations publiques, du compte, de l’activité, du règlement et des tirages suivent les libellés, routes et interactions rendus par les composants actuels. Les assertions de focus mobile ouvrent le menu repliable avant d’auditer ses liens; les fixtures du cockpit reproduisent l’imbrication CSS du shell Admin. Ces ajustements gardent les contrôles fonctionnels et responsive dans la suite Playwright complète.
+
 La fixture de `responsive-accessibility.spec.ts` normalise les routes API
 directes (`/me`) et celles servies derrière le proxy Docker (`/api/me`) ; le
 même contrôle de visite automatique peut donc être rejoué avec le frontend

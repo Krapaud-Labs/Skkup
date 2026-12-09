@@ -48,8 +48,9 @@ test("valide le compte français et le lien extension", async ({ page }) => {
   await openPage(page, "fr");
   await expect(page.getByRole("heading", { name: "Mon compte" })).toBeVisible();
   await expect(page.getByText("qa-account@example.test")).toBeVisible();
+  await expect(page.getByText("Gérer l’extension", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Gérer l’extension" }),
+    page.getByRole("link", { name: "Gérer" }),
   ).toHaveAttribute("href", "/dashboard/extension");
 });
 
@@ -83,7 +84,11 @@ test("valide le compte anglais et le formulaire de sécurité", async ({
 }) => {
   await openPage(page, "en");
   await expect(page.getByRole("heading", { name: "My account" })).toBeVisible();
-  await expect(page.getByText("Manage extension")).toBeVisible();
+  await expect(page.getByText("Manage the extension", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage" })).toHaveAttribute(
+    "href",
+    "/dashboard/extension",
+  );
   await expect(
     page.getByRole("heading", { name: "Account security" }),
   ).toBeVisible();
