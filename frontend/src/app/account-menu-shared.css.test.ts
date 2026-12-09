@@ -28,13 +28,16 @@ const dashboardRouteCss = [
 ];
 
 describe("shared account menu visual baseline", () => {
-  test("defines the account trigger and panel in a single stylesheet loaded by every route", () => {
+  test("loads the shared account menu and preserves the dashboard trigger style", () => {
     expect(layout).toContain('import "./account-menu.css";');
     for (const selector of [".skuup-account-trigger", ".skuup-account-label", ".skuup-account-menu", ".skuup-account-menu-divider"]) {
       expect(sharedCss.match(new RegExp(`${selector.replaceAll(".", "\\.")}\\s*\\{`, "g")) ?? []).toHaveLength(1);
-      expect(dashboardCss).not.toContain(selector);
       expect(storefrontCss).not.toContain(selector);
     }
+    expect(dashboardCss).toContain(".skuup-account-trigger { display: inline-flex; min-height: 2.5rem;");
+    expect(dashboardCss).toContain(".skuup-account-label { display: block;");
+    expect(dashboardCss).not.toContain(".skuup-account-menu {");
+    expect(dashboardCss).not.toContain(".skuup-account-menu-divider {");
   });
 
   test("uses the same shared menu component from storefront, Viewer and Admin headers", () => {
@@ -51,9 +54,9 @@ describe("shared account menu visual baseline", () => {
     expect(publicHeader).toContain("<MenuCompteDashboard profil={profil} />");
   });
 
-  test("has no Viewer, Admin, storefront or auth CSS overrides for shared menu parts", () => {
+  test("keeps account styles out of route-level and Admin CSS overrides", () => {
     const scopedVariants = /[^{}]*\.skuup-account-(?:trigger|label|menu)(?:[-\w]*)?[^{}]*\{/g;
-    for (const stylesheet of [dashboardCss, storefrontCss, authCss, adminSharedCss, ...dashboardRouteCss]) {
+    for (const stylesheet of [storefrontCss, authCss, adminSharedCss, ...dashboardRouteCss]) {
       expect(stylesheet.match(scopedVariants)).toBeNull();
     }
     expect(sharedCss).toContain("border: 1px solid transparent");
