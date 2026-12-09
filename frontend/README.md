@@ -315,9 +315,15 @@ intégrée `treasure-hero-integrated-shadow-v3.png`, référencés dans
 fichier de 139 986 octets, en conservant le canal alpha et les pixels visibles.
 Il est servi directement avec `unoptimized`; le coffre passe par l’optimiseur
 Next.js. Les anciens calques devenus inutilisés ont été retirés. Les deux assets
-hero versionnés reçoivent `Cache-Control: public, max-age=31536000, immutable`;
-incrémenter leur version dans le nom et mettre à jour la référence lorsqu’une
-image change. Le Dockerfile copie `frontend/public/` dans l’image de production.
+hero versionnés reçoivent un cache source d’un an : le WebP des courbes est livré
+directement avec `Cache-Control: public, max-age=31536000, immutable`. Pour le
+coffre, la ressource PNG source a ce même cache immuable, puis l’optimiseur Next
+sert la variante demandée avec `Cache-Control: public, max-age=31536000,
+must-revalidate`; la réponse optimisée est donc cacheable un an, sans être
+marquée `immutable`. Une requête locale de 1920 px avec négociation WebP a
+retourné 63 762 octets (`image/webp`). Incrémenter la version dans le nom et
+mettre à jour la référence lorsqu’une image change. Le Dockerfile copie
+`frontend/public/` dans l’image de production.
 
 Les calques décoratifs sont superposés dans un artboard responsive de 1740 × 904 :
 les courbes restent derrière le coffre et les deux images portent `aria-hidden`.
