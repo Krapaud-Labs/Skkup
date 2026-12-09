@@ -35,6 +35,7 @@ export function masqueGrattageCarteParPalier(palier: number): string {
 /** Formate uniquement le résultat reçu du backend, jamais un gain inventé côté client. */
 export function libelleGainCarte(carte: CarteAGratter, english: boolean): string {
   const type = carte.gainType?.toLowerCase();
+  if (type === "scratch_card") return english ? "Scratch card" : "Carte à gratter";
   if (type === "ticket") return english ? "Draw ticket" : "Ticket de tirage";
   if (type === "rien") return english ? "No reward this time" : "Pas de gain cette fois";
   if (carte.gainMontant !== null) return `${carte.gainMontant > 0 ? "+" : ""}${carte.gainMontant} ${english ? "points" : "points"}`;

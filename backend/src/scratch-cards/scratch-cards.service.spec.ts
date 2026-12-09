@@ -37,6 +37,7 @@ describe('ScratchCardsService', () => {
       findMany: jest.Mock;
       findUnique: jest.Mock;
       findUniqueOrThrow: jest.Mock;
+      create: jest.Mock;
       updateMany: jest.Mock;
     };
     pointsTransaction: { create: jest.Mock };
@@ -50,13 +51,25 @@ describe('ScratchCardsService', () => {
   // (voir realtime.gateway.spec.ts), ici on veut seulement isoler la
   // logique métier.
   let realtime: Record<string, jest.Mock>;
+  let carteCourante: Record<string, unknown> | null;
+
+  const mockCarte = (carte: Record<string, unknown> | null) => {
+    carteCourante = carte;
+    prisma.scratchCard.findUnique.mockImplementation(() =>
+      Promise.resolve(carteCourante),
+    );
+  };
 
   beforeEach(async () => {
+    carteCourante = { ...carteDeBase };
     prisma = {
       scratchCard: {
         findMany: jest.fn().mockResolvedValue([]),
-        findUnique: jest.fn(),
+        findUnique: jest
+          .fn()
+          .mockImplementation(() => Promise.resolve(carteCourante)),
         findUniqueOrThrow: jest.fn().mockResolvedValue({ ...carteDeBase }),
+        create: jest.fn(),
         updateMany: jest
           .fn()
           .mockImplementation(
@@ -64,11 +77,11 @@ describe('ScratchCardsService', () => {
               where: Record<string, unknown>;
               data: Record<string, unknown>;
             }) => {
-              if ('gainPrepareAt' in args.where) {
-                prisma.scratchCard.findUnique.mockResolvedValue({
-                  ...carteDeBase,
+              if ('gainPrepareAt' in args.where || 'grattee' in args.data) {
+                carteCourante = {
+                  ...(carteCourante ?? {}),
                   ...args.data,
-                });
+                };
               }
               return Promise.resolve({ count: 1 });
             },
@@ -106,7 +119,7 @@ describe('ScratchCardsService', () => {
 
   // ─── Cas de test : contrôle d'accès ────────────────────────────────────────
   it('refuse de gratter une carte introuvable', async () => {
-    prisma.scratchCard.findUnique.mockResolvedValue(null);
+    mockCarte(null);
 
     await expect(service.gratter('user-1', 'carte-1')).rejects.toThrow(
       NotFoundException,
@@ -114,7 +127,7 @@ describe('ScratchCardsService', () => {
   });
 
   it("refuse de gratter une carte d'un autre utilisateur", async () => {
-    prisma.scratchCard.findUnique.mockResolvedValue({
+    mockCarte({
       ...carteDeBase,
       userId: 'autre-utilisateur',
     });
@@ -125,18 +138,21 @@ describe('ScratchCardsService', () => {
   });
 
   it('refuse de gratter une carte déjà grattée', async () => {
-    prisma.scratchCard.findUnique.mockResolvedValue({
+    mockCarte({
       ...carteDeBase,
+      streakPalier: 7,
       grattee: true,
+      gainType: 'SCRATCH_CARD',
     });
 
     await expect(service.gratter('user-1', 'carte-1')).rejects.toThrow(
       ConflictException,
     );
+    expect(prisma.scratchCard.create).not.toHaveBeenCalled();
   });
 
   it('refuse le grattage concurrent détecté par le verrou optimiste', async () => {
-    prisma.scratchCard.findUnique.mockResolvedValue({ ...carteDeBase });
+    mockCarte({ ...carteDeBase });
     prisma.scratchCard.updateMany.mockResolvedValue({ count: 0 });
 
     await expect(service.gratter('user-1', 'carte-1')).rejects.toThrow(
@@ -146,9 +162,67 @@ describe('ScratchCardsService', () => {
   });
 
   // ─── Cas de test : répartition des gains (CSPRNG simulé) ──────────────────
+  it.each([
+    [0, 'rien', 0],
+    [29, 'rien', 0],
+    [30, 'points', 5],
+    [44, 'points', 5],
+    [45, 'points', 10],
+    [54, 'points', 10],
+    [55, 'points', 15],
+    [59, 'points', 15],
+    [60, 'scratch_card', 1],
+    [99, 'scratch_card', 1],
+  ])(
+    'réserve pour Classic le résultat du tirage %i comme %s (%i)',
+    async (tirage, typeAttendu, montantAttendu) => {
+      mockCarte({
+        ...carteDeBase,
+        streakPalier: 7,
+      });
+      randomIntSimule.mockReturnValue(tirage);
+
+      const resultat = await service.preparer('user-1', 'carte-1');
+
+      expect(resultat.carte.gainType).toBe(typeAttendu);
+      expect(resultat.carte.gainMontant).toBe(montantAttendu);
+      expect(prisma.raffle.findFirst).not.toHaveBeenCalled();
+      expect(prisma.scratchCard.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [5, 35],
+    [10, 50],
+    [15, 57],
+  ])(
+    'crédite exactement %i points au tirage %i',
+    async (montantAttendu, tirage) => {
+      mockCarte({
+        ...carteDeBase,
+        streakPalier: 7,
+      });
+      randomIntSimule.mockReturnValue(tirage);
+
+      await service.gratter('user-1', 'carte-1');
+
+      expect(prisma.pointsTransaction.create).toHaveBeenCalledWith({
+        data: {
+          userId: 'user-1',
+          type: 'CARTE_A_GRATTER',
+          montant: montantAttendu,
+        },
+      });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        data: { soldePoints: { increment: montantAttendu } },
+      });
+    },
+  );
+
   it('crédite des points quand le tirage tombe sur "points"', async () => {
-    prisma.scratchCard.findUnique.mockResolvedValue({ ...carteDeBase });
-    randomIntSimule.mockReturnValue(10); // < 70 -> points
+    mockCarte({ ...carteDeBase });
+    randomIntSimule.mockReturnValue(35); // Classic: 30-44 -> +5 points
 
     await service.gratter('user-1', 'carte-1');
 
@@ -158,8 +232,8 @@ describe('ScratchCardsService', () => {
   });
 
   it('consigne une carte sans gain sans modifier le solde ni notifier de points', async () => {
-    prisma.scratchCard.findUnique.mockResolvedValue({ ...carteDeBase });
-    randomIntSimule.mockReturnValue(80); // entre 70 et 94 -> rien
+    mockCarte({ ...carteDeBase });
+    randomIntSimule.mockReturnValue(10); // Classic: 0-29 -> rien
 
     await service.gratter('user-1', 'carte-1');
 
@@ -174,8 +248,64 @@ describe('ScratchCardsService', () => {
     expect(realtime.notifierPoints).not.toHaveBeenCalled();
   });
 
-  it('crée un ticket de tirage quand un tirage est ouvert et que le gain est "ticket"', async () => {
-    prisma.scratchCard.findUnique.mockResolvedValue({ ...carteDeBase });
+  it('crée une carte Classic supplémentaire quand le gain ticket tombe sur une Classic', async () => {
+    mockCarte({ ...carteDeBase, streakPalier: 7 });
+    randomIntSimule.mockReturnValue(99); // >= 95 -> ticket
+
+    const resultat = await service.gratter('user-1', 'carte-1');
+
+    expect(prisma.scratchCard.create).toHaveBeenCalledWith({
+      data: { userId: 'user-1', streakPalier: 7 },
+    });
+    expect(prisma.raffle.findFirst).not.toHaveBeenCalled();
+    expect(prisma.raffleTicket.create).not.toHaveBeenCalled();
+    const appelsUpdateMany = prisma.scratchCard.updateMany.mock
+      .calls as unknown as Array<Array<{ data: { gainType: string } }>>;
+    expect(appelsUpdateMany[1]?.[0].data.gainType).toBe('scratch_card');
+    expect(resultat.carteAGratterCree).toBe(true);
+    expect(resultat.ticketCree).toBe(false);
+    expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
+  });
+
+  it('ne crée pas la carte bonus si la carte source a été consommée concurremment', async () => {
+    mockCarte({
+      ...carteDeBase,
+      streakPalier: 7,
+    });
+    randomIntSimule.mockReturnValue(99);
+    await service.preparer('user-1', 'carte-1');
+    prisma.scratchCard.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.gratter('user-1', 'carte-1')).rejects.toThrow(
+      ConflictException,
+    );
+    expect(prisma.scratchCard.create).not.toHaveBeenCalled();
+  });
+
+  it('convertit un gain ticket pré-attribué d’une Classic en carte à gratter', async () => {
+    const cartePrepareeClassic = {
+      ...carteDeBase,
+      streakPalier: 7,
+      gainType: 'TICKET',
+      gainMontant: 1,
+      gainPrepareAt: new Date(),
+    };
+    mockCarte(cartePrepareeClassic);
+
+    const preparation = await service.preparer('user-1', 'carte-1');
+    expect(preparation.carte.gainType).toBe('scratch_card');
+
+    const resultat = await service.gratter('user-1', 'carte-1');
+
+    expect(prisma.scratchCard.create).toHaveBeenCalledWith({
+      data: { userId: 'user-1', streakPalier: 7 },
+    });
+    expect(prisma.raffle.findFirst).not.toHaveBeenCalled();
+    expect(resultat.carteAGratterCree).toBe(true);
+  });
+
+  it('conserve le ticket de tirage pour une carte Premium quand un tirage est ouvert', async () => {
+    mockCarte({ ...carteDeBase, streakPalier: 14 });
     prisma.raffle.findFirst.mockResolvedValue({
       id: 'raffle-1',
       statut: RaffleStatus.OUVERT,
@@ -188,11 +318,13 @@ describe('ScratchCardsService', () => {
       data: { raffleId: 'raffle-1', userId: 'user-1' },
     });
     expect(resultat.ticketCree).toBe(true);
+    expect(resultat.carteAGratterCree).toBe(false);
+    expect(prisma.scratchCard.create).not.toHaveBeenCalled();
     expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
   });
 
-  it('retombe sur des points si le gain est "ticket" mais aucun tirage ouvert', async () => {
-    prisma.scratchCard.findUnique.mockResolvedValue({ ...carteDeBase });
+  it('retombe sur des points pour un gain ticket Premium si aucun tirage est ouvert', async () => {
+    mockCarte({ ...carteDeBase, streakPalier: 14 });
     prisma.raffle.findFirst.mockResolvedValue(null);
     randomIntSimule.mockReturnValue(99);
 

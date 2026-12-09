@@ -150,7 +150,11 @@ export function CentreRecompenses() {
     try {
       const resultat = await gratterCarte(carte.id);
       setCartes((courantes) => courantes?.map((item) => item.id === carte.id ? resultat.carte : item) ?? courantes);
-      setSelection((cartes ?? []).find((item) => item.id !== carte.id && !item.grattee)?.id ?? null);
+      if (resultat.carteAGratterCree) {
+        await charger();
+      } else {
+        setSelection((cartes ?? []).find((item) => item.id !== carte.id && !item.grattee)?.id ?? null);
+      }
       publierNotificationDashboard(
         anglais ? "Scratch card" : "Carte à gratter",
         libelleGainCarte(resultat.carte, anglais),

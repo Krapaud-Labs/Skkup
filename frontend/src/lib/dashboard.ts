@@ -227,7 +227,11 @@ export function preparerCarteAGratter(
 
 export function gratterCarte(
   cardId: string,
-): Promise<{ carte: CarteAGratter; ticketCree: boolean }> {
+): Promise<{
+  carte: CarteAGratter;
+  ticketCree: boolean;
+  carteAGratterCree?: boolean;
+}> {
   return fetchAuthentifie(
     `/me/scratch-cards/${encodeURIComponent(cardId)}/scratch`,
     { method: "POST" },
