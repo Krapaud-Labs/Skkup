@@ -108,7 +108,12 @@ test.describe('DASH-V3 viewer /dashboard/tirages functional', () => {
     await expect(page.getByRole('button', { name: /Tirage publié QA/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Tirage ouvert QA/ })).toBeHidden();
     await search.fill('');
-    await page.getByRole('button', { name: /^Résultat publié 1$/ }).click();
+    const statusFilters = page.getByRole('group', { name: 'Statut des tirages' });
+    const publishedFilter = statusFilters.getByRole('button', { name: /Résultat publié/ });
+    await publishedFilter.click();
+    await expect(publishedFilter).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: /Tirage publié QA/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Tirage ouvert QA/ })).toBeHidden();
     await page.getByRole('button', { name: /Tirage publié QA/ }).click();
     await expect(page.getByText('qa-user')).toBeVisible();
     await expect(page.locator('#raffle-detail-qa-published-raffle').getByText('Console QA', { exact: true })).toBeVisible();
@@ -116,7 +121,7 @@ test.describe('DASH-V3 viewer /dashboard/tirages functional', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await page.evaluate(() => window.localStorage.setItem('skkup-language', 'en'));
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: 'Draws and winners' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Draw list' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Search a draw' })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Draw status' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -128,8 +133,14 @@ test.describe('DASH-V3 viewer /dashboard/tirages functional', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ticketId: 'ticket-success', raffleId: openRaffle.id }) });
     });
     await openPage(page);
-    await page.getByRole('button', { name: 'Participer au tirage' }).click();
-    await expect(page.getByText('Participation enregistrée. Ton ticket est prêt.')).toBeVisible();
+    const registrationResponse = page.waitForResponse((response) =>
+      response.url().endsWith('/me/raffles/qa-open-raffle/register') && response.request().method() === 'POST',
+    );
+    await page.getByRole('button', { name: /^(Participer|Participate)$/ }).click();
+    const response = await registrationResponse;
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({ ticketId: 'ticket-success', raffleId: openRaffle.id });
+    await expect(page.getByRole('button', { name: /^(Participer|Participate)$/ })).toHaveCount(0);
   });
 
   test('redirige vers la connexion après un 401', async ({ page }) => {
@@ -138,7 +149,7 @@ test.describe('DASH-V3 viewer /dashboard/tirages functional', () => {
       await route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ message: 'Authentification requise' }) });
     });
     await openPage(page);
-    await page.getByRole('button', { name: 'Participer au tirage' }).click();
+    await page.getByRole('button', { name: /^(Participer|Participate)$/ }).click();
     await expect(page).toHaveURL(/\/connexion$/);
   });
 
@@ -148,7 +159,7 @@ test.describe('DASH-V3 viewer /dashboard/tirages functional', () => {
       await route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ message: 'Participation refusée pour ce tirage.' }) });
     });
     await openPage(page);
-    await page.getByRole('button', { name: 'Participer au tirage' }).click();
+    await page.getByRole('button', { name: /^(Participer|Participate)$/ }).click();
     await expect(page.getByText('Participation refusée pour ce tirage.')).toBeVisible();
   });
 
@@ -162,7 +173,9 @@ test.describe('DASH-V3 viewer /dashboard/tirages functional', () => {
         : { status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Service indisponible.' }) });
     });
     await openPage(page);
-    await expect(page.getByText('Service indisponible.', { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('main', { name: 'Tableau de bord' }).getByRole('alert').filter({ hasText: 'Service indisponible.' }),
+    ).toBeVisible();
     const attemptsBeforeRetry = requests;
     retryAllowed = true;
     await page.getByRole('button', { name: 'Réessayer' }).click();

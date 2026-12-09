@@ -308,42 +308,25 @@ au redimensionnement et lorsque la hauteur du contenu change. L'animation du
 chevron est désactivée lorsque `prefers-reduced-motion` est activé; son nom
 accessible est traduit en français et en anglais.
 
-Le hero vitrine utilise deux calques validés de 1740 × 904 : les courbes
-lumineuses `hero-light-curves-generated-v1.webp`, servies directement pour
-éviter une transformation à la volée, et le coffre
-`treasure-hero-integrated-shadow-v3.png`, servi par l’optimiseur Next.js. Les
-courbes ont été converties en WebP sans perte : 266 740 octets en PNG contre
-139 986 octets en WebP, avec canal alpha identique et pixels visibles
-identiques. Les anciens calques de coffre/courbes qui ne sont plus référencés
-ont été retirés. Next.js sert les assets depuis `public/`; le Dockerfile copie
-`frontend/public/` dans l’image de production. Les deux fichiers hero versionnés
-reçoivent `Cache-Control: public, max-age=31536000, immutable`; lorsqu’une
-image change, incrémenter sa version dans son nom et mettre à jour sa référence
-pour éviter qu’un navigateur conserve l’ancienne réponse.
+Le hero de l’accueil utilise deux calques de 1740 × 904 : les courbes
+lumineuses `hero-light-curves-generated-v1.webp` et le coffre avec son ombre
+intégrée `treasure-hero-integrated-shadow-v3.png`, référencés dans
+`src/app/page.tsx`. Le WebP sans perte remplace le PNG de 266 740 octets par un
+fichier de 139 986 octets, en conservant le canal alpha et les pixels visibles.
+Il est servi directement avec `unoptimized`; le coffre passe par l’optimiseur
+Next.js. Les anciens calques devenus inutilisés ont été retirés. Les deux assets
+hero versionnés reçoivent `Cache-Control: public, max-age=31536000, immutable`;
+incrémenter leur version dans le nom et mettre à jour la référence lorsqu’une
+image change. Le Dockerfile copie `frontend/public/` dans l’image de production.
 
-Les deux courbes décoratives restent derrière le coffre, et l’ensemble est
-positionné dans un artboard responsive de 1740 × 904. Sur desktop et tablette,
-le coffre utilise `left: calc(48.05% + 40px)`, `top: -2.2%`,
-`width: 78.74%` et `scaleX(1.18)` autour du centre visuel du cadenas (`41.7%`); il
-dépasse à droite et en bas et n’est coupé qu’aux bords du
-viewport. La courbe basse suit avec `left: calc(19% + 40px)`, `top: 46.6%` et
-`width: 50.3%`, sans rotation, pour conserver son raccord avec le coffre. Sur
-mobile, le même ajustement est proportionnel à la largeur du viewport.
-L’artboard et le calque décoratif externe laissent les PNG déborder sans
-masquage ni fondu; le coffre et les courbes
-peuvent se prolonger visuellement dans la section suivante. La courbe basse
-garde son image fournie sans retouche et sa queue passe sous le bord inférieur
-du viewport. Sur mobile, les réglages dédiés centrent le coffre dans le viewport
-et décalent séparément les courbes. Les trois
-images portent `aria-hidden` et sont décoratives pour les lecteurs d’écran.
-Les filtres CSS renforcent la luminosité et la saturation des filaments blancs
-rosés, avec un halo magenta contenu aux courbes et un reflet doré discret au
-coffre. Ils intensifient les lueurs déjà peintes dans les PNG sans ajouter de
-large brume, modifier les images, leur géométrie ou leur débordement.
-Le coffre reçoit un agrandissement vertical de 2 %, ancré sur la jonction
-avant gauche, et un léger décalage horizontal vers la droite. La courbe basse
-suit ce décalage pour maintenir son point d'appui.
-
+Les calques décoratifs sont superposés dans un artboard responsive de 1740 × 904 :
+les courbes restent derrière le coffre et les deux images portent `aria-hidden`.
+Sur desktop, l’artboard est centré et reste visible hors de son cadre; les images
+occupent la même toile sans transformations CSS propres aux anciens calques
+séparés. À partir de 1600 px, le coffre reçoit un léger fondu à son bord
+inférieur. Sur mobile, l’artboard est ancré en bas et s’étend sur toute la
+largeur, avec une hauteur de 65.9vw. Les règles responsives gardent le rendu
+proportionnel.
 Le hero conserve son titre, ses traductions et ses liens existants à gauche; le
 coffre domine à droite et déborde du cadre desktop selon la référence fournie.
 Les deux boutons du hero sont textuels, sans icône; leurs libellés et
@@ -1335,8 +1318,9 @@ cartes Classic/Premium restent inchangés.
 
 Les noms logiques `draws`, `ticket` et `ticketIllustration` partagent le fichier
 V1 `dashboard/icons/raffle-ticket.png`, sans étoile. `gift` pointe sur
-`gift-box.png`; son cadre conserve la taille fonctionnelle et son image est
-agrandie à 166 % pour compenser les marges transparentes, sans retoucher le PNG.
+`gift-box.png`; son cadre conserve la taille demandée et l’image reste à 100 %
+avec `object-fit: contain` et un débordement visible. Le rendu préserve ainsi
+l’illustration complète et son halo, sans agrandissement ni recadrage du PNG.
 Le KPI Viewer points garde sa taille déclarée de 48 × 48 px dans `BandeauStats`;
 les autres icônes du bandeau gardent leur dimension spécifique ou 22 px.
 
@@ -1490,6 +1474,12 @@ Le scénario `extension-keyboard-a11y.spec.ts` attend la réponse HTTP 200 de
 du bouton seul ne prouve pas que React a hydraté ses gestionnaires clavier.
 
 Le contrôle `npm run test:e2e` lance un smoke test Chromium sur ordinateur et mobile. La matrice live DASH-V3 couvre les 14 routes déclarées aux largeurs 320, 768 et 1280 px, ainsi qu'un contrôle paysage avec zoom 200 %. Elle vérifie l'absence de débordement horizontal, la présence d'un titre accessible, les noms des contrôles, leur focus, les labels de champs, les alternatives des images, le respect de `prefers-reduced-motion` et, sur les contrôles tactiles explicites, une zone minimale de 44×44 px. Les preuves live authentifiées nécessitent `QA_BASE_URL` et soit `QA_EMAIL`/`QA_PASSWORD`, soit `QA_STORAGE_STATE` pointant vers une session QA existante. Avec un storage state, aucun login ni secret n'est généré et la session est réutilisée telle quelle. Pour la stack Docker locale, `docker-compose.override.yml` peut publier les routes HTTPS sur `https://localhost` et `/api`; définir `QA_LOCAL_HTTPS=1` pour accepter le certificat local dans Playwright. La CI lance aussi ce smoke test sans cible QA externe, sur un port isolé, afin de toujours tester le frontend issu du commit contrôlé et d'éviter les collisions avec un déploiement déjà présent sur le runner.
+
+Le contrôle complémentaire `npm run test:e2e:chrome-responsive` utilise la version stable de Google Chrome (`channel: chrome`) en fenêtre visible, sans émulation du viewport (`viewport: null`). Il est prévu pour Linux sous Xvfb 1600×1200×24, avec une fenêtre Chrome de 1440×1000 et la stratégie Chrome `BookmarkBarEnabled: true`. `QA_PORT` choisit le port du serveur Next (3100 par défaut). Sa configuration découvre uniquement `e2e/chrome-window-responsive.spec.ts`; la configuration générale `playwright.config.ts` exclut uniquement ce fichier, afin que le smoke réel ne soit pas rejoué avec un viewport émulé ni sans la policy Chrome. Le smoke mesure `screen`, `outerWidth/outerHeight` et `innerWidth/innerHeight`, confirme la politique de barre de favoris, puis vérifie `/`, `/tirages` et `/reglement` ainsi que le passage réel autour du breakpoint CSS de 900 px. Les probes de breakpoint redimensionnent la fenêtre Chrome via CDP, sans viewport Playwright émulé, puis restaurent la largeur initiale. Chaque exécution complète écrit et attache `chrome-responsive-evidence.json` sous `test-results/chrome-responsive`, avec la géométrie d’écran/fenêtre, `devicePixelRatio`, la valeur de `BookmarkBarEnabled`, les mesures des routes et les mesures de breakpoint. Ce JSON est l’artefact de preuve disponible après un run vert; il ne représente pas une capture d’écran de l’interface Chrome. Ce contrôle ajoute une observation de la fenêtre Chrome et ne remplace ni ne retire les tests de la suite intégrale `npm run test:e2e`.
+
+Les parcours fonctionnels ciblés suivent les contrats UI actuels sans retirer de couverture métier : l’inscription vérifie le POST de création puis l’écran `/verifier-email?inscription=1`; la participation à un tirage vérifie le POST réussi et la disparition du bouton « Participer »; le règlement public utilise les boutons de sommaire pour sélectionner les articles 3 et 12; le cockpit Admin vérifie ses groupes de pilotage et liens vers le tirage; les récompenses suivent la collection, le détail de carte, le CTA de grattage et la confirmation. Ces scénarios sont définis dans `inscription-reglement.spec.ts`, `dashboard-raffles-functional.spec.ts`, `reglement-public-responsive.spec.ts`, `admin-cockpit-functional.spec.ts` et `dashboard-rewards-functional.spec.ts` et s’exécutent toujours dans la suite complète.
+
+Les E2E des destinations publiques, du compte, de l’activité, du règlement et des tirages suivent les libellés, routes et interactions rendus par les composants actuels. Les assertions de focus mobile ouvrent le menu repliable avant d’auditer ses liens; les fixtures du cockpit reproduisent l’imbrication CSS du shell Admin. Ces ajustements gardent les contrôles fonctionnels et responsive dans la suite Playwright complète.
 
 La fixture de `responsive-accessibility.spec.ts` normalise les routes API
 directes (`/me`) et celles servies derrière le proxy Docker (`/api/me`) ; le
@@ -1862,9 +1852,10 @@ Sur Extension, la répartition verticale vise environ 1,17:1 et les titres et
 descriptions sont agrandis. Les libellés de navigation Viewer desktop passent à
 une seule ligne avec une taille adaptée à la largeur du rail; le pseudo seul
 reste à droite de la cloche et les actifs officiels restent inchangés. Son
-déclencheur partagé est défini dans `dashboard-shell.css`, sans bordure décorative,
-avec un focus clavier piloté par les tokens du dashboard; la règle est globale
-pour garder le même affichage sur les écrans Viewer, Admin et vitrine. Compte
+déclencheur conserve le style du shell Viewer/Admin dans `dashboard-shell.css`,
+sans bordure décorative, avec un focus clavier piloté par les tokens du dashboard.
+La vitrine applique le style public du déclencheur commun défini dans
+`account-menu.css`; le panneau et les actions du menu restent partagés. Compte
 affiche le solde français avec séparateurs de milliers et la date d’inscription
 en format long localisé.
 
@@ -2010,4 +2001,9 @@ La vitrine 1920 × 1080 utilise les PNG de coffre et de courbes lumineuses valid
 
 La vitrine affiche le règlement dans un document continu en modal. Le panneau d’acceptation à l’inscription réutilise le document sans fond interne, avec alignement à gauche et barre de défilement violette. L’affichage du règlement du dashboard reste séparé.
 
-Le pseudo du compte et son menu partagent leurs styles via `src/app/account-menu.css`, chargé depuis le layout global. Les parcours publics de contact, vérification d’adresse et récupération du mot de passe utilisent le thème vitrine et les fenêtres de succès ou d’erreur Skkup.
+Le panneau du menu de compte et son style de base public sont définis dans
+`src/app/account-menu.css`, chargé depuis le layout global. Le déclencheur et
+son libellé Viewer/Admin conservent leurs règles propres au shell dans
+`src/app/dashboard-shell.css`. Les parcours publics de contact, vérification
+d’adresse et récupération du mot de passe utilisent le thème vitrine et les
+fenêtres de succès ou d’erreur Skkup.

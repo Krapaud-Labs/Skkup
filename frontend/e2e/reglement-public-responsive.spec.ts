@@ -23,12 +23,16 @@ for (const viewport of [
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await mockSession(page);
     await mockReglement(page, { message: 'Contenu non disponible' }, 503);
-    await page.goto('/reglement', { waitUntil: 'domcontentloaded' });
+    await page.goto('/reglement', { waitUntil: 'networkidle' });
 
     await expect(page.locator('main').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: /Règlement du jeu|Game rules/ }).first()).toBeVisible();
-    for (const heading of fallbackHeadings) {
-      await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    await expect(page.getByRole('heading', { name: fallbackHeadings[0] })).toBeVisible();
+    for (const index of [1, 2]) {
+      const articleInContents = page.getByRole('button', { name: fallbackHeadings[index] });
+      await expect(articleInContents).toBeVisible();
+      await articleInContents.click();
+      await expect(page.getByRole('heading', { name: fallbackHeadings[index] })).toBeVisible();
     }
     await expect(page.locator('header a[href="/"]')).toHaveCount(1);
     await expect(page.getByRole('link', { name: 'FAQ' })).toHaveAttribute('href', '/faq');
