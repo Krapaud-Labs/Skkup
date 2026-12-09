@@ -29,7 +29,8 @@ test('Google Chrome exposes the real desktop screen and managed bookmarks bar', 
   expect(initialWindow.outer.height).toBe(1000);
   expect(initialWindow.inner.width).toBeGreaterThan(0);
   expect(initialWindow.inner.height).toBeGreaterThan(0);
-  expect(initialWindow.inner.width).toBeLessThan(initialWindow.outer.width);
+  // Xvfb has no desktop window manager, so Chrome's client and outer widths
+  // can match. The managed bookmarks bar consumes vertical space instead.
   expect(initialWindow.inner.height).toBeLessThan(initialWindow.outer.height);
 
   const policyPage = await context.newPage();
