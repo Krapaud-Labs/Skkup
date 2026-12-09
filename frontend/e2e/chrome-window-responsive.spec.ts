@@ -35,15 +35,29 @@ test('Google Chrome exposes the real desktop screen and managed bookmarks bar', 
 
   const policyPage = await context.newPage();
   await policyPage.goto('chrome://policy');
-  await expect(policyPage.locator('body')).toContainText('BookmarkBarEnabled');
-  const policyText = await policyPage.locator('body').innerText();
-  const policyMatch = policyText.match(/BookmarkBarEnabled[\s\S]{0,240}true/i);
+  const readPolicyText = () => policyPage.evaluate(() => {
+    function collectText(root: ParentNode): string {
+      return [...root.childNodes].map((node) => {
+        const shadowText = node instanceof Element && node.shadowRoot
+          ? collectText(node.shadowRoot)
+          : '';
+        const childText = node instanceof Element ? collectText(node) : '';
+        return `${node.nodeType === Node.TEXT_NODE ? node.textContent ?? '' : ''} ${shadowText} ${childText}`;
+      }).join(' ');
+    }
+    return collectText(document.body).replace(/\s+/g, ' ').trim();
+  });
+  await expect.poll(readPolicyText).toContain('BookmarkBarEnabled');
+  const policyText = await readPolicyText();
+  const policyIndex = policyText.indexOf('BookmarkBarEnabled');
+  const policyExcerpt = policyText.slice(policyIndex, policyIndex + 1200);
+  const policyMatch = policyExcerpt.match(/\btrue\b/i);
   chromeEvidence.bookmarkBarPolicy = {
     name: 'BookmarkBarEnabled',
     value: Boolean(policyMatch),
-    excerpt: policyMatch?.[0] ?? policyText.replace(/\s+/g, ' ').slice(0, 1200),
+    excerpt: policyExcerpt,
   };
-  console.log('Chrome BookmarkBarEnabled policy evidence:', policyText.replace(/\s+/g, ' ').slice(0, 1200));
+  console.log('Chrome BookmarkBarEnabled policy evidence:', policyExcerpt);
   expect(policyMatch).not.toBeNull();
   await policyPage.close();
 
