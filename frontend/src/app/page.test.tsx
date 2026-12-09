@@ -68,7 +68,7 @@ test("n’affiche pas les libellés d’action dans les trois cartes Lots", () =
   expect(document.querySelector("#lots")?.textContent).not.toMatch(/Voir les streams|Consulter les tirages|Transparence/);
 });
 
-test("affiche les courbes générées et le coffre comme couches PNG distinctes du hero", () => {
+test("affiche les courbes générées optimisées et le coffre comme couches distinctes du hero", () => {
   render(<Home />);
   const artwork = document.querySelector('.skuup-home-hero-artwork');
   const images = Array.from(artwork?.querySelectorAll('img') ?? []);
@@ -78,7 +78,7 @@ test("affiche les courbes générées et le coffre comme couches PNG distinctes 
   expect(artwork?.getAttribute('aria-hidden')).toBe('true');
   expect(sources).toHaveLength(2);
   expect(images.every((image) => image.getAttribute('aria-hidden') === 'true')).toBe(true);
-  expect(sources[0]).toContain('/assets/marketing/hero/hero-light-curves-generated-v1.png');
+  expect(sources[0]).toContain('/assets/marketing/hero/hero-light-curves-generated-v1.webp');
   expect(sources[1]).toContain('/assets/marketing/hero/treasure-hero-integrated-shadow-v3.png');
   expect(sources[0]).not.toContain('/_next/image');
   expect(artwork?.querySelector('.skuup-home-hero-curves')).not.toBeNull();

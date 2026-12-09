@@ -308,13 +308,22 @@ au redimensionnement et lorsque la hauteur du contenu change. L'animation du
 chevron est désactivée lorsque `prefers-reduced-motion` est activé; son nom
 accessible est traduit en français et en anglais.
 
-Le hero de l’accueil utilise deux calques PNG de 1740 × 904 : les courbes
-lumineuses `hero-light-curves-generated-v1.png` et le coffre avec son ombre
+Le hero de l’accueil utilise deux calques de 1740 × 904 : les courbes
+lumineuses `hero-light-curves-generated-v1.webp` et le coffre avec son ombre
 intégrée `treasure-hero-integrated-shadow-v3.png`, référencés dans
-`src/app/page.tsx`. Le premier est servi directement avec `unoptimized`; le
-second passe par l’optimiseur Next.js. Les fichiers sources fournis restent dans
-`public/assets/marketing/hero/`, mais seuls ces deux calques sont rendus dans le
-hero. Le Dockerfile copie `frontend/public/` dans l’image de production.
+`src/app/page.tsx`. Le WebP sans perte remplace le PNG de 266 740 octets par un
+fichier de 139 986 octets, en conservant le canal alpha et les pixels visibles.
+Il est servi directement avec `unoptimized`; le coffre passe par l’optimiseur
+Next.js. Les anciens calques devenus inutilisés ont été retirés. Les deux assets
+hero versionnés reçoivent un cache source d’un an : le WebP des courbes est livré
+directement avec `Cache-Control: public, max-age=31536000, immutable`. Pour le
+coffre, la ressource PNG source a ce même cache immuable, puis l’optimiseur Next
+sert la variante demandée avec `Cache-Control: public, max-age=31536000,
+must-revalidate`; la réponse optimisée est donc cacheable un an, sans être
+marquée `immutable`. Une requête locale de 1920 px avec négociation WebP a
+retourné 63 762 octets (`image/webp`). Incrémenter la version dans le nom et
+mettre à jour la référence lorsqu’une image change. Le Dockerfile copie
+`frontend/public/` dans l’image de production.
 
 Les calques décoratifs sont superposés dans un artboard responsive de 1740 × 904 :
 les courbes restent derrière le coffre et les deux images portent `aria-hidden`.

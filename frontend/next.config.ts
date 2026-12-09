@@ -57,6 +57,18 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/assets/marketing/hero/hero-light-curves-generated-v1.webp",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
+        source: "/assets/marketing/hero/treasure-hero-integrated-shadow-v3.png",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
     ];
   },
 };
