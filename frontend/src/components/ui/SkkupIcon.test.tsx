@@ -65,7 +65,7 @@ describe("registre PNG des pictogrammes Skkup", () => {
     }
   });
 
-  it.each([17, 18, 24, 28, 34, 38, 42])("cadre le PNG cadeau à %ipx malgré ses marges transparentes", (size) => {
+  it.each([17, 18, 24, 28, 34, 38, 42])("cadre le PNG cadeau à %ipx sans recadrer son illustration", (size) => {
     const { container } = render(<SkkupIcon name="gift" size={size} />);
     const frame = container.querySelector<HTMLElement>(".skuup-gift-icon-frame");
     const image = container.querySelector<HTMLImageElement>("img.skuup-generated-icon");
@@ -73,8 +73,8 @@ describe("registre PNG des pictogrammes Skkup", () => {
     expect(frame?.style.getPropertyValue("--skuup-icon-size")).toBe(`${size}px`);
     expect(image?.getAttribute("width")).toBe(String(size));
     expect(image?.getAttribute("height")).toBe(String(size));
-    expect(sharedIconCss).toMatch(/\.skuup-gift-icon-frame \{[^}]*overflow: hidden;[^}]*\}/);
-    expect(sharedIconCss).toMatch(/\.skuup-gift-icon-frame > \.skuup-generated-icon \{[^}]*top: 50%;[^}]*left: 50%;[^}]*width: 166%;[^}]*height: 166%;[^}]*max-width: none;[^}]*transform: translate\(-50%, -50%\);[^}]*\}/);
+    expect(sharedIconCss).toMatch(/\.skuup-gift-icon-frame \{[^}]*width: var\(--skuup-icon-size, 24px\);[^}]*height: var\(--skuup-icon-size, 24px\);[^}]*overflow: visible;[^}]*\}/);
+    expect(sharedIconCss).toMatch(/\.skuup-gift-icon-frame > \.skuup-generated-icon \{[^}]*inset: 0;[^}]*width: 100%;[^}]*height: 100%;[^}]*max-width: 100%;[^}]*object-fit: contain;[^}]*\}/);
   });
 
   it.each([

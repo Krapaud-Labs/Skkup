@@ -54,7 +54,7 @@ for (const viewport of [
     await mockSession(page, session);
     const registrationBodies: unknown[] = [];
     await mockRegistration(page, registrationBodies, session);
-    await page.goto('/inscription', { waitUntil: 'domcontentloaded' });
+    await page.goto('/inscription', { waitUntil: 'networkidle' });
 
     const modal = page.getByRole('dialog', { name: /règlement|game rules/i });
     await expect(modal).toBeVisible();
@@ -67,7 +67,8 @@ for (const viewport of [
 
     await acceptation.focus();
     await expect(acceptation).toBeFocused();
-    await acceptation.check();
+    await acceptation.click();
+    await expect(acceptation).toBeChecked();
     await expect(continuer).toBeEnabled();
     await continuer.click();
     await expect(modal).toBeHidden();
@@ -75,7 +76,9 @@ for (const viewport of [
 
     await fillValidForm(page);
     await page.getByRole('button', { name: /Je crée mon compte|Create my account/ }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/verifier-email\?inscription=1$/);
+    await expect(page.getByRole('heading', { name: /Vérifier l’adresse e-mail|Verify your email address/ })).toBeVisible();
+    await expect(page.getByText(/Ouvre le lien de vérification reçu|Open the verification link/)).toBeVisible();
     expect(registrationBodies).toEqual([{ email: 'qa-inscription@example.test', motDePasse: 'MotDePasseQA2026!', pseudo: 'qa-inscription', accepteReglement: true }]);
   });
 }

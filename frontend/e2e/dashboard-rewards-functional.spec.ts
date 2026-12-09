@@ -97,14 +97,16 @@ test("valide le rendu fr, les filtres et le parcours de carte", async ({
     page.getByRole("heading", { name: "Récompenses" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("tablist", { name: "Filtres des récompenses" }),
-  ).toBeAttached();
+    page.getByRole("heading", { name: "Collection de cartes à gratter" }),
+  ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Carte classique" }).first(),
+    page.getByRole("heading", { name: "Détail d’une carte" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sélectionner Carte de récompense" }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /historique/i })).toHaveCount(0);
-  await expect(page.getByRole("tabpanel")).toBeAttached();
-  await page.getByRole("tabpanel").getByRole("button", { name: "Gratter maintenant" }).click();
+  await page.getByRole("button", { name: "Gratter la carte" }).click();
   const modal = page.getByRole("dialog", { name: "Gratte pour découvrir" });
   await expect(modal).toBeVisible();
   await expect(modal.locator(".skuup-scratch-modal-reveal")).toContainText("+25 points");
@@ -158,10 +160,13 @@ test("valide le rendu anglais et le responsive mobile", async ({ page }) => {
   await openPage(page, "en");
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole("heading", { name: "Rewards" })).toBeVisible();
-  await expect(page.getByLabel("Reward filters")).toBeAttached();
-  await expect(page.getByText("Your balance")).toBeVisible();
-  await expect(page.locator("body")).toHaveCSS("overflow-x", "visible");
-  const scratchButton = page.getByRole("tabpanel").getByRole("button", { name: "Scratch now" });
+  await expect(
+    page.getByRole("heading", { name: "Scratch card collection" }),
+  ).toBeVisible();
+  await expect(page.getByText("Total collection")).toBeVisible();
+  const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(documentWidth).toBeLessThanOrEqual(390);
+  const scratchButton = page.getByRole("button", { name: "Scratch the card" });
   await scratchButton.scrollIntoViewIfNeeded();
   const receivesPointer = await scratchButton.evaluate((element) => {
     const rect = element.getBoundingClientRect();

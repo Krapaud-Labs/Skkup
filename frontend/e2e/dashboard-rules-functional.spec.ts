@@ -42,25 +42,29 @@ test("valide le règlement dashboard français et sa clause extension", async ({
 }) => {
   await openPage(page, "fr");
   await expect(
-    page.getByRole("heading", { name: "Règlement du jeu" }),
+    page.getByRole("heading", { name: "Document du règlement" }),
   ).toBeVisible();
-  await expect(page.getByRole("note")).toHaveCount(0);
+  const contents = page.getByRole("navigation", { name: "Sommaire du règlement" });
+  await expect(contents.getByRole("button")).toHaveCount(12);
+  await contents.getByRole("button", { name: /Article 3\. Obtention des points et des tickets/ }).click();
+  await expect(page.getByRole("heading", { name: /Article 3\. Obtention des points et des tickets/ })).toBeVisible();
   await expect(
     page.getByText("En version 1.0, seuls les visionnages actifs reconnus", {
       exact: false,
     }),
   ).toBeVisible();
-  await expect(page.locator("h2")).toHaveCount(12);
 });
 
 test("valide le règlement dashboard anglais et les liens internes", async ({
   page,
 }) => {
   await openPage(page, "en");
-  await expect(page.getByRole("heading", { name: "Game rules" })).toBeVisible();
-  await expect(page.getByRole("note")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Rules document" })).toBeVisible();
+  const contents = page.getByRole("navigation", { name: "Rules table of contents" });
+  await expect(contents.getByRole("button")).toHaveCount(12);
+  await contents.getByRole("button", { name: /Article 3\. Earning points and tickets/ }).click();
+  await expect(page.getByRole("heading", { name: /Article 3\. Earning points and tickets/ })).toBeVisible();
   await expect(
     page.getByText("In version 1.0, only active viewing recognised", { exact: false }),
   ).toBeVisible();
-  await expect(page.locator("h2")).toHaveCount(12);
 });

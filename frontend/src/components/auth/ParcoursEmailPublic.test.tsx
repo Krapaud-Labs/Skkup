@@ -3,6 +3,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { confirmerAdresseEmail, confirmerReinitialisationMotDePasse, demanderReinitialisationMotDePasse, recupererSession } from "@/lib/auth";
 import { ParcoursEmailPublic } from "./ParcoursEmailPublic";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 vi.mock("@/lib/auth", () => ({
   confirmerAdresseEmail: vi.fn(),
   confirmerReinitialisationMotDePasse: vi.fn(),

@@ -103,27 +103,35 @@ async function openPage(
   await page.goto("/admin", { waitUntil: "domcontentloaded" });
 }
 
-test("valide le cockpit admin français, les tableaux et la navigation", async ({
+test("valide le cockpit admin français, les listes et la navigation", async ({
   page,
 }) => {
   await openPage(page, "fr");
   await expect(
     page.getByRole("heading", { name: "Administration Skkup" }),
   ).toBeVisible();
-  await expect(page.getByRole("table").first()).toBeVisible();
-  await expect(page.getByText("Tirage QA").first()).toBeVisible();
+  const raffles = page.getByRole("group", { name: "Tirages à piloter" });
+  await expect(raffles).toBeVisible();
+  await expect(raffles.getByRole("link", { name: /Tirage QA/ })).toHaveAttribute(
+    "href",
+    "/admin/raffles?raffle=raffle-qa",
+  );
   await expect(
     page.getByRole("link", { name: "Voir tous les tirages" }),
   ).toHaveAttribute("href", "/admin/raffles");
 });
 
-test("valide le cockpit admin anglais et le format de date", async ({
+test("valide le cockpit admin anglais et ses groupes de pilotage", async ({
   page,
 }) => {
   await openPage(page, "en");
+  const draws = page.getByRole("group", { name: "Draws to manage" });
+  await expect(draws).toBeVisible();
+  await expect(draws.getByRole("link", { name: /Tirage QA/ })).toHaveAttribute(
+    "href",
+    "/admin/raffles?raffle=raffle-qa",
+  );
   await expect(
-    page.getByRole("heading", { name: "Skkup administration" }),
-  ).toBeVisible();
-  await expect(page.getByText("View all draws").first()).toBeVisible();
-  await expect(page.getByText("10/20/26").first()).toBeAttached();
+    page.getByRole("link", { name: "View all draws" }),
+  ).toHaveAttribute("href", "/admin/raffles");
 });
