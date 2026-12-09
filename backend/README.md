@@ -509,15 +509,27 @@ aléatoire d'une carte sans créditer les points ni créer de ticket. Le résult
 est transmis uniquement à l'appel de préparation; les lectures ordinaires de
 `GET /me/scratch-cards` masquent les champs réservés tant que la carte n'est
 pas validée. Une nouvelle préparation retourne le même résultat et ne permet
-pas de relancer le tirage.
+pas de relancer le tirage. Un gain `TICKET` sur une carte Classic (`streakPalier`
+inférieur à 14) est exposé comme `scratch_card`; sur une carte Premium, il
+reste un `ticket` de tirage. Une carte Classic gagnée crée, dans la transaction
+du grattage, une nouvelle carte non préparée au même palier Classic. La réponse
+retourne `carteAGratterCree: true` pour ce gain, tandis que `ticketCree` reste
+réservé aux participations aux tirages. La répartition Classic suit
+`docs/01-features.md`: 30 % sans gain, 15 % à +5 points, 10 % à +10 points,
+5 % à +15 points et 40 % pour une nouvelle carte Classic. Le tirage Premium
+garde son comportement actuel.
 
 `POST /me/scratch-cards/:id/scratch` valide atomiquement la carte préparée,
-crédite le gain ou le ticket, puis marque la carte comme utilisée. Les clients
+crédite le gain, crée une carte Classic supplémentaire ou attribue le ticket
+de tirage, puis marque la carte comme utilisée. Les clients
 qui appellent directement l'ancienne route sans préparation gardent le même
 comportement en une requête. Le seuil visuel de 90 % est appliqué par
 l'interface; les gains et leur attribution restent calculés et validés par
 l'API. Si le tirage réservé n'est plus ouvert au moment de la validation, la
-carte est convertie en points selon son palier.
+carte Premium est convertie en points selon son palier. Une carte Classic
+gagnée est créée dans la même transaction que la validation de sa carte source;
+une nouvelle tentative sur la carte déjà utilisée ne peut donc pas créer une
+seconde carte bonus.
 
 Les sessions invalidées par le détecteur déjà configuré des cinq intervalles
 heartbeat identiques consécutifs créent dans la même transaction un signalement

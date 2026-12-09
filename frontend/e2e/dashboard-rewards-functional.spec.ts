@@ -26,6 +26,7 @@ async function openPage(
   page: import("@playwright/test").Page,
   locale: "fr" | "en",
   cards: typeof card[] = [card],
+  selectedCard: typeof card = card,
 ) {
   // Toute route backend non explicitement simulée reste bloquée pendant l'e2e.
   // Les fixtures propres à la page ci-dessous, enregistrées ensuite, prennent
@@ -57,11 +58,11 @@ async function openPage(
       body: JSON.stringify(cards),
     }),
   );
-  await page.route("**/me/scratch-cards/qa-card/prepare", (route) =>
+  await page.route(`**/me/scratch-cards/${selectedCard.id}/prepare`, (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ carte: card }),
+      body: JSON.stringify({ carte: selectedCard }),
     }),
   );
   await page.route("**/me/raffle-tickets**", (route) =>
@@ -140,6 +141,47 @@ test("valide le rendu fr, les filtres et le parcours de carte", async ({
   await page.getByRole("button", { name: "Gratter automatiquement" }).click();
   await expect(modal.locator(".skuup-scratch-modal-reveal")).toHaveAttribute("aria-hidden", "false");
   await expect(page.locator(".skuup-viewer-notification-toast")).toContainText("+25 points");
+});
+
+test("annonce un gain Classic de ticket à gratter", async ({ page }) => {
+  const scratchCard = { ...card, gainType: "SCRATCH_CARD", gainMontant: 1 };
+  const bonusCard = { ...card, id: "qa-bonus-card", gainType: null, gainMontant: null };
+  await openPage(page, "fr", [scratchCard], scratchCard);
+  let chargementsCartes = 0;
+  await page.route("**/me/scratch-cards", (route) => {
+    chargementsCartes += 1;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(chargementsCartes === 1 ? [scratchCard] : [
+        { ...scratchCard, grattee: true, gratteeAt: "2026-10-11T18:00:00.000Z" },
+        bonusCard,
+      ]),
+    });
+  });
+  await page.route("**/me/scratch-cards/qa-card/scratch", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        carte: {
+          ...scratchCard,
+          grattee: true,
+          gratteeAt: "2026-10-11T18:00:00.000Z",
+        },
+        ticketCree: false,
+        carteAGratterCree: true,
+      }),
+    }),
+  );
+
+  await page.getByRole("button", { name: "Gratter la carte" }).click();
+  const modal = page.getByRole("dialog", { name: "Gratte pour découvrir" });
+  await expect(modal.locator(".skuup-scratch-modal-reveal")).toContainText("Carte à gratter");
+  await page.getByRole("button", { name: "Gratter automatiquement" }).click();
+  await expect(page.locator(".skuup-viewer-notification-toast")).toContainText("Carte à gratter");
+  await expect(page.locator(".skuup-rewards-collection-scroll .skuup-scratch-card")).toHaveCount(1);
+  await expect(page.locator(".skuup-secondary-kpi-strip")).toContainText("2 cartes");
 });
 
 test("aligne la collection sur le détail desktop sans perdre son scroll avec 18 cartes", async ({ page }) => {

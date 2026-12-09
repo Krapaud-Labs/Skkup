@@ -1079,7 +1079,14 @@ x=187..1260, y=544..811, aire 282545 px et centroïde
 et centroïde (724,509; 741,498), dans le repère natif 1448 × 1086. Les profils
 horizontaux du test valident les courbes asymétriques de chaque plaque. Le
 revêtement du Canvas est argent uni à reflets gris subtils, sans hachures, avec
-un libellé anthracite lisible. `scratch-card-assets.test.ts` vérifie le choix du
+un libellé anthracite lisible. Les probabilités des gains Classic suivent le
+contrat produit: 30 % aucun gain, 15 % +5 points, 10 % +10 points, 5 % +15
+points et 40 % une nouvelle carte Classic à gratter. Le type `scratch_card`
+ajoute cette carte à l'inventaire et s'affiche « Carte à gratter »; le gain
+`ticket` des cartes Premium reste un ticket de tirage. Les tests
+`scratch-card-reward.test.ts` et `dashboard-rewards-functional.spec.ts` vérifient
+le libellé Classic; le test unitaire distingue aussi le libellé Premium en
+français et en anglais. `scratch-card-assets.test.ts` vérifie le choix du
 PNG et l'existence des deux illustrations et de leurs masques. Home affiche au
 plus les trois premières cartes API avec leur image,
 dans l’ordre de l’inventaire, et garde le CTA lié à l’action réelle.
@@ -1941,6 +1948,10 @@ illustrations de tirages sont agrandis selon les proportions de référence. Le
 split Tirages desktop est borné à la hauteur normalisée de la référence. Le
 KPI « Tickets acquis » de Récompenses affiche le total et l’unité, sans panneau
 inférieur redondant ni mention « obtenus » dans la pastille.
+
+Dans Récompenses, un gain Classic de type ticket crée une nouvelle carte à
+gratter Classic. Le centre recharge alors l’inventaire pour afficher la carte
+bonus immédiatement; les tickets de tirage Premium gardent leur parcours dédié.
 
 Sur le Viewer desktop, le titre localisé de la route courante est affiché à
 gauche dans la barre supérieure, tandis que les notifications et le menu du

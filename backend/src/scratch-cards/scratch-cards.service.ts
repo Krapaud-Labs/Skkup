@@ -26,13 +26,32 @@ function pointsPourPalier(streakPalier: number): number {
   return POINTS_GAIN_CARTE_PAR_PALIER[streakPalier] ?? POINTS_GAIN_CARTE_DEFAUT;
 }
 
-type TypeGain = 'points' | 'ticket' | 'rien';
+type TypeGain = 'points' | 'ticket' | 'scratch_card' | 'rien';
 
-function tirerGain(): TypeGain {
+const PALIER_CLASSIC_MAX = 14;
+
+function estCarteClassic(streakPalier: number): boolean {
+  return streakPalier < PALIER_CLASSIC_MAX;
+}
+
+function typeGainTicketPourCarte(streakPalier: number): TypeGain {
+  return estCarteClassic(streakPalier) ? 'scratch_card' : 'ticket';
+}
+
+function tirerGainPremium(): TypeGain {
   const tirage = randomInt(100);
   if (tirage < 70) return 'points';
   if (tirage < 95) return 'rien';
   return 'ticket';
+}
+
+function tirerGainClassic(): { type: TypeGain; montant: number } {
+  const tirage = randomInt(100);
+  if (tirage < 30) return { type: 'rien', montant: 0 };
+  if (tirage < 45) return { type: 'points', montant: 5 };
+  if (tirage < 55) return { type: 'points', montant: 10 };
+  if (tirage < 60) return { type: 'points', montant: 15 };
+  return { type: 'scratch_card', montant: 1 };
 }
 
 @Injectable()
@@ -73,11 +92,33 @@ export class ScratchCardsService {
       throw new ConflictException('Cette carte a déjà été grattée.');
     }
     if (carte.gainPrepareAt) {
-      return { carte: { ...carte, gainType: carte.gainType?.toLowerCase() ?? null } };
+      const gainType =
+        carte.gainType === 'TICKET' && estCarteClassic(carte.streakPalier)
+          ? 'scratch_card'
+          : (carte.gainType?.toLowerCase() ?? null);
+      return { carte: { ...carte, gainType } };
     }
 
-    const pointsGain = pointsPourPalier(carte.streakPalier);
-    let typeGain: TypeGain = carte.gainType === 'TICKET' ? 'ticket' : tirerGain();
+    const classic = estCarteClassic(carte.streakPalier);
+    const gainPrepare =
+      carte.gainType === 'TICKET'
+        ? { type: typeGainTicketPourCarte(carte.streakPalier), montant: 1 }
+        : classic
+          ? tirerGainClassic()
+          : (() => {
+              const type = tirerGainPremium();
+              return {
+                type,
+                montant:
+                  type === 'points'
+                    ? pointsPourPalier(carte.streakPalier)
+                    : type === 'ticket'
+                      ? 1
+                      : 0,
+              };
+            })();
+    let typeGain = gainPrepare.type;
+    let gainMontantPrepare = gainPrepare.montant;
     if (typeGain === 'ticket') {
       const tirageOuvert = await this.prisma.raffle.findFirst({
         where: {
@@ -87,11 +128,13 @@ export class ScratchCardsService {
         select: { id: true },
         orderBy: { dateTirage: 'asc' },
       });
-      if (!tirageOuvert) typeGain = 'points';
+      if (!tirageOuvert) {
+        typeGain = 'points';
+        gainMontantPrepare = pointsPourPalier(carte.streakPalier);
+      }
     }
 
     const gainTypePrepare = typeGain.toUpperCase();
-    const gainMontantPrepare = typeGain === 'points' ? pointsGain : typeGain === 'ticket' ? 1 : 0;
     const marqueurPreparation = new Date();
     await this.prisma.scratchCard.updateMany({
       where: { id: cardId, userId, grattee: false, gainPrepareAt: null },
@@ -116,7 +159,12 @@ export class ScratchCardsService {
     if (!preparee.gainPrepareAt) {
       throw new ConflictException('La carte n’a pas pu être préparée.');
     }
-    return { carte: { ...preparee, gainType: preparee.gainType?.toLowerCase() ?? null } };
+    return {
+      carte: {
+        ...preparee,
+        gainType: preparee.gainType?.toLowerCase() ?? null,
+      },
+    };
   }
 
   async gratter(userId: string, cardId: string) {
@@ -138,18 +186,22 @@ export class ScratchCardsService {
       throw new ConflictException('Cette carte a déjà été grattée.');
     }
 
-    const typeGainReserve: TypeGain = carte.gainType === 'TICKET'
-      ? 'ticket'
-      : carte.gainType === 'RIEN'
-        ? 'rien'
-        : 'points';
+    const typeGainReserve: TypeGain =
+      carte.gainType === 'SCRATCH_CARD' ||
+      (carte.gainType === 'TICKET' && estCarteClassic(carte.streakPalier))
+        ? 'scratch_card'
+        : carte.gainType === 'TICKET'
+          ? 'ticket'
+          : carte.gainType === 'RIEN'
+            ? 'rien'
+            : 'points';
     // A reserved ticket uses gainMontant=1 as its ticket marker. If the
     // raffle closes before finalization, its fallback value must come from
     // the card's streak tier rather than that marker.
     const pointsGain =
       typeGainReserve === 'ticket'
         ? pointsPourPalier(carte.streakPalier)
-        : carte.gainMontant ?? pointsPourPalier(carte.streakPalier);
+        : (carte.gainMontant ?? pointsPourPalier(carte.streakPalier));
 
     const resultat = await this.prisma.$transaction(async (tx) => {
       // Solde après crédit, conservé pour la notification temps réel
@@ -212,6 +264,7 @@ export class ScratchCardsService {
       }
 
       let ticketCree = false;
+      let carteAGratterCree = false;
       if (typeGain === 'ticket') {
         // `dateTirage` encore à venir en plus du statut OUVERT : un
         // tirage dont l'heure est dépassée est sur le point d'être
@@ -243,13 +296,24 @@ export class ScratchCardsService {
           soldePoints = utilisateur.soldePoints;
           pointsCredites = pointsGain;
         }
+      } else if (typeGain === 'scratch_card') {
+        await tx.scratchCard.create({
+          data: { userId, streakPalier: carte.streakPalier },
+        });
+        carteAGratterCree = true;
       }
 
       const carteMiseAJour = await tx.scratchCard.findUniqueOrThrow({
         where: { id: cardId },
       });
 
-      return { carte: carteMiseAJour, ticketCree, soldePoints, pointsCredites };
+      return {
+        carte: carteMiseAJour,
+        ticketCree,
+        carteAGratterCree,
+        soldePoints,
+        pointsCredites,
+      };
     });
 
     if (resultat.soldePoints !== null) {
@@ -260,6 +324,10 @@ export class ScratchCardsService {
       });
     }
 
-    return { carte: resultat.carte, ticketCree: resultat.ticketCree };
+    return {
+      carte: resultat.carte,
+      ticketCree: resultat.ticketCree,
+      carteAGratterCree: resultat.carteAGratterCree,
+    };
   }
 }
