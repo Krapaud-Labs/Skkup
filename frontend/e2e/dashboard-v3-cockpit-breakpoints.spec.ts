@@ -55,8 +55,12 @@ test('admin overview keeps KPI and operations grids responsive by viewport width
         operations: countColumns('.skuup-admin-dashboard-grid'),
         sharedIconSize: (() => {
           const shell = document.querySelector('.skuup-dashboard-host')!;
-          const token = getComputedStyle(shell).getPropertyValue('--dashboard-kpi-icon-size').trim()
-            || getComputedStyle(document.documentElement).getPropertyValue('--dashboard-kpi-icon-size').trim();
+          const styles = getComputedStyle(shell);
+          const tokenName = window.innerWidth > 900
+            ? '--dashboard-kpi-icon-size-wide'
+            : '--dashboard-kpi-icon-size';
+          const token = styles.getPropertyValue(tokenName).trim()
+            || getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim();
           return Number.parseFloat(token) * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
         })(),
         illustration: (() => {

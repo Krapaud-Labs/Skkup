@@ -90,14 +90,14 @@ test("valide le compte anglais et le formulaire de sécurité", async ({
     "/dashboard/extension",
   );
   await expect(
-    page.getByRole("heading", { name: "Account security" }),
+    page.getByRole("heading", { name: "Change your password" }),
   ).toBeVisible();
   await page.getByLabel("Current password").fill("CurrentPassword123!");
   await page.getByLabel("New password", { exact: true }).fill("NewPassword123!");
   await page.getByLabel("Confirm new password").fill("DifferentPassword123!");
-  await page.getByRole("button", { name: "Change password" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("The two new passwords do not match.", { exact: true })).toBeVisible();
   await page.getByLabel("Confirm new password").fill("NewPassword123!");
-  await page.getByRole("button", { name: "Change password" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/connexion\?motDePasseChange=1$/);
 });

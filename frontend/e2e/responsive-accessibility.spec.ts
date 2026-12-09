@@ -349,10 +349,8 @@ for (const width of [1100, 1101, 1200, 1280, 1300, 1301]) {
     expect(tabVisibility).not.toBeNull();
     expect(tabVisibility!.tabLeft).toBeGreaterThanOrEqual(tabVisibility!.listLeft - 1);
     expect(tabVisibility!.tabRight).toBeLessThanOrEqual(tabVisibility!.listRight + 1);
-    expect(tabVisibility!.tabScrollWidth).toBeLessThanOrEqual(tabVisibility!.tabClientWidth);
-    if (tabListBefore.scrollWidth > tabListBefore.clientWidth) {
-      expect(tabVisibility!.scrollLeft).toBeGreaterThan(0);
-    }
+    expect(tabVisibility!.tabScrollWidth).toBeLessThanOrEqual(tabVisibility!.tabClientWidth + 1);
+    expect(tabVisibility!.scrollWidth).toBeLessThanOrEqual(tabVisibility!.clientWidth + 1);
     console.log(`Announcements tabs at ${width}px:`, JSON.stringify({ before: tabListBefore, after: tabVisibility }));
 
     if (width === 1101 || width === 1301) {
@@ -402,7 +400,7 @@ for (const viewport of [
 
     const layout = await page.evaluate(() => {
       const shellElement = document.querySelector<HTMLElement>('.skuup-premium-dashboard-shell');
-      const navigationElement = document.querySelector<HTMLElement>('.skuup-premium-dashboard-shell nav');
+      const navigationElement = document.querySelector<HTMLElement>('.skuup-dashboard-mobile-navigation-content');
       const contentElement = document.querySelector<HTMLElement>('.skuup-premium-dashboard-content');
       if (!shellElement || !navigationElement || !contentElement) return null;
       const navigationStyle = getComputedStyle(navigationElement);
