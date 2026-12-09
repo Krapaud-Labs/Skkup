@@ -27,6 +27,15 @@ async function openPage(
   locale: "fr" | "en",
   cards: typeof card[] = [card],
 ) {
+  // Toute route backend non explicitement simulée reste bloquée pendant l'e2e.
+  // Les fixtures propres à la page ci-dessous, enregistrées ensuite, prennent
+  // priorité sur ce garde-fou.
+  const bloquerRouteBackendNonFixture = (route: import("@playwright/test").Route) => {
+    console.warn(`[e2e] Route backend bloquée sans fixture : ${route.request().method()} ${route.request().url()}`);
+    return route.abort();
+  };
+  await page.route("http://localhost:3001/**", bloquerRouteBackendNonFixture);
+  await page.route("http://127.0.0.1:3001/**", bloquerRouteBackendNonFixture);
   await page.route("**/auth/session", (route) =>
     route.fulfill({
       status: 200,
@@ -66,6 +75,24 @@ async function openPage(
         total: 0,
         totalPages: 1,
       }),
+    }),
+  );
+  await page.route("**/viewer/announcements/unread-count", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        publishedCount: 0,
+        readPublishedCount: 0,
+        publishedSetFingerprint: "a".repeat(64),
+      }),
+    }),
+  );
+  await page.route("**/viewer/announcements", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ items: [], nextCursor: null }),
     }),
   );
   await page.addInitScript(

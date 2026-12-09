@@ -289,7 +289,6 @@ export function CentreRecompenses() {
           card={carteModal}
           english={anglais}
           artwork={visuelCarteRecompense(carteModal)}
-          scratchArea={{ left: 11, top: 48, width: 78, height: 28 }}
           onClose={() => setCarteModal(null)}
           onPrepare={() => preparer(carteModal)}
           onReveal={() => gratter(carteModal)}

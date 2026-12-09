@@ -1060,12 +1060,28 @@ ouvre le modal. Le parcours de carte prépare d'abord la récompense, puis la
 révèle après grattage manuel ou automatique; sa validation reste côté API. Les
 seuls assets de carte autorisés dans la collection et son modal sont
 `scratch-ticket-classic.png` (paliers inférieurs à 14) et
-`scratch-ticket-premium.png` (paliers de 14 et plus). La collection affiche
-directement l’image retenue; le modal dessine un voile Canvas dans une zone
-géométrique commune aux deux tickets. La progression de 90 % ne dépend pas
-d’un masque PNG supplémentaire. Le test
-`scratch-card-assets.test.ts` vérifie le choix du PNG et l’existence des deux
-assets. Home affiche au plus les trois premières cartes API avec leur image,
+`scratch-ticket-premium.png` (paliers de 14 et plus). Chaque ticket possède
+son masque alpha natif, `scratch-ticket-classic-foil-mask.png` ou
+`scratch-ticket-premium-foil-mask.png`, de 1448 × 1086 pixels. Le même masque
+sert au découpage CSS du voile et du gain ainsi qu'au décompte des pixels
+grattés dans le Canvas; la progression de 90 % porte sur la plaque dorée
+mesurée dans l'illustration. Le gain est positionné au centroïde du masque,
+sans fond CSS jaune sous le texte. Les centroïdes Classic et Premium sont
+respectivement (49,966 %, 62,385 %) et (50,035 %, 68,277 %) de l'image.
+`scratch-card-mask.test.ts` contrôle les limites alpha externes, sept profils
+intérieurs pour Classic et huit pour Premium, la surface du masque et le
+centroïde par rapport au gain. Les profils sont mesurés dans l'illustration à
+l'intérieur du filet décoratif; les reflets dorés du pourtour ne sont pas pris
+pour la zone à gratter. Les deux contours suivent le bord intérieur du filet
+avec un léger retrait pour préserver la bordure dorée. Classic mesure
+x=187..1260, y=544..811, aire 282545 px et centroïde
+(723,498; 677,496); Premium mesure x=145..1304, y=613..870, aire 288769 px
+et centroïde (724,509; 741,498), dans le repère natif 1448 × 1086. Les profils
+horizontaux du test valident les courbes asymétriques de chaque plaque. Le
+revêtement du Canvas est argent uni à reflets gris subtils, sans hachures, avec
+un libellé anthracite lisible. `scratch-card-assets.test.ts` vérifie le choix du
+PNG et l'existence des deux illustrations et de leurs masques. Home affiche au
+plus les trois premières cartes API avec leur image,
 dans l’ordre de l’inventaire, et garde le CTA lié à l’action réelle.
 La donnée `grattee` commande le voile discret et le badge de l’état utilisé.
 Ces deux PNG sont servis statiquement par Next.js depuis
@@ -1484,6 +1500,8 @@ Le contrôle `npm run test:e2e` lance un smoke test Chromium sur ordinateur et m
 Le contrôle complémentaire `npm run test:e2e:chrome-responsive` utilise la version stable de Google Chrome (`channel: chrome`) en fenêtre visible, sans émulation du viewport (`viewport: null`). Il est prévu pour Linux sous Xvfb 1600×1200×24, avec une fenêtre Chrome de 1440×1000 et la stratégie Chrome `BookmarkBarEnabled: true`. `QA_PORT` choisit le port du serveur Next (3100 par défaut). Sa configuration découvre uniquement `e2e/chrome-window-responsive.spec.ts`; la configuration générale `playwright.config.ts` exclut uniquement ce fichier, afin que le smoke réel ne soit pas rejoué avec un viewport émulé ni sans la policy Chrome. Le smoke mesure `screen`, `outerWidth/outerHeight` et `innerWidth/innerHeight`, confirme la politique de barre de favoris, puis vérifie `/`, `/tirages` et `/reglement` ainsi que le passage réel autour du breakpoint CSS de 900 px. Les probes de breakpoint redimensionnent la fenêtre Chrome via CDP, sans viewport Playwright émulé, puis restaurent la largeur initiale. Chaque exécution complète écrit et attache `chrome-responsive-evidence.json` sous `test-results/chrome-responsive`, avec la géométrie d’écran/fenêtre, `devicePixelRatio`, la valeur de `BookmarkBarEnabled`, les mesures des routes et les mesures de breakpoint. Ce JSON est l’artefact de preuve disponible après un run vert; il ne représente pas une capture d’écran de l’interface Chrome. Ce contrôle ajoute une observation de la fenêtre Chrome et ne remplace ni ne retire les tests de la suite intégrale `npm run test:e2e`.
 
 Les parcours fonctionnels ciblés suivent les contrats UI actuels sans retirer de couverture métier : l’inscription vérifie le POST de création puis l’écran `/verifier-email?inscription=1`; la participation à un tirage vérifie le POST réussi et la disparition du bouton « Participer »; le règlement public utilise les boutons de sommaire pour sélectionner les articles 3 et 12; le cockpit Admin vérifie ses groupes de pilotage et liens vers le tirage; les récompenses suivent la collection, le détail de carte, le CTA de grattage et la confirmation. Ces scénarios sont définis dans `inscription-reglement.spec.ts`, `dashboard-raffles-functional.spec.ts`, `reglement-public-responsive.spec.ts`, `admin-cockpit-functional.spec.ts` et `dashboard-rewards-functional.spec.ts` et s’exécutent toujours dans la suite complète.
+
+Le scénario `dashboard-rewards-functional.spec.ts` utilise des fixtures explicites pour la session, le profil, les cartes, les tickets et les annonces, dont `/viewer/announcements/unread-count`. Un garde réseau journalise puis bloque les requêtes vers l’API locale sur les ports 3001 qui ne correspondent pas à une fixture, afin que le parcours n’envoie pas de trafic réel au backend.
 
 Les E2E des destinations publiques, du compte, de l’activité, du règlement et des tirages suivent les libellés, routes et interactions rendus par les composants actuels. Les assertions de focus mobile ouvrent le menu repliable avant d’auditer ses liens; les fixtures du cockpit reproduisent l’imbrication CSS du shell Admin. Ces ajustements gardent les contrôles fonctionnels et responsive dans la suite Playwright complète.
 

@@ -1,19 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import Image from "next/image";
 import type { CarteAGratter } from "@/lib/dashboard";
 import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
-import { dispositionIllustrationCarteParPalier, illustrationCarteParPalier } from "@/lib/scratch-card-reward";
+import { dispositionIllustrationCarteParPalier, illustrationCarteParPalier, masqueGrattageCarteParPalier } from "@/lib/scratch-card-reward";
 import "./ScratchCardModal.css";
-
-type ScratchArea = { left: number; top: number; width: number; height: number };
 
 type ScratchCardModalProps = {
   card: CarteAGratter;
   english: boolean;
   artwork?: string;
-  scratchArea?: ScratchArea;
   onClose: () => void;
   onPrepare: () => Promise<string>;
   onReveal: () => Promise<string>;
@@ -22,11 +20,12 @@ type ScratchCardModalProps = {
 type Phase = "preparing" | "ready" | "scratching" | "validating" | "revealed" | "error";
 
 /** Modal de grattage : la récompense définitive n'apparaît qu'après validation par l'API. */
-export function ScratchCardModal({ card, english, artwork, scratchArea, onClose, onPrepare, onReveal }: ScratchCardModalProps) {
+export function ScratchCardModal({ card, english, artwork, onClose, onPrepare, onReveal }: ScratchCardModalProps) {
   const illustration = dispositionIllustrationCarteParPalier(card.streakPalier);
+  const foilMask = masqueGrattageCarteParPalier(card.streakPalier);
   const revealCentre = illustration.reveal;
-  const zone = scratchArea ?? illustration.zone;
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const maskSourceRef = useRef<HTMLImageElement>(null);
   const maskCanvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
@@ -42,46 +41,40 @@ export function ScratchCardModal({ card, english, artwork, scratchArea, onClose,
   const [phase, setPhase] = useState<Phase>("preparing");
   const [progress, setProgress] = useState(0);
   const [maskReady, setMaskReady] = useState(false);
+  const [maskLoadError, setMaskLoadError] = useState<string | null>(null);
   const [rewardPreview, setRewardPreview] = useState<string | null>(null);
   const [reward, setReward] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const copy = english
-    ? { title: "Scratch to reveal", subtitle: `Streak tier · ${card.streakPalier} days`, hint: "Scratch at least 90% to discover the reward", auto: "Scratch automatically", validating: "Validating…", preparing: "Preparing the hidden reward…", retry: "Try again", close: "Close", error: "The card could not be validated. Try again." }
-    : { title: "Gratte pour découvrir", subtitle: `Palier de série · ${card.streakPalier} jours`, hint: "Gratte au moins 90 % pour découvrir la récompense", auto: "Gratter automatiquement", validating: "Validation…", preparing: "Préparation de la récompense…", retry: "Réessayer", close: "Fermer", error: "La carte n’a pas pu être validée. Réessaie." };
+    ? { title: "Scratch to reveal", subtitle: `Streak tier · ${card.streakPalier} days`, hint: "Scratch at least 90% to discover the reward", auto: "Scratch automatically", validating: "Validating…", preparing: "Preparing the hidden reward…", retry: "Try again", close: "Close", error: "The card could not be validated. Try again.", maskError: "The scratch image could not be loaded. Close and reopen the card." }
+    : { title: "Gratte pour découvrir", subtitle: `Palier de série · ${card.streakPalier} jours`, hint: "Gratte au moins 90 % pour découvrir la récompense", auto: "Gratter automatiquement", validating: "Validation…", preparing: "Préparation de la récompense…", retry: "Réessayer", close: "Fermer", error: "La carte n’a pas pu être validée. Réessaie.", maskError: "L’image de grattage n’a pas pu être chargée. Ferme puis rouvre la carte." };
 
   const paintCover = useCallback(() => {
     const canvas = canvasRef.current;
     const wrapper = wrapperRef.current;
-    const context = canvas?.getContext("2d", { willReadFrequently: true });
-    if (!canvas || !wrapper || !context) return;
+    const maskImage = maskSourceRef.current;
+    if (!canvas || !wrapper || !maskImage?.complete || maskImage.naturalWidth === 0) return;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return;
     const rect = wrapper.getBoundingClientRect();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.max(1, Math.round(rect.width * ratio));
     canvas.height = Math.max(1, Math.round(rect.height * ratio));
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     const gradient = context.createLinearGradient(0, 0, rect.width, rect.height);
-    gradient.addColorStop(0, "#f5f0ff");
-    gradient.addColorStop(.48, "#d9d1e8");
-    gradient.addColorStop(1, "#fffaff");
+    gradient.addColorStop(0, "#b4bac0");
+    gradient.addColorStop(.5, "#e5e8eb");
+    gradient.addColorStop(1, "#aeb4ba");
     context.globalCompositeOperation = "source-over";
     context.fillStyle = gradient;
     context.fillRect(0, 0, rect.width, rect.height);
-    context.strokeStyle = "rgb(104 72 145 / .14)";
-    context.lineWidth = 1;
-    for (let x = -rect.height; x < rect.width + rect.height; x += 18) {
-      context.beginPath();
-      context.moveTo(x, 0);
-      context.lineTo(x - rect.height, rect.height);
-      context.stroke();
-    }
     context.globalCompositeOperation = "destination-out";
     context.globalCompositeOperation = "source-over";
-    context.fillStyle = "#54336f";
+    context.fillStyle = "#30363b";
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.font = `700 ${Math.max(14, Math.min(18, rect.width * .04))}px system-ui, sans-serif`;
-    if (!scratchArea) context.fillText(english ? "SCRATCH TO REVEAL" : "GRATTE POUR RÉVÉLER", rect.width * revealCentre.left / 100, rect.height * revealCentre.top / 100);
+    context.fillText(english ? "SCRATCH TO REVEAL" : "GRATTE POUR RÉVÉLER", rect.width * revealCentre.left / 100, rect.height * revealCentre.top / 100);
     context.globalCompositeOperation = "destination-out";
     const grattables: number[] = [];
     const maskCanvas = maskCanvasRef.current ?? document.createElement("canvas");
@@ -91,21 +84,20 @@ export function ScratchCardModal({ card, english, artwork, scratchArea, onClose,
     const maskContext = maskCanvas.getContext("2d", { willReadFrequently: true });
     if (!maskContext) return;
     maskContext.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
-    maskContext.fillStyle = "#fff";
-    maskContext.fillRect(
-      maskCanvas.width * zone.left / 100,
-      maskCanvas.height * zone.top / 100,
-      maskCanvas.width * zone.width / 100,
-      maskCanvas.height * zone.height / 100,
-    );
+    maskContext.drawImage(maskImage, 0, 0, maskCanvas.width, maskCanvas.height);
     const maskPixels = maskContext.getImageData(0, 0, maskCanvas.width, maskCanvas.height).data;
     for (let alphaIndex = 3; alphaIndex < maskPixels.length; alphaIndex += 4) {
-      if (maskPixels[alphaIndex] > 0) grattables.push(alphaIndex);
+      if (maskPixels[alphaIndex] > 16) grattables.push(alphaIndex);
     }
     scratchableAlphaIndices.current = grattables;
     setMaskReady(grattables.length > 0);
     setProgress(0);
-  }, [english, revealCentre.left, revealCentre.top, scratchArea, zone.height, zone.left, zone.top, zone.width]);
+  }, [english, revealCentre.left, revealCentre.top]);
+
+  const handleMaskError = useCallback(() => {
+    setMaskReady(false);
+    setMaskLoadError(copy.maskError);
+  }, [copy.maskError]);
 
   useEffect(() => {
     paintCover();
@@ -116,7 +108,6 @@ export function ScratchCardModal({ card, english, artwork, scratchArea, onClose,
 
   const prepareReward = useCallback(async () => {
     setPhase("preparing");
-    setError(null);
     try {
       setRewardPreview(await onPrepareRef.current());
       prepared.current = true;
@@ -124,7 +115,6 @@ export function ScratchCardModal({ card, english, artwork, scratchArea, onClose,
     } catch (exception) {
       prepared.current = false;
       const message = exception instanceof Error && exception.message ? exception.message : english ? "The card could not be validated. Try again." : "La carte n’a pas pu être validée. Réessaie.";
-      setError(message);
       publierNotificationDashboard(english ? "Scratch card" : "Carte à gratter", message, "error");
       setPhase("error");
     }
@@ -206,14 +196,12 @@ export function ScratchCardModal({ card, english, artwork, scratchArea, onClose,
     if (validationStarted.current) return;
     validationStarted.current = true;
     setPhase("validating");
-    setError(null);
     try {
       setReward(await onRevealRef.current());
       setProgress(1);
       setPhase("revealed");
     } catch (exception) {
       const message = exception instanceof Error && exception.message ? exception.message : copy.error;
-      setError(message);
       publierNotificationDashboard(english ? "Scratch card" : "Carte à gratter", message, "error");
       setPhase("error");
     }
@@ -294,7 +282,8 @@ export function ScratchCardModal({ card, english, artwork, scratchArea, onClose,
         <p className="skuup-kicker">{copy.subtitle}</p>
         <h2 id="scratch-modal-title">{copy.title}</h2>
         <div className="skuup-scratch-modal-card" style={{ backgroundImage: `url("${artwork ?? illustrationCarteParPalier(card.streakPalier)}")`, aspectRatio: `${illustration.largeur} / ${illustration.hauteur}` }}>
-          <div className="skuup-scratch-zone" style={{ left: 0, top: 0, width: "100%", height: "100%", clipPath: `inset(${zone.top}% ${100 - zone.left - zone.width}% ${100 - zone.top - zone.height}% ${zone.left}% round 2%)` }}>
+          <Image ref={maskSourceRef} className="skuup-scratch-modal-mask-source" src={foilMask} alt="" aria-hidden="true" width={illustration.largeur} height={illustration.hauteur} unoptimized loading="eager" onLoad={paintCover} onError={handleMaskError} />
+          <div className="skuup-scratch-zone" style={{ left: 0, top: 0, width: "100%", height: "100%", maskImage: `url("${foilMask}")`, WebkitMaskImage: `url("${foilMask}")`, maskSize: "100% 100%", WebkitMaskSize: "100% 100%", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }}>
             <div className="skuup-scratch-modal-reveal" aria-live={phase === "revealed" ? "polite" : undefined} aria-hidden={phase !== "revealed"}>
               <span style={{ left: `${revealCentre.left}%`, top: `${revealCentre.top}%`, fontSize: illustration.reveal.fontSize }}>{reward ?? rewardPreview ?? ""}</span>
             </div>
@@ -307,6 +296,7 @@ export function ScratchCardModal({ card, english, artwork, scratchArea, onClose,
         <div className="skuup-scratch-modal-progress" role="progressbar" aria-label={copy.hint} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
           <span style={{ width: `${Math.min(100, progress * 100)}%` }} />
         </div>
+        {maskLoadError && <p className="skuup-scratch-modal-error" role="alert">{maskLoadError}</p>}
         <div className="skuup-scratch-modal-actions">
           {phase === "error" ? <button type="button" className="skuup-button skuup-button-primary" onClick={retryAfterError}>{copy.retry}</button> : phase !== "revealed" && <button type="button" className="skuup-button skuup-button-primary" onClick={() => void scratchAutomatically()} disabled={phase === "preparing" || phase === "validating" || !maskReady || scratchableAlphaIndices.current.length === 0 || !prepared.current}>{copy.auto}</button>}
           {phase === "revealed" && <button type="button" className="skuup-button skuup-button-primary" onClick={onClose}>{copy.close}</button>}

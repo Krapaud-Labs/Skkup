@@ -142,7 +142,8 @@ describe("CentreRecompenses - preuve de rendu contractuel", () => {
     const dialog = await screen.findByRole("dialog");
     await waitFor(() => expect(preparerCarteAGratter).toHaveBeenCalledWith("card-1"));
     expect(dialog.querySelector<HTMLElement>(".skuup-scratch-modal-card")?.style.backgroundImage).toContain("scratch-ticket-classic.png");
-    expect(dialog.querySelector<HTMLElement>(".skuup-scratch-zone")?.style.clipPath).toContain("inset(48% 11% 24% 11%");
+    expect(dialog.querySelector<HTMLImageElement>(".skuup-scratch-modal-mask-source")?.getAttribute("src")).toContain("scratch-ticket-classic-foil-mask.png");
+    expect(dialog.querySelector<HTMLElement>(".skuup-scratch-zone")?.style.maskImage).toContain("scratch-ticket-classic-foil-mask.png");
     expect(gratterCarte).not.toHaveBeenCalled();
   });
 

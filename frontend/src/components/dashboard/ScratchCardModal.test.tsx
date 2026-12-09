@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import sharp from "sharp";
+import { resolve } from "node:path";
 import { ScratchCardModal } from "./ScratchCardModal";
 import { DashboardToastHost } from "./DashboardToastHost";
 import { ecouterNotificationsDashboard } from "@/lib/dashboard-notifications";
-import { dispositionIllustrationCarteParPalier, illustrationCarteParPalier } from "@/lib/scratch-card-reward";
+import { dispositionIllustrationCarteParPalier, illustrationCarteParPalier, masqueGrattageCarteParPalier } from "@/lib/scratch-card-reward";
 import type { CarteAGratter } from "@/lib/dashboard";
 
 const carte = (streakPalier: number): CarteAGratter => ({
@@ -17,18 +19,17 @@ const carte = (streakPalier: number): CarteAGratter => ({
   gratteeAt: null,
 });
 
-function chargerMasqueRedimensionne(tier: number, width = 100, height = 50) {
-  const { zone } = dispositionIllustrationCarteParPalier(tier);
-  const data = new Uint8ClampedArray(width * height * 4);
+async function chargerMasqueRedimensionne(tier: number, width = 100, height = 50) {
+  const maskUrl = masqueGrattageCarteParPalier(tier);
+  const { data, info } = await sharp(resolve(process.cwd(), `public${maskUrl}`)).resize(width, height).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const alphaIndexes: number[] = [];
-  for (let y = Math.floor(height * zone.top / 100); y < Math.ceil(height * (zone.top + zone.height) / 100); y += 1) {
-    for (let x = Math.floor(width * zone.left / 100); x < Math.ceil(width * (zone.left + zone.width) / 100); x += 1) {
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
       const alphaIndex = (y * width + x) * 4 + 3;
-      data[alphaIndex] = 255;
-      alphaIndexes.push(alphaIndex);
+      if (data[alphaIndex] > 16) alphaIndexes.push(alphaIndex);
     }
   }
-  return { data, width, height, alphaIndexes };
+  return { data: new Uint8ClampedArray(data), width: info.width, height: info.height, alphaIndexes };
 }
 
 function mockCanvas(progressRatio: number | "outside-only", mask: Awaited<ReturnType<typeof chargerMasqueRedimensionne>>) {
@@ -88,6 +89,18 @@ function mockCanvas(progressRatio: number | "outside-only", mask: Awaited<Return
   return undefined;
 }
 
+function renderAvecMasque(ui: Parameters<typeof render>[0]) {
+  const result = render(ui);
+  const source = document.querySelector<HTMLImageElement>(".skuup-scratch-modal-mask-source");
+  if (!source) throw new Error("Le PNG du masque doit être rendu dans la carte.");
+  Object.defineProperties(source, {
+    complete: { configurable: true, value: true },
+    naturalWidth: { configurable: true, value: 1448 },
+  });
+  fireEvent.load(source);
+  return result;
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
   delete (HTMLCanvasElement.prototype as Partial<HTMLCanvasElement>).setPointerCapture;
@@ -104,11 +117,10 @@ describe("ScratchCardModal, fixture sans API", () => {
   test("gratte la plaque vide des nouveaux tickets Classic/Premium sans réutiliser l’ancien masque", async () => {
     const maskPixels = await chargerMasqueRedimensionne(3);
     mockCanvas(0, maskPixels);
-    render(<ScratchCardModal
+    renderAvecMasque(<ScratchCardModal
       card={carte(3)}
       english={false}
       artwork="/assets/dashboard/rewards/scratch-ticket-classic.png"
-      scratchArea={{ left: 11, top: 48, width: 78, height: 28 }}
       onClose={vi.fn()}
       onPrepare={vi.fn().mockResolvedValue("+5 points")}
       onReveal={vi.fn().mockResolvedValue("+5 points")}
@@ -116,19 +128,23 @@ describe("ScratchCardModal, fixture sans API", () => {
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Gratter automatiquement" }).hasAttribute("disabled")).toBe(false));
     expect(document.querySelector(".skuup-scratch-modal-card")?.getAttribute("style")).toContain("1448 / 1086");
-    expect(document.querySelector(".skuup-scratch-zone")?.getAttribute("style")).toContain("inset(48% 11% 24% 11% round 2%)");
+    const maskUrl = masqueGrattageCarteParPalier(3);
+    expect(document.querySelector<HTMLImageElement>(".skuup-scratch-modal-mask-source")?.getAttribute("src")).toContain(maskUrl);
+    expect(document.querySelector<HTMLElement>(".skuup-scratch-zone")?.style.maskImage).toContain(maskUrl);
   });
 
-  test("choisit Classic ou Premium selon le palier et utilise une zone grattable géométrique", async () => {
+  test("choisit le masque Classic ou Premium selon le palier et l’utilise comme surface alpha commune", async () => {
     for (const tier of [3, 7, 14, 30, 51]) {
       const maskPixels = await chargerMasqueRedimensionne(tier);
       mockCanvas(0, maskPixels);
       const props = { card: carte(tier), english: false, artwork: "/fixture.png", onClose: vi.fn(), onPrepare: vi.fn().mockResolvedValue("+25 points"), onReveal: vi.fn().mockResolvedValue("+25 points") };
-      const view = render(<ScratchCardModal {...props} />);
+      const view = renderAvecMasque(<ScratchCardModal {...props} />);
       const disposition = dispositionIllustrationCarteParPalier(tier);
       const zone = document.querySelector<HTMLElement>(".skuup-scratch-zone");
       expect(illustrationCarteParPalier(tier)).toBe(`/assets/dashboard/rewards/scratch-ticket-${tier >= 14 ? "premium" : "classic"}.png`);
-      expect(zone?.style.clipPath).toContain(`inset(${disposition.zone.top}%`);
+      expect(masqueGrattageCarteParPalier(tier)).toBe(`/assets/dashboard/rewards/scratch-ticket-${tier >= 14 ? "premium" : "classic"}-foil-mask.png`);
+      expect(zone?.style.maskImage).toContain(masqueGrattageCarteParPalier(tier));
+      expect(zone?.style.webkitMaskImage).toContain(masqueGrattageCarteParPalier(tier));
       expect(zone?.style.left).toBe("0px");
       expect(zone?.style.top).toBe("0px");
       const gain = zone?.querySelector<HTMLElement>(".skuup-scratch-modal-reveal span");
@@ -143,7 +159,7 @@ describe("ScratchCardModal, fixture sans API", () => {
     const mask = await chargerMasqueRedimensionne(7);
     mockCanvas(0.89, mask);
     const onReveal = vi.fn().mockResolvedValue("+40 points");
-    render(<ScratchCardModal card={carte(7)} english={false} artwork="/fixture.png" onClose={vi.fn()} onPrepare={vi.fn().mockResolvedValue("+40 points")} onReveal={onReveal} />);
+    renderAvecMasque(<ScratchCardModal card={carte(7)} english={false} artwork="/fixture.png" onClose={vi.fn()} onPrepare={vi.fn().mockResolvedValue("+40 points")} onReveal={onReveal} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Gratter automatiquement" }).hasAttribute("disabled")).toBe(false));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Gratter automatiquement" })); });
     expect(onReveal).not.toHaveBeenCalled();
@@ -156,7 +172,7 @@ describe("ScratchCardModal, fixture sans API", () => {
     mockCanvas(0.9, mask);
     let resolveReveal!: (value: string) => void;
     const onReveal = vi.fn(() => new Promise<string>((resolve) => { resolveReveal = resolve; }));
-    render(<ScratchCardModal card={carte(14)} english={false} artwork="/fixture.png" onClose={vi.fn()} onPrepare={vi.fn().mockResolvedValue("aperçu masqué")} onReveal={onReveal} />);
+    renderAvecMasque(<ScratchCardModal card={carte(14)} english={false} artwork="/fixture.png" onClose={vi.fn()} onPrepare={vi.fn().mockResolvedValue("aperçu masqué")} onReveal={onReveal} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Gratter automatiquement" }).hasAttribute("disabled")).toBe(false));
     expect(document.getElementById("scratch-modal-hint")?.textContent).toBe("Gratte au moins 90 % pour découvrir la récompense");
     expect(screen.getByRole("dialog").textContent).not.toMatch(/ton gain|votre gain|your gain/i);
@@ -181,7 +197,7 @@ describe("ScratchCardModal, fixture sans API", () => {
     mockCanvas(0.9, mask);
     const message = "La récompense ne peut pas être validée.";
     const onReveal = vi.fn().mockRejectedValueOnce(new Error(message)).mockResolvedValueOnce("+30 points");
-    render(<><DashboardToastHost langue="fr" /><ScratchCardModal card={carte(7)} english={false} artwork="/fixture.png" onClose={vi.fn()} onPrepare={vi.fn().mockResolvedValue("aperçu masqué")} onReveal={onReveal} /></>);
+    renderAvecMasque(<><DashboardToastHost langue="fr" /><ScratchCardModal card={carte(7)} english={false} artwork="/fixture.png" onClose={vi.fn()} onPrepare={vi.fn().mockResolvedValue("aperçu masqué")} onReveal={onReveal} /></>);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Gratter automatiquement" }).hasAttribute("disabled")).toBe(false));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Gratter automatiquement" })); });
@@ -197,13 +213,13 @@ describe("ScratchCardModal, fixture sans API", () => {
     expect(await screen.findByText("+30 points")).toBeDefined();
   });
 
-  test("active le grattage automatique à partir de la zone géométrique sans image de masque", async () => {
+  test("active le grattage automatique après chargement du masque alpha", async () => {
     const mask = await chargerMasqueRedimensionne(7);
     mockCanvas(0.9, mask);
     let resolveReveal!: (value: string) => void;
     const onReveal = vi.fn(() => new Promise<string>((resolve) => { resolveReveal = resolve; }));
     const onPrepare = vi.fn().mockResolvedValue("aperçu masqué");
-    render(<ScratchCardModal card={carte(7)} english={false} artwork="/fixture.png" onClose={vi.fn()} onPrepare={onPrepare} onReveal={onReveal} />);
+    renderAvecMasque(<ScratchCardModal card={carte(7)} english={false} artwork="/fixture.png" onClose={vi.fn()} onPrepare={onPrepare} onReveal={onReveal} />);
     const autoButton = screen.getByRole("button", { name: "Gratter automatiquement" });
 
     await waitFor(() => expect(autoButton.hasAttribute("disabled")).toBe(false));
@@ -213,22 +229,25 @@ describe("ScratchCardModal, fixture sans API", () => {
     await act(async () => { resolveReveal("+30 points"); });
   });
 
-  test("ne dépend d'aucun chargement de masque séparé", async () => {
+  test("ne permet pas le grattage automatique si le masque ne se charge pas", async () => {
     const mask = await chargerMasqueRedimensionne(3);
     mockCanvas(0.9, mask);
     const onReveal = vi.fn().mockResolvedValue("+5 points");
-    render(<ScratchCardModal card={carte(3)} english={false} artwork={illustrationCarteParPalier(3)} onClose={vi.fn()} onPrepare={vi.fn().mockResolvedValue("aperçu masqué")} onReveal={onReveal} />);
+    renderAvecMasque(<ScratchCardModal card={carte(3)} english={false} artwork={illustrationCarteParPalier(3)} onClose={vi.fn()} onPrepare={vi.fn().mockResolvedValue("aperçu masqué")} onReveal={onReveal} />);
+    const source = document.querySelector<HTMLImageElement>(".skuup-scratch-modal-mask-source");
+    expect(source).not.toBeNull();
+    fireEvent.error(source!);
     const autoButton = screen.getByRole("button", { name: "Gratter automatiquement" });
-    await waitFor(() => expect(autoButton.hasAttribute("disabled")).toBe(false));
-    await act(async () => { fireEvent.click(autoButton); });
-    await waitFor(() => expect(onReveal).toHaveBeenCalledTimes(1));
+    expect(autoButton.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("alert").textContent).toContain("L’image de grattage n’a pas pu être chargée");
+    expect(onReveal).not.toHaveBeenCalled();
   });
 
   test("le grattage extérieur au masque ne compte pas dans le pourcentage", async () => {
     const mask = await chargerMasqueRedimensionne(7);
     mockCanvas("outside-only", mask);
     const onReveal = vi.fn().mockResolvedValue("+25 points");
-    render(<ScratchCardModal card={carte(7)} english={false} artwork="/fixture.png" onClose={vi.fn()} onPrepare={vi.fn().mockResolvedValue("+25 points")} onReveal={onReveal} />);
+    renderAvecMasque(<ScratchCardModal card={carte(7)} english={false} artwork="/fixture.png" onClose={vi.fn()} onPrepare={vi.fn().mockResolvedValue("+25 points")} onReveal={onReveal} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Gratter automatiquement" }).hasAttribute("disabled")).toBe(false));
     const canvas = document.querySelector("canvas");
     expect(canvas).not.toBeNull();

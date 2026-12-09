@@ -432,7 +432,6 @@ export function TableauDeBord() {
         card={carteAGratter}
         english={langue === "en"}
         artwork={visuelTicketParPalier(carteAGratter.streakPalier)}
-        scratchArea={{ left: 11, top: 48, width: 78, height: 28 }}
         onClose={() => setCarteAGratter(null)}
         onPrepare={preparerGrattage}
         onReveal={validerGrattage}
