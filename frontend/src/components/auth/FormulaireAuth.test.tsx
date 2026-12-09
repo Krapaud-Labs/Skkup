@@ -197,7 +197,7 @@ describe("mode inscription", () => {
     const dialog = screen.getByRole("dialog", { name: "Règlement du jeu" });
     const scrollport = dialog.querySelector(".skuup-auth-rules-scroll");
     expect(scrollport).not.toBeNull();
-    expect(within(scrollport as HTMLElement).getByRole("heading", { level: 2, name: "Article 1. Objet et durée" })).toBeDefined();
+    expect(within(scrollport as HTMLElement).getByRole("heading", { level: 3, name: "Article 1. Objet et durée" })).toBeDefined();
     expect(screen.getAllByText("Article 1. Objet et durée").length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /Article 12\. Réclamations et droit applicable/ })).toBeDefined();
     expect(screen.queryByRole("button", { name: /article précédent|article suivant/i })).toBeNull();

@@ -308,37 +308,22 @@ au redimensionnement et lorsque la hauteur du contenu change. L'animation du
 chevron est désactivée lorsque `prefers-reduced-motion` est activé; son nom
 accessible est traduit en français et en anglais.
 
-Le hero vitrine utilise une composition de trois PNG RGBA fournis par le
-propriétaire et conservés sans retouche dans
-`frontend/public/assets/marketing/hero/`: `treasure-base.png` (1371 × 1148),
-`hero-light-loop-upper.png` (2494 × 2728) et
-`hero-light-trail-lower.png` (2496 × 1721). Next.js sert ces fichiers
-statiquement sous `/assets/marketing/hero/` depuis le dossier `public/`.
-Le Dockerfile copie `frontend/public/` dans l'image de production.
+Le hero de l’accueil utilise deux calques PNG de 1740 × 904 : les courbes
+lumineuses `hero-light-curves-generated-v1.png` et le coffre avec son ombre
+intégrée `treasure-hero-integrated-shadow-v3.png`, référencés dans
+`src/app/page.tsx`. Le premier est servi directement avec `unoptimized`; le
+second passe par l’optimiseur Next.js. Les fichiers sources fournis restent dans
+`public/assets/marketing/hero/`, mais seuls ces deux calques sont rendus dans le
+hero. Le Dockerfile copie `frontend/public/` dans l’image de production.
 
-Les deux courbes décoratives restent derrière le coffre, et l’ensemble est
-positionné dans un artboard responsive de 1740 × 904. Sur desktop et tablette,
-le coffre utilise `left: calc(48.05% + 40px)`, `top: -2.2%`,
-`width: 78.74%` et `scaleX(1.18)` autour du centre visuel du cadenas (`41.7%`); il
-dépasse à droite et en bas et n’est coupé qu’aux bords du
-viewport. La courbe basse suit avec `left: calc(19% + 40px)`, `top: 46.6%` et
-`width: 50.3%`, sans rotation, pour conserver son raccord avec le coffre. Sur
-mobile, le même ajustement est proportionnel à la largeur du viewport.
-L’artboard et le calque décoratif externe laissent les PNG déborder sans
-masquage ni fondu; le coffre et les courbes
-peuvent se prolonger visuellement dans la section suivante. La courbe basse
-garde son image fournie sans retouche et sa queue passe sous le bord inférieur
-du viewport. Sur mobile, les réglages dédiés centrent le coffre dans le viewport
-et décalent séparément les courbes. Les trois
-images portent `aria-hidden` et sont décoratives pour les lecteurs d’écran.
-Les filtres CSS renforcent la luminosité et la saturation des filaments blancs
-rosés, avec un halo magenta contenu aux courbes et un reflet doré discret au
-coffre. Ils intensifient les lueurs déjà peintes dans les PNG sans ajouter de
-large brume, modifier les images, leur géométrie ou leur débordement.
-Le coffre reçoit un agrandissement vertical de 2 %, ancré sur la jonction
-avant gauche, et un léger décalage horizontal vers la droite. La courbe basse
-suit ce décalage pour maintenir son point d'appui.
-
+Les calques décoratifs sont superposés dans un artboard responsive de 1740 × 904 :
+les courbes restent derrière le coffre et les deux images portent `aria-hidden`.
+Sur desktop, l’artboard est centré et reste visible hors de son cadre; les images
+occupent la même toile sans transformations CSS propres aux anciens calques
+séparés. À partir de 1600 px, le coffre reçoit un léger fondu à son bord
+inférieur. Sur mobile, l’artboard est ancré en bas et s’étend sur toute la
+largeur, avec une hauteur de 65.9vw. Les règles responsives gardent le rendu
+proportionnel.
 Le hero conserve son titre, ses traductions et ses liens existants à gauche; le
 coffre domine à droite et déborde du cadre desktop selon la référence fournie.
 Les deux boutons du hero sont textuels, sans icône; leurs libellés et
@@ -1862,9 +1847,10 @@ Sur Extension, la répartition verticale vise environ 1,17:1 et les titres et
 descriptions sont agrandis. Les libellés de navigation Viewer desktop passent à
 une seule ligne avec une taille adaptée à la largeur du rail; le pseudo seul
 reste à droite de la cloche et les actifs officiels restent inchangés. Son
-déclencheur partagé est défini dans `dashboard-shell.css`, sans bordure décorative,
-avec un focus clavier piloté par les tokens du dashboard; la règle est globale
-pour garder le même affichage sur les écrans Viewer, Admin et vitrine. Compte
+déclencheur conserve le style du shell Viewer/Admin dans `dashboard-shell.css`,
+sans bordure décorative, avec un focus clavier piloté par les tokens du dashboard.
+La vitrine applique le style public du déclencheur commun défini dans
+`account-menu.css`; le panneau et les actions du menu restent partagés. Compte
 affiche le solde français avec séparateurs de milliers et la date d’inscription
 en format long localisé.
 
@@ -2010,4 +1996,9 @@ La vitrine 1920 × 1080 utilise les PNG de coffre et de courbes lumineuses valid
 
 La vitrine affiche le règlement dans un document continu en modal. Le panneau d’acceptation à l’inscription réutilise le document sans fond interne, avec alignement à gauche et barre de défilement violette. L’affichage du règlement du dashboard reste séparé.
 
-Le pseudo du compte et son menu partagent leurs styles via `src/app/account-menu.css`, chargé depuis le layout global. Les parcours publics de contact, vérification d’adresse et récupération du mot de passe utilisent le thème vitrine et les fenêtres de succès ou d’erreur Skkup.
+Le panneau du menu de compte et son style de base public sont définis dans
+`src/app/account-menu.css`, chargé depuis le layout global. Le déclencheur et
+son libellé Viewer/Admin conservent leurs règles propres au shell dans
+`src/app/dashboard-shell.css`. Les parcours publics de contact, vérification
+d’adresse et récupération du mot de passe utilisent le thème vitrine et les
+fenêtres de succès ou d’erreur Skkup.

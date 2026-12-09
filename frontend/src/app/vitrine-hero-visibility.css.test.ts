@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(resolve(process.cwd(), "src/app/storefront.css"), "utf8");
+const homePage = readFileSync(resolve(process.cwd(), "src/app/page.tsx"), "utf8");
 
 describe("vitrine hero image presence", () => {
   it("keeps the image stable and places a pulsing glow behind the open gift", () => {
@@ -23,19 +24,22 @@ describe("vitrine hero image presence", () => {
     expect(css).toMatch(/\.skuup-prize-orbit\s*\{[^}]*min-height:\s*18rem;[^}]*transform:\s*scale\(\.85\);/);
   });
 
-  it("lets hero artwork overflow into the following section and aligns the lower curve root", () => {
-    expect(css).toMatch(/\.skuup-home-intro\s*>\s*\.skuup-home-hero-artwork\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0 0 auto;[^}]*height:\s*100svh;[^}]*overflow:\s*visible;/);
-    expect(css).toMatch(/\.skuup-home-hero-treasure\s*\{[^}]*left:\s*calc\(48\.05% \+ 40px\);[^}]*top:\s*-2\.2%;[^}]*z-index:\s*2;[^}]*width:\s*78\.74%;/);
-    expect(css).toMatch(/\.skuup-home-hero-curve-lower\s*\{[^}]*left:\s*calc\(19% \+ 40px\);[^}]*top:\s*46\.6%;[^}]*width:\s*50\.3%;[^}]*height:\s*60\.4% !important;/);
-    expect(css).toContain(".skuup-home-hero-treasure { left: calc(48.05% - 37.42vw + 2.299vw); top: -2.2%; width: 78.74%; }");
-    expect(css).toContain(".skuup-home-hero-curve-lower { left: calc(15.9% - 37.42vw + 2.299vw); }");
-    expect(css).not.toContain("mask-image: linear-gradient(to bottom");
-    expect(css).not.toContain("-webkit-mask-image: linear-gradient(to bottom");
+  it("keeps the decorative hero layers in an overflowing responsive artboard", () => {
+    expect(homePage).toContain('src="/assets/marketing/hero/hero-light-curves-generated-v1.png"');
+    expect(homePage).toContain('src="/assets/marketing/hero/treasure-hero-integrated-shadow-v3.png"');
+    expect(css).toMatch(/\.skuup-home-intro > \.skuup-home-hero-artwork \{[^}]*position: absolute;[^}]*height: 100svh;[^}]*overflow: visible;[^}]*pointer-events: none;/);
+    expect(css).toMatch(/\.skuup-home-hero-artboard \{[^}]*bottom: 0;[^}]*left: 50%;[^}]*aspect-ratio: 1740 \/ 904;[^}]*overflow: visible;/);
+    expect(css).toMatch(/\.skuup-home-hero-curves \{[^}]*z-index: 1;[^}]*pointer-events: none;/);
+    expect(css).toMatch(/\.skuup-home-hero-treasure \{ left: 0; top: 0; z-index: 2; width: 100%; height: auto; filter: none; \}/);
+    expect(css).toContain(".skuup-home-hero-treasure { left: 0; top: 0; width: 100%; }");
   });
 
-  it("adds restrained violet and warm edge glows to the existing hero PNGs", () => {
-    expect(css).toMatch(/\.skuup-home-hero-curve-upper\s*\{[^}]*left:\s*50\.3%;[^}]*filter:\s*brightness\(1\.12\) saturate\(1\.15\) hue-rotate\(8deg\)[^}]*drop-shadow\(0 0 7px rgb\(255 70 238 \/ \.24\)\);/);
-    expect(css).toMatch(/\.skuup-home-hero-curve-lower\s*\{[^}]*left:\s*calc\(19% \+ 40px\);[^}]*top:\s*46\.6%;[^}]*filter:\s*brightness\(1\.15\) saturate\(1\.22\) hue-rotate\(8deg\)[^}]*drop-shadow\(0 0 8px rgb\(255 70 232 \/ \.28\)\);/);
-    expect(css).toMatch(/\.skuup-home-hero-treasure\s*\{[^}]*left:\s*calc\(48\.05% \+ 40px\);[^}]*transform:\s*scaleX\(1\.18\) scaleY\(1\.02\);[^}]*filter:\s*brightness\(1\.04\) saturate\(1\.06\) drop-shadow\(0 0 2px rgb\(255 205 118 \/ \.18\)\);/);
+  it("uses the provided glow artwork without adding CSS filters to the composite layers", () => {
+    expect(homePage).toContain("hero-light-curves-generated-v1.png");
+    expect(homePage).toContain("treasure-hero-integrated-shadow-v3.png");
+    expect(css).toMatch(/\.skuup-home-hero-curves \{[^}]*z-index: 1;[^}]*width: 100%;[^}]*height: auto;/);
+    expect(css).toMatch(/\.skuup-home-hero-treasure \{[^}]*z-index: 2;[^}]*filter: none;/);
+    expect(css).not.toContain(".skuup-home-hero-curve-upper");
+    expect(css).not.toContain(".skuup-home-hero-curve-lower");
   });
 });
