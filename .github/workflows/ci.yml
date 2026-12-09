@@ -186,10 +186,61 @@ jobs:
           run_e2e_suite test/watch-session-heartbeat.e2e-spec.ts watch-session-heartbeat
           run_e2e_suite test/scratch-card-no-win.e2e-spec.ts scratch-card-no-win
 
-  frontend-e2e:
+  frontend-chrome-responsive:
     name: Frontend responsive and accessibility smoke tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "26"
+          check-latest: true
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+      - name: Ensure Google Chrome stable is available
+        working-directory: frontend
+        run: |
+          if ! command -v google-chrome >/dev/null 2>&1; then
+            npx playwright install chrome
+          fi
+      - name: Configure Chrome bookmarks bar policy
+        run: |
+          sudo install -d -m 0755 /etc/opt/chrome/policies/managed
+          printf '{"BookmarkBarEnabled":true}\n' | sudo tee /etc/opt/chrome/policies/managed/skkup-ci.json >/dev/null
+      - name: Install Xvfb
+        run: |
+          if ! command -v xvfb-run >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y xvfb
+          fi
+      - name: Run responsive and accessibility smoke tests
+        working-directory: frontend
+        env:
+          QA_PORT: "3100"
+          PLAYWRIGHT_CHROME_WINDOW: "1440,1000"
+          PLAYWRIGHT_XVFB_SCREEN: "1600x1200x24"
+        run: xvfb-run -a -s '-screen 0 1600x1200x24' npm run test:e2e:chrome-responsive
+      - name: Upload Chrome responsive evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-responsive
+          path: frontend/test-results/chrome-responsive
+          if-no-files-found: warn
+          retention-days: 7
+
+  frontend-e2e:
+    name: Frontend E2E (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -204,23 +255,23 @@ jobs:
       - name: Install Chromium
         working-directory: frontend
         run: npx playwright install chromium
-      - name: Run responsive and accessibility smoke tests
+      - name: Run full frontend E2E shard
         working-directory: frontend
         env:
-          # Keep this job self-contained: Playwright starts the frontend from
-          # the checked-out commit through its webServer configuration. A
-          # dedicated port avoids collisions with the staging stack on the
-          # checked-out commit without accidentally testing another deploy.
+          # Keep each shard self-contained and prevent collisions with the
+          # staging stack while testing this exact checkout.
           QA_PORT: "3210"
-        run: npm run test:e2e
-      - name: Upload dashboard design captures
+        run: npx playwright test --config playwright.config.ts --workers=1 --shard=${{ matrix.shard }}/4
+      - name: Upload frontend E2E shard artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dash-v3-design-captures
-          path: frontend/test-results/dash-v3-design
+          name: playwright-e2e-shard-${{ matrix.shard }}
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 7
 
   extension:
     name: Extension navigateur (lint, typecheck, test, build)

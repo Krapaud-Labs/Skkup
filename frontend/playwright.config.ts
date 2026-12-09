@@ -4,6 +4,7 @@ const qaPort = process.env.QA_PORT ?? '3000';
 
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: ['chrome-window-responsive.spec.ts'],
   globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   // The smoke suite starts one Next server shared by both viewport projects.
