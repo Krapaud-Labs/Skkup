@@ -157,7 +157,7 @@
     inline-size: auto;
     block-size: auto;
     max-inline-size: min(82%, 14rem);
-    max-block-size: min(20vh, 14rem);
+    max-block-size: min(16vh, 14rem);
   }
 }
 

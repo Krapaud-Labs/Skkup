@@ -157,7 +157,7 @@ test('Chrome real window crosses the public breakpoint at 900px', async ({ page,
   await writeFile(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`, 'utf8');
 });
 
-test('Chrome keeps dashboard home pages fixed at real 1920x963 and 1920x953 content viewports', async ({}, testInfo) => {
+test('Chrome keeps dashboard pages fixed at real short content viewports with the bookmarks bar', async ({}, testInfo) => {
   const profileDirectory = await mkdtemp(join(tmpdir(), 'skkup-chrome-responsive-'));
   await mkdir(join(profileDirectory, 'Default'), { recursive: true });
   const preferencePath = join(profileDirectory, 'Default', 'Preferences');
@@ -167,7 +167,9 @@ test('Chrome keeps dashboard home pages fixed at real 1920x963 and 1920x953 cont
     headless: false,
     viewport: null,
     baseURL: process.env.QA_BASE_URL ?? 'http://127.0.0.1:3100',
-    args: ['--window-size=1920,1080'],
+    // Start below the physical desktop height so macOS/Linux does not
+    // auto-maximize the window before the real short-height probes resize it.
+    args: ['--window-size=1920,900'],
   });
   const page = context.pages()[0] ?? await context.newPage();
   try {
@@ -177,6 +179,12 @@ test('Chrome keeps dashboard home pages fixed at real 1920x963 and 1920x953 cont
     createdAt: '2026-10-01T10:00:00.000Z', role: 'VIEWER',
   };
   const admin = { ...viewer, id: 'qa-chrome-height-admin', email: 'qa-chrome-admin@example.test', role: 'ADMIN' };
+  const adminUser = {
+    id: 'qa-chrome-height-user', pseudo: 'qa-chrome-height-user', email: 'qa-user@example.test',
+    role: 'VIEWER', actif: true, soldePoints: 1280, streakActuel: 7,
+    createdAt: '2026-10-01T10:00:00.000Z',
+    _count: { raffleTickets: 14, scratchCards: 9, watchSessions: 32 },
+  };
   let activeProfile = viewer;
   const adminSummary = {
     counts: { users: 2, activeUsers: 1, openRaffles: 0, totalRaffles: 0, availableLots: 0, totalLots: 0, activeAnnouncements: 0, totalAnnouncements: 0, openFraudFlags: 0, totalFraudFlags: 0, activeStreams: 0 },
@@ -240,6 +248,12 @@ test('Chrome keeps dashboard home pages fixed at real 1920x963 and 1920x953 cont
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   await page.route('**/admin/dashboard/summary', async (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(adminSummary) }));
+  await page.route((url) => new URL(url).pathname.endsWith('/admin/users/summary'), async (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ total: 1, actifs: 1, desactives: 0, nouveaux7Jours: 0 }) }));
+  await page.route((url) => new URL(url).pathname.endsWith('/admin/users'), async (route) =>
+    route.request().resourceType() === 'document'
+      ? route.continue()
+      : route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([adminUser]) }));
   await page.route('**/extension/pairings', async (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ appareils: [] }) }));
   await page.route('**/viewer/announcements/unread-count**', async (route) =>
@@ -256,6 +270,12 @@ test('Chrome keeps dashboard home pages fixed at real 1920x963 and 1920x953 cont
   const session = await context.newCDPSession(page);
   const { windowId } = await session.send('Browser.getWindowForTarget');
   const original = await page.evaluate(() => ({ outerWidth: window.outerWidth, outerHeight: window.outerHeight, innerWidth: window.innerWidth, innerHeight: window.innerHeight, availableScreenHeight: screen.availHeight }));
+  const chromeUiHeight = original.outerHeight - original.innerHeight;
+  const maxRealContentHeight = original.availableScreenHeight - chromeUiHeight;
+  const targetContentHeights = maxRealContentHeight >= 963
+    ? [963, 953]
+    : [Math.floor(maxRealContentHeight), Math.floor(maxRealContentHeight) - 10];
+  expect(targetContentHeights[1], 'The physical Chrome screen must allow a useful short content viewport').toBeGreaterThanOrEqual(700);
   const probes: Array<Record<string, unknown>> = [];
 
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
@@ -317,7 +337,7 @@ test('Chrome keeps dashboard home pages fixed at real 1920x963 and 1920x953 cont
   }
 
   try {
-    for (const targetViewport of [{ width: 1920, height: 963 }, { width: 1920, height: 953 }]) {
+    for (const targetViewport of targetContentHeights.map((height) => ({ width: 1920, height }))) {
       await setRealContentViewport(targetViewport.width, targetViewport.height);
       const actualHeight = await page.evaluate(() => ({ outerHeight: window.outerHeight, innerWidth: window.innerWidth, innerHeight: window.innerHeight }));
       expect(actualHeight.innerWidth).toBe(targetViewport.width);
@@ -749,6 +769,46 @@ test('Chrome keeps dashboard home pages fixed at real 1920x963 and 1920x953 cont
         });
         probes.push({ ...geometry, bookmarkBarEvidence, userScroll, keyContent: keyContentMeasurement, panelReachability, extensionArtwork, shortViewportStyles, errorToasts, imageCount, strictContentImageCount: contentImageMetrics.length, excludedDecorations, firstViewportImages, deferredInitialImages, images: imageMetrics, unreadCountRequests, unreadCountResponses, announcementRequests, announcementResponses, imageRequests, imageResponses, stylesheetResponses, failedImageResponses, unexpectedHttpErrors: unexpectedHttpErrors.slice(routeRequestStart.unexpectedHttpErrors), consoleErrors, expectedConsoleNoise, pageErrors });
       }
+
+      activeProfile = admin;
+      const usersResponse = await page.goto('/admin/users', { waitUntil: 'domcontentloaded' });
+      expect(usersResponse?.status(), `/admin/users HTTP status at ${targetViewport.height}px`).toBeLessThan(400);
+      await expect(page.locator('.skuup-user-preview')).toBeVisible();
+      await expect(page.locator('.skuup-user-profile-card')).toContainText(adminUser.pseudo);
+      const usersLayout = await page.evaluate(() => {
+        const card = document.querySelector<HTMLElement>('.skuup-user-profile-card');
+        const actions = document.querySelector<HTMLElement>('.skuup-user-preview-actions');
+        const preview = document.querySelector<HTMLElement>('.skuup-user-preview');
+        const lastFact = document.querySelector<HTMLElement>('.skuup-user-preview-facts--activity > div:last-child');
+        if (!card || !actions || !preview || !lastFact) return null;
+        const cardRect = card.getBoundingClientRect();
+        const actionsRect = actions.getBoundingClientRect();
+        const previewRect = preview.getBoundingClientRect();
+        const style = getComputedStyle(card);
+        card.scrollTop = card.scrollHeight;
+        const lastFactRect = lastFact.getBoundingClientRect();
+        return {
+          card: { top: cardRect.top, bottom: cardRect.bottom, scrollHeight: card.scrollHeight, clientHeight: card.clientHeight, overflowY: style.overflowY, scrollTop: card.scrollTop },
+          actions: { top: actionsRect.top, bottom: actionsRect.bottom },
+          preview: { top: previewRect.top, bottom: previewRect.bottom },
+          lastFact: { top: lastFactRect.top, bottom: lastFactRect.bottom },
+          viewport: { height: window.innerHeight, scrollY: window.scrollY, documentHeight: document.documentElement.scrollHeight, clientHeight: document.documentElement.clientHeight },
+        };
+      });
+      expect(usersLayout, 'Users account detail and actions must render').not.toBeNull();
+      expect(usersLayout!.card.overflowY).toBe('auto');
+      expect(usersLayout!.card.scrollHeight).toBeGreaterThan(usersLayout!.card.clientHeight);
+      expect(usersLayout!.card.scrollTop).toBeGreaterThan(0);
+      expect(usersLayout!.lastFact.bottom).toBeLessThanOrEqual(usersLayout!.card.bottom + 1);
+      expect(usersLayout!.actions.top).toBeGreaterThanOrEqual(usersLayout!.card.bottom - 1);
+      expect(usersLayout!.actions.bottom).toBeLessThanOrEqual(usersLayout!.preview.bottom + 1);
+      expect(usersLayout!.viewport.scrollY).toBe(0);
+      expect(usersLayout!.viewport.documentHeight).toBeLessThanOrEqual(usersLayout!.viewport.clientHeight);
+      await page.screenshot({
+        path: testInfo.outputPath(`dashboard-height-admin-users-viewport-${targetViewport.height}.png`),
+        animations: 'disabled',
+      });
+      probes.push({ route: '/admin/users', viewport: targetViewport, usersLayout });
     }
   } finally {
     await session.send('Browser.setWindowBounds', { windowId, bounds: { width: original.outerWidth, height: original.outerHeight } });

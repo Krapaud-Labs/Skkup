@@ -185,7 +185,7 @@ describe("TableauDeBord", () => {
     const ticketIcon = [...(kpis?.querySelectorAll<HTMLImageElement>("img.skuup-generated-icon") ?? [])].find(
       (image) => new URL(image.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")?.replace(/[?#].*$/, "") === "/assets/dashboard/icons/raffle-ticket.png",
     );
-    expect(new URL(ticketIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/dashboard/icons/raffle-ticket.png#v=5d2f9ea9");
+    expect(new URL(ticketIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/dashboard/icons/raffle-ticket.png?v=5d2f9ea9");
     expect(kpis?.querySelector("img[src*='skkup-icon-ticket-s.png']")).toBeNull();
     expect(kpis?.querySelector(".skuup-stat-meter, .skuup-stat-progress-label")).toBeNull();
     expect(recupererCartesAGratter).toHaveBeenCalledTimes(1);

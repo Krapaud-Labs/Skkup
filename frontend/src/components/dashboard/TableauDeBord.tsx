@@ -49,7 +49,7 @@ const FENETRE_ACTIVITE_RECENTE_MS = 7 * 24 * 60 * 60 * 1000;
 const DELAI_MAX_TIMEOUT_MS = 2_147_483_647;
 const VISUEL_TICKET_CLASSIQUE = "/assets/dashboard/rewards/scratch-ticket-classic.png";
 const VISUEL_TICKET_PREMIUM = "/assets/dashboard/rewards/scratch-ticket-premium.png";
-const VISUEL_TICKET_KPI = "/assets/dashboard/icons/raffle-ticket.png#v=5d2f9ea9";
+const VISUEL_TICKET_KPI = "/assets/dashboard/icons/raffle-ticket.png?v=5d2f9ea9";
 type ErreursSections = { historique?: string; tickets?: string; cartes?: string };
 type ActiviteRecente = ResumeDashboard["transactionsRecentes"][number];
 
