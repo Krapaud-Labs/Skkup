@@ -796,3 +796,25 @@
     min-block-size: 2.9rem;
   }
 }
+
+/* Chrome toolbars reduce usable height. Keep the cockpit inside the fixed
+   shell and let the existing dashboard content region provide its scroll. */
+@media (min-width: 901px) and (max-height: 1000px) {
+  .skuup-premium-admin-shell .skuup-admin-main-cockpit {
+    height: auto;
+    min-height: 0;
+    grid-template-rows: auto auto auto;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-main-cockpit .skuup-admin-dashboard-grid,
+  .skuup-premium-admin-shell .skuup-admin-main-cockpit .skuup-admin-bottom-grid {
+    min-height: auto;
+    align-items: stretch;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-main-cockpit .skuup-dashboard-panel {
+    height: auto;
+    min-height: 17rem;
+    align-self: stretch;
+  }
+}

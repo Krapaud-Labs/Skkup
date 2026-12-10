@@ -6,6 +6,10 @@ const extensionCss = readFileSync(
   resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/extension/page.css"),
   "utf8",
 );
+const extensionRoute = readFileSync(
+  resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/extension/page.tsx"),
+  "utf8",
+);
 
 describe("Viewer Extension connection steps", () => {
   it("keeps a visible code slot and lets the desktop page fill its available height", () => {
@@ -16,6 +20,17 @@ describe("Viewer Extension connection steps", () => {
 
   it("scales the installation illustration inside its box without cropping", () => {
     expect(extensionCss).toContain("inline-size: min(82%, 22rem); block-size: min(100%, 22rem); max-block-size: 100%; object-fit: contain;");
+  });
+
+  it("loads the page CSS and keeps the short-height shell fixed around contained artwork", () => {
+    expect(extensionRoute).toContain('import "./page.css";');
+    expect(extensionCss).toContain("@media (min-width: 901px) and (max-height: 1000px)");
+    expect(extensionCss).toContain("grid-template-rows: auto minmax(0, 1fr);");
+    expect(extensionCss).toContain("grid-template-rows: repeat(2, minmax(0, 1fr));");
+    expect(extensionCss).toContain("max-inline-size: 100%;\n    max-block-size: 100%;\n    object-fit: contain;");
+    expect(extensionCss).toContain(".skuup-extension-page .skuup-extension-install-art img {\n    inline-size: auto;\n    block-size: auto;\n    max-inline-size: min(82%, 14rem);\n    max-block-size: min(20vh, 14rem);");
+    expect(extensionCss).not.toContain("block-size: auto;\n    max-block-size: none;");
+    expect(extensionCss).not.toContain(".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-extension-page)");
   });
 
   it("keeps the complete browser illustration in its own grid row above the platform band", () => {

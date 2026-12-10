@@ -25,6 +25,14 @@ function blockFor(selector: string, source = sharedCss) {
 }
 
 describe("Admin shared visual foundations", () => {
+  it("keeps the short-height cockpit inside its fixed content scroller", () => {
+    expect(cockpitCss).toContain("@media (min-width: 901px) and (max-height: 1000px)");
+    expect(cockpitCss).toContain("grid-template-rows: auto auto auto;");
+    expect(cockpitCss).toContain("height: auto;");
+    expect(sharedCss).toContain(".skuup-premium-dashboard-shell.skuup-dashboard-shared-frame.skuup-premium-admin-shell > .skuup-premium-dashboard-content {\n  box-sizing: border-box;\n  height: 100dvh;\n  min-height: 0;\n  overflow-y: auto;");
+    expect(sharedCss).toContain("body:has(.skuup-premium-admin-shell) {\n  margin: 0;");
+  });
+
   it.each([1280, 1440])("preserves readable cockpit columns and panel scrolling at %ipx", (width) => {
     expect(width).toBeGreaterThan(900);
     expect(cockpitCss).toContain("@media (min-width: 901px) and (max-width: 1599px)");

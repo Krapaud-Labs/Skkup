@@ -122,6 +122,45 @@
   .skuup-extension-page .skuup-extension-install-art img { transform: rotate(-10deg); }
 }
 
+/* Keep the dashboard shell fixed and fit illustrations inside short-height cards. */
+@media (min-width: 901px) and (max-height: 1000px) {
+  .skuup-premium-dashboard-content:has(.skuup-extension-page) > .skuup-dashboard-page {
+    grid-template-rows: auto minmax(0, 1fr);
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  .skuup-extension-page {
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  .skuup-extension-page .skuup-extension-reference-grid {
+    min-block-size: 0;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .skuup-extension-page .skuup-extension-reference-card {
+    min-block-size: 0;
+  }
+
+  .skuup-extension-page .skuup-extension-browser-art img,
+  .skuup-extension-page .skuup-extension-install-art img {
+    inline-size: auto;
+    block-size: auto;
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    object-fit: contain;
+  }
+
+  .skuup-extension-page .skuup-extension-install-art img {
+    inline-size: auto;
+    block-size: auto;
+    max-inline-size: min(82%, 14rem);
+    max-block-size: min(20vh, 14rem);
+  }
+}
+
 @media (max-width: 900px) {
   .skuup-extension-freshness { position: static; margin: 0 1rem; }
   .skuup-premium-dashboard-content:has(.skuup-extension-page) > .skuup-dashboard-page { display: grid; grid-template-rows: auto auto; overflow: visible; }

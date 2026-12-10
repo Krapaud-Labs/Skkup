@@ -17,7 +17,7 @@ export default defineConfig({
     viewport: null,
     baseURL,
     launchOptions: {
-      args: ['--window-size=1440,1000'],
+      args: ['--window-size=1920,1080'],
     },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
