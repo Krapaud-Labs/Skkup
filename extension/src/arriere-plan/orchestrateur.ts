@@ -18,7 +18,11 @@
  *    d'envoyer un heartbeat.
  */
 
-import { HEARTBEAT_DELAI_BASE_MS } from "../commun/config";
+import {
+  CONTROLE_PRESENCE_DELAI_MS,
+  CONTROLE_PRESENCE_PERIODE_MS,
+  HEARTBEAT_DELAI_BASE_MS,
+} from "../commun/config";
 import { prochainDelaiHeartbeatMs } from "../commun/cadence";
 import { ErreurApi } from "../commun/api";
 import type { MessageEtatLecture, ReponseEtatExtension } from "../commun/messages";
@@ -41,6 +45,10 @@ export interface EtatOrchestrateur {
   suspendu: boolean;
   messageErreur: string | null;
   progressionVisionnage?: ReponseHeartbeat["progressionVisionnage"];
+  presenceRequise: boolean;
+  presenceEnPause: boolean;
+  echeancePresenceMs: number | null;
+  prochainControlePresenceMs: number | null;
 }
 
 export const ETAT_INITIAL: EtatOrchestrateur = {
@@ -53,6 +61,10 @@ export const ETAT_INITIAL: EtatOrchestrateur = {
   delaiCourantMs: HEARTBEAT_DELAI_BASE_MS,
   suspendu: false,
   messageErreur: null,
+  presenceRequise: false,
+  presenceEnPause: false,
+  echeancePresenceMs: null,
+  prochainControlePresenceMs: null,
 };
 
 export interface DepotEtat {
@@ -93,6 +105,9 @@ export interface Orchestrateur {
   terminerPage: () => Promise<void>;
   /** Ferme la session si le script de contenu s'est tu trop longtemps. */
   verifierSilence: () => Promise<void>;
+  verifierPresence: () => Promise<"aucun" | "question" | "pause">;
+  confirmerPresence: () => Promise<boolean>;
+  reprendreSuivi: () => Promise<boolean>;
   etatPourPopup: (pseudo: string | null, langue?: "fr" | "en") => Promise<ReponseEtatExtension>;
 }
 
@@ -182,6 +197,22 @@ export function creerOrchestrateur({
     };
   }
 
+  async function mettreEnPausePourAbsence(
+    etat: EtatOrchestrateur,
+    jeton: string | null,
+  ): Promise<void> {
+    await cloturer(etat, jeton);
+    await depot.ecrire({
+      ...etat,
+      sessionId: null,
+      presenceRequise: false,
+      presenceEnPause: true,
+      echeancePresenceMs: null,
+      prochainControlePresenceMs: null,
+      messageErreur: null,
+    });
+  }
+
   return {
     // ─── Signal du script de contenu ─────────────────────────────────────────
     async signalerEtatLecture(message) {
@@ -212,6 +243,21 @@ export function creerOrchestrateur({
         await depot.ecrire({ ...etat, messageErreur: MESSAGE_NON_APPARIE });
         return;
       }
+      if (etat.presenceRequise) {
+        if (
+          etat.echeancePresenceMs !== null &&
+          instant >= etat.echeancePresenceMs
+        ) {
+          await mettreEnPausePourAbsence(etat, jeton);
+        } else {
+          await depot.ecrire(etat);
+        }
+        return;
+      }
+      if (etat.presenceEnPause) {
+        await depot.ecrire(etat);
+        return;
+      }
       if (etat.suspendu) {
         await depot.ecrire(etat);
         return;
@@ -224,6 +270,19 @@ export function creerOrchestrateur({
         return;
       }
 
+      if (
+        etat.sessionId !== null &&
+        typeof etat.prochainControlePresenceMs === "number" &&
+        instant >= etat.prochainControlePresenceMs
+      ) {
+        await depot.ecrire({
+          ...etat,
+          presenceRequise: true,
+          echeancePresenceMs: instant + CONTROLE_PRESENCE_DELAI_MS,
+        });
+        return;
+      }
+
       if (etat.sessionId === null) {
         try {
           const session = await ouvrirSession(jeton, message.page);
@@ -232,6 +291,7 @@ export function creerOrchestrateur({
             sessionId: session.id,
             dernierHeartbeatMs: instant,
             delaiCourantMs: prochainDelai(),
+            prochainControlePresenceMs: instant + CONTROLE_PRESENCE_PERIODE_MS,
             messageErreur: null,
           };
         } catch (exception) {
@@ -294,16 +354,94 @@ export function creerOrchestrateur({
       await depot.ecrire({ ...ETAT_INITIAL });
     },
 
+    async verifierPresence() {
+      const instant = maintenant();
+      let etat = await depot.lire();
+      if (etat.presenceRequise) {
+        if (etat.echeancePresenceMs !== null && instant >= etat.echeancePresenceMs) {
+          await mettreEnPausePourAbsence(etat, await lireJeton());
+          return "pause";
+        }
+        return "question";
+      }
+      if (
+        etat.sessionId === null ||
+        etat.presenceEnPause ||
+        !etat.enLecture ||
+        typeof etat.prochainControlePresenceMs !== "number" ||
+        instant < etat.prochainControlePresenceMs
+      ) {
+        return "aucun";
+      }
+      etat = {
+        ...etat,
+        presenceRequise: true,
+        echeancePresenceMs: instant + CONTROLE_PRESENCE_DELAI_MS,
+      };
+      await depot.ecrire(etat);
+      return "question";
+    },
+
+    async confirmerPresence() {
+      const instant = maintenant();
+      const etat = await depot.lire();
+      if (!etat.presenceRequise) return false;
+      if (etat.echeancePresenceMs === null || instant >= etat.echeancePresenceMs) {
+        await mettreEnPausePourAbsence(etat, await lireJeton());
+        return false;
+      }
+      await depot.ecrire({
+        ...etat,
+        presenceRequise: false,
+        echeancePresenceMs: null,
+        prochainControlePresenceMs: instant + CONTROLE_PRESENCE_PERIODE_MS,
+      });
+      return true;
+    },
+
+    async reprendreSuivi() {
+      const etat = await depot.lire();
+      // L'action explicite de la popup peut elle-même faire perdre le focus
+      // à l'onglet. Ouvrir une nouvelle session ne crédite rien; les heartbeats
+      // restent conditionnés par les signaux visibles du lecteur.
+      if (!etat.presenceEnPause || etat.page === null) {
+        return false;
+      }
+      const jeton = await lireJeton();
+      if (jeton === null) return false;
+      try {
+        const session = await ouvrirSession(jeton, etat.page);
+        const instant = maintenant();
+        await depot.ecrire({
+          ...etat,
+          sessionId: session.id,
+          dernierHeartbeatMs: instant,
+          delaiCourantMs: prochainDelai(),
+          presenceRequise: false,
+          presenceEnPause: false,
+          echeancePresenceMs: null,
+          prochainControlePresenceMs: instant + CONTROLE_PRESENCE_PERIODE_MS,
+          messageErreur: null,
+        });
+        return true;
+      } catch (exception) {
+        await depot.ecrire(appliquerErreur(etat, exception));
+        return false;
+      }
+    },
+
     // ─── État affiché par la popup ───────────────────────────────────────────
     async etatPourPopup(pseudo, langue = "fr") {
       const etat = await depot.lire();
       const chaine = etat.page?.identifiantChaine ?? null;
+      const pointsYouTubeSuspendus = etat.page?.plateforme === "YOUTUBE";
       if (pseudo === null) {
         return {
           etat: "non-apparie",
           pseudo: null,
           chaine,
           messageErreur: null,
+          pointsYouTubeSuspendus,
         };
       }
       if (etat.suspendu) {
@@ -312,16 +450,43 @@ export function creerOrchestrateur({
           pseudo,
           chaine,
           messageErreur: localiserMessage(etat.messageErreur, langue),
+          pointsYouTubeSuspendus,
+        };
+      }
+      if (etat.presenceEnPause) {
+        return {
+          etat: "progression-en-pause",
+          pseudo,
+          chaine,
+          messageErreur: null,
+          pointsYouTubeSuspendus,
+          ...(etat.progressionVisionnage === undefined
+            ? {}
+            : { progressionVisionnage: etat.progressionVisionnage }),
+        };
+      }
+      if (etat.presenceRequise) {
+        return {
+          etat: "presence-requise",
+          pseudo,
+          chaine,
+          messageErreur: null,
+          echeancePresenceMs: etat.echeancePresenceMs,
+          pointsYouTubeSuspendus,
+          ...(etat.progressionVisionnage === undefined
+            ? {}
+            : { progressionVisionnage: etat.progressionVisionnage }),
         };
       }
       if (etat.page === null) {
-        return { etat: "inactif", pseudo, chaine: null, messageErreur: null };
+        return { etat: "inactif", pseudo, chaine: null, messageErreur: null, pointsYouTubeSuspendus };
       }
       return {
         etat: etat.enLecture ? "en-lecture" : "en-pause",
         pseudo,
         chaine,
         messageErreur: null,
+        pointsYouTubeSuspendus,
         ...(etat.progressionVisionnage === undefined
           ? {}
           : { progressionVisionnage: etat.progressionVisionnage }),

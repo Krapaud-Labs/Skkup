@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { validerOrigineApi } from "./config";
+import {
+  ALARME_PRESENCE,
+  CONTROLE_PRESENCE_DELAI_MS,
+  CONTROLE_PRESENCE_PERIODE_MS,
+  validerOrigineApi,
+} from "./config";
+
+describe("cadence du contrôle de présence", () => {
+  it("utilise une période de 30 minutes et un délai de 15 secondes", () => {
+    expect(CONTROLE_PRESENCE_PERIODE_MS).toBe(1_800_000);
+    expect(CONTROLE_PRESENCE_DELAI_MS).toBe(15_000);
+    expect(ALARME_PRESENCE).toBe("skuup:presence");
+  });
+});
 
 describe("validerOrigineApi", () => {
   it("accepte HTTPS en production", () => {

@@ -86,7 +86,8 @@ export function LecteurEmbarque({ stream }: LecteurEmbarqueProps) {
         etat={etat}
         enLecture={enLecture}
         messageErreur={messageErreur}
-        pointsCredites={pointsCredites}
+        pointsCredites={stream.plateforme === "YOUTUBE" ? 0 : pointsCredites}
+        plateforme={stream.plateforme}
       />
     </section>
   );
@@ -99,6 +100,7 @@ interface EtatVisionnageProps {
   enLecture: boolean;
   messageErreur: string | null;
   pointsCredites: number;
+  plateforme: Stream["plateforme"];
 }
 
 function EtatVisionnage({
@@ -106,47 +108,68 @@ function EtatVisionnage({
   enLecture,
   messageErreur,
   pointsCredites,
+  plateforme,
 }: EtatVisionnageProps) {
+  const estYouTube = plateforme === "YOUTUBE";
+  const avertissementYouTube = estYouTube ? (
+    <p
+      role="status"
+      className="rounded-2xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm text-amber-100"
+    >
+      La collecte de points sur YouTube est temporairement suspendue en raison des règles YouTube sur les récompenses de visionnage.
+    </p>
+  ) : null;
+
   if (etat === "erreur") {
     return (
-      <p
-        role="alert"
-        className="rounded-2xl border border-red-400/50 bg-red-500/10 px-4 py-3 text-sm text-red-200"
-      >
-        {messageErreur}
-      </p>
+      <>
+        {avertissementYouTube}
+        <p
+          role="alert"
+          className="rounded-2xl border border-red-400/50 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+        >
+          {messageErreur}
+        </p>
+      </>
     );
   }
 
   const messages: Record<Exclude<typeof etat, "erreur">, string> = {
-    inactive: "Lance la lecture pour commencer à cumuler des points.",
+    inactive: estYouTube
+      ? "Lance la lecture pour commencer le suivi du visionnage."
+      : "Lance la lecture pour commencer à cumuler des points.",
     ouverture: "Démarrage du suivi de ton visionnage...",
     active: enLecture
-      ? "Visionnage comptabilisé, tes points arrivent."
+      ? estYouTube
+        ? "Visionnage détecté. La collecte de points YouTube est temporairement suspendue."
+        : "Visionnage comptabilisé, tes points arrivent."
       : "Lecture en pause : le compteur est suspendu.",
   };
 
   return (
-    <p
+    <div
       // Une région live annonce le changement d'état aux lecteurs
       // d'écran, qui ne perçoivent pas l'état visuel du lecteur.
       aria-live="polite"
-      className="flex flex-wrap items-center gap-3 text-sm text-foreground-muted"
+      className="flex flex-col gap-3 text-sm text-foreground-muted"
     >
-      <span
-        aria-hidden="true"
-        className={`inline-block h-2.5 w-2.5 rounded-full transition-colors ${
-          etat === "active" && enLecture
-            ? "bg-accent-cta-alt shadow-glow"
-            : "bg-foreground-muted/50"
-        }`}
-      />
-      {messages[etat]}
-      {pointsCredites > 0 && (
-        <span className="font-semibold text-accent-cta">
-          +{pointsCredites} points sur cette session
-        </span>
-      )}
-    </p>
+      {avertissementYouTube}
+      <p className="flex flex-wrap items-center gap-3">
+        <span
+          aria-hidden="true"
+          className={`inline-block h-2.5 w-2.5 rounded-full transition-colors ${
+            etat === "active" && enLecture
+              ? "bg-accent-cta-alt shadow-glow"
+              : "bg-foreground-muted/50"
+          }`}
+        />
+        {messages[etat]}
+        {!estYouTube && pointsCredites > 0 && (
+          <span className="font-semibold text-accent-cta">
+            +{pointsCredites} points sur cette session
+          </span>
+        )}
+      </p>
+    </div>
   );
 }

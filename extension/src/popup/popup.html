@@ -48,6 +48,7 @@
         </form>
       </section>
 
+      <p class="message-points-youtube" id="message-points-youtube" hidden></p>
       <section class="carte carte-suivi" id="section-suivi" hidden>
         <div class="entete-carte entete-suivi">
           <span class="repere-etat" id="pastille" aria-hidden="true"></span>
@@ -73,6 +74,11 @@
             <span class="progression-remplissage" id="progression-remplissage"></span>
           </div>
           <p class="progression-detail" id="progression-detail"></p>
+        </section>
+        <section class="carte-presence" id="carte-presence" hidden aria-live="assertive">
+          <p class="presence-texte" id="texte-presence"></p>
+          <button class="bouton" id="bouton-confirmer-presence" type="button" hidden></button>
+          <button class="bouton" id="bouton-reprendre-suivi" type="button" hidden></button>
         </section>
         <button class="bouton bouton-discret" id="bouton-dissocier" type="button">
           <span id="libelle-dissocier">Dissocier cet appareil</span>

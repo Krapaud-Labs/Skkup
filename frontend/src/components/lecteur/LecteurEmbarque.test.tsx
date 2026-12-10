@@ -85,3 +85,29 @@ test("suspend le comptage quand l'onglet n'est plus visible", async () => {
     false,
   );
 });
+
+test("signale la suspension temporaire des points YouTube sans masquer la lecture", async () => {
+  const utilisateur = userEvent.setup();
+  render(
+    <LecteurEmbarque
+      stream={{
+        id: "stream-1",
+        plateforme: "YOUTUBE",
+        identifiantChaine: "UC123",
+        nomAffiche: "Chaîne Alpha",
+      }}
+    />,
+  );
+
+  expect(
+    screen.getByText(
+      "La collecte de points sur YouTube est temporairement suspendue en raison des règles YouTube sur les récompenses de visionnage.",
+    ).textContent,
+  ).toBe(
+    "La collecte de points sur YouTube est temporairement suspendue en raison des règles YouTube sur les récompenses de visionnage.",
+  );
+  await utilisateur.click(screen.getByRole("button", { name: "Simuler la lecture" }));
+  expect(vi.mocked(useSessionVisionnage).mock.lastCall?.[0].enLecture).toBe(true);
+  expect(screen.queryByText("Visionnage comptabilisé, tes points arrivent.")).toBeNull();
+  expect(screen.queryByText(/points sur cette session/)).toBeNull();
+});

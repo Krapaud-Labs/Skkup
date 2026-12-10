@@ -21,6 +21,9 @@ describe("estMessageExtension", () => {
     expect(estMessageExtension({ type: "etat-extension" })).toBe(true);
     expect(estMessageExtension({ type: "etat-extension", langue: "en" })).toBe(true);
     expect(estMessageExtension({ type: "appariement-modifie" })).toBe(true);
+    expect(estMessageExtension({ type: "confirmer-presence" })).toBe(true);
+    expect(estMessageExtension({ type: "reprendre-suivi" })).toBe(true);
+    expect(estMessageExtension({ type: "rafraichir-popup" })).toBe(true);
   });
 
   it("refuse un message inconnu ou sans forme", () => {

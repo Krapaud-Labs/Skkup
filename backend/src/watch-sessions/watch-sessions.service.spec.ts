@@ -317,6 +317,34 @@ describe('WatchSessionsService', () => {
     expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { name: 'extension', source: WatchSessionSource.EXTENSION },
+    { name: 'lecteur intégré', source: WatchSessionSource.LECTEUR_EMBARQUE },
+  ])(
+    'garde le heartbeat YouTube actif sans créditer de points ($name)',
+    async ({ source }) => {
+      prisma.watchSession.findUnique.mockResolvedValue({
+        ...sessionDeBase,
+        platform: Platform.YOUTUBE,
+        source,
+        dureeValideeSecondes: 3600 - 30,
+        dernierHeartbeatAt: new Date(Date.now() - 30_000),
+      });
+
+      const resultat = await service.heartbeat('user-1', 'session-1', {
+        positionLectureSecondes: 3600,
+        enLecture: true,
+      });
+
+      expect(resultat.session).toBeDefined();
+      expect(resultat.pointsCredites).toBe(0);
+      expect(resultat.progressionVisionnage).toBeNull();
+      expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
+      expect(prisma.user.update).not.toHaveBeenCalled();
+      expect(realtime.notifierPoints).not.toHaveBeenCalled();
+    },
+  );
+
   it('renvoie la progression après le crédit du palier avec le bonus du stream', async () => {
     prisma.watchSession.findUnique.mockResolvedValue({
       ...sessionDeBase,
@@ -402,13 +430,23 @@ describe('WatchSessionsService', () => {
     // barème appliqué à une session d'extension : la requête d'agrégat
     // exclut les sources non créditables en base, pas après coup.
     const appels = prisma.watchSession.findMany.mock.calls as Array<
-      [{ where: { source?: { in: WatchSessionSource[] } } }]
+      [
+        {
+          where: {
+            source?: { in: WatchSessionSource[] };
+            platform?: { not: Platform };
+          };
+        },
+      ]
     >;
     const arguments_ = appels.find(([argument]) => argument.where.source);
     expect(arguments_).toBeDefined();
     if (!arguments_) throw new Error("Requête d'agrégat absente du test.");
     expect(arguments_[0].where.source).toEqual({
       in: [WatchSessionSource.EXTENSION],
+    });
+    expect(arguments_[0].where.platform).toEqual({
+      not: Platform.YOUTUBE,
     });
   });
 

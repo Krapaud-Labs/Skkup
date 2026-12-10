@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ErreurApi } from "../commun/api";
-import { HEARTBEAT_DELAI_BASE_MS } from "../commun/config";
+import {
+  CONTROLE_PRESENCE_DELAI_MS,
+  CONTROLE_PRESENCE_PERIODE_MS,
+  HEARTBEAT_DELAI_BASE_MS,
+} from "../commun/config";
 import type { MessageEtatLecture } from "../commun/messages";
 import type { PageDeVisionnage } from "../commun/plateformes";
 import {
@@ -97,6 +101,71 @@ describe("creerOrchestrateur", () => {
 
     expect(essai.ouvrirSession).toHaveBeenCalledWith("vrx_test", PAGE);
     expect(essai.etat().sessionId).toBe("session-1");
+    expect(essai.etat().prochainControlePresenceMs).toBe(
+      1_000_000 + CONTROLE_PRESENCE_PERIODE_MS,
+    );
+  });
+
+  it("demande une confirmation après 30 minutes sans envoyer de heartbeat pendant le challenge", async () => {
+    await essai.orchestrateur.signalerEtatLecture(signal(PAGE, true));
+    essai.avancer(CONTROLE_PRESENCE_PERIODE_MS);
+
+    await expect(essai.orchestrateur.verifierPresence()).resolves.toBe("question");
+    expect(essai.etat().presenceRequise).toBe(true);
+    expect(essai.etat().echeancePresenceMs).toBe(
+      1_000_000 + CONTROLE_PRESENCE_PERIODE_MS + CONTROLE_PRESENCE_DELAI_MS,
+    );
+    expect(essai.envoyerHeartbeat).not.toHaveBeenCalled();
+  });
+
+  it("maintient la session si le viewer confirme dans les 15 secondes", async () => {
+    await essai.orchestrateur.signalerEtatLecture(signal(PAGE, true));
+    essai.avancer(CONTROLE_PRESENCE_PERIODE_MS);
+    await essai.orchestrateur.verifierPresence();
+    essai.avancer(CONTROLE_PRESENCE_DELAI_MS - 1);
+
+    await expect(essai.orchestrateur.confirmerPresence()).resolves.toBe(true);
+    expect(essai.fermerSession).not.toHaveBeenCalled();
+    expect(essai.etat().presenceRequise).toBe(false);
+    expect(essai.etat().presenceEnPause).toBe(false);
+    expect(essai.etat().prochainControlePresenceMs).toBe(
+      1_000_000 + CONTROLE_PRESENCE_PERIODE_MS * 2 + CONTROLE_PRESENCE_DELAI_MS - 1,
+    );
+  });
+
+  it("ferme la session à l'expiration, bloque les heartbeats et exige une reprise explicite", async () => {
+    await essai.orchestrateur.signalerEtatLecture(signal(PAGE, true));
+    essai.avancer(CONTROLE_PRESENCE_PERIODE_MS);
+    await essai.orchestrateur.verifierPresence();
+    essai.avancer(CONTROLE_PRESENCE_DELAI_MS);
+
+    await expect(essai.orchestrateur.verifierPresence()).resolves.toBe("pause");
+    expect(essai.fermerSession).toHaveBeenCalledWith("vrx_test", "session-1");
+    expect(essai.etat().sessionId).toBe(null);
+    expect(essai.etat().presenceEnPause).toBe(true);
+
+    await essai.orchestrateur.signalerEtatLecture(signal(PAGE, true));
+    expect(essai.ouvrirSession).toHaveBeenCalledTimes(1);
+    expect(essai.envoyerHeartbeat).not.toHaveBeenCalled();
+
+    await expect(essai.orchestrateur.reprendreSuivi()).resolves.toBe(true);
+    expect(essai.ouvrirSession).toHaveBeenCalledTimes(2);
+    expect(essai.etat().presenceEnPause).toBe(false);
+    expect(essai.etat().sessionId).toBe("session-1");
+  });
+
+  it("un signal reçu après l'échéance ferme la session avant tout heartbeat", async () => {
+    await essai.orchestrateur.signalerEtatLecture(signal(PAGE, true));
+    essai.avancer(CONTROLE_PRESENCE_PERIODE_MS);
+    await essai.orchestrateur.verifierPresence();
+    essai.avancer(CONTROLE_PRESENCE_DELAI_MS);
+    essai.avancer(HEARTBEAT_DELAI_BASE_MS + 1_000);
+
+    await essai.orchestrateur.signalerEtatLecture(signal(PAGE, true));
+
+    expect(essai.fermerSession).toHaveBeenCalledWith("vrx_test", "session-1");
+    expect(essai.envoyerHeartbeat).not.toHaveBeenCalled();
+    expect(essai.etat().presenceEnPause).toBe(true);
   });
 
   it("n'envoie un heartbeat qu'une fois le délai écoulé", async () => {
@@ -220,6 +289,7 @@ describe("creerOrchestrateur", () => {
       pseudo: null,
       chaine: null,
       messageErreur: null,
+      pointsYouTubeSuspendus: false,
     });
 
     await essai.orchestrateur.signalerEtatLecture(signal(PAGE, true));
@@ -228,11 +298,47 @@ describe("creerOrchestrateur", () => {
       pseudo: "Kra",
       chaine: "machaine",
       messageErreur: null,
+      pointsYouTubeSuspendus: false,
     });
 
     await essai.orchestrateur.signalerEtatLecture(signal(PAGE, false));
     expect(await essai.orchestrateur.etatPourPopup("Kra")).toMatchObject({
       etat: "en-pause",
+    });
+  });
+
+  it("signale dans l'état de popup que les points YouTube sont suspendus", async () => {
+    await essai.orchestrateur.signalerEtatLecture(signal(AUTRE_PAGE, true));
+    await expect(essai.orchestrateur.etatPourPopup("Kra")).resolves.toMatchObject({
+      etat: "en-lecture",
+      pointsYouTubeSuspendus: true,
+    });
+  });
+
+  it("signale la suspension YouTube même si l'extension n'est pas appariée", async () => {
+    essai = banc({ jeton: null });
+    await essai.orchestrateur.signalerEtatLecture(signal(AUTRE_PAGE, true));
+
+    expect(await essai.orchestrateur.etatPourPopup(null)).toMatchObject({
+      etat: "non-apparie",
+      pointsYouTubeSuspendus: true,
+    });
+  });
+
+  it("expose les états de présence à la popup", async () => {
+    await essai.orchestrateur.signalerEtatLecture(signal(PAGE, true));
+    essai.avancer(CONTROLE_PRESENCE_PERIODE_MS);
+    await essai.orchestrateur.verifierPresence();
+    await expect(essai.orchestrateur.etatPourPopup("Kra")).resolves.toMatchObject({
+      etat: "presence-requise",
+      chaine: "machaine",
+    });
+
+    essai.avancer(CONTROLE_PRESENCE_DELAI_MS);
+    await essai.orchestrateur.verifierPresence();
+    await expect(essai.orchestrateur.etatPourPopup("Kra")).resolves.toMatchObject({
+      etat: "progression-en-pause",
+      chaine: "machaine",
     });
   });
 });

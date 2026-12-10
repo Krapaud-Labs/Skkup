@@ -35,6 +35,7 @@ function element<T extends HTMLElement>(id: string): T {
 const sectionAppariement = element<HTMLElement>("section-appariement");
 const sectionSuivi = element<HTMLElement>("section-suivi");
 const liveCard = element<HTMLElement>("live-card");
+const messagePointsYoutube = element<HTMLElement>("message-points-youtube");
 const formulaire = element<HTMLFormElement>("formulaire-appariement");
 const champCode = element<HTMLInputElement>("champ-code");
 const boutonAssocier = element<HTMLButtonElement>("bouton-associer");
@@ -60,6 +61,10 @@ const progressionValeur = element<HTMLElement>("progression-valeur");
 const progressionPiste = element<HTMLElement>("progression-piste");
 const progressionRemplissage = element<HTMLElement>("progression-remplissage");
 const progressionDetail = element<HTMLElement>("progression-detail");
+const cartePresence = element<HTMLElement>("carte-presence");
+const textePresence = element<HTMLElement>("texte-presence");
+const boutonConfirmerPresence = element<HTMLButtonElement>("bouton-confirmer-presence");
+const boutonReprendreSuivi = element<HTMLButtonElement>("bouton-reprendre-suivi");
 
 type Langue = "fr" | "en";
 type Libelles = {
@@ -83,6 +88,11 @@ type Libelles = {
   visionnageValide: (visionnage: string, restant: string) => string;
   prochainCredit: (points: number) => string;
   plafondAtteint: string;
+  pointsYoutubeSuspendus: string;
+  presenceRequise: string;
+  progressionEnPause: string;
+  confirmerPresence: string;
+  reprendreSuivi: string;
   statuts: Record<ReponseEtatExtension["etat"], string>;
 };
 const libelles: Record<Langue, Libelles> = {
@@ -102,7 +112,12 @@ const libelles: Record<Langue, Libelles> = {
     visionnageValide: (visionnage, restant) => `${visionnage} validées · ${restant} avant le prochain palier`,
     prochainCredit: (points) => `Prochain crédit estimé : +${points} points`,
     plafondAtteint: "Plafond de points du jour atteint.",
-    statuts: { inactif: "Aucun direct détecté", "non-apparie": "Compte non associé", "en-lecture": "Visionnage en cours", "en-pause": "Lecture en pause", erreur: "Suivi interrompu" },
+    pointsYoutubeSuspendus: "La collecte de points sur YouTube est temporairement suspendue en raison des règles YouTube sur les récompenses de visionnage.",
+    presenceRequise: "Confirme ta présence dans les 15 secondes pour continuer le suivi.",
+    progressionEnPause: "Le suivi des points est en pause. Reprends-le explicitement quand tu es prêt.",
+    confirmerPresence: "Je suis là",
+    reprendreSuivi: "Reprendre la progression",
+    statuts: { inactif: "Aucun direct détecté", "non-apparie": "Compte non associé", "en-lecture": "Visionnage en cours", "en-pause": "Lecture en pause", "presence-requise": "Présence à confirmer", "progression-en-pause": "Progression en pause", erreur: "Suivi interrompu" },
   },
   en: {
     appariement: "Pair extension",
@@ -120,7 +135,12 @@ const libelles: Record<Langue, Libelles> = {
     visionnageValide: (visionnage, restant) => `${visionnage} validated · ${restant} until the next milestone`,
     prochainCredit: (points) => `Next estimated credit: +${points} points`,
     plafondAtteint: "Daily points cap reached.",
-    statuts: { inactif: "No live stream detected", "non-apparie": "Account not paired", "en-lecture": "Watching in progress", "en-pause": "Playback paused", erreur: "Tracking interrupted" },
+    pointsYoutubeSuspendus: "Points collection on YouTube is temporarily paused due to YouTube rules on viewing rewards.",
+    presenceRequise: "Confirm you are present within 15 seconds to keep tracking.",
+    progressionEnPause: "Points tracking is paused. Resume it explicitly when you are ready.",
+    confirmerPresence: "I'm here",
+    reprendreSuivi: "Resume progress",
+    statuts: { inactif: "No live stream detected", "non-apparie": "Account not paired", "en-lecture": "Watching in progress", "en-pause": "Playback paused", "presence-requise": "Presence check", "progression-en-pause": "Progress paused", erreur: "Tracking interrupted" },
   },
 };
 let langueActive: Langue = "fr";
@@ -155,7 +175,7 @@ appliquerLangue(
 // ─── Rendu ───────────────────────────────────────────────────────────────────
 
 const PASTILLES_STATUT: Record<ReponseEtatExtension["etat"], string> = {
-  inactif: "", "non-apparie": "probleme", "en-lecture": "active", "en-pause": "attente", erreur: "probleme",
+  inactif: "", "non-apparie": "probleme", "en-lecture": "active", "en-pause": "attente", "presence-requise": "attente", "progression-en-pause": "probleme", erreur: "probleme",
 };
 
 function afficherMessage(texte: string, variante: "" | "erreur" | "succes"): void {
@@ -168,6 +188,10 @@ function rendre(etat: ReponseEtatExtension, afficherErreur = true): void {
   const apparie = etat.pseudo !== null;
   sectionAppariement.hidden = apparie;
   sectionSuivi.hidden = !apparie;
+  messagePointsYoutube.hidden = !etat.pointsYouTubeSuspendus;
+  messagePointsYoutube.textContent = etat.pointsYouTubeSuspendus
+    ? libelles[langueActive].pointsYoutubeSuspendus
+    : "";
   if (!apparie) {
     return;
   }
@@ -177,12 +201,24 @@ function rendre(etat: ReponseEtatExtension, afficherErreur = true): void {
   libelleStatut.textContent = libelle;
   pastille.className = `repere-etat ${PASTILLES_STATUT[etat.etat]}`.trim();
   libelleStatut.className = `badge-statut ${PASTILLES_STATUT[etat.etat]}`.trim();
+  cartePresence.hidden = etat.etat !== "presence-requise" && etat.etat !== "progression-en-pause";
+  boutonConfirmerPresence.hidden = etat.etat !== "presence-requise";
+  boutonReprendreSuivi.hidden = etat.etat !== "progression-en-pause";
+  textePresence.textContent = etat.etat === "presence-requise"
+    ? libelles[langueActive].presenceRequise
+    : etat.etat === "progression-en-pause"
+      ? libelles[langueActive].progressionEnPause
+      : "";
+  boutonConfirmerPresence.textContent = libelles[langueActive].confirmerPresence;
+  boutonReprendreSuivi.textContent = libelles[langueActive].reprendreSuivi;
 
   chaine.hidden = etat.chaine === null;
   liveCard.hidden = etat.chaine === null;
   chaine.textContent = etat.chaine === null ? "" : `${libelles[langueActive].chaine} ${etat.chaine}`;
 
-  rendreProgression(etat.progressionVisionnage ?? null);
+  rendreProgression(
+    etat.pointsYouTubeSuspendus ? null : etat.progressionVisionnage ?? null,
+  );
 
   if (afficherErreur && etat.messageErreur !== null) {
     afficherMessage(etat.messageErreur, "erreur");
@@ -309,6 +345,40 @@ boutonDissocier.addEventListener("click", () => {
     );
     await rafraichir();
   })();
+});
+
+boutonConfirmerPresence.addEventListener("click", () => {
+  void (async () => {
+    const confirmee = await navigateur.runtime.sendMessage({ type: "confirmer-presence" });
+    if (!confirmee) {
+      afficherMessage(libelles[langueActive].progressionEnPause, "erreur");
+    }
+    await rafraichir();
+  })();
+});
+
+boutonReprendreSuivi.addEventListener("click", () => {
+  void (async () => {
+    const reprise = await navigateur.runtime.sendMessage({ type: "reprendre-suivi" });
+    if (!reprise) {
+      afficherMessage(
+        langueActive === "fr"
+          ? "La reprise n’a pas abouti. Vérifie la connexion et réessaie."
+          : "Could not resume tracking. Check your connection and try again.",
+        "erreur",
+      );
+    }
+    await rafraichir();
+  })();
+});
+
+navigateur.runtime.onMessage.addListener((messageRecu: unknown) => {
+  if (
+    typeof messageRecu === "object" && messageRecu !== null &&
+    (messageRecu as { type?: unknown }).type === "rafraichir-popup"
+  ) {
+    void rafraichir();
+  }
 });
 
 void rafraichir();

@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-14
+last_updated: 2026-12-10
 ---
 
 # 10. Conformité juridique : jeu-concours et loterie publicitaire
@@ -57,14 +57,27 @@ doivent être réexaminés avant cette activation.
   cash-out et la nature des points (aucune valeur monétaire, non
   transférables, non remboursables).
 
-## Risque à surveiller
+## Mesure de précaution pour YouTube
 
-Le mécanisme de crédit de points via visionnage de streams externes doit
-rester présenté comme une récompense pour le temps passé sur le site du
-client, et non comme une mesure officielle du temps de visionnage Twitch,
-YouTube ou Kick, afin d'éviter tout conflit avec les conditions d'utilisation de ces
-plateformes concernant la manipulation de métriques d'engagement (voir
-[02-architecture.md](02-architecture.md)).
+Les politiques officielles YouTube interdisent aux API Clients d'offrir ou de
+fournir des incitations, récompenses ou compensations en échange d'actions
+comme regarder une vidéo. Le lecteur intégré Skkup utilise le lecteur YouTube
+embarqué et son protocole IFrame Player API; les sessions de l'extension sont
+également créditées par le backend. Les sources consultées décrivent un risque
+de politique pour ces parcours.
+
+Le 10 décembre 2026, le propriétaire a décidé de suspendre l'attribution de
+points liés au visionnage YouTube sur l'ensemble du site, y compris les sessions
+de l'extension, tout en conservant la lecture et la détection. L'extension doit
+avertir l'utilisateur que YouTube ne génère pas de points. Cette mesure de
+précaution est fondée sur les politiques officielles consultées. Elle ne repose
+pas sur une réponse ou un avis direct de YouTube et ne constitue ni un avis
+juridique ni une validation globale de conformité. La reprise éventuelle des
+crédits YouTube exige une nouvelle décision explicite et une revue de
+conformité appropriée.
+
+Les politiques et risques propres à Twitch et Kick restent à examiner
+séparément; la décision YouTube ne vaut pas validation pour ces plateformes.
 
 ## Références officielles vérifiées
 
@@ -76,6 +89,10 @@ plateformes concernant la manipulation de métriques d'engagement (voir
   mise à jour le 11 mars 2026 ;
 - [CNIL, « Organisation de jeux-concours : que
   faire ? »](https://www.cnil.fr/fr/cnil-direct/question/organisation-de-jeux-concours-que-faire).
+- [YouTube API Services, Developer Policies](https://developers.google.com/youtube/terms/developer-policies), section Playback Integrity, consulté le 10 décembre 2026;
+- [YouTube API Services, Required Minimum Functionality](https://developers.google.com/youtube/terms/required-minimum-functionality), lecteur embarqué et IFrame Player API, consulté le 10 décembre 2026;
+- [YouTube Help, Fake engagement policy](https://support.google.com/youtube/answer/3399767?hl=en-eu), consulté le 10 décembre 2026;
+- [YouTube API Services, Complying with Developer Policies](https://developers.google.com/youtube/terms/developer-policies-guide), recommandation de demander un API Compliance Audit si l'application des règles est incertaine, consulté le 10 décembre 2026.
 
 ## Suivi décidé par le propriétaire
 
