@@ -28,7 +28,7 @@ describe("Viewer Extension connection steps", () => {
     expect(extensionCss).toContain("grid-template-rows: auto minmax(0, 1fr);");
     expect(extensionCss).toContain("grid-template-rows: repeat(2, minmax(0, 1fr));");
     expect(extensionCss).toContain("max-inline-size: 100%;\n    max-block-size: 100%;\n    object-fit: contain;");
-    expect(extensionCss).toContain(".skuup-extension-page .skuup-extension-install-art img {\n    inline-size: auto;\n    block-size: auto;\n    max-inline-size: min(82%, 14rem);\n    max-block-size: min(20vh, 14rem);");
+    expect(extensionCss).toContain(".skuup-extension-page .skuup-extension-install-art img {\n    inline-size: auto;\n    block-size: auto;\n    max-inline-size: min(82%, 14rem);\n    max-block-size: min(16vh, 14rem);");
     expect(extensionCss).not.toContain("block-size: auto;\n    max-block-size: none;");
     expect(extensionCss).not.toContain(".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-extension-page)");
   });
