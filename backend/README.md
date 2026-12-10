@@ -26,6 +26,30 @@ npm ci
 npm run start:dev
 ```
 
+## Dépendances de production et scripts npm
+
+Le backend verrouille ses dépendances dans `package-lock.json`. Le contrôle du
+runtime utilisé par l’image et le conteneur de migration est
+`npm audit --omit=dev`; `npm audit` inclut aussi les outils de test et de build.
+Les overrides de `package.json` maintiennent des versions corrigées de
+dépendances transitives lorsque leurs plages amont n’ont pas encore été
+actualisées.
+
+L’audit complet peut aussi relever des avis dans les outils de développement,
+notamment `glob` et `minimatch` transitifs de Nest CLI 11. Leur correctif
+proposé demande le passage majeur à Nest CLI 12; ce lot ne force pas cette
+migration d’outil, et ces paquets ne sont pas inclus dans l’image runtime.
+
+Prisma CLI et `@prisma/engines` sont nécessaires à la génération et aux
+migrations. Le champ `allowScripts` autorise leurs scripts d’installation pour
+les versions exactes déclarées. Lors d’une mise à jour Prisma, alignez
+`prisma`, `@prisma/client`, `@prisma/adapter-pg` et les deux entrées Prisma de
+`allowScripts`, puis contrôlez `npm install-scripts ls`, `npx prisma generate`,
+`npm run build` et `npm audit --omit=dev`. Les scripts d’installation des autres
+dépendances ne sont pas approuvés globalement. `npm audit fix --force` peut
+imposer des versions majeures ou incompatibles; examinez son plan avant toute
+application.
+
 ## Tests et contrôles
 
 ```bash
