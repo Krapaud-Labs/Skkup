@@ -218,6 +218,7 @@ sont conservées sans nouveau calcul.
 | --- | --- | --- | --- | ---: | --- | --- | --- |
 | `asset/dashboard/illustrations/skkup-icon-reward.png` | Illustration métier du dashboard, retirée du dépôt actif le 2026-11-03 après constat d'absence d'usage runtime. | Aucune référence active; retrait décrit dans [dashboard-v3-assets.md](dashboard-v3-assets.md) | Octets servis observés en production le 2026-10-25, selon le relevé historique | 1842051 | 157bb3056baab4b6fc505401d1ad09919886e0ac57d4b0451de55e8acd9a7abd | PNG image data, 1254 x 1254, 8-bit/color RGBA, non-interlaced | c81e5331 2026-10-25 |
 | `asset/platforms/facebook.svg` | Ancien logo de plateforme; usage runtime et motif de retrait non établis. | Aucune mention directe relevée | Non observé individuellement | 266 | 897a996ef2ece054504fe46a46f0f2fdce3d3b26bac35c696b4ef6004e08619e | SVG Scalable Vector Graphics image | c81e5331 2026-10-25 |
+
 ### Résultat du relevé binaire du 2026-10-28
 
 Le scan du 2026-10-28 portait sur 70 médias alors suivis sous `asset/` et
