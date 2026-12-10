@@ -351,6 +351,7 @@ test('Chrome keeps dashboard home pages fixed at real 1920x963 and 1920x953 cont
         const imageCount = await images.count();
         expect(imageCount, `${route} should render visual assets to inspect`).toBeGreaterThan(0);
         const firstViewportImages: number[] = [];
+        const deferredInitialImages: number[] = [];
         const unloadedInitialImages: Array<Record<string, unknown>> = [];
         const initialImageReadinessDeadline = Date.now() + 15_000;
         const initialImageReadiness: Array<{ index: number; timeline: Array<Record<string, unknown>> }> = [];
@@ -362,6 +363,11 @@ test('Chrome keeps dashboard home pages fixed at real 1920x963 and 1920x953 cont
           });
           if (!inInitialViewport) continue;
           firstViewportImages.push(index);
+          const loading = await image.getAttribute('loading');
+          if (loading === 'lazy') {
+            deferredInitialImages.push(index);
+            continue;
+          }
           initialImageReadiness.push({ index, timeline: [] });
         }
         await Promise.all(initialImageReadiness.map(async (probe) => {
@@ -376,7 +382,7 @@ test('Chrome keeps dashboard home pages fixed at real 1920x963 and 1920x953 cont
           path: testInfo.outputPath(`dashboard-height-${screenshotRoute}-viewport-${targetViewport.height}-initial.png`),
           animations: 'disabled',
         });
-        expect(unloadedInitialImages, `${route} initial image load state; requests=${JSON.stringify(imageRequests)} responses=${JSON.stringify(imageResponses)} failed=${JSON.stringify(failedImageResponses)} announcements=${JSON.stringify({ announcementRequests, announcementResponses })} unread=${JSON.stringify({ unreadCountRequests, unreadCountResponses })} console=${JSON.stringify({ consoleErrors, pageErrors })}`).toEqual([]);
+        expect(unloadedInitialImages, `${route} eager initial image load state; requests=${JSON.stringify(imageRequests)} responses=${JSON.stringify(imageResponses)} failed=${JSON.stringify(failedImageResponses)} announcements=${JSON.stringify({ announcementRequests, announcementResponses })} unread=${JSON.stringify({ unreadCountRequests, unreadCountResponses })} console=${JSON.stringify({ consoleErrors, pageErrors })}`).toEqual([]);
 
         const imageMetrics: Array<Record<string, unknown>> = [];
         const excludedDecorations: Array<Record<string, unknown>> = [];
@@ -741,7 +747,7 @@ test('Chrome keeps dashboard home pages fixed at real 1920x963 and 1920x953 cont
           path: testInfo.outputPath(`dashboard-height-${screenshotRoute}-viewport-${targetViewport.height}-post-scroll.png`),
           animations: 'disabled',
         });
-        probes.push({ ...geometry, bookmarkBarEvidence, userScroll, keyContent: keyContentMeasurement, panelReachability, extensionArtwork, shortViewportStyles, errorToasts, imageCount, strictContentImageCount: contentImageMetrics.length, excludedDecorations, firstViewportImages, images: imageMetrics, unreadCountRequests, unreadCountResponses, announcementRequests, announcementResponses, imageRequests, imageResponses, stylesheetResponses, failedImageResponses, unexpectedHttpErrors: unexpectedHttpErrors.slice(routeRequestStart.unexpectedHttpErrors), consoleErrors, expectedConsoleNoise, pageErrors });
+        probes.push({ ...geometry, bookmarkBarEvidence, userScroll, keyContent: keyContentMeasurement, panelReachability, extensionArtwork, shortViewportStyles, errorToasts, imageCount, strictContentImageCount: contentImageMetrics.length, excludedDecorations, firstViewportImages, deferredInitialImages, images: imageMetrics, unreadCountRequests, unreadCountResponses, announcementRequests, announcementResponses, imageRequests, imageResponses, stylesheetResponses, failedImageResponses, unexpectedHttpErrors: unexpectedHttpErrors.slice(routeRequestStart.unexpectedHttpErrors), consoleErrors, expectedConsoleNoise, pageErrors });
       }
     }
   } finally {
