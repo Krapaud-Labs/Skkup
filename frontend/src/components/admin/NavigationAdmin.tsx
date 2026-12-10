@@ -35,7 +35,7 @@ export function NavigationAdmin() {
             ? pathname === "/admin"
             : pathname === hrefPath;
           return (
-            <Link key={lien.href} href={lien.href} className={`skuup-dashboard-action skuup-premium-dashboard-nav-link group${actif ? " skuup-dashboard-action-active skuup-premium-dashboard-nav-active" : ""}`} aria-current={actif ? "page" : undefined}>
+            <Link key={lien.href} href={lien.href} prefetch={false} className={`skuup-dashboard-action skuup-premium-dashboard-nav-link group${actif ? " skuup-dashboard-action-active skuup-premium-dashboard-nav-active" : ""}`} aria-current={actif ? "page" : undefined}>
               <span className="skuup-dashboard-action-icon">
                 <SkkupIcon name={lien.icon} size={25} sizes="1.55rem" />
               </span>

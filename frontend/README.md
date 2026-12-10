@@ -1644,6 +1644,10 @@ les liens de navigation sont masqués dans un menu dédié par rôle. Le Viewer 
 l’Admin utilisent un élément `<details>` fermé par défaut, dont le déclencheur
 est utilisable au clavier et expose son état; choisir une destination referme
 le menu. Le desktop conserve la navigation latérale.
+Les liens latéraux Viewer et Admin désactivent le préchargement spéculatif des
+routes (`prefetch={false}`) : leurs feuilles CSS ne sont ainsi téléchargées qu'à
+l'ouverture de la page, au lieu de précharger toutes les destinations visibles
+du menu.
 
 Sous 900 px, le shell Viewer/Admin occupe la hauteur de l’écran (`100dvh`) avec
 une rangée de navigation à hauteur naturelle et une rangée de contenu flexible.

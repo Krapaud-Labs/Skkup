@@ -50,6 +50,7 @@ export function NavigationDashboard({ profil }: NavigationDashboardProps) {
               <Link
                 key={lien.href}
                 href={lien.href}
+                prefetch={false}
                 className={`skuup-dashboard-action skuup-premium-dashboard-nav-link group${actif ? " skuup-dashboard-action-active skuup-premium-dashboard-nav-active" : ""}`}
                 aria-current={actif ? "page" : undefined}
               >
