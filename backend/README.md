@@ -150,6 +150,14 @@ horaire des streams partenaires s'ajoute au calcul, sans dépasser ce plafond.
 La progression renvoyée par le heartbeat indique le temps restant et le montant
 estimé du prochain crédit; l'extension ne calcule pas elle-même les points.
 
+Les sessions YouTube restent ouvrables et leurs heartbeats restent acceptés
+pour maintenir la lecture et le suivi de présence, mais elles ne créditent
+aucun point et ne renvoient pas de progression de récompense. Cette règle est
+appliquée par le backend quelle que soit la source (extension ou lecteur
+intégré). Leur durée validée est exclue du cumul quotidien utilisé pour
+déclencher des points sur Twitch ou Kick. La détection et la lecture YouTube
+restent indépendantes de cette suspension des récompenses.
+
 ## Boutique de récompenses
 
 Le module `shop` gère le catalogue Viewer/Admin, les codes promo et bons

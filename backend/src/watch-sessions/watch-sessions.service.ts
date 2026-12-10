@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   PointsTransactionType,
   FraudFlagStatus,
+  Platform,
   WatchSessionSource,
   WatchSessionStatus,
 } from '../../generated/prisma/enums';
@@ -54,6 +55,15 @@ const SOURCES_CREDITABLES: WatchSessionSource[] = [
 
 function estSourceCreditable(source: WatchSessionSource): boolean {
   return SOURCES_CREDITABLES.includes(source);
+}
+
+/**
+ * YouTube reste détectable et ses sessions restent exploitables pour le suivi
+ * technique, mais aucune plateforme ne peut créditer des points de visionnage
+ * YouTube. Cette règle est appliquée côté serveur à toutes les sources.
+ */
+function estPlateformeCreditable(platform: Platform): boolean {
+  return platform !== Platform.YOUTUBE;
 }
 
 function calculerPointsDus(
@@ -363,6 +373,7 @@ export class WatchSessionsService {
           userId,
           debutAt: { gte: debut },
           source: { in: SOURCES_CREDITABLES },
+          platform: { not: Platform.YOUTUBE },
         },
         select: { id: true, dureeValideeSecondes: true },
       });
@@ -370,7 +381,10 @@ export class WatchSessionsService {
         sessionsDuJour
           .filter((s) => s.id !== sessionId)
           .reduce((total, s) => total + s.dureeValideeSecondes, 0) +
-        (estSourceCreditable(session.source) ? nouvelleDureeValidee : 0);
+        (estSourceCreditable(session.source) &&
+        estPlateformeCreditable(session.platform)
+          ? nouvelleDureeValidee
+          : 0);
 
       const stream = await tx.stream.findUnique({
         where: {
@@ -404,11 +418,14 @@ export class WatchSessionsService {
       // Le crédit V1 vient uniquement de l'extension. Les garde-fous
       // anti-fraude et le plafond quotidien restent obligatoires pour chaque
       // stream, qu'il soit partenaire ou non.
-      const pointsACrediter = estSourceCreditable(session.source)
+      const sessionCreditable =
+        estSourceCreditable(session.source) &&
+        estPlateformeCreditable(session.platform);
+      const pointsACrediter = sessionCreditable
         ? Math.max(pointsDus - pointsDejaCredites, 0)
         : 0;
 
-      const progressionVisionnage = estSourceCreditable(session.source)
+      const progressionVisionnage = sessionCreditable
         ? calculerProgressionVisionnage(
             secondesValideesJour,
             pointsDejaCredites + pointsACrediter,

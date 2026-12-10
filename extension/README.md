@@ -184,8 +184,39 @@ Le logo de la popup et les icônes du manifeste sont également centralisés dan
    50 secondes (délai volontairement irrégulier, le serveur invalidant
    les cadences rigoureusement identiques), et clôt la session au changement de
    chaîne, à la fermeture de la page ou après 90 secondes de silence.
-4. Le backend reste seul juge : chaîne partenaire ou non, durée
+4. Après 30 minutes de suivi actif, l'extension demande une confirmation
+   de présence. La popup affiche un bouton « Je suis là » et la confirmation
+   doit arriver dans les 15 secondes. Aucun heartbeat n'est envoyé pendant
+   cette fenêtre. À l'échéance, le worker ferme la session côté serveur;
+   la popup indique que la progression est en pause. Le bouton « Reprendre la
+   progression » ouvre une nouvelle session explicitement. Les heartbeats
+   restent ensuite conditionnés à la lecture détectée par le script de contenu.
+5. Le backend reste seul juge : chaîne partenaire ou non, durée
    créditée, points accordés. L'extension ne calcule aucun point.
+
+Le contrôle de présence utilise une alarme MV3 pour les 30 minutes et un
+timer du service worker pour les 15 secondes. L'échéance est enregistrée dans
+`storage.session`; elle est également vérifiée avant tout heartbeat. Chrome
+peut retarder les timers si le navigateur ou le système est suspendu : dans ce
+cas, le premier événement du script de contenu après l'échéance ferme la
+session avant tout nouveau heartbeat. Le backend ne reçoit donc aucun crédit
+postérieur au contrôle manqué.
+
+L'ouverture automatique de la popup repose sur `chrome.action.openPopup()`,
+disponible à partir de Chrome 127 pour les extensions de bureau. Chrome 118 à
+126 ne l'autorise que pour les extensions installées par une politique
+d'entreprise. Si l'API est absente ou refuse l'ouverture, un badge `!` apparaît
+sur l'icône; cliquer l'icône ouvre la popup avec la même demande. La popup se
+ferme normalement lorsque l'utilisateur clique ailleurs, mais le délai
+continue côté service worker et le badge demeure jusqu'à la confirmation ou
+la reprise.
+
+Pendant que YouTube reste détecté et suivi pour le contrôle de présence, la
+popup affiche: « La collecte de points sur YouTube est temporairement suspendue
+en raison des règles YouTube sur les récompenses de visionnage. » Elle masque
+la progression de points YouTube. L'extension ne décide pas du crédit: la règle
+de suspension doit être appliquée côté serveur, y compris au lecteur embarqué
+du site.
 
 La popup affiche le temps validé transmis par le backend après un heartbeat
 accepté. Le bloc « Progression de visionnage » reste masqué tant qu'aucune
@@ -202,8 +233,10 @@ car les bonus et la chaîne suivie peuvent modifier le prochain crédit.
 Le parseur accepte les pages de chaîne Twitch, les chaînes YouTube relevées
 dans l’URL, les métadonnées ou la réponse JSON `ytInitialPlayerResponse` des
 scripts inline. Le fallback inline n’accepte le `channelId` `UC…` que si le
-`videoId` de la réponse correspond à l’URL `/watch?v=…` ou `/live/<id>`; le
-script n’est jamais exécuté. Les indices manquants sont réessayés au plus une
+`videoId` de la réponse correspond à l’URL `/watch?v=…` ou `/live/<id>`. Pour
+la route `/@handle/live`, qui ne porte pas le `videoId`, il exige une réponse
+du lecteur avec `videoDetails.isLiveContent=true` et
+`liveBroadcastDetails.isLiveNow=true`. Le script n’est jamais exécuté. Les indices manquants sont réessayés au plus une
 fois toutes les cinq secondes par URL et les résultats trouvés sont mis en
 cache jusqu’au changement d’URL. Pour Kick, les URL de chaîne usuelles
 `kick.com/<slug>` (avec ou sans `www`, slash final ou paramètres) sont suivies.

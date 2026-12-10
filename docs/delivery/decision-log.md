@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-19
+last_updated: 2026-12-10
 ---
 
 # Journal des décisions
@@ -24,6 +24,7 @@ last_updated: 2026-11-19
 | ADR-019 | 2026-11-19 | approbation owner de la proposition de frontière Auth/Realtime ADR-017                                      | relecture indépendante ciblée `PASS` limitée à l'ADR-017; approbation explicite du propriétaire | ADR-017 approuvée pour la décision documentée; `design-readiness` reste `review`; aucune implémentation structurelle avant approbation globale | Mickael MUR | après fermeture du design gate global |
 | ADR-020 | 2026-10-29 | autoriser ADMIN à lire son propre résumé dashboard personnel                                                 | commit owner-authored [`2cb202ee7028cadf3cd7a99191e09697bd0e5817`](https://github.com/Krapaud-Labs/Skkup/commit/2cb202ee7028cadf3cd7a99191e09697bd0e5817); le test E2E source remplace l'attente ADMIN 403 par 200 et vérifie l'identité bornée | `GET /me/dashboard/summary` accepte VIEWER et ADMIN, chacun limité aux données de sa propre identité; supersède la cible historique VIEWER-only du 2026-10-18 pour ce seul résumé; ne modifie pas les routes admin ni leur autorisation. Une preuve HTTP/CI au SHA de livraison reste requise; ACT-04/11 et la readiness globale restent ouverts. | Mickael MUR | changement explicite du parcours résumé personnel |
 | ADR-022 | 2026-12-07 | codes de parrainage optionnels à l'inscription, sans récompense | décision explicite du propriétaire: notification email au filleul et au parrain à l'inscription du filleul; pas de bonus/crédit | code unique par compte; association unique au signup, auto-parrainage et code inconnu refusés; messages best-effort, sans partage de l'email du filleul et sans outbox/reprise. Cette décision remplace toute baseline historique de récompense de parrainage. | Mickael MUR | nouvelle décision explicite du propriétaire |
+| ADR-023 | 2026-12-10 | suspension precautionnaire des points YouTube                                                                  | décision explicite du propriétaire après revue des politiques officielles sur les récompenses de visionnage                             | aucun crédit de visionnage YouTube sur le site ou l’extension; lecture et détection conservées; avertissement dans l’extension. Mesure préventive issue des politiques officielles, sans avis direct de YouTube, avis juridique ni validation globale. Reprise soumise à une nouvelle décision et revue conformité.       | Mickael MUR                               | avant rétablissement des points YouTube          |
 
 ADR-013 remplace uniquement le calendrier de revue juridique indiqué dans
 ADR-002. L'hypothèse produit d'un âge cible de 18 ans demeure distincte et

@@ -35,11 +35,21 @@ export interface MessageAppariementModifie {
   type: "appariement-modifie";
 }
 
+export interface MessageActionPresence {
+  type: "confirmer-presence" | "reprendre-suivi";
+}
+
+export interface MessageRafraichirPopup {
+  type: "rafraichir-popup";
+}
+
 export type MessageExtension =
   | MessageEtatLecture
   | MessageFinPage
   | MessageEtatExtension
-  | MessageAppariementModifie;
+  | MessageAppariementModifie
+  | MessageActionPresence
+  | MessageRafraichirPopup;
 
 // ─── Validation ──────────────────────────────────────────────────────────────
 
@@ -65,6 +75,9 @@ export function estMessageExtension(
       return message.langue === undefined || message.langue === "fr" || message.langue === "en";
     }
     case "appariement-modifie":
+    case "confirmer-presence":
+    case "reprendre-suivi":
+    case "rafraichir-popup":
       return true;
     case "etat-lecture": {
       const message = valeur as Partial<MessageEtatLecture>;
@@ -88,6 +101,8 @@ export type EtatSuivi =
   | "non-apparie"
   | "en-lecture"
   | "en-pause"
+  | "presence-requise"
+  | "progression-en-pause"
   | "erreur";
 
 export interface ReponseEtatExtension {
@@ -96,6 +111,9 @@ export interface ReponseEtatExtension {
   /** Chaîne suivie, si une page de visionnage est ouverte. */
   chaine: string | null;
   messageErreur: string | null;
+  pointsYouTubeSuspendus?: boolean;
+  /** Échéance Unix ms du contrôle de présence courant, le cas échéant. */
+  echeancePresenceMs?: number | null;
   /** Dernière progression serveur obtenue via un heartbeat accepté. */
   progressionVisionnage?: ProgressionVisionnage | null;
 }

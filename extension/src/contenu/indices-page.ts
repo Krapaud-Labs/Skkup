@@ -61,6 +61,16 @@ function videoIdDepuisUrl(url: string): string | null {
   }
 }
 
+/** YouTube's handle live route omits the video ID; its initial player response is the route's authoritative player. */
+function estRouteLiveHandle(url: string): boolean {
+  try {
+    const segments = new URL(url).pathname.split("/").filter(Boolean);
+    return segments[0]?.startsWith("@") === true && segments[1] === "live";
+  } catch {
+    return false;
+  }
+}
+
 /** Lit un objet JSON assigné à ytInitialPlayerResponse, sans évaluer le script. */
 function lireObjetPlayerResponse(texte: string): unknown[] {
   const objets: unknown[] = [];
@@ -117,7 +127,8 @@ function lireObjetPlayerResponse(texte: string): unknown[] {
 /** Vérifie la correspondance vidéo avant de retenir l'identifiant de chaîne. */
 function identifiantYouTubeInline(
   textes: readonly string[],
-  videoIdAttendu: string,
+  videoIdAttendu: string | null,
+  exigerDirectActif: boolean,
 ): string | null {
   for (const texte of textes) {
     if (!texte.includes("ytInitialPlayerResponse")) continue;
@@ -125,9 +136,25 @@ function identifiantYouTubeInline(
       if (typeof objet !== "object" || objet === null) continue;
       const details = (objet as { videoDetails?: unknown }).videoDetails;
       if (typeof details !== "object" || details === null) continue;
-      const video = details as { videoId?: unknown; channelId?: unknown };
+      const video = details as {
+        videoId?: unknown;
+        channelId?: unknown;
+        isLiveContent?: unknown;
+      };
+      const liveBroadcastDetails = (
+        (objet as { microformat?: { playerMicroformatRenderer?: { liveBroadcastDetails?: unknown } } })
+          .microformat?.playerMicroformatRenderer?.liveBroadcastDetails
+      );
       if (
-        video.videoId === videoIdAttendu &&
+        typeof video.videoId === "string" &&
+        video.videoId.length > 0 &&
+        (videoIdAttendu === null || video.videoId === videoIdAttendu) &&
+        (!exigerDirectActif || (
+          video.isLiveContent === true &&
+          typeof liveBroadcastDetails === "object" &&
+          liveBroadcastDetails !== null &&
+          (liveBroadcastDetails as { isLiveNow?: unknown }).isLiveNow === true
+        )) &&
         typeof video.channelId === "string" &&
         MOTIF_CHAINE_YOUTUBE.test(video.channelId)
       ) {
@@ -158,8 +185,13 @@ export function lireIndicesPage(
   }
   if (domaine === "youtube.com") {
     const videoId = videoIdDepuisUrl(url);
-    if (videoId !== null) {
-      const identifiant = identifiantYouTubeInline(lireTextesInline(), videoId);
+    const routeLiveHandle = estRouteLiveHandle(url);
+    if (videoId !== null || routeLiveHandle) {
+      const identifiant = identifiantYouTubeInline(
+        lireTextesInline(),
+        videoId,
+        routeLiveHandle,
+      );
       if (identifiant !== null) {
         return { identifiantChaineDom: identifiant };
       }

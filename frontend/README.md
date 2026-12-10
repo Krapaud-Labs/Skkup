@@ -604,6 +604,12 @@ l'anti-fraude et du crédit des points. Par sécurité, la source lecteur
 embarqué ne crédite aucun point tant qu'une attestation de plateforme
 vérifiable côté serveur n'est pas disponible.
 
+La collecte de points sur YouTube est temporairement suspendue en raison des
+règles YouTube sur les récompenses de visionnage, aussi bien dans le lecteur
+embarqué que dans l'extension. La lecture et la détection du visionnage restent
+disponibles; l'interface l'indique sans promettre de crédit de points. Cette
+règle de crédit est appliquée côté serveur et ne dépend pas du texte de l'UI.
+
 La page `/faq` peut recevoir son titre, son introduction et ses questions via
 `GET /content/FAQ/faq`. En cas d'erreur, de réponse vide ou d'entrée
 incomplète, elle conserve le contenu statique local. Le changement de langue
@@ -1230,9 +1236,10 @@ historique intégré reste disponible comme repli lorsqu'aucune version publiée
 n'est encore disponible. L'article Organisateur a été retiré et les articles
 suivants sont renumérotés dans les versions française, anglaise et administrée.
 À l'article 3, le règlement affiche dans les deux
-langues la règle V1.0 : seuls les visionnages actifs reconnus sur Twitch,
-YouTube Gaming ou Kick via l'extension officielle Skkup dans Chrome de bureau
-génèrent des points. Applications natives, appareils mobiles, tablettes,
+langues la règle V1.0 : seuls les visionnages actifs reconnus sur Twitch ou
+Kick via l'extension officielle Skkup dans Chrome de bureau génèrent des points.
+La lecture YouTube reste détectable, mais sa collecte de points est
+temporairement suspendue sur le site et l'extension. Applications natives, appareils mobiles, tablettes,
 téléviseurs connectés, navigateurs sans extension et autres plateformes sont
 exclus; Firefox et Opera sont prévus en V1.1. Cette règle est injectée aussi
 dans le contenu public géré par l'admin. Les tests du rendu public vérifient le

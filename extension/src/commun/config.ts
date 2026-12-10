@@ -65,3 +65,9 @@ export const SIGNAL_GIGUE_MAX_MS = 6_000;
 
 /** Nom de l'alarme MV3 qui réveille le service worker pour un heartbeat. */
 export const ALARME_HEARTBEAT = "skuup:heartbeat";
+
+/** Vérification de présence périodique du viewer pendant un suivi actif. */
+export const ALARME_PRESENCE = "skuup:presence";
+
+export const CONTROLE_PRESENCE_PERIODE_MS = 30 * 60 * 1_000;
+export const CONTROLE_PRESENCE_DELAI_MS = 15 * 1_000;

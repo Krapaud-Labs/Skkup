@@ -69,6 +69,36 @@ describe("lireIndicesPage", () => {
     ).toEqual({ identifiantChaineDom: "UCabcdefghijklmnopqrstuv" });
   });
 
+  it("lit la chaîne depuis le lecteur principal pour /@handle/live sans videoId URL", () => {
+    const lire = documentFactice({});
+
+    expect(
+      lireIndicesPage("www.youtube.com", lire, () => [
+        'var ytInitialPlayerResponse = {"videoDetails":{"videoId":"stream-live-123","channelId":"UCabcdefghijklmnopqrstuv","isLiveContent":true},"microformat":{"playerMicroformatRenderer":{"liveBroadcastDetails":{"isLiveNow":true}}}};',
+      ], "https://www.youtube.com/@ma-chaine/live"),
+    ).toEqual({ identifiantChaineDom: "UCabcdefghijklmnopqrstuv" });
+  });
+
+  it("refuse le playerResponse d'un live terminé sur /@handle/live", () => {
+    const lire = documentFactice({});
+
+    expect(
+      lireIndicesPage("www.youtube.com", lire, () => [
+        'var ytInitialPlayerResponse = {"videoDetails":{"videoId":"old-live","channelId":"UCabcdefghijklmnopqrstuv","isLiveContent":true},"microformat":{"playerMicroformatRenderer":{"liveBroadcastDetails":{"isLiveNow":false}}}};',
+      ], "https://www.youtube.com/@ma-chaine/live"),
+    ).toEqual({ identifiantChaineDom: null });
+  });
+
+  it("ignore les chemins /@handle/live sans identifiant de chaîne dans le lecteur", () => {
+    const lire = documentFactice({});
+
+    expect(
+      lireIndicesPage("www.youtube.com", lire, () => [
+        'var ytInitialPlayerResponse = {"videoDetails":{"videoId":"stream-live-123","channelId":"not-a-channel-id"}};',
+      ], "https://www.youtube.com/@ma-chaine/live"),
+    ).toEqual({ identifiantChaineDom: null });
+  });
+
   it("ignore un script inline qui ne contient pas ytInitialPlayerResponse", () => {
     const lire = documentFactice({});
 
