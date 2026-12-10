@@ -221,9 +221,9 @@ jobs:
         working-directory: frontend
         env:
           QA_PORT: "3100"
-          PLAYWRIGHT_CHROME_WINDOW: "1440,1000"
-          PLAYWRIGHT_XVFB_SCREEN: "1600x1200x24"
-        run: xvfb-run -a -s '-screen 0 1600x1200x24' npm run test:e2e:chrome-responsive
+          PLAYWRIGHT_CHROME_WINDOW: "1920,1080"
+          PLAYWRIGHT_XVFB_SCREEN: "1920x1200x24"
+        run: xvfb-run -a -s '-screen 0 1920x1200x24' npm run test:e2e:chrome-responsive
       - name: Upload Chrome responsive evidence
         if: always()
         uses: actions/upload-artifact@v4

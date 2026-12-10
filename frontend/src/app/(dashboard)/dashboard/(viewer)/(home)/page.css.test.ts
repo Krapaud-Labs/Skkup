@@ -23,7 +23,7 @@ describe("Viewer home desktop composition", () => {
 
   it("scopes the neutral draw layout and card artwork to the Viewer home", () => {
     expect(css).toContain(".skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) .skuup-viewer-v3-draws-panel .skuup-viewer-v3-neutral-state .skuup-viewer-v3-empty-icon img");
-    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-scratch-card-image { display: block; inline-size: 100%; block-size: auto; object-fit: contain;");
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-scratch-card-image { display: block; inline-size: 100%; block-size: auto; max-block-size: 100%; object-fit: contain;");
     expect(desktopRules).toContain(":has(.skuup-viewer-dashboard-home)");
     expect(desktopRules).not.toContain(".skuup-dashboard-host:has(.skuup-admin-dashboard-home)");
   });
@@ -51,6 +51,20 @@ describe("Viewer home desktop composition", () => {
 
   it("uses the canonical dashboard panel padding token", () => {
     expect(css).toContain("padding: var(--dashboard-panel-padding);");
+  });
+
+  it("keeps the short-height Viewer shell fixed and fits card artwork inside its block", () => {
+    const shortHeightRules = css.slice(
+      css.indexOf("/* Preserve the fixed Viewer shell"),
+      css.indexOf("/* Keep the scratch CTA inside its fixed card"),
+    );
+    expect(shortHeightRules).toContain("@media (min-width: 901px) and (max-height: 1000px)");
+    expect(shortHeightRules).toContain("grid-template-rows: auto minmax(16rem, 1fr) minmax(14rem, 1fr);");
+    expect(shortHeightRules).toContain("block-size: 100%;\n    max-inline-size: 100%;\n    max-block-size: 100%;\n    object-fit: contain;");
+    expect(shortHeightRules).not.toContain(".skuup-dashboard-host");
+    expect(shortHeightRules).not.toContain("overflow: visible;");
+    expect(shellCss).toContain("block-size: 100dvh;");
+    expect(shellCss).toContain("overflow: hidden;");
   });
 
   it("keeps the scratch action fully inside its fixed card at standard desktop widths", () => {
