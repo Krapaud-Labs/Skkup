@@ -25,7 +25,7 @@ for (const viewport of [
 
     await expect(page.locator('main').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();
-    await expect(page.getByText('Tout ce qu’il faut savoir pour regarder, suivre ses points et comprendre les tirages Skkup.')).toBeVisible();
+    await expect(page.getByText('Tout ce qu’il faut savoir sur ton compte, tes points et les tirages Skkup.')).toBeVisible();
     for (const question of questions) {
       await expect(page.getByRole('heading', { name: question })).toBeVisible();
     }
