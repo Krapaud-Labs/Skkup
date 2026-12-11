@@ -584,7 +584,7 @@
   min-block-size: 0;
   overflow: hidden;
   background-color: #120b20;
-  background-image: linear-gradient(90deg, rgb(20 30 55 / 40%) 0%, rgb(0 30 14 / 40%) 52%, rgb(32 30 65 / 40%) 100%), url("/assets/marketing/backgrounds/vitrine-neon-brick.webp");
+  background-image: linear-gradient(90deg, rgb(20 30 55 / 40%) 0%, rgb(0 30 14 / 40%) 52%, rgb(32 30 65 / 40%) 100%), url("/assets/marketing/backgrounds/vitrine-neon-brick.webp?v=5b01c7e4");
   background-position: center;
   background-size: cover;
   background-attachment: fixed;

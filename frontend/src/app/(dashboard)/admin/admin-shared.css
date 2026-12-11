@@ -2475,7 +2475,7 @@ body:has(.skuup-premium-admin-shell) {
   background-color: #10091e;
   background-image:
     linear-gradient(145deg, rgb(14 8 29 / 34%), rgb(11 6 25 / 48%)),
-    url("/assets/marketing/backgrounds/vitrine-neon-brick.webp");
+    url("/assets/marketing/backgrounds/vitrine-neon-brick.webp?v=5b01c7e4");
   background-position: center;
   background-size: cover;
   background-attachment: fixed;
@@ -2564,7 +2564,7 @@ body:has(.skuup-premium-admin-shell) {
   .skuup-dashboard-host:has(.skuup-premium-admin-shell) {
     background-image:
       linear-gradient(145deg, rgb(8 5 20 / 52%), rgb(8 5 20 / 52%)),
-      url("/assets/marketing/backgrounds/vitrine-neon-brick.webp");
+      url("/assets/marketing/backgrounds/vitrine-neon-brick.webp?v=5b01c7e4");
   }
 
   .skuup-premium-admin-shell .skuup-admin-main-cockpit .skuup-admin-kpi-title {
