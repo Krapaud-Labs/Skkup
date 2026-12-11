@@ -4,15 +4,21 @@ import { ErreurApi } from "@/lib/api";
 import { DashboardToastHost } from "./DashboardToastHost";
 import { DashboardSas } from "./DashboardSas";
 
-const { remplacer, recupererProfil } = vi.hoisted(() => ({
+const { remplacer, recupererProfil, recupererTicketsTirage, langue } = vi.hoisted(() => ({
   remplacer: vi.fn(),
   recupererProfil: vi.fn(),
+  recupererTicketsTirage: vi.fn(),
+  langue: { value: "fr" as "fr" | "en" },
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: remplacer }), usePathname: () => "/dashboard" }));
-vi.mock("@/lib/dashboard", () => ({ recupererProfil }));
+vi.mock("@/lib/dashboard", () => ({ recupererProfil, recupererTicketsTirage }));
+vi.mock("@/components/i18n/LanguageProvider", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/i18n/LanguageProvider")>();
+  return { ...actual, useLanguage: () => ({ langue: langue.value, definirLangue: vi.fn() }) };
+});
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => { vi.clearAllMocks(); langue.value = "fr"; recupererTicketsTirage.mockResolvedValue({ total: 0 }); });
 
 test("redirige une session 401 vers la vitrine et ne rend pas le contenu protégé", async () => {
   recupererProfil.mockRejectedValue(new ErreurApi("Session expirée.", 401));
@@ -42,4 +48,18 @@ test("conserve l’état d’erreur pour une erreur non liée à la session", as
   expect(screen.queryByText("Impossible de charger ton espace Skkup.", { selector: "p" })).toBeNull();
   expect(screen.getByRole("button", { name: "Réessayer" })).toBeTruthy();
   expect(remplacer).not.toHaveBeenCalled();
+});
+
+test("ne recharge pas le profil au changement de langue", async () => {
+  recupererProfil.mockResolvedValue({ id: "viewer-1", role: "VIEWER", soldePoints: 100, streakActuel: 1, streakMax: 1 });
+
+  const rendu = render(<DashboardSas><div>Contenu protégé</div></DashboardSas>);
+  await screen.findByText("Contenu protégé");
+  expect(recupererProfil).toHaveBeenCalled();
+  const appelsAvantChangement = recupererProfil.mock.calls.length;
+
+  langue.value = "en";
+  rendu.rerender(<DashboardSas><div>Contenu protégé</div></DashboardSas>);
+
+  expect(recupererProfil).toHaveBeenCalledTimes(appelsAvantChangement);
 });

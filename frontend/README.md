@@ -1532,6 +1532,8 @@ Les parcours fonctionnels ciblés suivent les contrats UI actuels sans retirer d
 
 Le scénario `dashboard-rewards-functional.spec.ts` utilise des fixtures explicites pour la session, le profil, les cartes, les tickets et les annonces, dont `/viewer/announcements/unread-count`. Un garde réseau journalise puis bloque les requêtes vers l’API locale sur les ports 3001 qui ne correspondent pas à une fixture, afin que le parcours n’envoie pas de trafic réel au backend.
 
+Le scénario `dashboard-remote-image-fallbacks.spec.ts` exerce les routes Boutique et Tirages réelles avec des fixtures synthétiques, force une image externe en HTTP 404, vérifie les pictogrammes locaux de remplacement et bloque les appels backend non simulés.
+
 Les E2E des destinations publiques, du compte, de l’activité, du règlement et des tirages suivent les libellés, routes et interactions rendus par les composants actuels. Les assertions de focus mobile ouvrent le menu repliable avant d’auditer ses liens; les fixtures du cockpit reproduisent l’imbrication CSS du shell Admin. Ces ajustements gardent les contrôles fonctionnels et responsive dans la suite Playwright complète.
 
 La fixture de `responsive-accessibility.spec.ts` normalise les routes API
@@ -1817,8 +1819,8 @@ convertit ses fragments internes en paramètres avant de rendre l’image.
 | --- | --- | --- |
 | `/dashboard` | `components/dashboard/TableauDeBord.tsx` | KPI points/série/tickets, cartes à gratter/prochain tirage, activité/participations; dates d’activité relatives depuis les timestamps API. Quand l’inventaire est vide, le pictogramme de carte à gratter reprend la taille fluide de l’illustration du prochain tirage (jusqu’à 120 px à 1920 px), reste contenu dans son panneau et garde le texte centré et lisible. L’état vide de « Tes participations » reste textuel, sans icône. La première cellule Activité récente est rapprochée de son introduction; les rangées gardent leur hauteur naturelle compacte et ne s’étirent pas pour remplir le panneau. |
 | `/dashboard/recompenses` | `components/dashboard/CentreRecompenses.tsx` | Ruban KPI segmenté au format visuel Annonces, fluide sur les tailles d’écran prises en charge, avec indicateurs propres à Récompenses; total « Tickets acquis » dans le ruban, sans panneau redondant. Les cartes utilisées sont exclues de la grille et du détail sans modifier les données API; le KPI total conserve la collection complète et le KPI disponibles compte les seules cartes grattables. Après un grattage, une autre carte disponible est sélectionnée, sinon les panneaux affichent leurs états vides. La grille desktop compacte reste à quatre colonnes avec le ratio 4:3; ses rangées gardent leur hauteur naturelle au lieu de s’étirer dans le panneau. Le scroller interne ne s’active que lorsque le contenu dépasse. L’icône de l’état vide reste à sa taille de 1,875 rem. |
-| `/dashboard/boutique` | `components/dashboard/BoutiqueViewer.tsx` | Titre dans la topbar, solde, catalogue/détail en deux panneaux et achats en rangées icône/nom/date relative/action; aucun indicateur « À jour » n’est affiché sur cette route. À partir de 1600×1000, les panneaux desktop utilisent des rangées de 440 px et 260 px, avec des tuiles catalogue de 157 px; le défilement reste confiné aux panneaux. |
-| `/dashboard/tirages` | `components/raffles/ListeTirages.tsx` | Titre unique dans la topbar; champ de recherche pleine largeur avec loupe optimisée positionnée à l’intérieur, bouton de filtres ouvrant/fermant les quatre filtres existants et six lignes avec icône, titre, statut et échéance; détail sélectionné avec lot et participation. Le résumé du détail utilise le format KPI segmenté commun: icône à gauche, libellé et valeur empilés; ses métriques gardent leurs propres libellés et pluriels. Sur le dashboard, la sélection d’un tirage publié charge son résultat GET et rend les pseudos gagnants séparés visuellement du lot correspondant; la route publique continue de précharger les résultats publiés. Le bouton « Participer » du dashboard reprend le pictogramme officiel `play` du registre Skkup à 31 × 31 px au viewport CSS 1920px, centré avec le libellé comme sur la maquette; la route publique conserve son bouton texte. Les données et les actions restent celles de l’API; au desktop, les champs suivent la maquette officielle. |
+| `/dashboard/boutique` | `components/dashboard/BoutiqueViewer.tsx` | Titre dans la topbar, solde, catalogue/détail en deux panneaux et achats en rangées icône/nom/date relative/action; aucun indicateur « À jour » n’est affiché sur cette route. À partir de 1600×1000, les panneaux desktop utilisent des rangées de 440 px et 260 px, avec des tuiles catalogue de 157 px; le défilement reste confiné aux panneaux. Les images d’article conservent leur chargement distant actuel; si elles échouent, le pictogramme de leur type est affiché dans le même emplacement que lorsque l’URL manque. |
+| `/dashboard/tirages` | `components/raffles/ListeTirages.tsx` | Titre unique dans la topbar; champ de recherche pleine largeur avec loupe optimisée positionnée à l’intérieur, bouton de filtres ouvrant/fermant les quatre filtres existants et six lignes avec icône, titre, statut et échéance; détail sélectionné avec lot et participation. Le résumé du détail utilise le format KPI segmenté commun: icône à gauche, libellé et valeur empilés; ses métriques gardent leurs propres libellés et pluriels. Sur le dashboard, la sélection d’un tirage publié charge son résultat GET et rend les pseudos gagnants séparés visuellement du lot correspondant; la route publique continue de précharger les résultats publiés. Le bouton « Participer » du dashboard reprend le pictogramme officiel `play` du registre Skkup à 31 × 31 px au viewport CSS 1920px, centré avec le libellé comme sur la maquette; la route publique conserve son bouton texte. Les données et les actions restent celles de l’API; au desktop, les champs suivent la maquette officielle. Les images distantes de lot gardent leur URL et leur chargement actuels lorsqu’elles répondent; en cas d’échec, les vues liste/détail montrent le pictogramme ticket et la liste des lots celui du cadeau, comme lorsque l’URL manque. |
 | `/dashboard/reglement` | `components/legal/LocalizedReglementDocument.tsx` | Titre unique fourni par la topbar; sommaire indépendant avec défilement interne, article local et pagination. À 1920×1080, cinq entrées du sommaire restent entières à l’écran, sans fragment de la sixième; les autres restent accessibles dans le défilement interne. À partir de 1600×1000 le panneau est limité à 806 px. Le document légal complet et les 12 articles réels restent inchangés. |
 | `/dashboard/extension` | `components/i18n/LocalizedDashboardExtensionPage.tsx` | Titre unique dans la topbar; quatre panneaux association/plateformes, installation, génération de code et étapes. À partir de 1600×1000, panneaux desktop suivant la proportion verticale 1.17:1 de la maquette; illustrations laptop et installation conservées, tuile d’installation inclinée. Les plateformes, codes temporaires, appareils et actions restent reliés aux API. |
 | `/dashboard/compte` | `components/dashboard/CompteViewer.tsx` | Profil, informations du compte, activité/extension, formulaire de mot de passe avec une seule action Enregistrer espacée des champs; aucune action Annuler n’est proposée. |
@@ -1836,6 +1838,14 @@ dans le scroller de la liste; sur Utilisateurs, le message de table reste dans l
 du tableau et celui de l’aperçu est centré dans le panneau. Le cadre extérieur
 des panneaux reste inchangé. Les états de chargement et d’erreur conservent
 leurs traitements visuels distincts.
+
+Les images de produits Boutique et de lots de tirage sont fournies par les données
+API et restent chargées depuis leur URL distante. Si le navigateur signale une
+erreur d’image, le pictogramme de type ou de tirage/cadeau prend la même place
+que le fallback d’une URL absente. Ce comportement préserve le contexte visuel,
+mais ne corrige ni l’URL ni l’origine distante: pour attribuer l’échec ou la lenteur,
+inspecter l’URL, le statut HTTP, la durée et les octets de la requête dans l’onglet
+Réseau du navigateur.
 
 Les données d’exemple et les horloges figées sont fournies uniquement par le
 runner QA GET-only, jamais par ces composants. Les états sans champ API gardent
@@ -1951,6 +1961,12 @@ leur rangée dédiée, sans recouvrir le titre ni le prix. Le visuel du détail 
 contenu dans sa boîte et le CTA d’échange reste entièrement visible sans scroll
 interne. « À jour » apparaît uniquement après le succès du GET profil, catalogue
 et historique; un échec montre l’état d’interruption.
+
+Le changement de langue met à jour les textes et formats sans relancer les GET
+de profil, résumé ou listes déjà chargées. Les mises à jour périodiques, les
+actions de l’utilisateur, les reprises après erreur et les actualisations liées
+à une reconnexion gardent leurs déclencheurs propres. Les requêtes API distinctes
+restent séparées même si leurs résultats couvrent des éléments qui se recoupent.
 
 Le Viewer Tirages desktop reprend la maquette liste/détail: illustration de lot,
 statut et échéance dans l’en-tête, sections distinctes « Lots du tirage » et

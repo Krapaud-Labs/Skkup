@@ -90,12 +90,15 @@ function cleIdempotence() {
 export function BoutiqueViewer() {
   const { langue } = useLanguage();
   const t = copy[langue];
+  const traductionsCourantes = useRef(t);
+  useEffect(() => { traductionsCourantes.current = t; }, [t]);
   const anglais = langue === "en";
   const [profil, setProfil] = useState<Profil | null>(null);
   const [profilCharge, setProfilCharge] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileAttempt, setProfileAttempt] = useState(0);
   const [items, setItems] = useState<ShopItem[]>([]);
+  const [imagesProduitIndisponibles, setImagesProduitIndisponibles] = useState<Set<string>>(() => new Set());
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [catalogPage, setCatalogPage] = useState(1);
   const [catalogTotal, setCatalogTotal] = useState(0);
@@ -124,19 +127,19 @@ export function BoutiqueViewer() {
           if (!active) return;
           setProfil(value);
           if (value.role !== "VIEWER" && value.role !== "ADMIN") {
-            setProfileError(t.profileAccessError);
-            publierNotificationDashboard(t.title, t.profileAccessError, "error");
+            setProfileError(traductionsCourantes.current.profileAccessError);
+            publierNotificationDashboard(traductionsCourantes.current.title, traductionsCourantes.current.profileAccessError, "error");
           } else setProfileError(null);
         })
         .catch(() => {
           if (!active) return;
-          setProfileError(t.profileAccessError);
-          publierNotificationDashboard(t.title, t.profileAccessError, "error");
+          setProfileError(traductionsCourantes.current.profileAccessError);
+          publierNotificationDashboard(traductionsCourantes.current.title, traductionsCourantes.current.profileAccessError, "error");
         })
         .finally(() => { if (active) setProfilCharge(true); });
     });
     return () => { active = false; };
-  }, [profileAttempt, t]);
+  }, [profileAttempt]);
 
   function rechargerProfil() {
     setProfileError(null);
@@ -325,7 +328,7 @@ export function BoutiqueViewer() {
                 {guaranteedItems.map((item) => {
                   return (
                     <button className={`skuup-shop-card${selectedItem?.id === item.id ? " is-selected" : ""}`} type="button" aria-pressed={selectedItem?.id === item.id} aria-label={`${t.selectItem}: ${item.nom}`} key={item.id} onClick={() => setSelectedItemId(item.id)}>
-                      {item.imageUrl ? <Image className="skuup-shop-image" src={item.imageUrl} alt={t.imageAlt(item.nom)} width={600} height={400} unoptimized loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} /> : <span className="skuup-shop-image skuup-shop-image-placeholder" aria-hidden="true"><SkkupIcon name={iconArticle(item.type)} size={108} /></span>}
+                      {item.imageUrl && !imagesProduitIndisponibles.has(item.imageUrl) ? <Image className="skuup-shop-image" src={item.imageUrl} alt={t.imageAlt(item.nom)} width={600} height={400} unoptimized loading="lazy" referrerPolicy="no-referrer" onError={() => { setImagesProduitIndisponibles((current) => new Set(current).add(item.imageUrl!)); }} /> : <span className="skuup-shop-image skuup-shop-image-placeholder" aria-hidden="true"><SkkupIcon name={iconArticle(item.type)} size={108} /></span>}
                       <strong className="skuup-shop-card-title">{item.nom}</strong>
                       <span className="skuup-shop-meta"><strong><SkkupIcon name="points" size={17} />{item.costPoints.toLocaleString(anglais ? "en-US" : "fr-FR")}</strong></span>
                     </button>
@@ -345,7 +348,7 @@ export function BoutiqueViewer() {
             const shortOnPoints = profil !== null && profil.soldePoints < selectedItem.costPoints;
             return <div className="skuup-shop-detail-content">
               <div className="skuup-shop-detail-scroll" tabIndex={0}>
-                {selectedItem.imageUrl ? <Image className="skuup-shop-detail-image" src={selectedItem.imageUrl} alt={t.imageAlt(selectedItem.nom)} width={600} height={400} unoptimized referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} /> : <div className="skuup-shop-detail-image skuup-shop-image-placeholder" aria-hidden="true"><SkkupIcon name={iconArticle(selectedItem.type)} size={168} /></div>}
+                {selectedItem.imageUrl && !imagesProduitIndisponibles.has(selectedItem.imageUrl) ? <Image className="skuup-shop-detail-image" src={selectedItem.imageUrl} alt={t.imageAlt(selectedItem.nom)} width={600} height={400} unoptimized referrerPolicy="no-referrer" onError={() => { setImagesProduitIndisponibles((current) => new Set(current).add(selectedItem.imageUrl!)); }} /> : <div className="skuup-shop-detail-image skuup-shop-image-placeholder" aria-hidden="true"><SkkupIcon name={iconArticle(selectedItem.type)} size={168} /></div>}
                 <h3>{selectedItem.nom}</h3>
                 <p className="skuup-shop-detail-description">{selectedItem.description}</p>
                 <div className="skuup-shop-detail-price"><SkkupIcon name="points" size={28} /><strong>{selectedItem.costPoints.toLocaleString(anglais ? "en-US" : "fr-FR")} {t.points}</strong></div>
