@@ -275,22 +275,12 @@ function Cockpit() {
                   >
                     <span className="skuup-admin-kpi-label">
                       <span className="skuup-admin-kpi-icon" aria-hidden="true">
-                        {priority.icon === "draws" ? (
-                          <img
-                            src="/assets/dashboard/icons/raffle-ticket.png?v=5d2f9ea9"
-                            alt=""
-                            width={52}
-                            height={52}
-                            loading="eager"
-                          />
-                        ) : (
-                          <SkkupIcon
-                            name={priority.icon}
-                            size={52}
-                            sizes="(max-width: 767px) 48px, 52px"
-                            loading="eager"
-                          />
-                        )}
+                        <SkkupIcon
+                          name={priority.icon}
+                          size={52}
+                          sizes="(max-width: 767px) 48px, 52px"
+                          loading="eager"
+                        />
                       </span>
                       <span className="skuup-admin-kpi-copy">
                         <span className="skuup-admin-kpi-title">{label}</span>

@@ -158,7 +158,8 @@ describe("Admin shared visual foundations", () => {
   it("resets the Admin body offset, keeps its main at viewport height, and uses native draws fallback", () => {
     expect(sharedCss).toContain("body:has(.skuup-premium-admin-shell) {\n  margin: 0;");
     expect(sharedCss).toContain("height: 100dvh;");
-    expect(cockpitSource).toContain('src="/assets/dashboard/icons/raffle-ticket.png?v=5d2f9ea9"');
+    expect(cockpitSource).toContain('<SkkupIcon');
+    expect(cockpitSource).toContain('name={priority.icon}');
     expect(sharedCss).toContain("grid-template-columns: 6.25rem minmax(7rem, 1.2fr)");
     expect(sharedCss).toContain(".skuup-premium-admin-shell .skuup-moderation-admin-v3 .skuup-moderation-list-header");
   });
