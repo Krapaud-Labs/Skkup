@@ -15,7 +15,6 @@ vi.mock("@/components/i18n/LanguageProvider", () => ({
       partners: "Partenaires",
       shop: "Tirages",
       signup: "S'inscrire",
-      home: { lots: [["", "", "Voir les streams"]] },
     },
   },
   useLanguage: () => ({ langue: "fr" }),

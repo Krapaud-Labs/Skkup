@@ -65,7 +65,7 @@ test("n’affiche pas les libellés d’action dans les trois cartes Lots", () =
     expect.stringContaining("Prochains tirages"),
     expect.stringContaining("Résultats publics"),
   ]);
-  expect(document.querySelector("#lots")?.textContent).not.toMatch(/Voir les streams|Consulter les tirages|Transparence/);
+  expect(document.querySelector("#lots")?.textContent).not.toMatch(/Consulter les tirages|Transparence/);
 });
 
 test("affiche les courbes générées optimisées et le coffre comme couches distinctes du hero", () => {

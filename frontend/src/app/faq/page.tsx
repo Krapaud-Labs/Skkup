@@ -11,10 +11,10 @@ export const metadata: Metadata = {
 };
 
 const questions = [
-  ["Qu’est-ce que Skkup ?", "Skkup permet de découvrir des streams et de gagner des points grâce au visionnage validé, selon les règles affichées."],
+  ["Qu’est-ce que Skkup ?", "Skkup permet de suivre tes visionnages éligibles avec l’extension et d’utiliser les points obtenus pour les cartes et participations, selon le règlement."],
   ["Comment sont validés les points ?", "L’extension Skkup observe ton visionnage actif sur Twitch et Kick et transmet uniquement les signaux nécessaires. La collecte de points sur YouTube est temporairement suspendue."],
   ["Dois-je acheter quelque chose ?", "Non. La participation est gratuite et aucun achat n’est nécessaire pour utiliser le service."],
-  ["Où voir les lots et les tirages ?", "Les streams disponibles, les lots actifs et les résultats publiés sont regroupés dans les espaces dédiés de Skkup."],
+  ["Où voir les lots et les tirages ?", "Les lots, tirages et résultats publiés se consultent dans les espaces dédiés de Skkup."],
 ];
 
 export const dynamic = "force-dynamic";

@@ -7,7 +7,7 @@ import nextConfig from "../../../next.config";
 import { SkkupIcon, type SkkupVisualName } from "./SkkupIcon";
 
 const pngIcons: SkkupVisualName[] = [
-  "analytics", "streams", "draws", "extension", "rules", "audit", "arrow",
+  "analytics", "draws", "extension", "rules", "audit", "arrow",
   "users", "gift", "shop", "megaphone", "flag", "trophy", "shield",
   "check", "eye", "free", "points", "chevronDown", "timer", "bell", "scratchCard",
   "ticket", "close", "statusPending", "warning", "arrowUpRight", "calendar", "cube", "userGroup", "statusCheck", "play", "clock", "shoppingCart", "storeBag", "magnifier", "lock", "envelope", "userAvatar", "extensionDownload", "inventoryStack", "priceTag", "archiveBox", "checkeredFlag", "userDisabled", "giftVoucher", "discountCoupon", "home", "notificationBell", "userNew",

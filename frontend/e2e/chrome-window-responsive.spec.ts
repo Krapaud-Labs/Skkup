@@ -187,7 +187,7 @@ test('Chrome keeps dashboard pages fixed at real short content viewports with th
   };
   let activeProfile = viewer;
   const adminSummary = {
-    counts: { users: 2, activeUsers: 1, openRaffles: 0, totalRaffles: 0, availableLots: 0, totalLots: 0, activeAnnouncements: 0, totalAnnouncements: 0, openFraudFlags: 0, totalFraudFlags: 0, activeStreams: 0 },
+    counts: { users: 2, activeUsers: 1, openRaffles: 0, totalRaffles: 0, availableLots: 0, totalLots: 0, activeAnnouncements: 0, totalAnnouncements: 0, openFraudFlags: 0, totalFraudFlags: 0 },
     recentActivity: [], raffles: [], lots: [], announcements: [], fraudFlags: [],
   };
   const viewerSummary = {

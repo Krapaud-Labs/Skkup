@@ -3,13 +3,12 @@
 import { traductions, useLanguage } from "./LanguageProvider";
 import { SkkupIcon, type SkkupIconName } from "@/components/ui/SkkupIcon";
 
-type ClePage = "raffles" | "dashboardRaffles" | "rules" | "streams";
+type ClePage = "raffles" | "dashboardRaffles" | "rules";
 
 const pageIcons: Record<ClePage, SkkupIconName> = {
   raffles: "draws",
   dashboardRaffles: "draws",
   rules: "rules",
-  streams: "streams",
 };
 
 export function LocalizedPageIntro({ page, dashboardTitleOnly = false, hideDescription = false }: { page: ClePage; dashboardTitleOnly?: boolean; hideDescription?: boolean }) {

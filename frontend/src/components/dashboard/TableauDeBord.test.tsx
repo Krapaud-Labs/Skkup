@@ -53,11 +53,6 @@ vi.mock("@/lib/dashboard", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/streams", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/lib/streams")>();
-  return { ...original, listerStreams: vi.fn().mockResolvedValue([]) };
-});
-
 // Faux client socket.io : capture les gestionnaires enregistrés par le
 // composant pour pouvoir déclencher un événement depuis le test.
 const gestionnaires = new Map<string, (donnees: unknown) => void>();
@@ -89,7 +84,6 @@ const {
   recupererAnnoncesViewer,
   recupererTiragesPublics,
 } = await import("@/lib/dashboard");
-const { listerStreams } = await import("@/lib/streams");
 
 const profilDeBase = {
   id: "user-1",
@@ -126,7 +120,6 @@ function preparerReponsesParDefaut() {
   vi.mocked(recupererTicketsTirage).mockResolvedValue(ticketsDeBase);
   vi.mocked(recupererAnnoncesActives).mockResolvedValue([]);
   vi.mocked(recupererTiragesPublics).mockResolvedValue([]);
-  vi.mocked(listerStreams).mockResolvedValue([]);
 }
 
 beforeEach(() => {
@@ -822,17 +815,14 @@ describe("TableauDeBord", () => {
     expect((await screen.findAllByText("145")).length).toBeGreaterThanOrEqual(1);
   });
 
-  test("ne présente plus le bloc Temps de visionnage et ne charge pas les streams", async () => {
+  test("ne présente aucun lien vers le catalogue Streams retiré", async () => {
     render(<TableauDeBord />);
 
     await screen.findByRole("heading", { name: "Ton espace de progression" });
 
     expect(screen.queryByRole("region", { name: "Regarde tes streams préférés et gagne des points" })).toBeNull();
-    expect(screen.queryByText("Temps de visionnage")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Voir tous les streams" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Ouvrir le catalogue" })).toBeNull();
-    expect(screen.queryByText("Les points sont validés automatiquement par l’extension pendant le visionnage.")).toBeNull();
-    expect(listerStreams).not.toHaveBeenCalled();
+    expect(screen.queryByRole("link", { name: /streams|chaînes/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /catalogue/i })).toBeNull();
   });
 
   test("ne réactive pas les appels de grattage après une mise à jour temps réel", async () => {

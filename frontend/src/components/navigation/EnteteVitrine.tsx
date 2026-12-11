@@ -54,9 +54,7 @@ export function EnteteVitrine({
           <Link href={actionHref} className="skuup-button skuup-button-small">
             {langue === "en" && actionLabel === "S'inscrire"
               ? t.signup
-              : actionLabel === "Voir les streams"
-                ? t.home.lots[0][2]
-                : actionLabel}
+              : actionLabel}
           </Link>
         )}
       </div>

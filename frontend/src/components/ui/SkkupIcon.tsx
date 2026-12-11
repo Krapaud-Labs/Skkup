@@ -7,7 +7,6 @@ import type { CSSProperties, HTMLAttributes } from "react";
  */
 export type SkkupIconName =
   | "analytics"
-  | "streams"
   | "draws"
   | "extension"
   | "rules"
@@ -92,7 +91,6 @@ const compactBellSource = "/assets/dashboard/icons/rendered/notification-bell.pn
 
 const iconSources: Record<SkkupIconName, string> = {
   analytics: "/assets/dashboard/icons/activity.png#v=3de7aa17",
-  streams: "/assets/dashboard/icons/play-button.png#v=5e95d875",
   draws: "/assets/dashboard/icons/raffle-ticket.png#v=5d2f9ea9",
   extension: "/assets/dashboard/icons/extension.png#v=9ccc64d7",
   rules: "/assets/dashboard/icons/document.png#v=58308661",

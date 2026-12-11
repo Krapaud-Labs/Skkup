@@ -13,7 +13,6 @@ async function installerSessionDeTest(page: import('@playwright/test').Page, rol
     const isApiPath = isBackendRequest && (apiPathname === '/auth/session'
       || apiPathname === '/me'
       || apiPathname.startsWith('/me/')
-      || apiPathname === '/streams'
       || apiPathname === '/raffles'
       || apiPathname.startsWith('/admin/announcements')
       || apiPathname.startsWith('/admin/fraud/flags')
@@ -60,7 +59,6 @@ async function installerSessionDeTest(page: import('@playwright/test').Page, rol
         publishedContent: 8,
         activeAnnouncements: 2,
         openFraudFlags: 1,
-        activeStreams: 5,
       },
       recentActivity: [{ id: 'activity-e2e', action: 'PUBLISH', entityType: 'CONTENT', entityId: 'faq', createdAt: '2026-10-10T18:30:00.000Z', actor: { id: 'admin-e2e', pseudo: 'Admin e2e' } }],
       raffles: [{ id: 'raffle-e2e', titre: 'Tirage automne', description: 'Récompenses partenaires', dateTirage: '2026-10-20T18:00:00.000Z', statut: 'OUVERT', _count: { tickets: 42 } }],
@@ -79,7 +77,6 @@ async function installerSessionDeTest(page: import('@playwright/test').Page, rol
     else if (apiPathname === '/admin/shop/purchases') body = { items: [], total: 0, page: 1, limit: 25 };
     else if (apiPathname === '/me/points/history') body = { transactions: [], page: 1, limit: 10, total: 0, totalPages: 1 };
     else if (apiPathname === '/me/raffle-tickets') body = { tickets: [], page: 1, limit: 10, total: 0, totalPages: 1 };
-    else if (apiPathname === '/streams') body = { streams: [] };
     else if (apiPathname === '/raffles') body = [];
     else if (apiPathname === '/admin/fraud/flags' || apiPathname === '/admin/sponsors' || apiPathname === '/admin/announcements' || apiPathname === '/admin/raffles') body = [];
     else if (apiPathname === '/me/scratch-cards') body = [];

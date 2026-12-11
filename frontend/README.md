@@ -51,8 +51,9 @@ Le pictogramme `draws` est partagé par les navigations Viewer et Admin. `points
 est la monnaie fournie avec son emblème S déjà intégré et reste inchangée. Le
 pack V1 apporte 53 fichiers, dont `points.png`; les 52 autres sont copiés sans
 retouche dans le dossier officiel des icônes dashboard. Les aliases du registre
-réutilisent ces sources lorsqu'elles décrivent le même motif. Le bouton favoris de `/streams` conserve ses libellés accessibles et son état
-`aria-pressed`; faute de motif cœur V1, il ne rend plus de PNG décoratif. La
+réutilisent ces sources lorsqu'elles décrivent le même motif. Le catalogue
+public `/streams` et son bouton favori ont été retirés; aucun lien ne dirige
+vers cette ancienne page. La
 série utilise `trendingUp`, et les accents décoratifs et la FAQ utilisent
 `activity`. Les anciens PNG remplacés ont été supprimés; `points.png` est le
 seul fichier qui reste dans `public/assets/icons/ui/`.
@@ -584,39 +585,28 @@ affichées en temps réel en français et en anglais, puis vérifiées égalemen
 par l’API. Le formulaire affiche directement les indicateurs détaillés sans
 répéter une phrase d’aide redondante.
 
-## Streams et suivi par extension
+## Catalogue public et suivi par extension
 
-La page `/streams` charge le catalogue public avec `GET /streams`. Le site ne
-reproduit pas les directs. L'utilisateur ouvre la plateforme de son choix et
-l'extension Skkup suit le visionnage.
+La route publique `/streams`, ses cartes de catalogue, le lecteur embarqué et
+le client frontend `GET /streams` ont été retirés. La route ne figure plus dans
+la navigation ni dans le sitemap. Le retrait du catalogue ne désactive pas le
+suivi de visionnage par l'extension et ne modifie pas l'appariement.
 
-Les plateformes du MVP sont Twitch, YouTube et Kick. Les entrées Facebook
-historiques de la réponse API sont écartées du catalogue viewer; aucune
-session de visionnage n'est ouverte depuis ce catalogue pour Facebook.
-
-Le lecteur YouTube communique avec l'iframe par `postMessage`. Les messages
-entrants sont acceptés uniquement s'ils proviennent de l'origine YouTube et de
-la fenêtre de l'iframe attendue. Lorsqu'une lecture démarre, le hook
-`useSessionVisionnage` :
+L'extension et le hook `useSessionVisionnage` gardent leur flux de session :
 
 1. ouvre une session avec `POST /watch-sessions` ;
 2. envoie un heartbeat toutes les 30 secondes pendant la lecture ;
 3. affiche les points éventuellement confirmés par le backend ;
 4. clôt la session au démontage ou au changement de chaîne.
 
-Le comptage est suspendu lorsque l'onglet passe en arrière-plan, même si le
-lecteur continue techniquement à jouer la vidéo.
-
 Le backend reste seul responsable de la validation temporelle, de
-l'anti-fraude et du crédit des points. Par sécurité, la source lecteur
-embarqué ne crédite aucun point tant qu'une attestation de plateforme
-vérifiable côté serveur n'est pas disponible.
+l'anti-fraude et du crédit des points. L'extension conserve son propre suivi
+des sessions; le retrait du lecteur embarqué ne modifie pas ces appels.
 
-La collecte de points sur YouTube est temporairement suspendue en raison des
-règles YouTube sur les récompenses de visionnage, aussi bien dans le lecteur
-embarqué que dans l'extension. La lecture et la détection du visionnage restent
-disponibles; l'interface l'indique sans promettre de crédit de points. Cette
-règle de crédit est appliquée côté serveur et ne dépend pas du texte de l'UI.
+La collecte YouTube reste suspendue conformément à la décision produit déjà
+consignée; cette règle serveur ne dépend pas du retrait du catalogue public.
+Les transactions `WATCH_TIME`, leurs libellés et les détails historiques de
+visionnage restent affichés dans les espaces Viewer et Admin.
 
 La page `/faq` peut recevoir son titre, son introduction et ses questions via
 `GET /content/FAQ/faq`. En cas d'erreur, de réponse vide ou d'entrée
@@ -783,7 +773,8 @@ si leur contenu excède cette hauteur. Le fond brique reçoit un voile sombre su
 desktop. Les règles tablette et mobile restent inchangées; les captures après
 rebuild sont nécessaires pour confirmer les mesures.
 La grille Récompenses et ses breakpoints sont regroupés dans une seule section
-CSS dédiée; les règles générales Streams ne modifient plus ses colonnes. Sur
+CSS dédiée; le retrait des règles du catalogue Streams évite les collisions
+avec ses colonnes. Sur
 grand écran, la collection garde un minimum responsive de 30 à 40 rem et
 s'étire avec la hauteur naturelle de la colonne de résumé pour aligner leurs
 bords bas. Aux écrans de moins de 900 px, les panneaux s'empilent et la
@@ -868,9 +859,8 @@ comme une liste vide; la récupération passe par l'action Réessayer.
 Le shell viewer porte désormais une navigation persistante unique vers les
 parcours `/dashboard`, `/dashboard/tirages` et
 `/dashboard/reglement`, ainsi que le menu compte dans l'espace privé. Le
-catalogue de streams n'est plus une page Viewer; l'ancienne route
-`/dashboard/streams` redirige vers `/dashboard`. Le catalogue public `/streams`
-reste accessible.
+catalogue public `/streams` a été retiré; l'ancienne route privée
+`/dashboard/streams` conserve sa redirection vers `/dashboard`.
 
 La navigation latérale DASH-V3 conserve une emprise commune de `2.8rem` pour
 les pictogrammes viewer et admin, flex-basis inclus. Cette règle empêche les
@@ -902,13 +892,7 @@ ou la touche Échap.
 
 Après une inscription à une loterie, une validation automatique ou l'ouverture d'une carte,
 les tickets et l'historique sont rechargés depuis l'API et les actions déjà
-consommées sont désactivées. Une erreur de catalogue streams propose un retry
-REST dédié. Ces garanties évitent les compteurs périmés et les doubles actions.
-
-Les miniatures de streams utilisent d'abord `thumbnailUrl` fourni par l'API.
-Pour Twitch uniquement, une miniature publique est dérivée de l'identifiant
-réel de chaîne afin de récupérer l'image du stream ; YouTube et Kick restent
-sur le fallback neutre tant qu'un identifiant vidéo contractuel n'est pas fourni.
+consommées sont désactivées. Ces garanties évitent les compteurs périmés et les doubles actions.
 
 Sur `/dashboard/tirages`, la date `dateTirage` du contrat `GET /raffles` est
 utilisée telle quelle. Un tirage ouvert affiche le temps restant recalculé
@@ -997,11 +981,9 @@ Le shell viewer principal applique aussi une direction dédiée DASH-V3 : fond
 bleu nuit, panneaux à contraste renforcé, halos violet/cyan, grille KPI stable
 et cartes média dimensionnées pour la composition de la maquette desktop. Les
 breakpoints réduisent cette composition en une colonne sans masquer les actions.
-La page principale ne duplique plus le catalogue dans un bloc « Temps de
-visionnage ». Le catalogue reste accessible depuis la navigation et sa page
-dédiée, tandis que le dashboard conserve uniquement les informations de
-progression, d'extension, de récompenses, de tirages et d'activité utiles à
-l'utilisateur.
+La page principale n'affiche pas de catalogue de chaînes. Le dashboard conserve
+les informations de progression, de récompenses, de tirages, d'activité et
+l'historique des mouvements de visionnage.
 Le hero viewer reprend maintenant une hiérarchie dédiée avec l’asset de points
 existant, tandis que les états vides de l’historique et des tickets conservent
 une composition structurée avec une action vers le parcours réel concerné.
@@ -1317,11 +1299,10 @@ sélectionnée expose uniquement les champs et compteurs renvoyés par l'API et
 permet l'activation ou la désactivation via le contrat administrateur. Aucun
 profil ou compteur de démonstration n'est injecté côté frontend.
 
-La route privée `/dashboard/streams` redirige vers `/dashboard`. Le catalogue
-de streams public et son contrat `GET /streams` restent disponibles hors du
-dashboard; lorsqu'une entrée fournit `thumbnailUrl`, sa carte affiche cette
-miniature HTTPS, sinon elle conserve l'icône de catalogue. Le frontend ne
-génère ni ne présente jamais une image fictive comme miniature de stream.
+La route privée historique `/dashboard/streams` redirige vers `/dashboard`.
+Le catalogue public `/streams` et son client `GET /streams` ne font plus partie
+du frontend. Le suivi des sessions par l'extension et l'historique des points
+`WATCH_TIME` restent distincts de cette page de catalogue.
 
 La Boutique Admin `/admin/shop` suit une composition catalogue + formulaires :
 création, modification, activation, désactivation, prix et limites par compte,
@@ -1369,10 +1350,9 @@ incluent aussi chevrons haut/bas/gauche/droite, ajout, fermeture, information,
 édition, avertissement, téléversement, réglages, pause, alimentation et tendance.
 Le pack V1 reçu comprend 53 PNG, dont le `points.png` fourni; les 52 autres
 sont copiés sans retouche dans le dossier officiel. Le `points.png` produit
-reste inchangé dans `public/assets/icons/ui/points.png`. Les icônes
-Le bouton favori de `/streams` garde ses labels et son état accessibles, sans
-PNG décoratif faute de glyphe cœur V1. Les anciens PNG remplacés sont supprimés;
-seul `points.png` subsiste dans l'ancien répertoire UI. Les logos de marque/plateformes et les
+reste inchangé dans `public/assets/icons/ui/points.png`. Les anciens PNG
+remplacés sont supprimés; seul `points.png` subsiste dans l'ancien répertoire
+UI. Les logos de marque/plateformes et les
 cartes Classic/Premium restent inchangés.
 
 Les noms logiques `draws`, `ticket` et `ticketIllustration` partagent le fichier
@@ -1614,8 +1594,14 @@ API déjà rendues et ne change aucun contrat métier.
 Les quatre icônes KPI visibles du cockpit Admin sont chargées sans délai afin
 d’éviter une case vide au premier rendu; cette priorité concerne uniquement
 ces icônes critiques et ne change pas le chargement différé des autres actifs.
-Le KPI Tirages charge directement son PNG local `draws` pour éviter une
-réponse incomplète du pipeline d’optimisation d’image au premier affichage.
+Le KPI Tirages passe lui aussi par `SkkupIcon` et Next Image, en conservant la
+taille 52 px, le chargement prioritaire et la même source PNG. Une mesure
+Playwright authentifiée de production avait trouvé le PNG brut de 698 602 octets
+chargé dans ce KPI. Après rebuild Docker local, le GET
+`/_next/image?url=%2Fassets%2Fdashboard%2Ficons%2Fraffle-ticket.png%3Fv%3D5d2f9ea9&w=64&q=75`
+répond HTTP 200 (`image/png`), 1 178 octets en 69,8 ms. Cette mesure locale
+confirme le chemin optimisé dans Docker; elle ne mesure pas le transfert actuel
+ni le gain en production, qui reste à vérifier après déploiement.
 
 À 320 px, les cartes du catalogue `/admin/shop` passent en pile et les actions
 restent regroupées sous les métadonnées pour éviter les débordements.
@@ -1647,7 +1633,9 @@ règlement reste aligné à gauche pour en faciliter la lecture.
 Le comportement du menu Notifications, du badge, du statut de lecture et des
 toasts de confirmation Viewer est décrit dans la section Notifications ci-dessus.
 
-La page privée `/dashboard/streams` redirige vers `/dashboard`; la page Streams publique n’est pas modifiée. L’accueil Viewer ne transmet que trois cartes non grattées au maximum à son carrousel, et conserve le lien vers la collection complète dans Récompenses.
+La route privée historique `/dashboard/streams` redirige vers `/dashboard`.
+La page publique `/streams` et ses cartes de catalogue ont été retirées. L’accueil
+Viewer conserve le lien vers la collection complète dans Récompenses.
 
 Le dashboard viewer regroupe désormais le hero de progression et ses trois indicateurs dans un même conteneur visuel. Les indicateurs restent séparés par des panneaux internes et s'empilent automatiquement sur les petits écrans.
 
