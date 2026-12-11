@@ -103,10 +103,10 @@ Le frontend Next.js et Tailwind fournit :
 
 L'extension WebExtension Manifest V3 pour Chrome assure :
 
-- la détection de lecture sur Twitch, YouTube et Kick, plateformes du MVP prises en charge par l’extension ; Facebook reste hors du périmètre de visionnage ;
+- la détection de lecture sur Twitch, YouTube et Kick ; la collecte de points YouTube est temporairement suspendue sur tout le site, tandis que Twitch et Kick restent créditables côté serveur ; Facebook reste hors du périmètre de visionnage ;
 - l'association du compte par code à usage unique ;
 - l'ouverture, les heartbeats et la clôture des sessions de visionnage ;
-- le crédit des points après validation côté serveur.
+- le crédit des points après validation côté serveur, sans crédit ni progression croisée pour les sessions YouTube.
 
 Voir [extension/README.md](extension/README.md) pour les permissions et
 l'installation.
