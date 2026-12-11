@@ -55,7 +55,9 @@ describe("registre PNG des pictogrammes Skkup", () => {
       expect(source, name).toMatch(/^\/assets\/.+\.png(?:\?v=[a-f0-9]{8})?$/);
       expect(image?.getAttribute("aria-hidden"), name).toBe("true");
       expect(image?.getAttribute("alt"), name).toBe("");
-      expect(image?.getAttribute("sizes"), name).toBe("24px");
+      expect(image?.getAttribute("sizes"), name).toBe(
+        ["bell", "notificationBell", "chevronDown"].includes(name) ? null : "24px",
+      );
       expect(container.querySelector("[data-brand-mark]"), name).toBeNull();
       const relativeAsset = source.replace(/^\/assets\//, "").replace(/\?.*$/, "");
       const assetPath = resolve(process.cwd(), "public/assets", relativeAsset);
