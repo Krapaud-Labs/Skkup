@@ -7,7 +7,6 @@ describe('AdminDashboardService', () => {
       user: {
         count: jest.fn().mockResolvedValueOnce(12).mockResolvedValueOnce(9),
       },
-      stream: { count: jest.fn().mockResolvedValue(5) },
       contentAuditEvent: {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -51,7 +50,6 @@ describe('AdminDashboardService', () => {
       publishedContent: 4,
       activeAnnouncements: 3,
       openFraudFlags: 1,
-      activeStreams: 5,
       availableLots: 48,
       totalRaffles: 2,
       totalLots: 48,

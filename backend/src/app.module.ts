@@ -11,7 +11,6 @@ import { MeModule } from './me/me.module';
 import { ScratchCardsModule } from './scratch-cards/scratch-cards.module';
 import { RafflesModule } from './raffles/raffles.module';
 import { RealtimeModule } from './realtime/realtime.module';
-import { StreamsModule } from './streams/streams.module';
 import { ExtensionModule } from './extension/extension.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
 import { SponsorsModule } from './sponsors/sponsors.module';
@@ -53,7 +52,6 @@ import { ContactModule } from './contact/contact.module';
     MeModule,
     ScratchCardsModule,
     RafflesModule,
-    StreamsModule,
     ExtensionModule,
     AnnouncementsModule,
     SponsorsModule,

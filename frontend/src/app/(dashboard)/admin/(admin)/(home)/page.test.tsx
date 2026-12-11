@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const remplacer = vi.fn();
@@ -21,7 +21,7 @@ vi.mock("@/lib/temps-reel", () => ({
 vi.mock("@/components/admin/NavigationAdmin", () => ({ NavigationAdmin: () => <nav aria-label="Navigation administration" /> }));
 
 const { default: PageAdministration } = await import("./page");
-const resume = { counts: { users: 12, activeUsers: 9, openRaffles: 2, availableLots: 48, activeAnnouncements: 1, openFraudFlags: 3, activeStreams: 5 }, recentActivity: [{ id: "a1", action: "PUBLISH", entityType: "CONTENT", entityId: "faq", createdAt: "2026-10-03T10:00:00Z", actor: { id: "u1", pseudo: "Ada" } }], raffles: [{ id: "r1", titre: "Tirage test", description: "Description contractuelle", dateTirage: "2026-10-10T10:00:00Z", statut: "OUVERT", _count: { tickets: 4 } }], lots: [], announcements: [{ id: "a2", titre: "Annonce test", texte: "Texte contractuel", actif: true, debutAt: null, finAt: null }], fraudFlags: [] };
+const resume = { counts: { users: 12, activeUsers: 9, openRaffles: 2, availableLots: 48, activeAnnouncements: 1, openFraudFlags: 3 }, recentActivity: [{ id: "a1", action: "PUBLISH", entityType: "CONTENT", entityId: "faq", createdAt: "2026-10-03T10:00:00Z", actor: { id: "u1", pseudo: "Ada" } }], raffles: [{ id: "r1", titre: "Tirage test", description: "Description contractuelle", dateTirage: "2026-10-10T10:00:00Z", statut: "OUVERT", _count: { tickets: 4 } }], lots: [], announcements: [{ id: "a2", titre: "Annonce test", texte: "Texte contractuel", actif: true, debutAt: null, finAt: null }], fraudFlags: [] };
 
 beforeEach(() => { vi.clearAllMocks(); socketState.handlers.clear(); recupererProfil.mockResolvedValue({ pseudo: "Ada", role: "ADMIN" }); recupererResumeDashboardAdmin.mockResolvedValue(resume); });
 
@@ -50,6 +50,8 @@ describe("PageAdministration", () => {
     expect(drawsIcon?.getAttribute("width")).toBe("52");
     expect(drawsIcon?.getAttribute("height")).toBe("52");
     expect(drawsIcon?.getAttribute("loading")).toBe("eager");
+    expect(drawsIcon?.getAttribute("sizes")).toBe("(max-width: 767px) 48px, 52px");
+    expect(drawsIcon?.getAttribute("srcset")).toContain("w=64");
     expect(drawsKpi.querySelector("[data-brand-mark='official-s']")).toBeNull();
     expect(sourceOf(lotsKpi.querySelector("img"))).toBe("/assets/dashboard/icons/prize-cube.png");
     for (const [label, source] of [
@@ -65,7 +67,7 @@ describe("PageAdministration", () => {
     }
   });
   test("n’affiche pas le journal d’activité lorsque le résumé est vide", async () => {
-    recupererResumeDashboardAdmin.mockResolvedValue({ counts: { users: 0, activeUsers: 0, openRaffles: 0, availableLots: 0, activeAnnouncements: 0, openFraudFlags: 0, activeStreams: 0 }, recentActivity: [], raffles: [], lots: [], announcements: [], fraudFlags: [] });
+    recupererResumeDashboardAdmin.mockResolvedValue({ counts: { users: 0, activeUsers: 0, openRaffles: 0, availableLots: 0, activeAnnouncements: 0, openFraudFlags: 0 }, recentActivity: [], raffles: [], lots: [], announcements: [], fraudFlags: [] });
     render(<PageAdministration />);
     await screen.findByRole("heading", { name: "Administration Skkup" });
     expect(screen.queryByText("Aucune activité récente à afficher.")).toBeNull();

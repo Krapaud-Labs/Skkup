@@ -25,7 +25,6 @@ export function NavigationGlobale() {
     "/faq",
     "/connexion",
     "/inscription",
-    "/streams",
     "/tirages",
     "/extension",
     "/confidentialite",
@@ -56,7 +55,6 @@ export function NavigationGlobale() {
     pathname === "/faq" ||
     pathname === "/connexion" ||
     pathname === "/inscription" ||
-    pathname === "/streams" ||
     pathname === "/tirages" ||
     pathname === "/extension" ||
     pathname === "/confidentialite"

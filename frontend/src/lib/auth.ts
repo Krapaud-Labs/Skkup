@@ -69,7 +69,7 @@ export interface MessageContact {
  * Même signature que requeteApi, en joignant le cookie de session.
  *
  * `credentials: "include"` n'est pas activé globalement dans requeteApi :
- * les endpoints publics (catalogue de streams, tirages) n'ont aucune
+ * les endpoints publics (tirages) n'ont aucune
  * raison de recevoir la session. Passer par ce point d'entrée unique
  * évite d'oublier l'option là où elle est indispensable.
  */

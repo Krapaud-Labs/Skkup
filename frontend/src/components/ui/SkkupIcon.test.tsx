@@ -7,7 +7,7 @@ import nextConfig from "../../../next.config";
 import { SkkupIcon, type SkkupVisualName } from "./SkkupIcon";
 
 const pngIcons: SkkupVisualName[] = [
-  "analytics", "streams", "draws", "extension", "rules", "audit", "arrow",
+  "analytics", "draws", "extension", "rules", "audit", "arrow",
   "users", "gift", "shop", "megaphone", "flag", "trophy", "shield",
   "check", "eye", "free", "points", "chevronDown", "timer", "bell", "scratchCard",
   "ticket", "close", "statusPending", "warning", "arrowUpRight", "calendar", "cube", "userGroup", "statusCheck", "play", "clock", "shoppingCart", "storeBag", "magnifier", "lock", "envelope", "userAvatar", "extensionDownload", "inventoryStack", "priceTag", "archiveBox", "checkeredFlag", "userDisabled", "giftVoucher", "discountCoupon", "home", "notificationBell", "userNew",
@@ -55,6 +55,9 @@ describe("registre PNG des pictogrammes Skkup", () => {
       expect(source, name).toMatch(/^\/assets\/.+\.png(?:\?v=[a-f0-9]{8})?$/);
       expect(image?.getAttribute("aria-hidden"), name).toBe("true");
       expect(image?.getAttribute("alt"), name).toBe("");
+      expect(image?.getAttribute("sizes"), name).toBe(
+        ["bell", "notificationBell", "chevronDown"].includes(name) ? null : "24px",
+      );
       expect(container.querySelector("[data-brand-mark]"), name).toBeNull();
       const relativeAsset = source.replace(/^\/assets\//, "").replace(/\?.*$/, "");
       const assetPath = resolve(process.cwd(), "public/assets", relativeAsset);
@@ -73,6 +76,7 @@ describe("registre PNG des pictogrammes Skkup", () => {
     expect(frame?.style.getPropertyValue("--skuup-icon-size")).toBe(`${size}px`);
     expect(image?.getAttribute("width")).toBe(String(size));
     expect(image?.getAttribute("height")).toBe(String(size));
+    expect(image?.getAttribute("sizes")).toBe(`${size}px`);
     expect(sharedIconCss).toMatch(/\.skuup-gift-icon-frame \{[^}]*width: var\(--skuup-icon-size, 24px\);[^}]*height: var\(--skuup-icon-size, 24px\);[^}]*overflow: visible;[^}]*\}/);
     expect(sharedIconCss).toMatch(/\.skuup-gift-icon-frame > \.skuup-generated-icon \{[^}]*inset: 0;[^}]*width: 100%;[^}]*height: 100%;[^}]*max-width: 100%;[^}]*object-fit: contain;[^}]*\}/);
   });

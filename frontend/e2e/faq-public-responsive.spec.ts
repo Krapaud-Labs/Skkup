@@ -25,7 +25,7 @@ for (const viewport of [
 
     await expect(page.locator('main').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();
-    await expect(page.getByText('Tout ce qu’il faut savoir pour regarder, suivre ses points et comprendre les tirages Skkup.')).toBeVisible();
+    await expect(page.getByText('Tout ce qu’il faut savoir sur ton compte, tes points et les tirages Skkup.')).toBeVisible();
     for (const question of questions) {
       await expect(page.getByRole('heading', { name: question })).toBeVisible();
     }
@@ -55,7 +55,7 @@ test('FAQ publique expose un état visible et son lien de retour', async ({ page
   await expect(page.getByRole('link', { name: 'Retour à l’accueil' })).toBeVisible();
   const structuredData = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent() ?? '{}') as { mainEntity?: Array<{ name?: string; acceptedAnswer?: { text?: string } }> };
   expect(structuredData.mainEntity?.[0]?.name).toBe('Qu’est-ce que Skkup ?');
-  expect(structuredData.mainEntity?.[0]?.acceptedAnswer?.text).toContain('découvrir des streams');
+  expect(structuredData.mainEntity?.[0]?.acceptedAnswer?.text).toContain('suivre tes visionnages éligibles avec l’extension');
 });
 
 test('FAQ publique conserve son fallback quand l’API de contenu échoue', async ({ page }) => {

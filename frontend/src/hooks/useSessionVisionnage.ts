@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ErreurApi } from "@/lib/api";
-import type { Plateforme } from "@/lib/streams";
+import type { Plateforme } from "@/lib/plateformes";
 import {
   INTERVALLE_HEARTBEAT_MS,
   envoyerHeartbeat,

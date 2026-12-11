@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-19
+last_updated: 2026-12-11
 ---
 
 # 02. Architecture technique
@@ -59,7 +59,7 @@ résolu ni modifié ici. La stack existante est conservée.
 | Zone | Organisation observée | Direction de refactor proposée |
 | --- | --- | --- |
 | Frontend | Next.js App Router sous `frontend/src/app/`; composants regroupés par domaines sous `frontend/src/components/`; accès API et utilitaires partagés sous `frontend/src/lib/`. | Garder les routes comme composition de page, rapprocher les composants, hooks et appels métier de leur domaine quand cela réduit les imports transversaux. Préserver les routes, l'API et l'interface existantes. |
-| API | Monolithe NestJS organisé en modules de domaine sous `backend/src/` (auth, visionnage, streams, récompenses, tirages, boutique et administration), avec DTO, guards et services. Prisma/PostgreSQL portent les transactions et l'état durable; l'injection de Prisma et certains agrégats traversent actuellement plusieurs modules. | Garder le monolithe modulaire. Introduire progressivement des interfaces ou services de domaine exportés pour les dépendances inter-domaines identifiées, en les recensant avant extraction. Garder les accès Prisma directs là où les transactions les exigent; ne pas séparer les services en microservices. |
+| API | Monolithe NestJS organisé en modules de domaine sous `backend/src/` (auth, visionnage, récompenses, tirages, boutique et administration), avec DTO, guards et services. Prisma/PostgreSQL portent les transactions et l'état durable; l'injection de Prisma et certains agrégats traversent actuellement plusieurs modules. | Garder le monolithe modulaire. Introduire progressivement des interfaces ou services de domaine exportés pour les dépendances inter-domaines identifiées, en les recensant avant extraction. Garder les accès Prisma directs là où les transactions les exigent; ne pas séparer les services en microservices. |
 | Worker | `backend/src/worker.ts` initialise son client Prisma et ses files BullMQ; il exécute explicitement les tirages planifiés et la maintenance. Les heartbeats sont traités par l'API. | Garder un processus worker séparé et conserver les points d'entrée métier et relais Socket.io explicites. Documenter et vérifier les garanties transactionnelles ou d'idempotence propres à chaque job, sans supposer qu'elles sont communes à tous. Ne pas déplacer le traitement du visionnage. |
 | Extension | Package TypeScript autonome avec build esbuild; popup, script de contenu et service worker sont séparés sous `extension/src/`. Le build copie actuellement le wordmark et les icônes depuis `frontend/assets/extension/` (`extension/scripts/build.mjs` et `extension/Dockerfile.e2e-browser`). | Découpler à terme la construction de l'extension des dépendances de fichiers frontend, tout en conservant les médias utilisés, leurs empreintes et le contenu exact du paquet produit. Aucun déplacement ni suppression n'est inclus dans cette proposition. |
 | Contrat HTTP | `docs/04-api-contract.md` décrit le périmètre fonctionnel des endpoints, mais précise que les schémas détaillés request/response restent à compléter. Le frontend et l'extension ont chacun leur client et leurs chemins d'API. | Compléter et valider les schémas détaillés à partir des DTO NestJS avant de traiter ce document comme contrat de référence. Recenser ensuite les écarts des deux clients et ajouter un contrôle ciblé; n'introduire ni générateur ni nouvel outil sans nécessité démontrée. Toute évolution de route reste compatible ou versionnée. |
@@ -242,6 +242,20 @@ doit comparer le même parcours avant/après. Ces critères décrivent les preuv
 | Extension navigateur     | WebExtension (Manifest V3) en TypeScript, polyfill `webextension-polyfill` pour la compatibilité Chrome/Firefox/Opera | Un seul code source pour les navigateurs cibles, TypeScript cohérent avec le reste du projet. **V1.0 : publication Chrome uniquement, Firefox et Opera en V1.1** (le polyfill est gardé dès le V1.0 pour limiter les adaptations lors des publications différées).                                                                               |
 | Temps réel               | WebSocket via NestJS Gateway (Socket.io)                                                                              | Pousse au frontend les mises à jour de solde de points, de streak, de cartes à gratter débloquées et de résultats de tirage sans que l'utilisateur ait à recharger la page. Socket.io choisi pour la gestion native des rooms (une par utilisateur, une par tirage) et son adaptateur Redis pour passer à plusieurs instances backend si besoin. |
 
+### Retrait du catalogue public Streams
+
+La route publique `GET /streams`, la gestion des récompenses
+`PATCH /streams/admin/:id/reward`, le compteur `activeStreams` et les surfaces
+catalogue des dashboards sont retirés. La collecte de visionnage demeure
+distincte du catalogue : l'extension appariée peut ouvrir et suivre les
+sessions via `/watch-sessions`, et le backend crédite les transactions
+`WATCH_TIME` selon les règles existantes par plateforme; la collecte YouTube
+reste suspendue selon la décision produit déjà en vigueur. Les lignes `Stream`,
+les paramètres utilisés par les sessions, les historiques et les soldes sont
+conservés sans modification du schéma ni migration destructive. Cette
+livraison ne touche pas la base de production ni le paquet ou la fiche Chrome
+Web Store.
+
 ### Alternatives considérées
 
 - Django/Python au lieu de NestJS : écarté pour garder un langage unique (TypeScript) entre front et back, ce qui simplifie la coordination entre les agents frontend et backend.
@@ -360,9 +374,9 @@ l'extension Skkup mesure le visionnage actif. Cette décision évite d'imposer
 un catalogue fermé et concentre les contrôles anti-fraude sur le mécanisme
 réellement livré.
 
-Les composants techniques historiques du lecteur restent isolés pour une
-éventuelle réévaluation ultérieure, mais ne sont ni montés par la page
-Streams ni créditables en V1.
+Le lecteur embarqué a été retiré du frontend. Le backend garde les contrats
+nécessaires pour clôturer les anciennes sessions; elles restent non
+créditables.
 
 Les anciennes sessions de lecteur sont conservées uniquement pour permettre
 une migration propre des données. Elles ne produisent aucun point.

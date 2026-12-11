@@ -442,7 +442,7 @@ export function TableauDeBord() {
 }
 
 function CalendarStatIcon() {
-  return <SkkupIcon name="calendar" size={48} />;
+  return <SkkupIcon name="calendar" size={48} loading="eager" />;
 }
 
 function SectionCartesPersonnelles({ cartes, chargement, erreur, surReessai, surGratter }: { cartes: CarteAGratter[]; chargement: boolean; erreur?: string; surReessai: () => void; surGratter: (carte: CarteAGratter) => void }) {
