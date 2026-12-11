@@ -1,7 +1,8 @@
 # Skkup
 
-Plateforme communautaire qui récompense les viewers de streams Twitch,
-YouTube et Kick pour leur visite quotidienne et leur temps de visionnage.
+Plateforme communautaire qui récompense les viewers de streams Twitch et Kick
+pour leur visite quotidienne et leur temps de visionnage; la collecte YouTube
+reste suspendue.
 Les points gagnés servent de tickets de participation à des tirages au sort
 réguliers, avec de vrais lots à la clé.
 
@@ -77,10 +78,16 @@ Le backend NestJS et Prisma utilise PostgreSQL et fournit notamment :
 - les sessions de visionnage et la validation anti-fraude des heartbeats ;
 - la visite quotidienne et le calcul du streak ;
 - les cartes à gratter, les tickets et le moteur de tirage au sort ;
-- le catalogue public des streams libres ;
 - les mises à jour temps réel Socket.io pour les données du dashboard ;
 - l'appariement et la révocation des appareils de l'extension ;
 - les rôles et les endpoints d'administration.
+
+Le catalogue public `GET /streams` et ses affichages catalogue dans les
+dashboards sont retirés. L'extension, l'appariement, les sessions de visionnage
+et le crédit `WATCH_TIME` restent actifs selon les règles par plateforme. Le
+schéma, les sessions, les soldes et les transactions existants ne sont pas
+modifiés. Cette livraison ne touche pas la base de production ni le paquet ou
+la fiche Chrome Web Store.
 
 Le cycle d'annonces `DRAFT`, `PUBLISHED` et `ARCHIVED` est livré dans `dev` :
 la création en brouillon, la publication explicite, l'archivage/restauration
@@ -93,10 +100,10 @@ implémentés. Le contrat et les limites de diffusion sont décrits dans
 Le frontend Next.js et Tailwind fournit :
 
 - les pages publiques, la connexion et l'inscription ;
-- le catalogue des streams libres ;
 - la page d'association de l'extension ;
 - le dashboard viewer avec points, historique, streak, cartes à gratter et
   tickets de tirage ;
+- l'historique de visionnage et de crédits déjà acquis ;
 - les mises à jour WebSocket et le repli REST au chargement.
 
 ### Extension de visionnage
@@ -181,21 +188,10 @@ contrats API ou remplacer un état fonctionnel. Toute nouvelle surface dashboard
 doit donc être conçue avec ce langage de mouvement et documentée dans la
 [direction visuelle](docs/design/visual-direction.md).
 
-Le bloc stream du viewer affiche uniquement la miniature contractuelle fournie
-par l’API ou, pour Twitch, la miniature publique dérivable de l’identifiant de
-chaîne. En l’absence de source réellement accessible, l’interface conserve un
-état de repli explicite et n’invente aucune image. Le catalogue DASH-V3 expose
-des onglets et compteurs calculés depuis les plateformes reçues, une recherche,
-un tri fondé sur les champs contractuels (favoris, nom, bonus et partenaire),
-ainsi que les favoris locaux. Les filtres catégorie et langue restent visibles
-mais désactivés tant que le contrat `/streams` ne fournit pas ces champs. Les
-avatars, statuts LIVE et compteurs de spectateurs ne sont pas affichés car ils
-ne sont pas présents dans le contrat actuel.
-
-Le cockpit viewer affiche jusqu’à trois cartes du catalogue `/streams` dans la
-surface de visionnage, afin de préserver une densité utile sans dupliquer ni
-inventer de données. Chaque carte reste limitée aux champs contractuels de la
-chaîne et renvoie vers le catalogue complet.
+Les dashboards ne présentent plus le catalogue public des chaînes. La collecte
+de visionnage par l'extension, les crédits de points admissibles et leur
+historique restent disponibles ; l'absence du catalogue ne purge ni les
+sessions ni les transactions existantes.
 
 La page des tirages dérive également un temps restant à partir de la seule
 date contractuelle `dateTirage` pour les tirages ouverts. Elle ne prétend pas

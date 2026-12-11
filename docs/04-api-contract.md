@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-30
+last_updated: 2026-12-11
 ---
 
 # 04. Contrat API (V1)
@@ -79,9 +79,8 @@ refusée en `403` (protection CSRF, voir
   élément contient `id`, `type`, `montant`, `createdAt` et `session`. `session` vaut
   `null` pour les mouvements qui ne proviennent pas d'un visionnage ; sinon
   elle expose uniquement `platform`, `streamExternalId` et
-  `dureeValideeSecondes`. Le client peut ainsi afficher l'activité réelle sans
-  déduire une chaîne ou une durée à partir d'un texte et sans fabriquer de
-  données lorsque la transaction n'est pas liée à une session.
+  `dureeValideeSecondes`. Cet historique est conservé indépendamment du
+  catalogue public.
 - `GET /me/raffle-tickets` : liste paginée des tickets de tirage obtenus par l'utilisateur
 
 `GET /me` retourne `id`, `email`, `pseudo`, `role` (`VIEWER` ou `ADMIN`),
@@ -109,23 +108,20 @@ filtre porte toujours sur l'utilisateur authentifié.
 
 ## Visionnage
 
-- `GET /streams` : liste des streams disponibles (Twitch/YouTube/Kick) proposés sur le site
 - `POST /watch-sessions` : ouvre une session de visionnage
 - `POST /watch-sessions/:id/heartbeat` : envoie l'état de lecture et la
   position observée ; l'authentification vient de la session et le serveur
   calcule lui-même l'intervalle depuis son horloge
 - `POST /watch-sessions/:id/close` : clôture la session
 
-`GET /streams` est **public** (pas de JWT) : la page vitrine doit pouvoir
-afficher les chaînes proposées sans compte. La réponse contient
-`streams`, chaque entrée exposant `id`, `plateforme` (`TWITCH`,
-`YOUTUBE`, `KICK`), `identifiantChaine` (identifiant de la chaîne sur
-la plateforme, réutilisé comme `streamExternalId` à l'ouverture d'une
-session de visionnage), `nomAffiche` et `thumbnailUrl` (URL HTTPS de la
-miniature réellement fournie par la plateforme, ou `null` si aucune source
-n'est disponible). Seules les chaînes marquées actives sont retournées. Le
-frontend n'utilise jamais une miniature de remplacement présentée comme une
-image du stream.
+Le catalogue public `GET /streams`, la gestion des récompenses
+`PATCH /streams/admin/:id/reward` et le compteur `activeStreams` du résumé
+Admin sont retirés avec les affichages catalogue. Cette suppression ne retire
+ni les routes `/watch-sessions`, ni l'appariement de l'extension, ni les
+crédits de visionnage admissibles. Les lignes `Stream` et les paramètres de
+récompense utilisés par les sessions restent conservés dans le schéma et en
+base, sans modification de données. Aucune migration ni modification de données en
+production ou publication Chrome Web Store n'est incluse.
 
 Les trois routes `POST /watch-sessions*` acceptent indifféremment la
 session web (cookie) ou le jeton d'une extension appariée (en-tête
@@ -136,23 +132,15 @@ requête, et la fige à l'ouverture de la session. Toute paire
 plateforme/identifiant valide peut être suivie, même hors catalogue
 partenaire. Les ouvertures et heartbeats sont limités par utilisateur et IP.
 
-En V1.0 ce catalogue est renseigné manuellement (seed puis back-office
-administrateur). La récupération automatique des lives via les API des
-plateformes suppose des intégrations dédiées, prévues plus tard. La forme de
-la réponse ne changera pas quand cette récupération arrivera, elle pourra
-seulement s'enrichir.
-
 En V1, l'extension ouvre la session et envoie les heartbeats pendant le
 visionnage actif sur la plateforme choisie. Une pause ou un onglet masqué
 suspend le suivi. Les anciennes sessions de lecteur embarqué peuvent encore
 être clôturées, mais ne créditent aucun point.
 
 L'extension peut créditer des points lorsque les contrôles anti-fraude
-serveur sont satisfaits. Tous les streams valides donnent le
-barème de base. Un stream marqué partenaire peut recevoir un bonus horaire
-configuré par un administrateur via `PATCH /streams/admin/:id/reward`.
-Le plafond quotidien reste commun à l'utilisateur et indépendant du nombre
-de sessions.
+serveur sont satisfaits. Les paramètres de base et bonus partenaire déjà
+enregistrés continuent de s'appliquer côté serveur; le plafond quotidien reste
+commun à l'utilisateur et indépendant du nombre de sessions.
 
 ## Extension navigateur
 
@@ -530,7 +518,7 @@ Détails de connexion :
 
 ## Conventions
 
-- Authentification par JWT porté par le cookie de session, avec repli sur l'en-tête `Authorization: Bearer` pour les clients qui n'ont pas ce cookie (extension navigateur), sur tous les endpoints hors `/auth/*` et hors endpoints publics explicitement listés (`GET /raffles*`, `GET /streams`, `GET /announcements/active`), et sur la poignée de main WebSocket.
+- Authentification par JWT porté par le cookie de session, avec repli sur l'en-tête `Authorization: Bearer` pour les clients qui n'ont pas ce cookie (extension navigateur), sur tous les endpoints hors `/auth/*` et hors endpoints publics explicitement listés (`GET /raffles*`, `GET /announcements/active`), et sur la poignée de main WebSocket.
 - Rate limiting systématique sur les endpoints sensibles (`heartbeat`, `extension/pairing-token`, `extension/pair`, `shop/purchase`, `scratch-cards/:id/scratch`) et sur les connexions WebSocket, détaillé en [05-security.md](05-security.md).
 - Toutes les réponses d'erreur suivent un format uniforme (code, message, correlation_id) pour faciliter le suivi côté cybersécurité et support.
 

@@ -30,7 +30,6 @@ export class AdminDashboardService {
       totalAnnouncements,
       openFraudFlags,
       totalFraudFlags,
-      activeStreams,
       availableLots,
       totalLots,
       recentActivity,
@@ -53,7 +52,6 @@ export class AdminDashboardService {
         where: { statut: FraudFlagStatus.OUVERTE },
       }),
       this.prisma.fraudFlag.count(),
-      this.prisma.stream.count({ where: { actif: true } }),
       this.prisma.raffleLot.count({
         where: { raffle: { statut: RaffleStatus.OUVERT } },
       }),
@@ -147,7 +145,6 @@ export class AdminDashboardService {
         totalAnnouncements,
         openFraudFlags,
         totalFraudFlags,
-        activeStreams,
       },
       recentActivity,
       raffles,

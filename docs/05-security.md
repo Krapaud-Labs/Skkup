@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-30
+last_updated: 2026-12-11
 owner: cybersecurite
 ---
 
@@ -8,6 +8,13 @@ owner: cybersecurite
 Ce document liste les menaces identifiées et les mitigations attendues. Il doit être complété et validé par l'agent cybersécurité avant toute implémentation des zones concernées.
 
 ## Menaces principales
+
+Le catalogue public `GET /streams` et ses affichages dashboard ne sont plus
+exposés. Les contrôles de sécurité du suivi des sessions, de l'appariement de
+l'extension et du crédit `WATCH_TIME` restent en vigueur. Le schéma, les
+données, les tables et les transactions historiques sont conservés sans
+modification; cette livraison n'effectue aucune migration, modification sur la
+base de production ni publication sur Chrome Web Store.
 
 ### 1. Fraude au watch time
 

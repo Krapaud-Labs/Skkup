@@ -158,6 +158,17 @@ intégré). Leur durée validée est exclue du cumul quotidien utilisé pour
 déclencher des points sur Twitch ou Kick. La détection et la lecture YouTube
 restent indépendantes de cette suspension des récompenses.
 
+## Catalogue public Streams
+
+La route publique `GET /streams`, la route d'administration de modification
+des récompenses `PATCH /streams/admin/:id/reward` et le compteur `activeStreams`
+du résumé Admin sont retirés. L'interface ne propose plus le catalogue. Le
+modèle `Stream` et ses lignes restent en base, car le calcul interne des points
+de session utilise encore les réglages existants; aucune migration, suppression
+de données ou modification du schéma n'est effectuée. Les routes de pairing
+extension et de session de visionnage restent actives. Aucune donnée de production n'est
+modifiée et aucune version ni fiche Chrome Web Store n'est publiée ou retirée.
+
 ## Boutique de récompenses
 
 Le module `shop` gère le catalogue Viewer/Admin, les codes promo et bons
@@ -498,7 +509,7 @@ Les changements de lots et de statut utilisateur sont enregistrés dans
 
 `GET /admin/dashboard/summary` est protégé par `AdminGuard`. Il fournit des
 compteurs bornés pour les utilisateurs, tirages ouverts, contenus publiés,
-annonces publiées, signalements ouverts et streams actifs, ainsi que les huit
+annonces publiées et signalements ouverts, ainsi que les huit
 dernières activités d'audit. Les agrégats sont exécutés en parallèle et les
 sélections excluent les mots de passe, jetons et autres credentials.
 Les lignes de tirages ouverts exposent aussi leur description contractuelle et

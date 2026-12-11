@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-23
+last_updated: 2026-12-11
 ---
 
 # 03. Modèle de données
@@ -188,16 +188,13 @@ erDiagram
 - id, plateforme (`TWITCH`, `YOUTUBE`, `FACEBOOK`, `KICK` selon l'énumération
   Prisma), identifiant de la chaîne,
   nom affiché, actif (booléen), created_at
-- Catalogue des streams disponibles proposés sur le site, servi par
-  `GET /streams`. Tous les streams valides sont accessibles aux viewers ; le
-  statut partenaire est une option de bonus, pas une condition d'accès. La
-  cible de visionnage MVP est Twitch, YouTube et Kick; Facebook reste une
-  valeur historique du schéma et n'est pas une plateforme cible de l'extension.
-  Le catalogue est renseigné manuellement (seed puis back-office
-  administrateur); la récupération automatique des lives via les API des
-  plateformes suppose des intégrations propres à chaque plateforme. Le drapeau
-  `actif` permet de retirer une chaîne de l'affichage
-  sans supprimer son historique.
+- Le catalogue public et son endpoint `GET /streams` sont retirés. Les lignes
+  `Stream` restent dans le schéma et ne sont pas supprimées; `WatchSessionsService`
+  les consulte uniquement pour appliquer le bonus partenaire configuré aux
+  sessions de visionnage. L'extension conserve l'ouverture des sessions, les
+  heartbeats et les crédits `WATCH_TIME` admissibles. Aucun catalogue public,
+  route d'administration de récompense ou affichage de chaînes ne dépend plus
+  de cette table.
 
 ### PointsTransaction
 

@@ -1,7 +1,7 @@
 import { fetchAuthentifie } from "./auth";
 
 export interface AdminDashboardSummary {
-  counts: { users: number; activeUsers: number; openRaffles: number; totalRaffles?: number; availableLots: number; totalLots?: number; activeAnnouncements: number; totalAnnouncements?: number; openFraudFlags: number; totalFraudFlags?: number; activeStreams: number };
+  counts: { users: number; activeUsers: number; openRaffles: number; totalRaffles?: number; availableLots: number; totalLots?: number; activeAnnouncements: number; totalAnnouncements?: number; openFraudFlags: number; totalFraudFlags?: number };
   recentActivity: Array<{ id: string; action: string; entityType: string; entityId: string; createdAt: string; actor: { id: string; pseudo: string } | null }>;
   raffles: Array<{ id: string; titre: string; description: string; dateTirage: string; statut: string; _count: { tickets: number } }>;
   lots: Array<{ id: string; nom: string; quantite: number; valeurEstimee: string; imageUrl?: string | null; raffle: { titre: string } }>;
@@ -282,18 +282,6 @@ export function modifierTirage(id: string, data: Partial<Pick<TirageAdmin, "titr
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
-  });
-}
-
-export function configurerRecompenseStream(
-  id: string,
-  estPartenaire: boolean,
-  bonusPointsHeure: number,
-) {
-  return fetchAuthentifie(`/streams/admin/${encodeURIComponent(id)}/reward`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ estPartenaire, bonusPointsHeure }),
   });
 }
 
