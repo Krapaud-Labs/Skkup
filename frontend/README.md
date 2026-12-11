@@ -371,6 +371,14 @@ Le contenu central laisse voir le fond entre les cartes; un voile sombre garde
 le contraste, la navigation latérale reste opaque et les cartes conservent
 leurs propres surfaces.
 
+Le fond partagé `public/assets/marketing/backgrounds/vitrine-neon-brick.webp`
+utilise un cache navigateur d’un an (`max-age=31536000, immutable`). Ses quatre
+références CSS portent `?v=` suivi des huit premiers caractères du SHA-256 du
+fichier. Après remplacement du WebP, recalculer l’empreinte avec
+`shasum -a 256 public/assets/marketing/backgrounds/vitrine-neon-brick.webp`,
+mettre à jour les quatre URL CSS et conserver la règle de cache limitée à son
+chemin source dans `next.config.ts`.
+
 Le cockpit Admin et le dashboard Viewer partagent leurs tokens de surface,
 typographie (dont l’approche des titres), boutons et espacements dans
 `design-tokens.css`. Les KPI Admin reprennent le cadre segmenté du Viewer,

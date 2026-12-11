@@ -21,7 +21,7 @@ html.skuup-homepage-wheel-animating { scroll-snap-type: none !important; scroll-
   --shell-background:
     linear-gradient(rgb(8 6 26 / .58), rgb(8 6 26 / .58)),
     radial-gradient(circle at 8% 75%, rgb(57 25 166 / .25), transparent 24rem),
-    url("/assets/marketing/backgrounds/vitrine-neon-brick.webp"),
+    url("/assets/marketing/backgrounds/vitrine-neon-brick.webp?v=5b01c7e4"),
     #14102b;
   background-attachment: scroll, scroll, fixed;
   background-position: 0 0, 0 0, center;

@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-19
+last_updated: 2026-12-11
 ---
 
 # Journal qualité, bugs et risques
@@ -35,6 +35,12 @@ Ce complément actualise les constats antérieurs de QJ-007 qui indiquaient qu�
 Playwright Chrome à 1920×1080, avec GET-only, hôtes locaux autorisés et destinations externes/WebSockets bloqués, a parcouru les pages Viewer Accueil/Tirages/Boutique/Récompenses/Extension et Admin Accueil/Utilisateurs/Tirages/Boutique/Annonces/Modération. Les GET API mesurés ont répondu 200, avec 3–75 ms côté Viewer et 6–25 ms côté Admin. Aucun GET d’image locale n’a échoué. Les 29 images Boutique Admin initialement incomplètes provenaient du chargement lazy dans le tableau défilant; 55/61 étaient chargées après défilement, et aucune erreur réseau n’a été observée. Le catalogue local a une URL d’image distante, mais l’hôte externe a été bloqué et sa disponibilité n’est pas évaluée. `/streams` ne contient aucune thumbnailUrl, `/raffles` ne contient aucune imageUrl dans ce dataset local. Les données réelles de production ne sont donc pas représentées.
 
 L’inspection frontend a confirmé des GET indépendants de la langue relancés lors d’un changement de locale dans le shell Viewer, le dashboard, les statistiques de tickets, Boutique et Tirages publics. Le correctif conserve les appels distincts et évite ces refetchs de locale; cinq suites Vitest ciblées passent (**87 tests passés, 6 ignorés**). Le build Docker courant valide Next/TypeScript, et l’E2E Chromium Docker local passe **2/2** sur des images synthétiques HTTP 404. Le frontend Docker habituel reconstruit répond HTTP 200. La piste d’image locale en échec n’est pas reproduite; le navigateur personnel n’a pas été utilisé. L’attribution des images distantes de production reste inconnue, car les fixtures locales ne contiennent pas de vignettes de stream/tirage et l’unique hôte distant observé était bloqué.
+
+#### Continuation PERF-002 — cache du fond partagé / 2026-12-11
+
+Une mesure Chrome publique en profil isolé a identifié une revalidation conditionnelle d’un fond CSS partagé de 273 924 octets, servi avec `max-age=0`: après la première réception, le même contexte transférait environ 300 octets et attendait environ 50 ms pour réutiliser le corps en cache. Ce n’était pas la ressource LCP de la page, et cette mesure ne prouve pas l’impact global sur les dashboards authentifiés. Le SHA-256 du fichier est `5b01c7e4f2fcdfca2eae0d56f4b62ea325db1a407439c972564d7c16391cb7d4`.
+
+Le patch de continuation ajoute cette empreinte aux quatre références CSS et applique `Cache-Control: public, max-age=31536000, immutable` uniquement à ce chemin d’image; le README explique le recalcul du suffixe. Le build Docker Next/TypeScript passe. Le GET versionné du conteneur local répond 200, 273 924 octets et l’en-tête immutable; dans un contexte Chromium froid/chaud, le premier transfert est de 274 224 octets (6,2 ms), puis `transferSize=0` (0,2 ms) au second accès. Le test ciblé passe 3/3 avec les dépendances Linux de l’image QA et ESLint ciblé passe. Les mesures froides locales avant/après restent similaires (~18,8/~18,7 ms), donc aucun gain froid n’est revendiqué. La revue QA et l’audit indépendants sont PASS; la CI de la PR de continuation reste requise avant clôture. Aucune opération production n’a été effectuée.
 
 ### Complément QJ-006 — captures post-build Modération/Utilisateurs / 2026-11-28
 
