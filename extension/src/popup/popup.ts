@@ -63,6 +63,8 @@ const progressionRemplissage = element<HTMLElement>("progression-remplissage");
 const progressionDetail = element<HTMLElement>("progression-detail");
 const cartePresence = element<HTMLElement>("carte-presence");
 const textePresence = element<HTMLElement>("texte-presence");
+const titrePresence = element<HTMLElement>("titre-presence");
+const delaiPresence = element<HTMLElement>("delai-presence");
 const boutonConfirmerPresence = element<HTMLButtonElement>("bouton-confirmer-presence");
 const boutonReprendreSuivi = element<HTMLButtonElement>("bouton-reprendre-suivi");
 
@@ -90,6 +92,8 @@ type Libelles = {
   plafondAtteint: string;
   pointsYoutubeSuspendus: string;
   presenceRequise: string;
+  titrePresence: string;
+  delaiPresence: string;
   progressionEnPause: string;
   confirmerPresence: string;
   reprendreSuivi: string;
@@ -114,6 +118,8 @@ const libelles: Record<Langue, Libelles> = {
     plafondAtteint: "Plafond de points du jour atteint.",
     pointsYoutubeSuspendus: "La collecte de points sur YouTube est temporairement suspendue en raison des règles YouTube sur les récompenses de visionnage.",
     presenceRequise: "Confirme ta présence dans les 15 secondes pour continuer le suivi.",
+    titrePresence: "Confirme ta présence",
+    delaiPresence: "15 secondes",
     progressionEnPause: "Le suivi des points est en pause. Reprends-le explicitement quand tu es prêt.",
     confirmerPresence: "Je suis là",
     reprendreSuivi: "Reprendre la progression",
@@ -137,6 +143,8 @@ const libelles: Record<Langue, Libelles> = {
     plafondAtteint: "Daily points cap reached.",
     pointsYoutubeSuspendus: "Points collection on YouTube is temporarily paused due to YouTube rules on viewing rewards.",
     presenceRequise: "Confirm you are present within 15 seconds to keep tracking.",
+    titrePresence: "Confirm your presence",
+    delaiPresence: "15 seconds",
     progressionEnPause: "Points tracking is paused. Resume it explicitly when you are ready.",
     confirmerPresence: "I'm here",
     reprendreSuivi: "Resume progress",
@@ -209,6 +217,8 @@ function rendre(etat: ReponseEtatExtension, afficherErreur = true): void {
     : etat.etat === "progression-en-pause"
       ? libelles[langueActive].progressionEnPause
       : "";
+  titrePresence.textContent = libelles[langueActive].titrePresence;
+  delaiPresence.textContent = libelles[langueActive].delaiPresence;
   boutonConfirmerPresence.textContent = libelles[langueActive].confirmerPresence;
   boutonReprendreSuivi.textContent = libelles[langueActive].reprendreSuivi;
 

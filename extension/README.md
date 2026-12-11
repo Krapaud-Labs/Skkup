@@ -1,8 +1,18 @@
 # Extension navigateur Skkup
 
-Extension WebExtension (Manifest V3) qui mesure le temps de visionnage
-sur les pages de direct Twitch, YouTube et Kick, et le remonte au backend
-sous forme de heartbeats. Facebook n’est pas une plateforme prise en charge.
+Extension WebExtension (Manifest V3) qui détecte le visionnage sur les pages
+de direct Twitch, YouTube et Kick, et le remonte au backend sous forme de
+heartbeats. La collecte de points est temporairement suspendue sur YouTube
+sur tout le site; Twitch et Kick restent concernés par le crédit côté serveur.
+Facebook n’est pas une plateforme prise en charge.
+
+## Version 0.2.1
+
+- Les points YouTube sont suspendus sur tout Skkup; YouTube reste détecté pour
+  le contrôle de présence et n'affiche aucune progression de points.
+- La popup vérifie la présence toutes les 30 minutes et met la session en pause
+  après 15 secondes sans réponse; la reprise demande une action explicite.
+- Le résumé de l'extension et les deux langues reprennent maintenant ces limites.
 
 V1.0 : Chrome uniquement. Le code passe déjà par `webextension-polyfill`
 pour que l'ajout de Firefox et Opera en V1.1 ne demande pas de réécriture
@@ -11,11 +21,11 @@ pour que l'ajout de Firefox et Opera en V1.1 ne demande pas de réécriture
 ## Crédit de points
 
 Les routes `POST /watch-sessions*` acceptent le jeton d'appariement de
-l'extension (`Authorization: Bearer vrx_...`), au même titre que la
-session web. Une session ouverte par l'extension est donc de source
-`EXTENSION` et crédite des points, contrairement à une session ouverte
-par le lecteur embarqué du site (voir
-[docs/04-api-contract.md](../docs/04-api-contract.md), section
+l'extension (`Authorization: Bearer vrx_...`), au même titre que la session
+web. Les durées YouTube restent détectées pour le contrôle de présence, mais
+ne créditent aucun point et ne contribuent pas à la progression d'autres
+plateformes. Le backend reste l'autorité de crédit pour les plateformes
+actives (voir [docs/04-api-contract.md](../docs/04-api-contract.md), section
 Visionnage).
 
 ## Ce que l'extension observe, et ce qu'elle ne fait pas
@@ -102,7 +112,7 @@ Pour préparer un paquet de publication Chrome avec l'API de production :
 
 ```bash
 SKKUP_API_URL=https://api.skkup.fr npm run build
-cd dist && zip -r -X ../Skkup-extension-v0.1.0.zip .
+cd dist && zip -r -X ../Skkup-extension-v0.2.1.zip .
 ```
 
 Le fichier ZIP contient uniquement les artefacts générés dans `dist/` et ne
@@ -137,15 +147,23 @@ Les captures promotionnelles sont conservées dans `../frontend/public/assets/ex
 - `skuup-extension-association.jpg` : association d'un compte par code à durée
   limitée ;
 - `skuup-extension-suivi.jpg` : état associé et suivi prêt à détecter un direct,
-  avec la progression vers le prochain crédit de points,
-  renvoyée par le serveur.
-- `skkup-promo-small.jpg` et `skkup-promo-large.jpg` : visuels promotionnels
-  de la fiche, avec les plateformes Twitch, YouTube et Kick.
+  avec la progression vers le prochain crédit de points renvoyée par le serveur ;
+- `skuup-extension-presence.jpg` : écran réel de confirmation de présence,
+  capturé dans Chromium avec l'extension MV3 construite et un état de test isolé ;
+- `skkup-promo-small.jpg` : visuel promotionnel de la fiche Chrome Web Store ;
+- `skkup-promo-large.jpg` : bannière promotionnelle intégrant une capture du
+  vrai DOM de la popup MV3 courante.
 
-Elles sont exportées en 640 × 400 px depuis un aperçu fidèle construit à partir
-des composants de la popup. Le nom « Compte de démonstration » et la progression
-sont fictifs; aucun code d'association actif ni compte réel n'apparaît dans les
-images.
+La capture de présence mesure 640 × 400 px. Elle est prise par Playwright dans
+un runner Docker isolé, sur l'extension MV3 chargée dans Chromium. La bannière
+large mesure 1400 × 560 px et intègre une capture du DOM de cette même popup.
+Les deux utilisent le pseudo fictif `CompteDemo`, un état
+`storage.session.suivi` synthétique et une page Twitch de démonstration sans
+logo; la progression est masquée pendant la confirmation. La popup choisit
+automatiquement le français ou l'anglais selon les langues préférées du
+navigateur, sans sélecteur; l'anglais est utilisé si aucune langue prise en
+charge n'est préférée. Ces images n'affichent aucun logo de plateforme, code
+d'association actif ni compte réel.
 
 ## Préparer une version Chrome Web Store
 
@@ -157,8 +175,7 @@ uniquement le dossier `dist/` généré :
 
 ```bash
 SKKUP_API_URL=https://api.skkup.fr npm run build
-rm -f Skkup-extension-v*.zip
-cd dist && zip -r -X ../Skkup-extension-v0.2.0.zip .
+cd dist && zip -r -X ../Skkup-extension-v0.2.1.zip .
 ```
 
 Relire le manifeste et le contenu du ZIP avant de le téléverser. Ne jamais y

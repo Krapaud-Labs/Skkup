@@ -76,8 +76,17 @@
           <p class="progression-detail" id="progression-detail"></p>
         </section>
         <section class="carte-presence" id="carte-presence" hidden aria-live="assertive">
+          <div class="presence-entete">
+            <span class="presence-icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3 2"></path></svg>
+            </span>
+            <div class="presence-identite">
+              <h2 class="presence-titre" id="titre-presence"></h2>
+              <p class="presence-delai" id="delai-presence"></p>
+            </div>
+          </div>
           <p class="presence-texte" id="texte-presence"></p>
-          <button class="bouton" id="bouton-confirmer-presence" type="button" hidden></button>
+          <button class="bouton bouton-presence" id="bouton-confirmer-presence" type="button" hidden></button>
           <button class="bouton" id="bouton-reprendre-suivi" type="button" hidden></button>
         </section>
         <button class="bouton bouton-discret" id="bouton-dissocier" type="button">
