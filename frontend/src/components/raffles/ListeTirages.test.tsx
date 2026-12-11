@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ErreurApi } from "@/lib/api";
@@ -29,6 +29,19 @@ beforeEach(() => {
 });
 
 describe("ListeTirages", () => {
+  test("ne recharge pas les tirages publics au changement de langue", async () => {
+    vi.mocked(listerTirages).mockResolvedValue([]);
+    const rendu = render(<ListeTirages />);
+    await screen.findByText("Aucun tirage n’est encore programmé.");
+    expect(listerTirages).toHaveBeenCalledOnce();
+
+    langueActive.value = "en";
+    rendu.rerender(<ListeTirages />);
+
+    expect(await screen.findByText("No draw is scheduled yet.")).toBeDefined();
+    expect(listerTirages).toHaveBeenCalledOnce();
+  });
+
   test("affiche les tirages et les gagnants publiés", async () => {
     vi.mocked(listerTirages).mockResolvedValue([
       {
@@ -67,6 +80,35 @@ describe("ListeTirages", () => {
     expect(detail?.getAttribute("aria-labelledby")).toBe("raffle-detail-title-tirage-1");
     expect(detail?.getAttribute("aria-live")).toBe("polite");
     expect(screen.getByRole("heading", { name: "Tirage hebdomadaire" }).id).toBe("raffle-detail-title-tirage-1");
+  });
+
+  test("remplace une image distante de lot en erreur par les pictogrammes de tirage et de cadeau", async () => {
+    cheminActif.value = "/tirages";
+    const imageUrl = "https://cdn.example.test/prize.png";
+    vi.mocked(listerTirages).mockResolvedValue([{
+      id: "tirage-image-erreur",
+      titre: "Tirage illustré",
+      description: "",
+      dateOuverture: "2026-08-15T18:00:00.000Z",
+      dateTirage: "2030-08-20T18:00:00.000Z",
+      statut: "OUVERT",
+      resultatPublieAt: null,
+      ticketsDistribues: 4,
+      lots: [{ id: "lot-image-erreur", nom: "Bon cadeau", valeurEstimee: null, quantite: 1, fournisseur: null, imageUrl }],
+    }]);
+
+    render(<ListeTirages />);
+
+    const selection = await screen.findByRole("button", { name: /Tirage illustré/ });
+    const imageCarte = selection.querySelector(".skuup-raffle-card-media img");
+    expect(imageCarte?.getAttribute("src")).toBe(imageUrl);
+    fireEvent.error(imageCarte!);
+
+    await waitFor(() => {
+      expect(selection.querySelector(".skuup-raffle-card-media img")?.getAttribute("src")).toContain("raffle-ticket.png");
+      expect(document.querySelector(".skuup-raffle-art img")?.getAttribute("src")).toContain("raffle-ticket.png");
+      expect(document.querySelector(".skuup-raffle-prizes li img")?.getAttribute("src")).toContain("gift-box.png");
+    });
   });
 
   test("uses the compact Viewer card composition on the dashboard route", async () => {

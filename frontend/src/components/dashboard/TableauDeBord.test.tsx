@@ -143,6 +143,24 @@ afterEach(() => {
 });
 
 describe("TableauDeBord", () => {
+  test("ne relance pas les GET du tableau de bord au changement de langue", async () => {
+    const rendu = render(<TableauDeBord />);
+    expect(await screen.findByRole("heading", { name: "Ton espace de progression" })).toBeDefined();
+    await waitFor(() => expect(recupererCartesAGratter).toHaveBeenCalledOnce());
+    expect(recupererProfil).toHaveBeenCalledOnce();
+    expect(recupererResumeDashboard).toHaveBeenCalledOnce();
+    expect(recupererTicketsTirage).toHaveBeenCalledOnce();
+
+    langue.value = "en";
+    rendu.rerender(<TableauDeBord />);
+
+    expect(await screen.findByRole("heading", { name: "Your progress space" })).toBeDefined();
+    expect(recupererProfil).toHaveBeenCalledOnce();
+    expect(recupererResumeDashboard).toHaveBeenCalledOnce();
+    expect(recupererTicketsTirage).toHaveBeenCalledOnce();
+    expect(recupererCartesAGratter).toHaveBeenCalledOnce();
+  });
+
   test("désactive toutes les transitions du cockpit lorsque reduced-motion est actif", async () => {
     useReducedMotion.mockReturnValue(true);
     render(<TableauDeBord />);

@@ -17,7 +17,7 @@ const session = vi.hoisted(() => ({
 }));
 
 vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: session.langue }) }));
-vi.mock("@/components/ui/SkkupIcon", () => ({ SkkupIcon: () => <span aria-hidden="true" /> }));
+vi.mock("@/components/ui/SkkupIcon", () => ({ SkkupIcon: ({ name }: { name: string }) => <span aria-hidden="true" data-icon={name} /> }));
 vi.mock("@/lib/dashboard", () => ({ recupererProfil: session.profil }));
 vi.mock("@/lib/shop", () => ({
   acheterArticleBoutique: api.buy,
@@ -119,6 +119,40 @@ test("attend le profil avant de charger catalogue et historique", async () => {
   await waitFor(() => {
     expect(api.catalog).toHaveBeenCalledOnce();
     expect(session.history).toHaveBeenCalledOnce();
+  });
+});
+
+test("ne recharge pas le profil boutique au changement de langue", async () => {
+  api.catalog.mockResolvedValue({ items: [], total: 0, page: 1, limit: 24 });
+  const rendu = renderShopViewer();
+  await waitFor(() => expect(api.catalog).toHaveBeenCalledOnce());
+  expect(session.profil).toHaveBeenCalled();
+  expect(session.history).toHaveBeenCalled();
+  const appelsProfilAvantLangue = session.profil.mock.calls.length;
+  const appelsHistoriqueAvantLangue = session.history.mock.calls.length;
+
+  session.langue = "en";
+  rendu.rerender(<><DashboardToastHost langue="en" /><BoutiqueViewer /></>);
+
+  expect(await screen.findByRole("heading", { name: "Purchase history" })).toBeDefined();
+  expect(session.profil).toHaveBeenCalledTimes(appelsProfilAvantLangue);
+  expect(api.catalog).toHaveBeenCalledOnce();
+  expect(session.history).toHaveBeenCalledTimes(appelsHistoriqueAvantLangue);
+});
+
+test("remplace une image distante de catalogue et de détail en erreur par le pictogramme de catégorie", async () => {
+  const imageUrl = "https://cdn.example.test/gift-card.png";
+  api.catalog.mockResolvedValue({ items: [{ id: "item-image-error", type: "GIFT_CARD", nom: "Bon illustré", description: "Offre", imageUrl, costPoints: 100, maxPerUser: 1, raffleId: null, availableQuantity: 2, remainingForUser: 1 }], total: 1, page: 1, limit: 24 });
+  const { container } = renderShopViewer();
+
+  const card = await screen.findByRole("button", { name: "Sélectionner l’article: Bon illustré" });
+  const cardImage = card.querySelector("img");
+  expect(cardImage?.getAttribute("src")).toBe(imageUrl);
+  fireEvent.error(cardImage!);
+
+  await waitFor(() => {
+    expect(card.querySelector(".skuup-shop-image-placeholder [data-icon='giftVoucher']")).not.toBeNull();
+    expect(container.querySelector(".skuup-shop-detail-scroll .skuup-shop-image-placeholder [data-icon='giftVoucher']")).not.toBeNull();
   });
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ErreurApi } from "@/lib/api";
 import { recupererProfil, type Profil } from "@/lib/dashboard";
@@ -26,6 +26,8 @@ export function DashboardSas({ children }: DashboardSasProps) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(true);
   const { langue } = useLanguage();
+  const langueCourante = useRef(langue);
+  useEffect(() => { langueCourante.current = langue; }, [langue]);
   const t = traductions[langue];
   const titresViewer: Record<string, string> = langue === "en"
     ? {
@@ -58,14 +60,14 @@ export function DashboardSas({ children }: DashboardSasProps) {
           router.replace("/");
           return;
         }
-        const message = langue === "en"
+        const message = langueCourante.current === "en"
           ? "Unable to load your Skkup space."
           : "Impossible de charger ton espace Skkup.";
         setErreur(message);
-        publierNotificationDashboard(langue === "en" ? "Dashboard error" : "Erreur du tableau de bord", message, "error");
+        publierNotificationDashboard(langueCourante.current === "en" ? "Dashboard error" : "Erreur du tableau de bord", message, "error");
       })
       .finally(() => setChargement(false));
-  }, [langue, router]);
+  }, [router]);
 
   useEffect(() => {
     queueMicrotask(() => void chargerProfil());

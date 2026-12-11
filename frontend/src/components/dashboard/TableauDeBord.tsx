@@ -90,6 +90,8 @@ const dashboardCopy = {
 export function TableauDeBord() {
   const router = useRouter();
   const { langue } = useLanguage();
+  const langueCourante = useRef(langue);
+  useEffect(() => { langueCourante.current = langue; }, [langue]);
   const t = dashboardCopy[langue];
   const reduceMotion = useReducedMotion();
 
@@ -146,13 +148,13 @@ export function TableauDeBord() {
       setProfil({ ...profilActualise, soldePoints: resultat.soldePoints, streakActuel: resultat.streakActuel, streakMax: resultat.streakMax });
       const resumeActualise = await recupererResumeDashboard();
       setActivitesRecentes(resumeActualise.transactionsRecentes);
-      publierNotificationDashboard(langue === "en" ? "Visit confirmed" : "Visite confirmée", langue === "en" ? `Daily visit confirmed: +${resultat.pointsCredites} points.` : `Visite confirmée : +${resultat.pointsCredites} points.`);
+      publierNotificationDashboard(langueCourante.current === "en" ? "Visit confirmed" : "Visite confirmée", langueCourante.current === "en" ? `Daily visit confirmed: +${resultat.pointsCredites} points.` : `Visite confirmée : +${resultat.pointsCredites} points.`);
     } catch (exception) {
-      publierNotificationDashboard(langue === "en" ? "Daily visit" : "Visite quotidienne", exception instanceof ErreurApi && exception.statut === 409 ? langue === "en" ? "Today's visit is already confirmed." : "La visite du jour est déjà confirmée." : langue === "en" ? "The daily visit is temporarily unavailable." : "La visite quotidienne est temporairement indisponible.", exception instanceof ErreurApi && exception.statut === 409 ? "success" : "error");
+      publierNotificationDashboard(langueCourante.current === "en" ? "Daily visit" : "Visite quotidienne", exception instanceof ErreurApi && exception.statut === 409 ? langueCourante.current === "en" ? "Today's visit is already confirmed." : "La visite du jour est déjà confirmée." : langueCourante.current === "en" ? "The daily visit is temporarily unavailable." : "La visite quotidienne est temporairement indisponible.", exception instanceof ErreurApi && exception.statut === 409 ? "success" : "error");
     } finally {
       setActionEnCours(null);
     }
-  }, [actionEnCours, langue]);
+  }, [actionEnCours]);
 
   // ─── Chargement initial ────────────────────────────────────────────────────
 
@@ -177,9 +179,9 @@ export function TableauDeBord() {
           router.push("/connexion");
           return;
         }
-        const message = exception instanceof ErreurApi ? exception.message : langue === "en" ? "Unable to load the dashboard right now." : "Impossible de charger le tableau de bord pour le moment.";
+        const message = exception instanceof ErreurApi ? exception.message : langueCourante.current === "en" ? "Unable to load the dashboard right now." : "Impossible de charger le tableau de bord pour le moment.";
         setErreur(message);
-        publierNotificationDashboard(langue === "en" ? "Dashboard error" : "Erreur du tableau de bord", message, "error");
+        publierNotificationDashboard(langueCourante.current === "en" ? "Dashboard error" : "Erreur du tableau de bord", message, "error");
       });
 
     const cartesPromesse = recupererCartesAGratter();
@@ -189,9 +191,9 @@ export function TableauDeBord() {
       setErreursSections((actuel) => ({ ...actuel, cartes: undefined }));
     }).catch(() => {
       if (annule) return;
-      const message = langue === "en" ? "Your card inventory is temporarily unavailable." : "L’inventaire des cartes est temporairement indisponible.";
+      const message = langueCourante.current === "en" ? "Your card inventory is temporarily unavailable." : "L’inventaire des cartes est temporairement indisponible.";
       setErreursSections((actuel) => ({ ...actuel, cartes: message }));
-      publierNotificationDashboard(langue === "en" ? "Card inventory" : "Inventaire des cartes", message, "error");
+      publierNotificationDashboard(langueCourante.current === "en" ? "Card inventory" : "Inventaire des cartes", message, "error");
     });
 
     Promise.allSettled([
@@ -207,26 +209,25 @@ export function TableauDeBord() {
           setActivitesRecentes(resumeResultat.value.transactionsRecentes);
         } else {
           setActivitesRecentes([]);
-          erreurs.historique = langue === "en" ? "Recent activity is temporarily unavailable." : "L’activité récente est temporairement indisponible.";
+          erreurs.historique = langueCourante.current === "en" ? "Recent activity is temporarily unavailable." : "L’activité récente est temporairement indisponible.";
         }
         if (ticketsResultat.status === "fulfilled") {
           setTickets(ticketsResultat.value);
         } else {
-          erreurs.tickets = langue === "en" ? "Draw tickets are temporarily unavailable." : "Les tickets de tirage sont temporairement indisponibles.";
+          erreurs.tickets = langueCourante.current === "en" ? "Draw tickets are temporarily unavailable." : "Les tickets de tirage sont temporairement indisponibles.";
         }
-        if (cartesResultat.status === "rejected") erreurs.cartes = langue === "en" ? "Your card inventory is temporarily unavailable." : "L’inventaire des cartes est temporairement indisponible.";
-        if (erreurs.historique) publierNotificationDashboard(langue === "en" ? "Recent activity" : "Activité récente", erreurs.historique, "error");
-        if (erreurs.tickets) publierNotificationDashboard(langue === "en" ? "Draw tickets" : "Tickets de tirage", erreurs.tickets, "error");
-        if (erreurs.cartes) publierNotificationDashboard(langue === "en" ? "Card inventory" : "Inventaire des cartes", erreurs.cartes, "error");
+        if (cartesResultat.status === "rejected") erreurs.cartes = langueCourante.current === "en" ? "Your card inventory is temporarily unavailable." : "L’inventaire des cartes est temporairement indisponible.";
+        if (erreurs.historique) publierNotificationDashboard(langueCourante.current === "en" ? "Recent activity" : "Activité récente", erreurs.historique, "error");
+        if (erreurs.tickets) publierNotificationDashboard(langueCourante.current === "en" ? "Draw tickets" : "Tickets de tirage", erreurs.tickets, "error");
+        if (erreurs.cartes) publierNotificationDashboard(langueCourante.current === "en" ? "Card inventory" : "Inventaire des cartes", erreurs.cartes, "error");
         setErreursSections(erreurs);
       });
 
     return () => {
       annule = true;
     };
-    // Le changement de langue recharge les libellés et les données locales.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [langue, cleRechargement]);
+  }, [cleRechargement]);
 
   // ─── Temps réel ────────────────────────────────────────────────────────────
 
@@ -263,15 +264,15 @@ export function TableauDeBord() {
         const actualisationReussie = [profilResultat, resumeResultat, ticketsResultat, cartesResultat].every((resultat) => resultat.status === "fulfilled");
         const erreurs: ErreursSections = {};
         if (resumeResultat.status === "rejected") {
-          erreurs.historique = langue === "en" ? "Recent activity is temporarily unavailable." : "L’activité récente est temporairement indisponible.";
+          erreurs.historique = langueCourante.current === "en" ? "Recent activity is temporarily unavailable." : "L’activité récente est temporairement indisponible.";
         }
         if (ticketsResultat.status === "rejected") {
-          erreurs.tickets = langue === "en" ? "Draw tickets are temporarily unavailable." : "Les tickets de tirage sont temporairement indisponibles.";
+          erreurs.tickets = langueCourante.current === "en" ? "Draw tickets are temporarily unavailable." : "Les tickets de tirage sont temporairement indisponibles.";
         }
-        if (cartesResultat.status === "rejected") erreurs.cartes = langue === "en" ? "Your card inventory is temporarily unavailable." : "L’inventaire des cartes est temporairement indisponible.";
-        if (erreurs.historique) publierNotificationDashboard(langue === "en" ? "Recent activity" : "Activité récente", erreurs.historique, "error");
-        if (erreurs.tickets) publierNotificationDashboard(langue === "en" ? "Draw tickets" : "Tickets de tirage", erreurs.tickets, "error");
-        if (erreurs.cartes) publierNotificationDashboard(langue === "en" ? "Card inventory" : "Inventaire des cartes", erreurs.cartes, "error");
+        if (cartesResultat.status === "rejected") erreurs.cartes = langueCourante.current === "en" ? "Your card inventory is temporarily unavailable." : "L’inventaire des cartes est temporairement indisponible.";
+        if (erreurs.historique) publierNotificationDashboard(langueCourante.current === "en" ? "Recent activity" : "Activité récente", erreurs.historique, "error");
+        if (erreurs.tickets) publierNotificationDashboard(langueCourante.current === "en" ? "Draw tickets" : "Tickets de tirage", erreurs.tickets, "error");
+        if (erreurs.cartes) publierNotificationDashboard(langueCourante.current === "en" ? "Card inventory" : "Inventaire des cartes", erreurs.cartes, "error");
         setErreursSections(erreurs);
         return actualisationReussie;
       }).finally(() => {
@@ -288,21 +289,21 @@ export function TableauDeBord() {
       const requeteSuivante = actualisationEnCours.current;
       return requeteSuivante ?? lancerActualisation();
     });
-  }, [langue]);
+  }, []);
 
   const surPointsEtSectionsMisAJour = useCallback((donnees: EvenementPointsMisAJour) => {
     surPointsMisAJour(donnees);
     if (donnees.type === "WATCH_TIME") {
-      const montant = new Intl.NumberFormat(langue === "en" ? "en-GB" : "fr-FR").format(donnees.montant);
+      const montant = new Intl.NumberFormat(langueCourante.current === "en" ? "en-GB" : "fr-FR").format(donnees.montant);
       publierNotificationDashboard(
-        langue === "en" ? "Viewing session" : "Session de visionnage",
-        langue === "en"
+        langueCourante.current === "en" ? "Viewing session" : "Session de visionnage",
+        langueCourante.current === "en"
           ? `Viewing session validated: +${montant} points.`
           : `Session de visionnage validée : +${montant} points.`,
       );
     }
     void actualiserDonneesTempsReel();
-  }, [actualiserDonneesTempsReel, langue, surPointsMisAJour]);
+  }, [actualiserDonneesTempsReel, surPointsMisAJour]);
 
   const surStreakEtSectionsMisAJour = useCallback((donnees: EvenementStreakMisAJour) => {
     surStreakMisAJour(donnees);
