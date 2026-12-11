@@ -40,6 +40,7 @@ export function BandeauStats({ statistiques, embedded = false }: BandeauStatsPro
               name={stat.icone}
               size={stat.icone === "trendingUp" || stat.icone === "ticket" || stat.icone === "points" ? 48 : 22}
               sizes={stat.icone === "trendingUp" || stat.icone === "ticket" || stat.icone === "points" ? "48px" : undefined}
+              loading={embedded ? "eager" : "lazy"}
             /> : null)}
           </span>}
           <div className="skuup-stat-content skuup-viewer-kpi-copy">

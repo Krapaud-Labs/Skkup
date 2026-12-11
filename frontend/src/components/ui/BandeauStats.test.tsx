@@ -49,6 +49,7 @@ test('affiche les icônes KPI points, série et ticket à 48px sans cadre', () =
     expect(image, icon).toBeDefined();
     expect(image?.getAttribute('width'), icon).toBe('48');
     expect(image?.getAttribute('height'), icon).toBe('48');
+    expect(image?.getAttribute('loading'), icon).toBe('eager');
     expect(image?.parentElement?.className, icon).toContain('skuup-stat-icon-image');
   }
 });

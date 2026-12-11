@@ -1805,7 +1805,11 @@ ses points de rupture.
 Le KPI ticket du Viewer transmet sa version d’actif avec `?v=<sha256-prefix>`
 à Next Image. Un fragment `#v=` passé directement à `next/image` est encodé
 dans l’URL source et empêche le chargement optimisé; le registre `SkkupIcon`
-convertit ses fragments internes en paramètres avant de rendre l’image.
+convertit ses fragments internes en paramètres avant de rendre l’image. Par
+défaut, le composant passe aussi à Next Image une indication `sizes` égale à
+la taille intrinsèque du pictogramme en pixels. Les icônes de 24 à 52 px ne
+choisissent ainsi plus une variante d’image pouvant couvrir toute la largeur du
+viewport; les illustrations fluides fournissent leur propre `sizes` explicite.
 
 ## Composition desktop Admin
 

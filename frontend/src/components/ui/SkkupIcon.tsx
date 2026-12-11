@@ -203,7 +203,7 @@ export function SkkupIcon({
           alt=""
           width={size}
           height={size}
-          sizes={sizes}
+          sizes={sizes ?? `${size}px`}
           loading={loading}
           className="skuup-generated-icon"
           aria-hidden="true"
@@ -219,7 +219,7 @@ export function SkkupIcon({
       alt=""
       width={size}
       height={size}
-      sizes={sizes}
+      sizes={sizes ?? `${size}px`}
       loading={loading}
       unoptimized={name === "bell" || name === "notificationBell" || name === "chevronDown"}
       className={`skuup-generated-icon ${className}`.trim()}
