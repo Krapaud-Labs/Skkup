@@ -1,5 +1,5 @@
 import { fetchAuthentifie } from "./auth";
-import type { Plateforme } from "./streams";
+import type { Plateforme } from "./plateformes";
 
 /**
  * Sessions de visionnage : ouverture, heartbeats, clôture.
