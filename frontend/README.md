@@ -1980,7 +1980,11 @@ le détail aligne les blocs Lots et Participer au début de la colonne et omet l
 ligne fournisseur absente de la référence. Quand aucun tirage n’est programmé,
 le dashboard conserve la même grille, l’en-tête, la recherche et les filtres;
 seuls la liste et le détail affichent leur état vide. La page publique garde
-son panneau vide dédié. Le Viewer Règlement conserve les douze
+son panneau vide dédié. Sur desktop, la page fixe le workspace Tirages à la
+hauteur disponible sous la barre supérieure; les colonnes liste et détail
+gardent la même hauteur avec des données, sans tirage ou sans correspondance,
+et leur contenu défile à l’intérieur. En dessous de 901 px, les panneaux
+restent empilés. Le Viewer Règlement conserve les douze
 articles canoniques et leur texte; son sommaire laisse cinq entrées entièrement
 visibles avant le défilement interne. Son état « À jour » vient d’un GET profil
 réussi et reste en erreur après un échec. L’accueil répartit les panneaux
