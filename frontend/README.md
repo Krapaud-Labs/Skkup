@@ -1532,6 +1532,13 @@ Le scénario `dashboard-remote-image-fallbacks.spec.ts` exerce les routes Boutiq
 
 Les E2E des destinations publiques, du compte, de l’activité, du règlement et des tirages suivent les libellés, routes et interactions rendus par les composants actuels. Les assertions de focus mobile ouvrent le menu repliable avant d’auditer ses liens; les fixtures du cockpit reproduisent l’imbrication CSS du shell Admin. Ces ajustements gardent les contrôles fonctionnels et responsive dans la suite Playwright complète.
 
+L’E2E `dashboard-account-functional.spec.ts` vérifie l’interface anglaise et
+la validation d’une confirmation de mot de passe différente; il garantit
+qu’aucun `PATCH /auth/password` n’est émis dans ce cas. Le succès du changement
+de mot de passe et la navigation `router.push` sont couverts par le test
+unitaire `components/auth/ChangerMotDePasse.test.tsx`, sans dépendre du
+transport cross-origin vers l’API.
+
 La fixture de `responsive-accessibility.spec.ts` normalise les routes API
 directes (`/me`) et celles servies derrière le proxy Docker (`/api/me`) ; le
 même contrôle de visite automatique peut donc être rejoué avec le frontend
