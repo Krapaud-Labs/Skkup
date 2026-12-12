@@ -42,7 +42,7 @@ export default function Home() {
       <div aria-hidden="true" className="skuup-home-hero-artwork">
         <div className="skuup-home-hero-artboard">
           <Image aria-hidden="true" className="skuup-home-hero-curves" src="/assets/marketing/hero/hero-light-curves-generated-v1.webp" alt="" width={1740} height={904} sizes="100vw" priority unoptimized />
-          <Image aria-hidden="true" className="skuup-home-hero-treasure" src="/assets/marketing/hero/treasure-hero-integrated-shadow-v3.png" alt="" width={1740} height={904} sizes="100vw" priority />
+          <Image aria-hidden="true" className="skuup-home-hero-treasure" src="/assets/marketing/hero/treasure-hero-integrated-shadow-v3.webp" alt="" width={1740} height={904} sizes="100vw" priority unoptimized />
         </div>
       </div>
       <EnteteVitrine variant="home" actionHref="/connexion" actionLabel="Se connecter" />
