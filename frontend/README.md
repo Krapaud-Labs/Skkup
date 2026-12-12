@@ -1977,8 +1977,10 @@ shell reflète le dernier GET réel des tirages et est revalidé périodiquement
 au retour de focus et à la reconnexion. Les échéances visibles utilisent les
 jours calendaires Europe/Paris et le CTA reprend « Participer ». Sur desktop,
 le détail aligne les blocs Lots et Participer au début de la colonne et omet la
-ligne fournisseur absente de la référence. Le Viewer
-Règlement conserve les douze
+ligne fournisseur absente de la référence. Quand aucun tirage n’est programmé,
+le dashboard conserve la même grille, l’en-tête, la recherche et les filtres;
+seuls la liste et le détail affichent leur état vide. La page publique garde
+son panneau vide dédié. Le Viewer Règlement conserve les douze
 articles canoniques et leur texte; son sommaire laisse cinq entrées entièrement
 visibles avant le défilement interne. Son état « À jour » vient d’un GET profil
 réussi et reste en erreur après un échec. L’accueil répartit les panneaux
