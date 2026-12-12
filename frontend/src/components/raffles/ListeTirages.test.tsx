@@ -181,7 +181,7 @@ describe("ListeTirages", () => {
     const { container } = render(<ListeTirages />);
 
     expect(await screen.findByRole("heading", { name: "Liste de tirages" })).toBeDefined();
-    expect(screen.getByRole("searchbox", { name: "Rechercher un tirage" })).toBeDefined();
+    expect(screen.getByRole("textbox", { name: "Rechercher un tirage" })).toBeDefined();
     expect(screen.getByRole("group", { name: "Statut des tirages" })).toBeDefined();
     expect(screen.getAllByText("Aucun tirage n’est encore programmé.")).toHaveLength(2);
     expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffles-list-column")).not.toBeNull();
@@ -219,7 +219,7 @@ describe("ListeTirages", () => {
     const { container } = render(<ListeTirages />);
 
     expect(await screen.findByRole("heading", { name: "Liste de tirages" })).toBeDefined();
-    expect(screen.getByRole("searchbox", { name: "Rechercher un tirage" })).toBeDefined();
+    expect(screen.getByRole("textbox", { name: "Rechercher un tirage" })).toBeDefined();
     const filtres = screen.getByRole("group", { name: "Statut des tirages" });
     expect(filtres.querySelectorAll("button")).toHaveLength(4);
     expect(filtres.querySelector("button[aria-pressed='true']")?.textContent).toBe("Tous2");
@@ -250,7 +250,7 @@ describe("ListeTirages", () => {
 
     render(<ListeTirages />);
 
-    const recherche = await screen.findByRole("searchbox", { name: "Rechercher un tirage" });
+    const recherche = await screen.findByRole("textbox", { name: "Rechercher un tirage" });
     await userEvent.setup().type(recherche, "aucune correspondance");
 
     expect(await screen.findAllByText("Aucun tirage ne correspond à ce filtre.")).toHaveLength(2);
