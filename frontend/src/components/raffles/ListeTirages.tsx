@@ -236,7 +236,7 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
       <div className="skuup-raffles-master-detail"><div className="skuup-raffles-list skuup-loading-list"><span /><span /><span /></div><CarteGlow className="skuup-raffle-detail skuup-loading-detail"><span className="skuup-loading-line skuup-loading-line-short" /><span className="skuup-loading-line skuup-loading-line-title" /><span className="skuup-loading-line skuup-loading-line-body" /><span className="skuup-loading-line skuup-loading-line-body" /></CarteGlow></div>
     </section>;
   }
-  if (tirages.length === 0) {
+  if (tirages.length === 0 && !estDashboard) {
     return <section aria-label={t.availableRaffles} className="skuup-raffles-workspace skuup-raffles-empty-workspace"><div className="skuup-raffles-toolbar"><div className="skuup-raffles-toolbar-row"><label className="skuup-raffles-search">{t.searchLabel}<input aria-label={t.searchRaffle} value={recherche} onChange={(event) => setRecherche(event.target.value)} placeholder={`${t.searchRaffle}…`} /></label><div role="group" aria-label={t.raffleStatus} className="skuup-raffles-tabs">{([['TOUS', t.all], ['OUVERT', t.open], ['CLOTURE', t.closed], ['TIRE', t.published]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={filtre === value} className={filtre === value ? "is-active" : ""} onClick={() => setFiltre(value)}>{label}<span>0</span></button>)}</div></div></div><CarteGlow className="skuup-raffles-empty"><SkkupIcon name="gift" size={34} /><div><strong>{t.noDraws}</strong><p>{t.emptyRafflesDescription}</p></div><a className="skuup-button skuup-button-outline" href="/reglement">{t.readRules}</a></CarteGlow></section>;
   }
 
@@ -314,9 +314,10 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
               )}
             </button>
           ))}
-          {visibles.length === 0 && <p className="skuup-viewer-empty">{t.noMatchingRaffles}</p>}
+          {visibles.length === 0 && <div className="skuup-viewer-empty skuup-raffles-list-empty" role="status"><strong>{tirages.length === 0 ? t.noDraws : t.noMatchingRaffles}</strong>{tirages.length === 0 && <p>{t.emptyRafflesDescription}</p>}</div>}
           </div>
         </div>
+        {!selectionne && estDashboard && <CarteGlow className="skuup-raffle-detail skuup-raffle-detail-empty" role="status"><SkkupIcon name="gift" size={48} aria-hidden="true" /><div><strong>{tirages.length === 0 ? t.noDraws : t.noMatchingRaffles}</strong>{tirages.length === 0 && <><p>{t.emptyRafflesDescription}</p><a className="skuup-button skuup-button-outline" href="/reglement">{t.readRules}</a></>}</div></CarteGlow>}
         {selectionne && <CarteGlow id={`raffle-detail-${selectionne.id}`} className="skuup-raffle-detail" aria-labelledby={`raffle-detail-title-${selectionne.id}`} aria-live="polite">
           <div className="skuup-raffle-detail-hero">{selectionne.lots[0]?.imageUrl && !imagesLotsIndisponibles.has(selectionne.lots[0].imageUrl) ? <div className="skuup-raffle-art" aria-hidden="true"><img src={selectionne.lots[0].imageUrl} alt="" onError={() => setImagesLotsIndisponibles((current) => new Set(current).add(selectionne.lots[0].imageUrl!))} /></div> : estDashboard ? <div className="skuup-raffle-art skuup-raffle-art-ticket" aria-hidden="true"><SkkupIcon name="ticket" size={112} /></div> : <div className="skuup-raffle-art" aria-hidden="true"><SkkupIcon name="ticket" size={36} /></div>}<div><h2 id={`raffle-detail-title-${selectionne.id}`}>{selectionne.titre}</h2><p className="skuup-raffle-open-status"><span aria-hidden="true" />{libelleStatut(selectionne.statut)}</p><p className="skuup-raffle-detail-date">{selectionne.statut === "OUVERT" ? delaiDetailVisible(selectionne, langue, maintenant) : `${t.planned} ${formaterDate(selectionne.dateTirage, langue)}`}</p></div></div>
           {selectionne.description && <p className="skuup-raffle-description">{selectionne.description}</p>}

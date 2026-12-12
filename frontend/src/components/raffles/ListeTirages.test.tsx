@@ -174,6 +174,90 @@ describe("ListeTirages", () => {
     expect(screen.getByRole("link", { name: "Lire le règlement" }).getAttribute("href")).toBe("/reglement");
   });
 
+  test("conserve la structure liste/détail du dashboard quand aucun tirage n’existe", async () => {
+    cheminActif.value = "/dashboard/tirages";
+    vi.mocked(listerTirages).mockResolvedValue([]);
+
+    const { container } = render(<ListeTirages />);
+
+    expect(await screen.findByRole("heading", { name: "Liste de tirages" })).toBeDefined();
+    expect(screen.getByRole("textbox", { name: "Rechercher un tirage" })).toBeDefined();
+    expect(screen.getByRole("group", { name: "Statut des tirages" })).toBeDefined();
+    expect(screen.getAllByText("Aucun tirage n’est encore programmé.")).toHaveLength(2);
+    expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffles-list-column")).not.toBeNull();
+    expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffle-detail-empty")).not.toBeNull();
+    expect(container.querySelector(".skuup-raffles-empty-workspace")).toBeNull();
+  });
+
+  test("conserve la structure et compte chaque statut avec plusieurs tirages Viewer", async () => {
+    cheminActif.value = "/dashboard/tirages";
+    vi.mocked(listerTirages).mockResolvedValue([
+      {
+        id: "tirage-ouvert",
+        titre: "Tirage ouvert",
+        description: "",
+        dateOuverture: "2026-08-15T18:00:00.000Z",
+        dateTirage: "2030-08-20T18:00:00.000Z",
+        statut: "OUVERT",
+        resultatPublieAt: null,
+        ticketsDistribues: 4,
+        lots: [],
+      },
+      {
+        id: "tirage-cloture",
+        titre: "Tirage clôturé",
+        description: "",
+        dateOuverture: "2026-08-15T18:00:00.000Z",
+        dateTirage: "2026-08-20T18:00:00.000Z",
+        statut: "CLOTURE",
+        resultatPublieAt: null,
+        ticketsDistribues: 8,
+        lots: [],
+      },
+    ]);
+
+    const { container } = render(<ListeTirages />);
+
+    expect(await screen.findByRole("heading", { name: "Liste de tirages" })).toBeDefined();
+    expect(screen.getByRole("textbox", { name: "Rechercher un tirage" })).toBeDefined();
+    const filtres = screen.getByRole("group", { name: "Statut des tirages" });
+    expect(filtres.querySelectorAll("button")).toHaveLength(4);
+    expect(filtres.querySelector("button[aria-pressed='true']")?.textContent).toBe("Tous2");
+    expect(Array.from(filtres.querySelectorAll("button"), (button) => button.textContent)).toEqual([
+      "Tous2",
+      "Ouvert1",
+      "Clôturé1",
+      "Résultat publié0",
+    ]);
+    expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffles-list-column")).not.toBeNull();
+    expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffle-detail#raffle-detail-tirage-ouvert")).not.toBeNull();
+    expect(container.querySelector(".skuup-raffles-empty-workspace")).toBeNull();
+  });
+
+  test("garde le panneau détail si recherche et filtres ne trouvent aucun tirage", async () => {
+    cheminActif.value = "/dashboard/tirages";
+    vi.mocked(listerTirages).mockResolvedValue([{
+      id: "tirage-unique",
+      titre: "Tirage disponible",
+      description: "",
+      dateOuverture: "2026-08-15T18:00:00.000Z",
+      dateTirage: "2030-08-20T18:00:00.000Z",
+      statut: "OUVERT",
+      resultatPublieAt: null,
+      ticketsDistribues: 4,
+      lots: [],
+    }]);
+
+    render(<ListeTirages />);
+
+    const recherche = await screen.findByRole("textbox", { name: "Rechercher un tirage" });
+    await userEvent.setup().type(recherche, "aucune correspondance");
+
+    expect(await screen.findAllByText("Aucun tirage ne correspond à ce filtre.")).toHaveLength(2);
+    expect(document.querySelector(".skuup-raffles-master-detail .skuup-raffle-detail-empty")).not.toBeNull();
+    expect(screen.queryByRole("link", { name: "Lire le règlement" })).toBeNull();
+  });
+
   test("normalise les lots absents sans masquer le tirage", async () => {
     vi.mocked(listerTirages).mockResolvedValue([{
       id: "tirage-lots-invalides", titre: "Tirage robuste", description: "", dateOuverture: "2026-08-15T18:00:00.000Z", dateTirage: "2026-08-20T18:00:00.000Z", statut: "CLOTURE", resultatPublieAt: null, ticketsDistribues: 1, lots: null as never,
