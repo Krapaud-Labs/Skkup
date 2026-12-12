@@ -21,6 +21,15 @@ const draws = readFileSync(resolve(process.cwd(), "src/components/raffles/ListeT
 const stats = readFileSync(resolve(process.cwd(), "src/components/ui/BandeauStats.tsx"), "utf8");
 
 describe("shared Viewer dashboard visual primitives", () => {
+  it("keeps Viewer logo bounds aligned with the Admin responsive image sizes", () => {
+    const viewerShell = ".skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell))";
+    const viewerLogoSelector = `${viewerShell} .skuup-dashboard-brand-image`;
+    expect(shellCss).toContain(`${viewerShell} .skuup-premium-dashboard-brand {\n  min-block-size: var(--dashboard-navigation-brand-min-height);\n  margin: 0;\n  padding: .2rem .35rem;\n}`);
+    expect(shellCss).toContain(`${viewerLogoSelector} { max-inline-size: 12rem; }`);
+    expect(shellCss).toContain(`@media (max-width: 900px) {\n  ${viewerLogoSelector} { max-inline-size: 6rem; }\n}`);
+    expect(shellCss).toContain(`@media (max-width: 560px) {\n  ${viewerLogoSelector} { max-inline-size: 10rem; }\n}`);
+  });
+
   it("centralizes Viewer frame, navigation, topbar, and type hierarchy", () => {
     expect(designTokens).toContain("--dashboard-type-page-title: clamp(2.1rem, 3vw, 2.75rem);");
     expect(designTokens).toContain("--dashboard-type-section-title: clamp(1.2rem, 1.9vw, 1.65rem);");
@@ -32,7 +41,7 @@ describe("shared Viewer dashboard visual primitives", () => {
     expect(shellCss).toMatch(/\.skuup-account-trigger\s*\{[^}]*border:\s*0;/);
     expect(shellCss).toMatch(/\.skuup-account-trigger:focus-visible\s*\{[^}]*outline:\s*var\(--dashboard-focus-outline\);[^}]*box-shadow:\s*none;/);
     expect(shellCss).toContain(".skuup-account-label {");
-    expect(shellCss).toContain(".skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-dashboard-brand-image { max-inline-size: 9.2rem; }");
+    expect(shellCss).toContain(".skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-dashboard-brand-image { max-inline-size: 12rem; }");
     expect(shellCss).toContain(".skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-viewer-wordmark { inline-size: min(100%, 9.2rem); block-size: auto; }");
   });
 

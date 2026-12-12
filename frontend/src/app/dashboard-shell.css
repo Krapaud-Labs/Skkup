@@ -616,7 +616,18 @@
 }
 .skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-premium-dashboard-brand { flex: 0 0 auto; padding: .2rem .35rem; }
 .skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-viewer-wordmark { inline-size: min(100%, 9.2rem); block-size: auto; }
-.skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-dashboard-brand-image { max-inline-size: 9.2rem; }
+.skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-dashboard-brand-image { max-inline-size: 12rem; }
+@media (max-width: 900px) {
+  .skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-dashboard-brand-image { max-inline-size: 6rem; }
+}
+@media (max-width: 560px) {
+  .skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-dashboard-brand-image { max-inline-size: 10rem; }
+}
+.skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-premium-dashboard-brand {
+  min-block-size: var(--dashboard-navigation-brand-min-height);
+  margin: 0;
+  padding: .2rem .35rem;
+}
 .skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-dashboard-actions { min-inline-size: 0; }
 .skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-dashboard-actions-header { display: none; }
 .skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-premium-dashboard-nav-group { display: grid; min-inline-size: 0; gap: .45rem; }

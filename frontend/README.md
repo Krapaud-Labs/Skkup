@@ -37,6 +37,8 @@ soumission externe restent hors du contrôle du build.
 
 ## Design system
 
+Le bloc logo Viewer suit la règle shell réellement calculée sur `/admin`. Ses bornes d’image suivent celles de l’Admin: 12 rem sur desktop, 6 rem entre 561 et 900 px, puis 10 rem à 560 px et moins. Les paramètres Next Image restent communs aux deux espaces.
+
 Les icônes d'interface sont servies au format PNG par le registre
 `src/components/ui/SkkupIcon.tsx`; les 52 sources néon V1 sont dans
 [`public/assets/dashboard/icons/`](public/assets/dashboard/icons/). L'unique
