@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "generate:home-hero": "node scripts/generate-home-hero-webp.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -36,6 +37,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.8",
     "jsdom": "30.1.2",
+    "sharp": "0.35.4",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.10"

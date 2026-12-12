@@ -26,7 +26,7 @@ describe("vitrine hero image presence", () => {
 
   it("keeps the decorative hero layers in an overflowing responsive artboard", () => {
     expect(homePage).toContain('src="/assets/marketing/hero/hero-light-curves-generated-v1.webp"');
-    expect(homePage).toContain('src="/assets/marketing/hero/treasure-hero-integrated-shadow-v3.png"');
+    expect(homePage).toContain('src="/assets/marketing/hero/treasure-hero-integrated-shadow-v3.webp"');
     expect(css).toMatch(/\.skuup-home-intro > \.skuup-home-hero-artwork \{[^}]*position: absolute;[^}]*height: 100svh;[^}]*overflow: visible;[^}]*pointer-events: none;/);
     expect(css).toMatch(/\.skuup-home-hero-artboard \{[^}]*bottom: 0;[^}]*left: 50%;[^}]*aspect-ratio: 1740 \/ 904;[^}]*overflow: visible;/);
     expect(css).toMatch(/\.skuup-home-hero-curves \{[^}]*z-index: 1;[^}]*pointer-events: none;/);
@@ -36,7 +36,7 @@ describe("vitrine hero image presence", () => {
 
   it("uses the provided glow artwork without adding CSS filters to the composite layers", () => {
     expect(homePage).toContain("hero-light-curves-generated-v1.webp");
-    expect(homePage).toContain("treasure-hero-integrated-shadow-v3.png");
+    expect(homePage).toContain("treasure-hero-integrated-shadow-v3.webp");
     expect(css).toMatch(/\.skuup-home-hero-curves \{[^}]*z-index: 1;[^}]*width: 100%;[^}]*height: auto;/);
     expect(css).toMatch(/\.skuup-home-hero-treasure \{[^}]*z-index: 2;[^}]*filter: none;/);
     expect(css).not.toContain(".skuup-home-hero-curve-upper");

@@ -314,22 +314,28 @@ au redimensionnement et lorsque la hauteur du contenu change. L'animation du
 chevron est désactivée lorsque `prefers-reduced-motion` est activé; son nom
 accessible est traduit en français et en anglais.
 
-Le hero de l’accueil utilise deux calques de 1740 × 904 : les courbes
-lumineuses `hero-light-curves-generated-v1.webp` et le coffre avec son ombre
-intégrée `treasure-hero-integrated-shadow-v3.png`, référencés dans
-`src/app/page.tsx`. Le WebP sans perte remplace le PNG de 266 740 octets par un
-fichier de 139 986 octets, en conservant le canal alpha et les pixels visibles.
-Il est servi directement avec `unoptimized`; le coffre passe par l’optimiseur
-Next.js. Les anciens calques devenus inutilisés ont été retirés. Les deux assets
-hero versionnés reçoivent un cache source d’un an : le WebP des courbes est livré
-directement avec `Cache-Control: public, max-age=31536000, immutable`. Pour le
-coffre, la ressource PNG source a ce même cache immuable, puis l’optimiseur Next
-sert la variante demandée avec `Cache-Control: public, max-age=31536000,
-must-revalidate`; la réponse optimisée est donc cacheable un an, sans être
-marquée `immutable`. Une requête locale de 1920 px avec négociation WebP a
-retourné 63 762 octets (`image/webp`). Incrémenter la version dans le nom et
-mettre à jour la référence lorsqu’une image change. Le Dockerfile copie
-`frontend/public/` dans l’image de production.
+Le hero de l’accueil utilise deux calques de 1740 × 904 : les courbes lumineuses
+`hero-light-curves-generated-v1.webp` et le coffre `treasure-hero-integrated-shadow-v3.webp`,
+référencés dans `src/app/page.tsx`. Le WebP du coffre est généré depuis le PNG
+approuvé `public/assets/marketing/hero/treasure-hero-integrated-shadow-v3.png`
+avec Sharp 0.35.4, qualité 75 et alphaQuality 100. Il conserve le canal alpha,
+pèse 63 612 octets contre 807 782 pour le PNG source et est servi directement
+avec `unoptimized`; il ne passe plus par la transformation froide de `/_next/image`.
+Les assets statiques versionnés reçoivent `Cache-Control: public, max-age=31536000,
+immutable`, et le Dockerfile copie `frontend/public/` dans l’image de production.
+
+Après `npm ci`, régénérer la version courante avec `npm run generate:home-hero`.
+Le script exige une source PNG versionnée, 1740 × 904 avec alpha, et accepte
+`HOME_HERO_ASSET_VERSION` comme entier positif; sa valeur par défaut est `3`.
+Pour préparer une nouvelle illustration, ajouter d’abord son PNG versionné, puis
+lancer `HOME_HERO_ASSET_VERSION=4 npm run generate:home-hero`. Avant livraison,
+mettre aussi à jour la référence de `src/app/page.tsx`, l’en-tête immuable de
+`next.config.ts` et les chemins vérifiés par `next.config.test.ts`. Ne pas
+remplacer un asset déjà publié sous le même nom immuable. Après toute nouvelle
+conversion, vérifier le rendu, l’alpha et le poids. Cette optimisation concerne
+uniquement le calque du hero; elle ne modifie pas les autres images, ne prouve
+pas le cache navigateur chaud et ne promet pas une amélioration du LCP, qui
+reste une image distincte.
 
 Les calques décoratifs sont superposés dans un artboard responsive de 1740 × 904 :
 les courbes restent derrière le coffre et les deux images portent `aria-hidden`.
@@ -2088,9 +2094,10 @@ lignes pour conserver la largeur nécessaire aux libellés, sans couper les mots
 Le panneau de détail Signalements reste dans la page master/detail. Son CTA et
 la modale redondante ont été supprimés à la demande du propriétaire; les boutons
 de traitement et d’ignorance restent dans ce panneau.
+
 ## Pages publiques, règlement et identité visuelle
 
-La vitrine 1920 × 1080 utilise les PNG de coffre et de courbes lumineuses validés dans `public/assets/marketing/hero/`. Les cartes de la deuxième section centrent leurs métriques et n’ajoutent aucun cercle bleu autour des icônes. Les pages Connexion et Inscription conservent leur composition, avec une échelle adaptée au grand écran.
+Les cartes de la deuxième section centrent leurs métriques et n’ajoutent aucun cercle bleu autour des icônes. Les pages Connexion et Inscription conservent leur composition, avec une échelle adaptée au grand écran.
 
 La vitrine affiche le règlement dans un document continu en modal. Le panneau d’acceptation à l’inscription réutilise le document sans fond interne, avec alignement à gauche et barre de défilement violette. L’affichage du règlement du dashboard reste séparé.
 

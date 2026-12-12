@@ -79,8 +79,8 @@ test("affiche les courbes générées optimisées et le coffre comme couches dis
   expect(sources).toHaveLength(2);
   expect(images.every((image) => image.getAttribute('aria-hidden') === 'true')).toBe(true);
   expect(sources[0]).toContain('/assets/marketing/hero/hero-light-curves-generated-v1.webp');
-  expect(sources[1]).toContain('/assets/marketing/hero/treasure-hero-integrated-shadow-v3.png');
-  expect(sources[0]).not.toContain('/_next/image');
+  expect(sources[1]).toContain('/assets/marketing/hero/treasure-hero-integrated-shadow-v3.webp');
+  expect(sources.every((source) => !source.includes('/_next/image'))).toBe(true);
   expect(artwork?.querySelector('.skuup-home-hero-curves')).not.toBeNull();
   expect(images.every((image) => image.getAttribute('width') === '1740')).toBe(true);
   expect(images.every((image) => image.getAttribute('height') === '904')).toBe(true);
