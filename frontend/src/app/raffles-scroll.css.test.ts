@@ -70,6 +70,17 @@ describe("Tirages Viewer scroll confinement", () => {
     expect(mobileRules).toContain(`${route} > .skuup-raffles-workspace { display: block; block-size: auto; min-block-size: 0; overflow: visible; }`);
   });
 
+  it("centers empty detail copy above conflicting dashboard grid rules", () => {
+    expect(drawList).not.toContain('className="skuup-raffle-detail skuup-raffle-detail-empty" role="status"><SkkupIcon name="gift"');
+    expect(css).toContain(`.skuup-premium-dashboard-content:has(${route}) .skuup-raffle-detail.skuup-raffle-detail-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;`);
+    expect(css).toContain(`${route} .skuup-raffle-detail-empty > div { display: grid; inline-size: 100%; justify-items: center; gap: .65rem; text-align: center; }`);
+  });
+
+  it("centers the empty list message in the remaining list panel space", () => {
+    expect(css).toContain(`${route} .skuup-raffles-list-column:has(> .skuup-raffles-list .skuup-raffles-list-empty) > .skuup-raffles-list {\n  flex: 1 1 0;\n  min-block-size: 0;\n  max-block-size: none;`);
+    expect(css).toContain(`${route} .skuup-raffles-list-empty { box-sizing: border-box; display: grid; flex: 1 1 auto; align-content: center; justify-items: center; gap: .5rem; min-block-size: 0; inline-size: 100%; padding: 1rem; text-align: center; }`);
+  });
+
   it("keeps the desktop list to six visible rows without nested panel surfaces", () => {
     expect(css).toContain(`${route} .skuup-raffles-toolbar {\n    border: 0;\n    background: transparent;\n    padding: 0;`);
     expect(css).toContain(`${route} .skuup-raffles-list {\n    flex: 0 1 auto;\n    max-block-size: 32.8rem;\n    border: 0;`);
