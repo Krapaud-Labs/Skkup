@@ -129,7 +129,8 @@
 @media (min-width: 901px) {
 
   .skuup-dashboard-raffles-page .skuup-secondary-page-title > p { display: none;}
-  .skuup-dashboard-raffles-page > .skuup-raffles-workspace { display: block; min-block-size: 0; }
+  .skuup-premium-dashboard-content:has(.skuup-dashboard-raffles-page) > .skuup-dashboard-raffles-page { grid-template-rows: minmax(0, 1fr); }
+  .skuup-dashboard-raffles-page > .skuup-raffles-workspace { display: block; block-size: 100%; min-block-size: 0; box-sizing: border-box; }
   .skuup-dashboard-raffles-page .skuup-raffles-master-detail { display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); grid-template-rows: minmax(0, 1fr); gap: 1rem; block-size: min(73.333dvh, calc(100dvh - 8rem)); align-items: stretch; }
   .skuup-dashboard-raffles-page .skuup-raffles-list-column { display: flex; min-inline-size: 0; min-block-size: 0; flex-direction: column; gap: .35rem; overflow: hidden; border: 1px solid var(--dashboard-border-panel); border-radius: var(--dashboard-radius-panel); background: var(--dashboard-surface-panel); padding: var(--dashboard-panel-content-inset); }
   .skuup-dashboard-raffles-page .skuup-raffles-list-heading { display: grid; flex: 0 0 auto; gap: .2rem; }

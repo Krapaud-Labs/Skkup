@@ -62,8 +62,12 @@ describe("Tirages Viewer scroll confinement", () => {
   });
 
   it("fills the desktop workspace and themes the detail pane scrollbar", () => {
+    expect(css).toContain(`.skuup-premium-dashboard-content:has(${route}) > ${route} { grid-template-rows: minmax(0, 1fr); }`);
+    expect(css).toContain(`${route} > .skuup-raffles-workspace { display: block; block-size: 100%; min-block-size: 0; box-sizing: border-box; }`);
     expect(css).toContain(`${route} .skuup-raffles-master-detail {\n    block-size: 100%;\n    min-block-size: 0;`);
     expect(css).toContain(`${route} .skuup-raffle-detail {\n    min-block-size: 0;\n    scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);\n    scrollbar-width: thin;`);
+    const mobileRules = css.slice(css.indexOf("@media (max-width: 900px)"), css.indexOf("@media (min-width: 901px)"));
+    expect(mobileRules).toContain(`${route} > .skuup-raffles-workspace { display: block; block-size: auto; min-block-size: 0; overflow: visible; }`);
   });
 
   it("keeps the desktop list to six visible rows without nested panel surfaces", () => {
