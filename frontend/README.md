@@ -1979,7 +1979,8 @@ jours calendaires Europe/Paris et le CTA reprend « Participer ». Sur desktop,
 le détail aligne les blocs Lots et Participer au début de la colonne et omet la
 ligne fournisseur absente de la référence. Quand aucun tirage n’est programmé,
 le dashboard conserve la même grille, l’en-tête, la recherche et les filtres;
-seuls la liste et le détail affichent leur état vide. La page publique garde
+seuls la liste et le détail affichent leur état vide. Le panneau détail centre
+son texte et son lien de règlement sans icône cadeau. La page publique garde
 son panneau vide dédié. Sur desktop, la page fixe le workspace Tirages à la
 hauteur disponible sous la barre supérieure; les colonnes liste et détail
 gardent la même hauteur avec des données, sans tirage ou sans correspondance,

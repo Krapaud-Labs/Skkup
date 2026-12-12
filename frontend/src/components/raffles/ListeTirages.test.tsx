@@ -185,7 +185,11 @@ describe("ListeTirages", () => {
     expect(screen.getByRole("group", { name: "Statut des tirages" })).toBeDefined();
     expect(screen.getAllByText("Aucun tirage n’est encore programmé.")).toHaveLength(2);
     expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffles-list-column")).not.toBeNull();
-    expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffle-detail-empty")).not.toBeNull();
+    const emptyDetail = container.querySelector(".skuup-raffles-master-detail .skuup-raffle-detail-empty");
+    expect(emptyDetail).not.toBeNull();
+    expect(emptyDetail?.children).toHaveLength(1);
+    expect(emptyDetail?.firstElementChild?.tagName).toBe("DIV");
+    expect(emptyDetail?.querySelector("div")?.textContent).toContain("Aucun tirage n’est encore programmé.");
     expect(container.querySelector(".skuup-raffles-empty-workspace")).toBeNull();
   });
 
