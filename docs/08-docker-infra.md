@@ -163,6 +163,18 @@ Le contrôle de l'état de production Dokploy relève du suivi opérations
 
 Le fichier `docker-compose.dokploy.yml` est la seule source de vérité pour le service Compose de production. Ne jamais lancer `docker compose up` sans `-f` dans le checkout Dokploy : `docker-compose.yml` local inclut Traefik et des ports hôte incompatibles avec le Traefik et les services gérés par Dokploy.
 
+La configuration vue dans Dokploy le 2026-12-13 indiquait la branche `dev` et
+`Autodeploy / On Push`. Le même jour, juste après la fusion d’une PR dans
+`dev`, Dokploy a lancé un build du frontend de production; le frontend actif a
+ensuite été remplacé et signalé healthy. La proximité temporelle et la
+configuration observée rendent le push sur `dev` très probablement
+responsable, mais le journal du webhook et le SHA réellement construit n’ont
+pas été vérifiés. Jusqu’à ce que la configuration soit confirmée et séparée,
+considérer toute intégration sur `dev` comme susceptible de déclencher un
+déploiement en production. Ne pas fusionner de PR vers `dev` dans un work item
+qui interdit un déploiement sans avoir d’abord établi ce comportement avec le
+propriétaire.
+
 Contrôle non destructif sur le VPS :
 
 ```bash
