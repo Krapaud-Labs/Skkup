@@ -19,9 +19,7 @@ export const metadata: Metadata = {
   description:
     "Récompense les viewers de streams pour leur visionnage et leur fidélité.",
   icons: {
-    icon: [
-      { url: "/assets/brand/search/skkup-favicon.png", sizes: "1254x1254", type: "image/png" },
-    ],
+    icon: [{ url: "/assets/brand/marks/favicon.ico", sizes: "64x64", type: "image/x-icon" }],
     apple: [
       { url: "/assets/brand/marks/apple-icon.png", sizes: "1254x1254", type: "image/png" },
     ],

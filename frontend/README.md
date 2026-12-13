@@ -135,9 +135,10 @@ quatre anciens actifs sont archivés dans
 Pour les surfaces de recherche, les deux fichiers de `public/assets/brand/search/`
 (`skkup-favicon.png` et `skkup-organization-logo.png`) sont des copies exactes
 du mark original `public/assets/brand/marks/skkup-s-favicon.png` (1254 × 1254 px).
-Le favicon HTML et le logo Organization des données JSON-LD utilisent donc le
-fichier identique à Marks, recentré avec la même translation et sans
-recoloration ni redessin. Next.js sert statiquement ces deux fichiers depuis
+Le favicon HTML utilise le fichier ICO 64 × 64 px de `public/assets/brand/marks/`
+pour limiter le transfert d’icône à 7,5 Ko. L’icône Apple conserve son PNG
+1254 × 1254 px; le logo Organization des données JSON-LD conserve le PNG haute
+résolution dédié à la recherche. Next.js sert statiquement ces actifs depuis
 `public/assets/`. Cette intégration ne garantit pas le délai de recrawl ou
 l’affichage effectif par Google Search.
 Le titre principal des dashboards Viewer et Admin utilise un pictogramme
