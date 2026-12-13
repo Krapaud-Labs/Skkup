@@ -17,6 +17,7 @@ import { DashboardToastHost } from "./DashboardToastHost";
 const recupererAnnoncesViewer = vi.fn();
 const compterAnnoncesNonLuesViewer = vi.fn();
 const pathname = vi.hoisted(() => ({ value: "/dashboard/raffles" }));
+const langueCourante = vi.hoisted(() => ({ value: "fr" as "fr" | "en" }));
 const tempsReel = vi.hoisted(() => ({
   handlers: {} as Record<
     string,
@@ -68,6 +69,10 @@ vi.mock("@/lib/temps-reel", () => ({
 
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
 
+vi.mock("@/components/i18n/LanguageProvider", () => ({
+  useLanguage: () => ({ langue: langueCourante.value }),
+}));
+
 vi.mock("next/link", () => ({
   default: ({ children, ...props }: PropsWithChildren<{ href: string }>) => (
     <a {...props} href={props.href}>
@@ -106,6 +111,7 @@ const profil = {
 const stockageLocal = new Map<string, string>();
 
 beforeEach(() => {
+  langueCourante.value = "fr";
   const unsubscribe = ecouterNotificationsDashboard(() => undefined);
   unsubscribe();
   recupererAnnoncesViewer.mockReset();
@@ -240,6 +246,24 @@ test("compte toutes les publications au-delà de la première page", async () =>
   );
   expect(recupererAnnoncesViewer).toHaveBeenCalledTimes(1);
   expect(compterAnnoncesNonLuesViewer).toHaveBeenCalledWith([]);
+});
+
+test("ne compte qu’une fois au chargement initial et ne recharge pas au changement de langue", async () => {
+  recupererAnnoncesViewer.mockResolvedValue({ items: [], nextCursor: null });
+  const { rerender } = render(<TopbarDashboard profil={profil} />);
+
+  await waitFor(() => {
+    expect(recupererAnnoncesViewer).toHaveBeenCalledTimes(1);
+    expect(compterAnnoncesNonLuesViewer).toHaveBeenCalledTimes(1);
+  });
+
+  await act(async () => {
+    langueCourante.value = "en";
+    rerender(<TopbarDashboard profil={profil} />);
+  });
+
+  expect(recupererAnnoncesViewer).toHaveBeenCalledTimes(1);
+  expect(compterAnnoncesNonLuesViewer).toHaveBeenCalledTimes(1);
 });
 
 test("retire le badge quand l’annonce ouverte est marquée lue localement", async () => {

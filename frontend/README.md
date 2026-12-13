@@ -1747,9 +1747,12 @@ et non un rôle Viewer seul, et ne renvoie que les annonces publiées. Les dates
 futures ou passées ne masquent pas une annonce publiée. Cela est distinct du flux public historique
 `GET /announcements/active`.
 
-Le Viewer réactualise cette liste lorsqu’il reçoit `raffle:status`, puis le
-badge reflète les nouvelles annonces non lues du profil. Ce rafraîchissement
-n’affiche aucun toast; les annonces restent consultables depuis la cloche. Sur
+Au montage, le Viewer précharge la première page et calcule une fois le badge
+avec `POST /viewer/announcements/unread-count`; le préchargement initial ne
+déclenche pas un second calcul. Changer la langue ne relance ni ce comptage ni
+le chargement des annonces. Le Viewer réactualise ensuite la liste et le badge
+lorsqu’il reçoit `raffle:status`; ce rafraîchissement n’affiche aucun toast,
+et les annonces restent consultables depuis la cloche. Sur
 le Dashboard, `TableauDeBord` relaie le signal vers la Topbar via un événement
 local et reste propriétaire de l’unique connexion Socket.IO. Sur les autres
 pages Viewer, la Topbar conserve sa connexion temps réel. Les événements ne

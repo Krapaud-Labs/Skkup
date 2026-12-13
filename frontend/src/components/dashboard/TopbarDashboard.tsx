@@ -139,6 +139,10 @@ export function TopbarDashboard({
   const prechargementAnnoncesPour = useRef<string | null>(null);
   const focusARestaurer = useRef<HTMLElement | null>(null);
   const { langue } = useLanguage();
+  const langueCourante = useRef(langue);
+  useEffect(() => {
+    langueCourante.current = langue;
+  }, [langue]);
   const pathname = usePathname();
   const cleAnnoncesLues = profil?.id
     ? cleAnnoncesLuesPourProfil(profil.id)
@@ -230,8 +234,8 @@ export function TopbarDashboard({
         // Sans réponse exacte, le badge reste masqué et l’erreur est coalescée
         // par le bus si le rafraîchissement temps réel recommence.
         publierNotificationDashboard(
-          langue === "en" ? "Notifications" : "Notifications",
-          langue === "en" ? "Unable to refresh the unread notification count." : "Impossible d’actualiser le nombre de notifications non lues.",
+          "Notifications",
+          langueCourante.current === "en" ? "Unable to refresh the unread notification count." : "Impossible d’actualiser le nombre de notifications non lues.",
           "error",
         );
       });
@@ -245,13 +249,15 @@ export function TopbarDashboard({
     annoncesLuesHydratees,
     profil?.id,
     signatureLectures,
-    langue,
   ]);
 
-  const chargerAnnonces = useCallback(async () => {
+  const chargerAnnonces = useCallback(async ({
+    actualiserCompteur = true,
+  }: { actualiserCompteur?: boolean } = {}) => {
     const profilId = profil?.id;
     if (!profilId) return;
-    setActualisationCompteurAnnonces((courant) => courant + 1);
+    if (actualiserCompteur)
+      setActualisationCompteurAnnonces((courant) => courant + 1);
     const idRequete = ++requeteAnnonces.current;
     setChargement(true);
     setErreur(false);
@@ -266,15 +272,15 @@ export function TopbarDashboard({
       if (idRequete === requeteAnnonces.current) {
         setErreur(true);
         publierNotificationDashboard(
-          langue === "en" ? "Announcements" : "Annonces",
-          langue === "en" ? "Unable to load announcements." : "Impossible de charger les annonces.",
+          langueCourante.current === "en" ? "Announcements" : "Annonces",
+          langueCourante.current === "en" ? "Unable to load announcements." : "Impossible de charger les annonces.",
           "error",
         );
       }
     } finally {
       if (idRequete === requeteAnnonces.current) setChargement(false);
     }
-  }, [langue, profil?.id]);
+  }, [profil?.id]);
 
   useEffect(() => {
     const profilId = profil?.id;
@@ -285,7 +291,10 @@ export function TopbarDashboard({
     )
       return;
     prechargementAnnoncesPour.current = profilId;
-    const temporisateur = window.setTimeout(() => void chargerAnnonces(), 0);
+    const temporisateur = window.setTimeout(
+      () => void chargerAnnonces({ actualiserCompteur: false }),
+      0,
+    );
     return () => {
       window.clearTimeout(temporisateur);
       requeteAnnonces.current += 1;
