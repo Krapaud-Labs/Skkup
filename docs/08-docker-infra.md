@@ -163,6 +163,26 @@ Le contrôle de l'état de production Dokploy relève du suivi opérations
 
 Le fichier `docker-compose.dokploy.yml` est la seule source de vérité pour le service Compose de production. Ne jamais lancer `docker compose up` sans `-f` dans le checkout Dokploy : `docker-compose.yml` local inclut Traefik et des ports hôte incompatibles avec le Traefik et les services gérés par Dokploy.
 
+La configuration vue dans Dokploy le 2026-12-13 indiquait la branche `dev` et
+`Autodeploy / On Push`. Le même jour, juste après la fusion d’une PR dans
+`dev`, Dokploy a lancé un build du frontend de production; le frontend actif a
+ensuite été remplacé et signalé healthy. Le checkout Dokploy observé après ce
+build avait `HEAD` égal au commit de fusion `ca52745b4e7dfac8771cecb800f006e91a5bc39f`.
+Cette preuve confirme la révision présente dans le checkout de production; le
+journal du webhook et le digest de l’image ne confirment pas indépendamment le
+commit compilé. La configuration et la chronologie rendent le push sur `dev`
+très probablement responsable. Jusqu’à séparation confirmée, considérer toute
+intégration sur `dev` comme susceptible de déclencher un déploiement en
+production. Ne pas fusionner de PR vers `dev` dans un work item qui interdit un
+déploiement sans avoir d’abord établi ce comportement avec le propriétaire.
+
+Les archives `sysstat` du 4 au 13 décembre montrent plusieurs intervalles
+ponctuels à 96–100 % d’occupation CPU, avec files d’exécution élevées et forte
+activité de swap; les moyennes journalières restent à 63–66 % idle. Les
+compteurs de processus n’étaient pas enregistrés dans ces archives, donc aucun
+service précis ne peut être attribué à ces pointes. Les résultats détaillés et
+les limites figurent dans le journal qualité.
+
 Contrôle non destructif sur le VPS :
 
 ```bash
