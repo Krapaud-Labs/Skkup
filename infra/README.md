@@ -18,6 +18,8 @@ d'environnement.
 Avant toute fusion vers `dev`, vérifier si Dokploy associe cette branche à un
 déploiement automatique de production. Une observation du 2026-12-13 a relevé
 `dev` avec `Autodeploy / On Push` et un build du frontend de production juste
-après une fusion; le lien est fortement probable, mais le webhook et le SHA
-construit restent à confirmer. Les observations et la limite sont détaillées
-dans `docs/08-docker-infra.md` et le journal qualité.
+après une fusion. La vérification SSH a ensuite montré le checkout Dokploy au
+SHA exact du merge; aucun journal webhook ni label de révision de l’image ne
+prouve séparément l’événement ou le commit compilé. Le lien avec l’autodéploiement
+est donc très probable. Les observations et leurs limites sont détaillées dans
+`docs/08-docker-infra.md` et le journal qualité.
