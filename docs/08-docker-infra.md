@@ -176,6 +176,13 @@ intégration sur `dev` comme susceptible de déclencher un déploiement en
 production. Ne pas fusionner de PR vers `dev` dans un work item qui interdit un
 déploiement sans avoir d’abord établi ce comportement avec le propriétaire.
 
+Les archives `sysstat` du 4 au 13 décembre montrent plusieurs intervalles
+ponctuels à 96–100 % d’occupation CPU, avec files d’exécution élevées et forte
+activité de swap; les moyennes journalières restent à 63–66 % idle. Les
+compteurs de processus n’étaient pas enregistrés dans ces archives, donc aucun
+service précis ne peut être attribué à ces pointes. Les résultats détaillés et
+les limites figurent dans le journal qualité.
+
 Contrôle non destructif sur le VPS :
 
 ```bash

@@ -23,3 +23,7 @@ SHA exact du merge; aucun journal webhook ni label de révision de l’image ne
 prouve séparément l’événement ou le commit compilé. Le lien avec l’autodéploiement
 est donc très probable. Les observations et leurs limites sont détaillées dans
 `docs/08-docker-infra.md` et le journal qualité.
+
+Les archives système révèlent des pointes CPU ponctuelles accompagnées de
+swap, sans métriques historiques par processus. Elles ne permettent donc pas
+d’attribuer les pointes à un conteneur précis.
