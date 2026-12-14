@@ -8,12 +8,27 @@ async function prepareRoute(page: Page, url: string, locale: 'fr' | 'en' = 'fr')
   await page.waitForFunction((expectedLocale) => document.documentElement.dataset.skkupLanguageReady === expectedLocale, locale);
 }
 
-test('le dialogue de récupération se ferme en revenant à la connexion', async ({ page }) => {
+test('le dialogue de récupération se ferme en revenant à la connexion', async ({ page }, testInfo) => {
   await prepareRoute(page, '/connexion');
   const resetTrigger = page.getByRole('link', { name: 'Mot de passe oublié ?' });
   await resetTrigger.click();
   await expect(page).toHaveURL(/\/mot-de-passe-oublie$/);
-  await expect(page.getByRole('dialog', { name: 'Mot de passe oublié' })).toBeVisible();
+  const resetDialog = page.getByRole('dialog', { name: 'Mot de passe oublié' });
+  await expect(resetDialog).toBeVisible();
+  await expect(resetDialog).toHaveClass(/max-w-2xl/);
+  await expect(resetDialog.locator('.skuup-reset-dialog-content')).toBeVisible();
+  await expect(resetDialog.locator('.skuup-card')).toHaveCount(0);
+  const viewport = page.viewportSize();
+  const dimensions = await resetDialog.evaluate((element) => {
+    const { x, y, width, height, right, bottom } = element.getBoundingClientRect();
+    return { x, y, width, height, right, bottom, documentWidth: document.documentElement.scrollWidth };
+  });
+  expect(viewport).not.toBeNull();
+  expect(dimensions.height).toBeLessThan((viewport?.height ?? 0) * 0.8);
+  expect(dimensions.x).toBeGreaterThanOrEqual(0);
+  expect(dimensions.right).toBeLessThanOrEqual(viewport?.width ?? 0);
+  expect(dimensions.documentWidth).toBeLessThanOrEqual(viewport?.width ?? 0);
+  await resetDialog.screenshot({ path: testInfo.outputPath('forgot-password-modal.png') });
   await expect(page.getByRole('main')).toHaveCount(1);
 
   await page.getByRole('button', { name: 'Fermer' }).click();

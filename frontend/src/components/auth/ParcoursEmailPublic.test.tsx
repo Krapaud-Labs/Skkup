@@ -26,6 +26,21 @@ beforeEach(() => {
 });
 
 describe("ParcoursEmailPublic", () => {
+  test("retire CarteGlow du reset en dialogue mais le conserve sur la page autonome", () => {
+    const { container, rerender } = render(<ParcoursEmailPublic mode="mot-de-passe-oublie" presentation="dialog" />);
+
+    expect(container.querySelector(".skuup-reset-dialog-content")).toBeTruthy();
+    expect(container.querySelector(".skuup-auth-card")).toBeNull();
+    expect(container.querySelector(".skuup-card")).toBeNull();
+    expect(screen.getByLabelText("Adresse e-mail")).toBeTruthy();
+
+    rerender(<ParcoursEmailPublic mode="mot-de-passe-oublie" presentation="page" />);
+
+    expect(container.querySelector(".skuup-reset-dialog-content")).toBeNull();
+    expect(container.querySelector(".skuup-auth-card")).toBeTruthy();
+    expect(container.querySelector(".skuup-card")).toBeTruthy();
+  });
+
   test("retire le fragment avant de confirmer l'adresse", async () => {
     const token = "v".repeat(64);
     window.history.replaceState(window.history.state, "", `/verifier-email?source=mail#token=${token}`);

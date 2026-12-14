@@ -33,6 +33,13 @@ test("garde la tabulation dans le dialogue", () => {
   expect(document.activeElement).toBe(last);
 });
 
+test("la variante compacte épouse son contenu et conserve le focus visible du bouton Fermer", () => {
+  render(<PublicRouteModal title="Mot de passe oublié" size="compact"><input aria-label="Adresse e-mail" /></PublicRouteModal>);
+  const dialog = screen.getByRole("dialog", { name: "Mot de passe oublié" });
+  expect(dialog.className).toContain("h-fit max-w-2xl");
+  expect(screen.getByRole("button", { name: "Fermer" }).className).toContain("focus-visible:outline");
+});
+
 test("le bouton Fermer revient en arrière et la fermeture restaure le focus déclencheur", () => {
   const trigger = document.createElement("button");
   trigger.textContent = "Ouvrir";
