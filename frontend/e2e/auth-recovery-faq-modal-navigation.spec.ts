@@ -1,15 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function prepareHome(page: Page, locale?: 'fr' | 'en') {
+async function prepareRoute(page: Page, url: string, locale: 'fr' | 'en' = 'fr') {
   await page.addInitScript((storedLocale) => {
     if (storedLocale) window.localStorage.setItem('skkup-language', storedLocale);
   }, locale);
-  await page.goto('/', { waitUntil: 'load' });
-  await page.waitForFunction((expectedLocale) => document.documentElement.dataset.skkupLanguageReady === expectedLocale, locale ?? 'fr');
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForFunction((expectedLocale) => document.documentElement.dataset.skkupLanguageReady === expectedLocale, locale);
 }
 
 test('le dialogue de récupération se ferme en revenant à la connexion', async ({ page }) => {
-  await page.goto('/connexion', { waitUntil: 'domcontentloaded' });
+  await prepareRoute(page, '/connexion');
   const resetTrigger = page.getByRole('link', { name: 'Mot de passe oublié ?' });
   await resetTrigger.click();
   await expect(page).toHaveURL(/\/mot-de-passe-oublie$/);
@@ -24,7 +24,7 @@ test('le dialogue de récupération se ferme en revenant à la connexion', async
 });
 
 test('FAQ se ferme vers l’accueil et suit Précédent/Suivant', async ({ page }) => {
-  await prepareHome(page, 'fr');
+  await prepareRoute(page, '/', 'fr');
   const faqTrigger = page.locator('footer').getByRole('link', { name: 'FAQ' });
   await faqTrigger.click();
   await expect(page).toHaveURL(/\/faq$/);
@@ -75,7 +75,7 @@ test('les URL FAQ et récupération gardent leurs pages complètes en accès dir
 
 test('les modales FAQ et récupération suivent la langue anglaise, y compris à 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await prepareHome(page, 'en');
+  await prepareRoute(page, '/', 'en');
   await page.locator('footer').getByRole('link', { name: 'FAQ' }).click();
   await expect(page).toHaveURL(/\/faq$/);
 
@@ -97,7 +97,7 @@ test('les modales FAQ et récupération suivent la langue anglaise, y compris à
   await faqDialog.evaluate((dialog) => { dialog.scrollTop = 100; });
   expect(await faqDialog.evaluate((dialog) => dialog.scrollTop)).toBeGreaterThan(0);
 
-  await page.goto('/connexion', { waitUntil: 'domcontentloaded' });
+  await prepareRoute(page, '/connexion', 'en');
   await page.getByRole('link', { name: 'Forgot your password?' }).click();
   await expect(page).toHaveURL(/\/mot-de-passe-oublie$/);
   await expect(page.getByRole('dialog', { name: 'Forgot password' })).toBeVisible();
