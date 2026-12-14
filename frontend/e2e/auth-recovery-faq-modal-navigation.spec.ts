@@ -1,4 +1,25 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function prepareHome(page: Page, locale?: 'fr' | 'en') {
+  await page.addInitScript((storedLocale) => {
+    if (storedLocale) window.localStorage.setItem('skkup-language', storedLocale);
+    const target = window as Window & { __skkupLanguageReady?: boolean };
+    target.__skkupLanguageReady = false;
+    const expectedLocale = storedLocale ?? 'fr';
+    const observer = new MutationObserver((records) => {
+      if (
+        records.some((record) => record.attributeName === 'lang')
+        && document.documentElement.lang === expectedLocale
+      ) {
+        target.__skkupLanguageReady = true;
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  }, locale);
+  await page.goto('/', { waitUntil: 'load' });
+  await page.waitForFunction(() => (window as Window & { __skkupLanguageReady?: boolean }).__skkupLanguageReady === true);
+}
 
 test('le dialogue de récupération se ferme en revenant à la connexion', async ({ page }) => {
   await page.goto('/connexion', { waitUntil: 'domcontentloaded' });
@@ -16,7 +37,7 @@ test('le dialogue de récupération se ferme en revenant à la connexion', async
 });
 
 test('FAQ se ferme vers l’accueil et suit Précédent/Suivant', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await prepareHome(page, 'fr');
   const faqTrigger = page.locator('footer').getByRole('link', { name: 'FAQ' });
   await faqTrigger.click();
   await expect(page).toHaveURL(/\/faq$/);
@@ -67,9 +88,9 @@ test('les URL FAQ et récupération gardent leurs pages complètes en accès dir
 
 test('les modales FAQ et récupération suivent la langue anglaise, y compris à 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.addInitScript(() => window.localStorage.setItem('skkup-language', 'en'));
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await prepareHome(page, 'en');
   await page.locator('footer').getByRole('link', { name: 'FAQ' }).click();
+  await expect(page).toHaveURL(/\/faq$/);
 
   const faqDialog = page.getByRole('dialog', { name: 'FAQ' });
   await expect(faqDialog).toBeVisible();

@@ -12,7 +12,7 @@ test("le menu de navigation mobile s’ouvre au clavier et se ferme après séle
     <DashboardFrame
       navigationLabel="Navigation"
       brand={<span>Skkup</span>}
-      navigation={<nav><a href="/dashboard/users" onClick={(event) => event.preventDefault()}>Utilisateurs</a></nav>}
+      navigation={<nav><a href="#users" onClick={(event) => event.preventDefault()}>Utilisateurs</a></nav>}
       topbar={<div>Topbar</div>}
     >
       <p>Page</p>

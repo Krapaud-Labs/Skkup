@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { BoutonCTA } from "@/components/ui/BoutonCTA";
 import { CarteGlow } from "@/components/ui/CarteGlow";
 import { ErreurApi } from "@/lib/api";
@@ -268,9 +269,9 @@ export function CodeAppariement({ onFreshnessChange, devicesOpen, onDevicesOpenC
         {authRequise && (
           <div className="rounded-2xl border border-accent-cyan/30 bg-accent-cyan/10 px-4 py-3 text-sm text-foreground-muted" role="status">
             <p>{t.authRequired}</p>
-            <a className="mt-3 inline-flex font-semibold text-accent-cyan underline-offset-4 hover:underline" href="/connexion">
+            <Link className="mt-3 inline-flex font-semibold text-accent-cyan underline-offset-4 hover:underline" href="/connexion">
               {t.signIn}
-            </a>
+            </Link>
           </div>
         )}
         {chargementAppareils && (
