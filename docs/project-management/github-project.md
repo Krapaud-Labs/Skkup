@@ -32,3 +32,9 @@ Le connecteur API GitHub a permis la relecture et la mise à jour de l'Issue; Ch
 ## Prochaine action
 
 Relire le Project après chaque changement significatif et compléter les Issues manquantes avec leurs preuves avant toute clôture d'initialisation.
+
+## Tâche active du 14 décembre 2026
+
+- Issue `[POST-MVP-001] Remplacer Mot de passe oublié et FAQ par des modales` : [#649](https://github.com/Krapaud-Labs/Skkup/issues/649), ouverte, labels `Post-MVP`, `Feature`, `Frontend`, `QA`, `Security`.
+- Le Project `Skkup` #1 reste celui configuré dans le profil. Le connecteur GitHub disponible expose les opérations Issues/PR mais aucune opération Projects; l’association de #649 au Project n’a donc pas été faite ni vérifiée.
+- État de synchronisation de cette Issue : `pending_activation` jusqu’à ce qu’une capacité Projects soit disponible. Le travail local et la livraison GitFlow continuent; aucune synchronisation complète n’est revendiquée.

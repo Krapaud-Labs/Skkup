@@ -1,0 +1,48 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
+import { PublicRouteModal } from "./PublicRouteModal";
+
+const { back } = vi.hoisted(() => ({ back: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ back }) }));
+vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: "fr" }) }));
+
+beforeEach(() => vi.clearAllMocks());
+
+test("ouvre un dialogue accessible, bloque le scroll, puis ferme sur Escape et clic extérieur", () => {
+  const { container, unmount } = render(<PublicRouteModal title="FAQ"><input aria-label="Recherche" /><button>Dernière action</button></PublicRouteModal>);
+  const dialog = screen.getByRole("dialog", { name: "FAQ" });
+  expect(dialog.getAttribute("aria-modal")).toBe("true");
+  expect(document.activeElement).toBe(screen.getByLabelText("Recherche"));
+  expect(document.body.style.overflow).toBe("hidden");
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(back).toHaveBeenCalledTimes(1);
+  fireEvent.mouseDown(container.firstChild as HTMLElement, { target: container.firstChild });
+  expect(back).toHaveBeenCalledTimes(2);
+  unmount();
+  expect(document.body.style.overflow).toBe("");
+});
+
+test("garde la tabulation dans le dialogue", () => {
+  render(<PublicRouteModal title="FAQ"><button>Action 1</button><button>Action 2</button></PublicRouteModal>);
+  const first = screen.getByRole("button", { name: "Fermer" });
+  const last = screen.getByRole("button", { name: "Action 2" });
+  last.focus();
+  fireEvent.keyDown(document, { key: "Tab" });
+  expect(document.activeElement).toBe(first);
+  fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+  expect(document.activeElement).toBe(last);
+});
+
+test("le bouton Fermer revient en arrière et la fermeture restaure le focus déclencheur", () => {
+  const trigger = document.createElement("button");
+  trigger.textContent = "Ouvrir";
+  document.body.appendChild(trigger);
+  trigger.focus();
+
+  const { unmount } = render(<PublicRouteModal title="Mot de passe oublié"><input aria-label="Adresse e-mail" /></PublicRouteModal>);
+  fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+  expect(back).toHaveBeenCalledTimes(1);
+  unmount();
+  expect(document.activeElement).toBe(trigger);
+  trigger.remove();
+});

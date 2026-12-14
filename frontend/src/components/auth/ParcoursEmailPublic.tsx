@@ -37,7 +37,7 @@ function contraintesMotDePasse(value: string) {
   return value.length >= 12 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /\d/.test(value) && /[^A-Za-z0-9]/.test(value);
 }
 
-export function ParcoursEmailPublic({ mode }: { mode: ModeParcours }) {
+export function ParcoursEmailPublic({ mode, presentation = "page" }: { mode: ModeParcours; presentation?: "page" | "dialog" }) {
   const { langue } = useLanguage();
   const t = textes[langue];
   const routeur = useRouter();
@@ -149,11 +149,12 @@ export function ParcoursEmailPublic({ mode }: { mode: ModeParcours }) {
   const titre = mode === "mot-de-passe-oublie" ? t.titleForgot : mode === "reinitialiser-mot-de-passe" ? t.titleReset : mode === "verifier-email" ? t.titleVerify : mode === "confirmer-changement-email" ? t.titleEmailChange : t.titleContact;
   const description = mode === "mot-de-passe-oublie" ? t.textForgot : mode === "reinitialiser-mot-de-passe" ? t.textReset : mode === "verifier-email" ? t.textVerify : mode === "confirmer-changement-email" ? t.textEmailChange : t.textContact;
   const envoyer = mode === "contact" ? t.send : t.submit;
+  const ConteneurParcours = presentation === "page" ? "main" : "div";
 
   return (
-    <main className="skuup-vitrine flex min-h-svh flex-col">
-      <EnteteVitrine actionHref="/connexion" actionLabel={t.signin} />
-      <section className="skuup-mail-page flex flex-1 items-center">
+    <ConteneurParcours className={`skuup-vitrine flex flex-col ${presentation === "page" ? "min-h-svh" : "min-h-0"}`}>
+      {presentation === "page" && <EnteteVitrine actionHref="/connexion" actionLabel={t.signin} />}
+      <section className={`skuup-mail-page flex ${presentation === "page" ? "flex-1" : "min-h-0"} items-center`}>
         <CarteGlow className="skuup-auth-card">
           <h1 className="text-3xl font-extrabold text-foreground">{titre}</h1>
           <p className="mt-2 text-sm leading-6 text-foreground-muted">{description}</p>
@@ -185,6 +186,6 @@ export function ParcoursEmailPublic({ mode }: { mode: ModeParcours }) {
         </CarteGlow>
       </section>
       {popup && <PopupAuth titre={popup.titre} message={popup.message} type={popup.erreur ? "error" : "success"} bouton={t.popupOk} onFermer={() => { const action = popup.action; setPopup(null); action?.(); }} boutonSecondaire={popup.boutonSecondaire} onActionSecondaire={popup.actionSecondaire ? () => { const action = popup.actionSecondaire; setPopup(null); action?.(); } : undefined} />}
-    </main>
+    </ConteneurParcours>
   );
 }
