@@ -10,22 +10,23 @@ describe('AuthService email change', () => {
   const oldEmail = 'old@example.test';
   const newEmail = 'new@example.test';
   const password = 'CorrectHorse123';
+  type AsyncMock<Result = unknown> = jest.Mock<Promise<Result>, unknown[]>;
   let service: AuthService;
   let prisma: {
-    user: { findUnique: jest.Mock; findFirst: jest.Mock; update: jest.Mock };
+    user: { findUnique: AsyncMock; findFirst: AsyncMock; update: AsyncMock<void> };
     emailChangeToken: {
-      deleteMany: jest.Mock;
-      create: jest.Mock;
-      findFirst: jest.Mock;
-      findUnique: jest.Mock;
-      updateMany: jest.Mock;
+      deleteMany: AsyncMock<{ count: number }>;
+      create: AsyncMock<void>;
+      findFirst: AsyncMock;
+      findUnique: AsyncMock;
+      updateMany: AsyncMock<{ count: number }>;
     };
-    $transaction: jest.Mock;
+    $transaction: jest.Mock<unknown, [(callback: (tx: unknown) => unknown)]>;
   };
-  let mail: { send: jest.Mock };
+  let mail: { send: AsyncMock<void> };
   let passwordHash: string;
 
-  const firstMockArgument = <T>(mock: jest.Mock): T => {
+  const firstMockArgument = <T>(mock: jest.Mock<unknown, unknown[]>): T => {
     const calls = mock.mock.calls as unknown[][];
     const firstCall = calls[0];
     return firstCall?.[0] as T;
@@ -37,22 +38,22 @@ describe('AuthService email change', () => {
     passwordHash = await bcrypt.hash(password, 4);
     prisma = {
       user: {
-        findUnique: jest.fn().mockResolvedValue({ id: userId, email: oldEmail, passwordHash }),
-        findFirst: jest.fn().mockResolvedValue(null),
-        update: jest.fn().mockResolvedValue(undefined),
+        findUnique: jest.fn<Promise<unknown>, unknown[]>().mockResolvedValue({ id: userId, email: oldEmail, passwordHash }),
+        findFirst: jest.fn<Promise<unknown>, unknown[]>().mockResolvedValue(null),
+        update: jest.fn<Promise<void>, unknown[]>().mockResolvedValue(undefined),
       },
       emailChangeToken: {
-        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
-        create: jest.fn().mockResolvedValue(undefined),
-        findFirst: jest.fn().mockResolvedValue(null),
-        findUnique: jest.fn(),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        deleteMany: jest.fn<Promise<{ count: number }>, unknown[]>().mockResolvedValue({ count: 0 }),
+        create: jest.fn<Promise<void>, unknown[]>().mockResolvedValue(undefined),
+        findFirst: jest.fn<Promise<unknown>, unknown[]>().mockResolvedValue(null),
+        findUnique: jest.fn<Promise<unknown>, unknown[]>(),
+        updateMany: jest.fn<Promise<{ count: number }>, unknown[]>().mockResolvedValue({ count: 1 }),
       },
-      $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+      $transaction: jest.fn<unknown, [(callback: (tx: unknown) => unknown)]>((callback) =>
         callback(prisma),
       ),
     };
-    mail = { send: jest.fn().mockResolvedValue(undefined) };
+    mail = { send: jest.fn<Promise<void>, unknown[]>().mockResolvedValue(undefined) };
     service = new AuthService(
       prisma as unknown as PrismaService,
       {} as never,
