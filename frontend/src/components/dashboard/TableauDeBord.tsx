@@ -3,6 +3,7 @@
 /* Reward media URLs come from backend contracts and may be remote. */
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { publierNotificationDashboard, publierStatutTirageDashboard } from "@/lib/dashboard-notifications";
@@ -573,7 +574,7 @@ function SectionHistoriquePoints({
         <div className="skuup-viewer-v3-empty-panel" role="status">
           <span className="skuup-viewer-v3-empty-icon" aria-hidden="true"><SkkupIcon name="draws" size={22} /></span>
           <div><strong>{t.noTransactions}</strong><p>{t.noTransactionsDescription}</p></div>
-          <a className="skuup-button skuup-button-outline" href="/dashboard/extension">{t.pairExtension}</a>
+          <Link className="skuup-button skuup-button-outline" href="/dashboard/extension">{t.pairExtension}</Link>
         </div>
       ) : (
         <ul className="skuup-viewer-v3-activity-list" aria-labelledby="dashboard-history-title">

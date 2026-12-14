@@ -35,6 +35,16 @@ donc en français jusqu'à la mise en place d'une architecture URL localisée.
 La validation Search Console, les métriques de performance réelles et la
 soumission externe restent hors du contrôle du build.
 
+Les parcours « Mot de passe oublié » et FAQ s’ouvrent en modale lors d’une
+navigation interne. Leurs URL (`/mot-de-passe-oublie` et `/faq`) restent
+accessibles directement et au rechargement comme des pages complètes. Les
+modales sont des routes interceptées Next.js: l’historique navigateur ferme ou
+rouvre la modale avec Précédent/Suivant. La FAQ conserve son canonical,
+OpenGraph et ses données structurées sur l’accès direct; la récupération de mot
+de passe reste `noindex` et conserve sa réponse neutre quel que soit le compte.
+Le dialogue bloque le défilement de fond, garde le focus au clavier et se ferme
+avec Échap, le bouton fermer ou un clic sur le fond.
+
 ## Design system
 
 Le bloc logo Viewer suit la règle shell réellement calculée sur `/admin`. Ses bornes d’image suivent celles de l’Admin: 12 rem sur desktop, 6 rem entre 561 et 900 px, puis 10 rem à 560 px et moins. Les paramètres Next Image restent communs aux deux espaces.
