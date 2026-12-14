@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   UnauthorizedException,
+  ServiceUnavailableException,
   Inject,
   Optional,
 } from '@nestjs/common';
@@ -25,6 +26,7 @@ import type { TransactionalMailPort } from '../mail/transactional-mail.port';
 const NOMBRE_TOURS_HASH = 12;
 const DUREE_VERIFICATION_MS = 24 * 60 * 60 * 1000;
 const DUREE_RESET_MS = 60 * 60 * 1000;
+const DUREE_CHANGEMENT_EMAIL_MS = 24 * 60 * 60 * 1000;
 
 function empreinteJeton(token: string): string {
   return createHash('sha256').update(token).digest('hex');
@@ -145,6 +147,164 @@ export class AuthService {
     });
     if (!utilisateur) throw new UnauthorizedException();
     return utilisateur.codeParrainage;
+  }
+
+  async demanderChangementEmail(
+    userId: string,
+    newEmailRaw: string,
+    currentPassword: string,
+  ): Promise<void> {
+    if (!this.mail) throw new ServiceUnavailableException('E-mail indisponible.');
+    const newEmail = newEmailRaw.trim().toLowerCase();
+    const utilisateur = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, passwordHash: true },
+    });
+    if (!utilisateur) throw new UnauthorizedException('Session invalide.');
+    if (!(await bcrypt.compare(currentPassword, utilisateur.passwordHash))) {
+      throw new UnauthorizedException('Mot de passe incorrect.');
+    }
+    if (newEmail === utilisateur.email.trim().toLowerCase()) {
+      throw new BadRequestException('Cette adresse e-mail est déjà utilisée.');
+    }
+    const adresseOccupee = await this.prisma.user.findFirst({
+      where: { email: { equals: newEmail, mode: 'insensitive' } },
+      select: { id: true },
+    });
+    if (adresseOccupee) {
+      throw new ConflictException('Cette adresse e-mail est déjà utilisée.');
+    }
+
+    await this.creerJetonChangementEmail(utilisateur, newEmail);
+  }
+
+  async renvoyerChangementEmail(userId: string): Promise<void> {
+    if (!this.mail) throw new ServiceUnavailableException('E-mail indisponible.');
+    const utilisateur = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true },
+    });
+    if (!utilisateur) throw new UnauthorizedException('Session invalide.');
+    const demande = await this.prisma.emailChangeToken.findFirst({
+      where: { userId, consumedAt: null },
+      orderBy: { createdAt: 'desc' },
+      select: { newEmail: true },
+    });
+    if (demande) await this.creerJetonChangementEmail(utilisateur, demande.newEmail);
+  }
+
+  async annulerChangementEmail(userId: string): Promise<void> {
+    await this.prisma.emailChangeToken.deleteMany({
+      where: { userId, consumedAt: null },
+    });
+  }
+
+  async confirmerChangementEmail(token: string): Promise<void> {
+    const tokenHash = empreinteJeton(token);
+    const candidat = await this.prisma.emailChangeToken.findUnique({
+      where: { tokenHash },
+      select: { id: true, userId: true, newEmail: true },
+    });
+    if (!candidat) throw new BadRequestException('Lien invalide ou expiré.');
+
+    const maintenant = new Date();
+    try {
+      const consomme = await this.prisma.$transaction(async (tx) => {
+        const collision = await tx.user.findFirst({
+          where: {
+            email: { equals: candidat.newEmail, mode: 'insensitive' },
+            id: { not: candidat.userId },
+          },
+          select: { id: true },
+        });
+        if (collision) {
+          throw new ConflictException('Cette adresse e-mail est déjà utilisée.');
+        }
+        const prise = await tx.emailChangeToken.updateMany({
+          where: {
+            id: candidat.id,
+            tokenHash,
+            userId: candidat.userId,
+            consumedAt: null,
+            expiresAt: { gt: maintenant },
+          },
+          data: { consumedAt: maintenant },
+        });
+        if (prise.count !== 1) return false;
+        await tx.user.update({
+          where: { id: candidat.userId },
+          data: { email: candidat.newEmail, emailVerifiedAt: maintenant },
+        });
+        await tx.emailChangeToken.deleteMany({
+          where: { userId: candidat.userId, consumedAt: null },
+        });
+        return true;
+      });
+      if (!consomme) throw new BadRequestException('Lien invalide ou expiré.');
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('Cette adresse e-mail est déjà utilisée.');
+      }
+      throw error;
+    }
+
+    const utilisateur = await this.prisma.user.findUnique({
+      where: { id: candidat.userId },
+      select: { email: true },
+    });
+    if (utilisateur && this.mail) {
+      try {
+        await this.mail.send({
+          to: utilisateur.email,
+          subject: 'Adresse e-mail modifiée sur Skkup',
+          text: 'L’adresse e-mail de votre compte Skkup vient d’être modifiée. Si vous n’êtes pas à l’origine de cette action, contactez le support.',
+          html: '<p>L’adresse e-mail de votre compte Skkup vient d’être modifiée.</p><p>Si vous n’êtes pas à l’origine de cette action, contactez le support.</p>',
+        });
+      } catch {
+        // La confirmation de sécurité ne doit pas annuler le changement déjà validé.
+      }
+    }
+  }
+
+  private async creerJetonChangementEmail(
+    utilisateur: { id: string; email: string },
+    newEmail: string,
+  ): Promise<void> {
+    const token = randomBytes(32).toString('hex');
+    const tokenHash = empreinteJeton(token);
+    await this.prisma.emailChangeToken.deleteMany({
+      where: { userId: utilisateur.id, consumedAt: null },
+    });
+    await this.prisma.emailChangeToken.create({
+      data: {
+        userId: utilisateur.id,
+        newEmail,
+        tokenHash,
+        expiresAt: new Date(Date.now() + DUREE_CHANGEMENT_EMAIL_MS),
+      },
+    });
+    try {
+      const url = urlPubliqueSecurisee('/confirmer-changement-email', token);
+      await this.mail!.send({
+        to: newEmail,
+        subject: 'Confirmez votre nouvelle adresse e-mail Skkup',
+        text: `Pour confirmer cette adresse e-mail : ${url}\nCe lien expire dans 24 heures.`,
+        html: `<p>Une demande de changement d’adresse e-mail a été faite pour votre compte Skkup.</p><p><a href="${echapperHtml(url)}">Confirmer cette adresse e-mail</a></p><p>Ce lien expire dans 24 heures. Si vous n’êtes pas à l’origine de cette demande, ignorez ce message.</p>`,
+      });
+    } catch {
+      await this.prisma.emailChangeToken.deleteMany({ where: { tokenHash } });
+      throw new ServiceUnavailableException('Le courriel de confirmation n’a pas pu être envoyé.');
+    }
+    try {
+      await this.mail!.send({
+        to: utilisateur.email,
+        subject: 'Demande de changement d’adresse Skkup',
+        text: `Une demande de changement d’adresse e-mail a été initiée sur votre compte. Si vous n’êtes pas à l’origine de cette demande, annulez-la depuis votre compte ou contactez le support.`,
+        html: '<p>Une demande de changement d’adresse e-mail a été initiée sur votre compte.</p><p>Si vous n’êtes pas à l’origine de cette demande, annulez-la depuis votre compte ou contactez le support.</p>',
+      });
+    } catch {
+      // L’alerte sur l’adresse actuelle est best-effort; le lien de confirmation reste disponible.
+    }
   }
 
   /** Notification best-effort, une seule fois car le lien est posé à l'inscription. */

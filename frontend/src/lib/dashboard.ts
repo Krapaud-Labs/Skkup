@@ -17,7 +17,20 @@ export interface Profil {
   streakMax: number;
   derniereVisiteAt: string | null;
   createdAt: string;
+  pendingEmail?: string | null;
   role?: "VIEWER" | "ADMIN";
+}
+
+/** Agrégats cumulatifs propres au compte authentifié, sans fenêtre récente. */
+export interface StatistiquesCompte {
+  validatedWatchSeconds: number;
+  validatedWatchSessions: number;
+  bestStreak: number;
+  raffleTickets: number;
+  scratchCardsTotal: number;
+  scratchCardsScratched: number;
+  purchases: number;
+  referrals: number;
 }
 
 export type TypeTransactionPoints =
@@ -180,6 +193,10 @@ export function sessionsDepuisResume(
 
 export function recupererProfil(): Promise<Profil> {
   return fetchAuthentifie<Profil>("/me");
+}
+
+export function recupererStatistiquesCompte(): Promise<StatistiquesCompte> {
+  return fetchAuthentifie<StatistiquesCompte>("/me/account-summary");
 }
 
 export function recupererResumeDashboard(): Promise<ResumeDashboard> {

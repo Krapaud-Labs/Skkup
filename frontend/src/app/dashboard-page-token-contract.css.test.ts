@@ -241,9 +241,9 @@ describe("shared dashboard page typography contract", () => {
     expect(shell).toContain(":has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-viewer-kpi-copy :is(strong, p:last-child)");
     expect(shell).toContain("table th {\n  font-size: var(--dashboard-type-body)");
     expect(shell).toContain("gap: var(--dashboard-button-content-gap)");
-    expect(account).toContain(".skuup-viewer-section > h2 { font-size: var(--dashboard-type-section-title)");
+    expect(account).toContain(".skuup-secondary-account .skuup-account-section-heading h2 { font-size: var(--dashboard-type-section-title)");
     expect(account).toContain("line-height: var(--dashboard-section-title-line-height)");
-    expect(account).not.toMatch(/\.skuup-viewer-section\s*>\s*h2\s*\{[^}]*font-size:\s*clamp/);
+    expect(account).not.toMatch(/\.skuup-secondary-account\s+\.skuup-account-section-heading\s+h2\s*\{[^}]*font-size:\s*clamp/);
   });
 
   it("routes every measured Viewer and Admin geometry and weight divergence through semantic primitives", () => {

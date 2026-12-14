@@ -4,6 +4,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Delete,
   Patch,
   Get,
   Req,
@@ -27,6 +28,8 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { PasswordResetRequestDto } from './dto/password-reset-request.dto';
 import { PasswordResetConfirmDto } from './dto/password-reset-confirm.dto';
 import { EmailVerificationConfirmDto } from './dto/email-verification-confirm.dto';
+import { EmailChangeRequestDto } from './dto/email-change-request.dto';
+import { EmailChangeConfirmDto } from './dto/email-change-confirm.dto';
 
 interface RequeteAuthentifiee extends Request {
   user: { userId: string; email: string; sessionId: string };
@@ -132,6 +135,46 @@ export class AuthController {
   async renvoyerVerification(@Req() req: RequeteAuthentifiee) {
     await this.authService.renvoyerVerificationEmail(req.user.userId);
     return { message: 'La demande a été traitée.' };
+  }
+
+  @Post('email-change/request')
+  @UseGuards(JwtAuthGuard, PostAuthThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: 60 * 60_000 } })
+  @HttpCode(HttpStatus.ACCEPTED)
+  async demanderChangementEmail(
+    @Req() req: RequeteAuthentifiee,
+    @Body() dto: EmailChangeRequestDto,
+  ) {
+    await this.authService.demanderChangementEmail(
+      req.user.userId,
+      dto.newEmail,
+      dto.currentPassword,
+    );
+    return { message: 'Un lien de confirmation a été envoyé à la nouvelle adresse.' };
+  }
+
+  @Post('email-change/confirm')
+  @UseGuards(PostAuthThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60 * 60_000 } })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async confirmerChangementEmail(@Body() dto: EmailChangeConfirmDto): Promise<void> {
+    await this.authService.confirmerChangementEmail(dto.token);
+  }
+
+  @Post('email-change/resend')
+  @UseGuards(JwtAuthGuard, PostAuthThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: 60 * 60_000 } })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async renvoyerChangementEmail(@Req() req: RequeteAuthentifiee): Promise<void> {
+    await this.authService.renvoyerChangementEmail(req.user.userId);
+  }
+
+  @Delete('email-change/cancel')
+  @UseGuards(JwtAuthGuard, PostAuthThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60 * 60_000 } })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async annulerChangementEmail(@Req() req: RequeteAuthentifiee): Promise<void> {
+    await this.authService.annulerChangementEmail(req.user.userId);
   }
 
   /** Le changement invalide la session courante et les appareils associés. */

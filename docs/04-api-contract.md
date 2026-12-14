@@ -16,6 +16,10 @@ API REST exposée par le backend NestJS. Les schémas de requête/réponse déta
 - `POST /auth/login` : connexion
 - `POST /auth/logout` : révoque la session du cookie courant et l'efface; les autres connexions restent actives
 - `PATCH /auth/password` : change le mot de passe et révoque les sessions et appareils associés
+- `POST /auth/email-change/request` : reçoit `{ newEmail, currentPassword }`, exige une session et le mot de passe courant, envoie un lien de confirmation; réponse `202`
+- `POST /auth/email-change/confirm` : reçoit `{ token }`, applique atomiquement le nouvel e-mail si le jeton est valide; réponse `204`
+- `POST /auth/email-change/resend` : renouvelle le lien de la demande en attente du compte connecté; réponse `204`
+- `DELETE /auth/email-change/cancel` : annule la demande en attente du compte connecté; réponse `204`
 
 L'authentification est volontairement limitée au formulaire natif du site
 (email, mot de passe et, à l'inscription, pseudo). Aucun endpoint de
@@ -89,6 +93,27 @@ refusée en `403` (protection CSRF, voir
 au frontend de savoir si le compte connecté a accès au back-office
 administrateur ; ce champ n'est jamais accepté en entrée, seule la base
 en fait foi.
+Le champ `pendingEmail` vaut l’adresse dont la confirmation est en attente ou
+`null`. L’adresse courante reste active jusqu’à la confirmation du nouveau lien.
+Une demande exige le mot de passe courant; le lien expire après 24 heures,
+est utilisable une seule fois et son jeton n’est stocké qu’en hash. Les
+collisions renvoient `409`, les identifiants erronés `401`, et les jetons
+invalides, expirés ou consommés `400`. Les routes de demande, renvoi et
+annulation sont limitées en fréquence. L’unicité des adresses est également
+imposée sans tenir compte de la casse par un index PostgreSQL fonctionnel sur
+`lower(email)`, en plus de l’index exact géré par Prisma. La migration vérifie
+avant la création de l’index l’absence de doublons historiques après
+normalisation; en présence de doublons elle échoue avec un message générique,
+sans afficher les adresses. Ces doublons doivent être résolus avant de relancer
+la migration.
+
+`GET /me/account-summary` renvoie les compteurs cumulés du compte courant:
+`validatedWatchSeconds` et `validatedWatchSessions` (sessions dont la durée
+validée est supérieure à zéro), `bestStreak`, `raffleTickets`,
+`scratchCardsTotal`, `scratchCardsScratched`, `purchases` et `referrals`. Les
+agrégats de visionnage, tickets, cartes, achats et filleuls sont filtrés par
+l’identité authentifiée; la route n’accepte aucun identifiant de compte en
+paramètre. Aucun cumul de points n’est inclus.
 
 `GET /me/points/history` utilise une pagination par offset via les query
 params `page` (entier >= 1, défaut 1) et `limit` (entier entre 1 et 100,

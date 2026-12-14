@@ -505,6 +505,35 @@ Les changements de lots et de statut utilisateur sont enregistrés dans
 `ContentAuditEvent`. Le champ `users.actif` est ajouté par la migration
 `20261003000000_user_active_status`.
 
+## Profil Viewer et changement d’adresse e-mail
+
+`GET /me` expose le profil du compte connecté et son éventuelle `pendingEmail`.
+Cette adresse reste en attente jusqu’à la confirmation du lien envoyé; le
+champ ne peut concerner que l’utilisateur authentifié. `GET /me/account-summary`
+retourne les statistiques cumulées de durée validée, sessions validées
+(durée strictement positive), meilleure série, tickets de tirage, cartes
+attribuées/grattées, achats et filleuls. Chaque agrégat est filtré par l’ID de
+session, et aucune transaction de points ni donnée d’un autre compte n’est
+incluse.
+
+Le changement d’adresse utilise `POST /auth/email-change/request` avec
+`{ newEmail, currentPassword }`. La demande est limitée à trois par heure,
+réauthentifiée par le mot de passe courant et confirmée par un jeton aléatoire
+dont seul le hash est persisté pendant 24 heures. L’adresse actuelle ne change
+qu’après `POST /auth/email-change/confirm` avec `{ token }`; un jeton consommé,
+invalide ou expiré est refusé. `POST /auth/email-change/resend` renouvelle le
+lien de la demande existante et `DELETE /auth/email-change/cancel` l’annule.
+Les routes authentifiées de renvoi et d’annulation sont limitées en fréquence.
+Une collision d’adresse retourne `409`. Une migration vérifie d’abord, sans
+afficher d’adresse, si des lignes historiques sont égales après `lower(email)`;
+si oui, elle échoue avec une erreur générique avant de modifier les index. Si
+aucun doublon n’existe, elle ajoute un index PostgreSQL unique fonctionnel sur
+`lower(email)` en conservant l’index exact géré par Prisma. Cet index empêche
+également une inscription et une confirmation concurrentes de créer deux
+comptes dont les adresses ne diffèrent que par la casse. Le lien de confirmation est envoyé à la
+nouvelle adresse et une alerte best-effort à l’adresse actuelle. Le lien cible
+la page frontend `/confirmer-changement-email`.
+
 ## Contrat cockpit admin V3
 
 `GET /admin/dashboard/summary` est protégé par `AdminGuard`. Il fournit des

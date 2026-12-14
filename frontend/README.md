@@ -227,6 +227,28 @@ retours d’échec de chargement ou de copie apparaissent dans une notification
 temporaire. Ces fonctions nécessitent une session authentifiée pour afficher
 son propre code et le presse-papiers du navigateur pour le copier.
 
+La page « Mon compte » regroupe maintenant le profil, le solde courant, la date
+d’inscription, la série actuelle, le code de parrainage et le lien vers la
+gestion de l’extension dans la colonne de gauche. La colonne droite affiche les
+statistiques cumulées depuis la création du compte via `GET /me/account-summary` : temps et sessions de visionnage validés, meilleure
+série, tickets de tirage, cartes à gratter obtenues et grattées, achats boutique
+et filleuls. Le cumul de points gagnés n’est pas affiché, car les dépenses et
+ajustements ne se confondent pas avec le solde courant. Les erreurs de stats
+conservent la distinction avec une valeur nulle et proposent un nouvel essai.
+
+Le bouton « Modifier mes informations » ouvre une modale accessible qui traite
+une seule action à la fois. Le changement d’e-mail demande le mot de passe
+actuel et envoie un lien à la nouvelle adresse via `POST /auth/email-change/request`; la page `/confirmer-changement-email`
+confirme le jeton via `POST /auth/email-change/confirm`, et l’adresse en vigueur
+ne change qu’après confirmation. Le fragment contenant le jeton est retiré de
+l’URL avant l’hydratation et le traitement. Une demande en attente affiche les
+deux adresses et permet `POST /auth/email-change/resend` ou
+`DELETE /auth/email-change/cancel`. Le
+changement du mot de passe conserve le flux et les exigences existants; il
+révoque les autres sessions et appareils associés, puis l’utilisateur doit se
+reconnecter. Sur viewport réduit, la page reste contenue dans le shell du
+dashboard et les panneaux longs défilent indépendamment.
+
 L’historique des points reconnaît aussi le type de transaction `SHOP_PURCHASE`.
 Il apparaît comme « Achat boutique » en français et « Shop purchase » en
 anglais dans l’activité récente et le tableau Historique des points; le filtre

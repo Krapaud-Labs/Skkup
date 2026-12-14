@@ -1,14 +1,18 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { confirmerAdresseEmail, confirmerReinitialisationMotDePasse, demanderReinitialisationMotDePasse, recupererSession } from "@/lib/auth";
+import { confirmerAdresseEmail, confirmerChangementEmail, confirmerReinitialisationMotDePasse, demanderReinitialisationMotDePasse, recupererSession } from "@/lib/auth";
+import { ErreurApi } from "@/lib/api";
 import { ParcoursEmailPublic } from "./ParcoursEmailPublic";
 
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
 }));
 
 vi.mock("@/lib/auth", () => ({
   confirmerAdresseEmail: vi.fn(),
+  confirmerChangementEmail: vi.fn(),
   confirmerReinitialisationMotDePasse: vi.fn(),
   demanderReinitialisationMotDePasse: vi.fn(),
   renvoyerVerificationEmail: vi.fn(),
@@ -33,6 +37,60 @@ describe("ParcoursEmailPublic", () => {
     expect(window.location.pathname + window.location.search + window.location.hash).toBe("/verifier-email?source=mail");
     expect(confirmerAdresseEmail).toHaveBeenCalledTimes(1);
     expect(confirmerAdresseEmail).toHaveBeenCalledWith(token);
+  });
+
+  test("confirme la nouvelle adresse depuis le jeton du lien et retire le fragment", async () => {
+    const token = "c".repeat(64);
+    window.history.replaceState(window.history.state, "", `/confirmer-changement-email#token=${token}`);
+    vi.mocked(confirmerChangementEmail).mockResolvedValue(undefined);
+
+    render(<ParcoursEmailPublic mode="confirmer-changement-email" />);
+
+    expect(await screen.findByText("La nouvelle adresse e-mail a été confirmée.")).toBeTruthy();
+    expect(window.location.hash).toBe("");
+    expect(confirmerChangementEmail).toHaveBeenCalledWith(token);
+  });
+
+  test("refuse un jeton invalide ou expiré avec un état explicite", async () => {
+    const token = "x".repeat(64);
+    window.history.replaceState(window.history.state, "", `/confirmer-changement-email#token=${token}`);
+    vi.mocked(confirmerChangementEmail).mockRejectedValue(new ErreurApi("Jeton invalide.", 400));
+
+    render(<ParcoursEmailPublic mode="confirmer-changement-email" />);
+
+    expect(await screen.findByText("Le lien est invalide ou a expiré. Demande un nouveau lien.")).toBeTruthy();
+    expect(confirmerChangementEmail).toHaveBeenCalledWith(token);
+  });
+
+  test("affiche un état de reprise lorsque l’API de confirmation est indisponible", async () => {
+    const token = "e".repeat(64);
+    window.history.replaceState(window.history.state, "", `/confirmer-changement-email#token=${token}`);
+    vi.mocked(confirmerChangementEmail).mockRejectedValue(new ErreurApi("Réseau indisponible.", 0));
+
+    render(<ParcoursEmailPublic mode="confirmer-changement-email" />);
+
+    expect(await screen.findByText("L’action n’a pas pu aboutir pour le moment. Réessaie plus tard.")).toBeTruthy();
+    expect(confirmerChangementEmail).toHaveBeenCalledWith(token);
+  });
+
+  test("explique qu'une adresse en collision doit être remplacée depuis Mon compte", async () => {
+    const token = "d".repeat(64);
+    window.history.replaceState(window.history.state, "", `/confirmer-changement-email#token=${token}`);
+    vi.mocked(confirmerChangementEmail).mockRejectedValue(new ErreurApi("Adresse utilisée.", 409));
+
+    render(<ParcoursEmailPublic mode="confirmer-changement-email" />);
+
+    expect(await screen.findByText("Cette adresse est déjà utilisée. Retourne dans Mon compte et choisis une autre adresse.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retourner à Mon compte" }));
+    expect(push).toHaveBeenCalledWith("/dashboard/compte");
+  });
+
+  test("signale l’absence de jeton sans appeler l’API", async () => {
+    window.history.replaceState(window.history.state, "", "/confirmer-changement-email");
+    render(<ParcoursEmailPublic mode="confirmer-changement-email" />);
+
+    expect(await screen.findByText("Le lien est invalide ou a expiré. Demande un nouveau lien.")).toBeTruthy();
+    expect(confirmerChangementEmail).not.toHaveBeenCalled();
   });
 
   test("poste la demande de récupération et affiche une réponse neutre", async () => {

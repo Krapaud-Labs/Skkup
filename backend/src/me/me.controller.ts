@@ -33,6 +33,11 @@ export class MeController {
     return this.meService.profil(req.user.userId);
   }
 
+  @Get('account-summary')
+  resumeCompte(@Req() req: RequeteAuthentifiee) {
+    return this.meService.resumeCompte(req.user.userId);
+  }
+
   /** Agrégat stable consommable par le cockpit viewer V3. */
   @Get('dashboard/summary')
   resumeDashboard(@Req() req: RequeteAuthentifiee) {
