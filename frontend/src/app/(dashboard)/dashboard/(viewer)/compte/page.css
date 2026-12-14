@@ -179,7 +179,7 @@
 
 .skuup-secondary-account .skuup-account-referral { display: flex; flex-direction: column; gap: .7rem; }
 .skuup-secondary-account .skuup-account-section-heading > img { inline-size: 1.5rem; block-size: 1.5rem; flex: 0 0 auto; }
-.skuup-secondary-account .skuup-account-section-heading h2 { font-size: var(--dashboard-type-section-title); font-weight: 800; }
+.skuup-secondary-account .skuup-account-section-heading h2 { font-size: var(--dashboard-type-section-title); font-weight: 800; line-height: var(--dashboard-section-title-line-height); }
 .skuup-secondary-account .skuup-viewer-referral-description { color: var(--account-muted); font-size: .84rem; line-height: 1.4; }
 .skuup-secondary-account .skuup-viewer-referral-actions { display: flex; align-items: stretch; gap: .6rem; min-inline-size: 0; }
 .skuup-secondary-account .skuup-viewer-referral-code { display: flex; min-inline-size: 0; min-block-size: 2.6rem; flex: 1 1 auto; align-items: center; overflow-wrap: anywhere; border: 1px solid var(--account-border); border-radius: .65rem; background: var(--account-inset); padding: .45rem .7rem; font-size: .95rem; font-weight: 750; letter-spacing: .04em; }

@@ -86,35 +86,20 @@ test("valide le compte français et le lien extension", async ({ page }) => {
   await openPage(page, "fr");
   await expect(page.getByRole("heading", { name: "Mon compte" })).toBeVisible();
   await expect(page.getByText("qa-account@example.test")).toBeVisible();
-  await expect(page.getByText("Gérer l’extension", { exact: true })).toBeVisible();
+  await expect(page.getByText("Gérer l’extension Skkup", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Gérer" }),
   ).toHaveAttribute("href", "/dashboard/extension");
 });
 
-test("place le séparateur de profil dans le gap partagé calculé", async ({ page }) => {
+test("affiche le bloc profil et ses informations de compte", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await openPage(page, "fr");
-  const profile = page.locator(".skuup-account-profile-hero");
-  await expect(profile.getByRole("heading", { name: "Profil" })).toBeVisible();
-  const computed = await profile.evaluate((hero) => {
-    const avatar = hero.querySelector(".skuup-account-avatar");
-    if (!avatar) throw new Error("Avatar du profil absent");
-    const heroStyle = getComputedStyle(hero);
-    const dividerStyle = getComputedStyle(avatar, "::after");
-    return {
-      columnGap: heroStyle.columnGap,
-      dividerInset: dividerStyle.insetInlineEnd,
-      dividerBlockStart: dividerStyle.insetBlockStart,
-      dividerBlockEnd: dividerStyle.insetBlockEnd,
-    };
-  });
-  expect(computed).toEqual({
-    columnGap: "16px",
-    dividerInset: "-8px",
-    dividerBlockStart: "0px",
-    dividerBlockEnd: "0px",
-  });
+  const information = page.locator(".skuup-account-information");
+  await expect(information.getByRole("heading", { name: "qa-account" })).toBeVisible();
+  await expect(information.getByText("Adresse e-mail")).toBeVisible();
+  await expect(information.getByText("Solde actuel de points")).toBeVisible();
+  await expect(information.getByRole("button", { name: "Modifier mes informations" })).toBeVisible();
 });
 
 test("valide le compte anglais et le formulaire de sécurité", async ({
@@ -122,7 +107,7 @@ test("valide le compte anglais et le formulaire de sécurité", async ({
 }) => {
   const passwordRequestMethods = await openPage(page, "en");
   await expect(page.getByRole("heading", { name: "My account" })).toBeVisible();
-  await expect(page.getByText("Manage the extension", { exact: true })).toBeVisible();
+  await expect(page.getByText("Manage the Skkup extension", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Manage" })).toHaveAttribute(
     "href",
     "/dashboard/extension",

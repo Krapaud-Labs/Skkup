@@ -65,10 +65,12 @@ describe('AuthService email change', () => {
     const before = Date.now();
     await service.demanderChangementEmail(userId, ` ${newEmail} `, password);
 
-    const payload = prisma.emailChangeToken.create.mock.calls[0][0].data as {
+    const createArguments = (prisma.emailChangeToken.create.mock.calls as unknown[][])[0]?.[0];
+    const payload = (createArguments as { data: {
       newEmail: string; tokenHash: string; expiresAt: Date;
-    };
-    const sent = mail.send.mock.calls[0][0] as { to: string; text: string };
+    } }).data;
+    const mailArguments = (mail.send.mock.calls as unknown[][])[0]?.[0];
+    const sent = mailArguments as { to: string; text: string };
     const token = sent.text.match(/#token=([a-f0-9]{64})/)?.[1];
     expect(sent.to).toBe(newEmail);
     expect(payload.newEmail).toBe(newEmail);
