@@ -54,16 +54,17 @@ describe('MeService', () => {
   };
 
   let prisma: {
-    user: { findUnique: jest.Mock; update: jest.Mock };
+    user: { findUnique: jest.Mock; update: jest.Mock; count: jest.Mock };
     pointsTransaction: {
       create: jest.Mock;
       findMany: jest.Mock;
       count: jest.Mock;
       groupBy: jest.Mock;
     };
-    scratchCard: { create: jest.Mock; findMany: jest.Mock; count: jest.Mock };
+    scratchCard: { create: jest.Mock; findMany: jest.Mock; count: jest.Mock; groupBy: jest.Mock };
     raffleTicket: { findMany: jest.Mock; count: jest.Mock };
     watchSession: { aggregate: jest.Mock; findMany: jest.Mock };
+    shopPurchase: { count: jest.Mock };
     $queryRaw: jest.Mock;
     $transaction: jest.Mock;
   };
@@ -81,6 +82,7 @@ describe('MeService', () => {
           ...utilisateurDeBase,
           ...args.data,
         })),
+        count: jest.fn().mockResolvedValue(0),
       },
       pointsTransaction: {
         create: jest.fn(),
@@ -96,6 +98,7 @@ describe('MeService', () => {
         })),
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
+        groupBy: jest.fn().mockResolvedValue([]),
       },
       raffleTicket: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -108,6 +111,7 @@ describe('MeService', () => {
         }),
         findMany: jest.fn().mockResolvedValue([]),
       },
+      shopPurchase: { count: jest.fn().mockResolvedValue(0) },
       $queryRaw: jest.fn().mockResolvedValue([{ pg_advisory_xact_lock: '' }]),
       $transaction: jest.fn((cb: (tx: typeof prisma) => unknown) => cb(prisma)),
     };
@@ -141,8 +145,9 @@ describe('MeService', () => {
     const profil = await service.profil('user-1');
 
     expect(profil).not.toHaveProperty('passwordHash');
+    expect(profil).toHaveProperty('pendingEmail', null);
     const [[appel]] = prisma.user.findUnique.mock.calls as Array<
-      [{ where: { id: string }; select: Record<string, boolean> }]
+      [{ where: { id: string }; select: Record<string, unknown> }]
     >;
     expect(appel.where).toEqual({ id: 'user-1' });
     expect(appel.select.passwordHash).toBeUndefined();
@@ -161,6 +166,45 @@ describe('MeService', () => {
     prisma.user.findUnique.mockResolvedValue(null);
 
     await expect(service.profil('user-1')).rejects.toThrow(NotFoundException);
+  });
+
+  it('retourne uniquement les statistiques cumulées de l’utilisateur authentifié', async () => {
+    prisma.user.findUnique.mockResolvedValue({ streakMax: 12 });
+    prisma.watchSession.aggregate.mockResolvedValue({
+      _sum: { dureeValideeSecondes: 7200 },
+      _count: { _all: 3 },
+    });
+    prisma.raffleTicket.count.mockResolvedValue(4);
+    prisma.scratchCard.groupBy.mockResolvedValue([
+      { grattee: false, _count: { _all: 2 } },
+      { grattee: true, _count: { _all: 5 } },
+    ]);
+    prisma.shopPurchase.count.mockResolvedValue(6);
+    prisma.user.count.mockResolvedValue(7);
+
+    await expect(service.resumeCompte('user-1')).resolves.toEqual({
+      validatedWatchSeconds: 7200,
+      validatedWatchSessions: 3,
+      bestStreak: 12,
+      raffleTickets: 4,
+      scratchCardsTotal: 7,
+      scratchCardsScratched: 5,
+      purchases: 6,
+      referrals: 7,
+    });
+    expect(prisma.watchSession.aggregate).toHaveBeenCalledWith({
+      where: { userId: 'user-1', dureeValideeSecondes: { gt: 0 } },
+      _sum: { dureeValideeSecondes: true },
+      _count: { _all: true },
+    });
+    expect(prisma.raffleTicket.count).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+    expect(prisma.scratchCard.groupBy).toHaveBeenCalledWith({
+      by: ['grattee'],
+      where: { userId: 'user-1' },
+      _count: { _all: true },
+    });
+    expect(prisma.shopPurchase.count).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+    expect(prisma.user.count).toHaveBeenCalledWith({ where: { parrainId: 'user-1' } });
   });
 
   it('retourne le résumé dashboard sans données hors utilisateur', async () => {

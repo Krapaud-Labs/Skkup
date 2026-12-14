@@ -47,6 +47,11 @@ export interface ChangementMotDePasse {
   nouveauMotDePasse: string;
 }
 
+export interface DemandeChangementEmail {
+  newEmail: string;
+  currentPassword: string;
+}
+
 export interface DemandeReinitialisationMotDePasse {
   email: string;
 }
@@ -124,6 +129,34 @@ export function changerMotDePasse(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(donnees),
   });
+}
+
+/** Demande le changement d'adresse; l'adresse courante reste active jusqu'à confirmation. */
+export function demanderChangementEmail(donnees: DemandeChangementEmail): Promise<void> {
+  return fetchAuthentifie<void>("/auth/email-change/request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(donnees),
+  });
+}
+
+/** Applique la nouvelle adresse uniquement après réception du lien par e-mail. */
+export function confirmerChangementEmail(token: string): Promise<void> {
+  return requeteApi<void>("/auth/email-change/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+}
+
+/** Renvoie le lien de confirmation à l'adresse en attente. */
+export function renvoyerConfirmationChangementEmail(): Promise<void> {
+  return fetchAuthentifie<void>("/auth/email-change/resend", { method: "POST" });
+}
+
+/** Annule la demande d'adresse en attente sans changer l'adresse courante. */
+export function annulerChangementEmail(): Promise<void> {
+  return fetchAuthentifie<void>("/auth/email-change/cancel", { method: "DELETE" });
 }
 
 /**

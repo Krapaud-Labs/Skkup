@@ -4,12 +4,16 @@ import {
   confirmerAdresseEmail,
   confirmerReinitialisationMotDePasse,
   connexion,
+  confirmerChangementEmail,
+  demanderChangementEmail,
   demanderReinitialisationMotDePasse,
   deconnexion,
   envoyerMessageContact,
   fetchAuthentifie,
   inscription,
   renvoyerVerificationEmail,
+  renvoyerConfirmationChangementEmail,
+  annulerChangementEmail,
 } from "./auth";
 
 /**
@@ -179,6 +183,44 @@ describe("parcours e-mail public", () => {
     const [url, options] = fetchSimule.mock.calls[0];
     expect(url).toContain("/contact");
     expect(JSON.parse(options.body)).toEqual({ name: "Lyra", email: "lyra@example.com", subject: "Question", message: "Bonjour" });
+  });
+});
+
+describe("changement d'adresse e-mail authentifié", () => {
+  test("confirme le nouveau mail avec le jeton reçu par e-mail", async () => {
+    fetchSimule.mockResolvedValue(new Response(null, { status: 204 }));
+
+    await confirmerChangementEmail("opaque-token");
+
+    const [url, options] = fetchSimule.mock.calls[0];
+    expect(url).toContain("/auth/email-change/confirm");
+    expect(options.method).toBe("POST");
+    expect(options.credentials).toBeUndefined();
+    expect(JSON.parse(options.body)).toEqual({ token: "opaque-token" });
+  });
+
+  test("demande le changement avec l'adresse candidate et le mot de passe courant", async () => {
+    fetchSimule.mockResolvedValue(reponseJson({ message: "Confirmation envoyée." }, 202));
+
+    await demanderChangementEmail({ newEmail: "nouveau@example.com", currentPassword: "MotDePasseActuel1" });
+
+    const [url, options] = fetchSimule.mock.calls[0];
+    expect(url).toContain("/auth/email-change/request");
+    expect(options.method).toBe("POST");
+    expect(options.credentials).toBe("include");
+    expect(JSON.parse(options.body)).toEqual({ newEmail: "nouveau@example.com", currentPassword: "MotDePasseActuel1" });
+  });
+
+  test("renvoie le lien et annule la demande avec les verbes définis par le contrat", async () => {
+    fetchSimule.mockResolvedValue(new Response(null, { status: 204 }));
+    await renvoyerConfirmationChangementEmail();
+    await annulerChangementEmail();
+
+    expect(fetchSimule.mock.calls[0][0]).toContain("/auth/email-change/resend");
+    expect(fetchSimule.mock.calls[0][1].method).toBe("POST");
+    expect(fetchSimule.mock.calls[1][0]).toContain("/auth/email-change/cancel");
+    expect(fetchSimule.mock.calls[1][1].method).toBe("DELETE");
+    expect(fetchSimule.mock.calls.every(([, options]) => options.credentials === "include")).toBe(true);
   });
 });
 

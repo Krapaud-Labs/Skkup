@@ -55,6 +55,12 @@ export class MeService {
       select: {
         id: true,
         email: true,
+        emailChangeTokens: {
+          where: { consumedAt: null },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { newEmail: true },
+        },
         pseudo: true,
         role: true,
         soldePoints: true,
@@ -67,7 +73,47 @@ export class MeService {
     if (!utilisateur) {
       throw new NotFoundException('Utilisateur introuvable.');
     }
-    return utilisateur;
+    const { emailChangeTokens, ...profil } = utilisateur;
+    return { ...profil, pendingEmail: emailChangeTokens?.[0]?.newEmail ?? null };
+  }
+
+  /** Statistiques cumulées, lues exclusivement pour le compte authentifié. */
+  async resumeCompte(userId: string) {
+    const [profil, visionnage, tickets, cartes, achats, filleuls] =
+      await Promise.all([
+        this.prisma.user.findUnique({
+          where: { id: userId },
+          select: { streakMax: true },
+        }),
+        this.prisma.watchSession.aggregate({
+          where: { userId, dureeValideeSecondes: { gt: 0 } },
+          _sum: { dureeValideeSecondes: true },
+          _count: { _all: true },
+        }),
+        this.prisma.raffleTicket.count({ where: { userId } }),
+        this.prisma.scratchCard.groupBy({
+          by: ['grattee'],
+          where: { userId },
+          _count: { _all: true },
+        }),
+        this.prisma.shopPurchase.count({ where: { userId } }),
+        this.prisma.user.count({ where: { parrainId: userId } }),
+      ]);
+
+    if (!profil) throw new NotFoundException('Utilisateur introuvable.');
+
+    const cartesGrattees = cartes.find((groupe) => groupe.grattee)?._count._all ?? 0;
+    const cartesTotal = cartes.reduce((total, groupe) => total + groupe._count._all, 0);
+    return {
+      validatedWatchSeconds: visionnage._sum.dureeValideeSecondes ?? 0,
+      validatedWatchSessions: visionnage._count._all,
+      bestStreak: profil.streakMax,
+      raffleTickets: tickets,
+      scratchCardsTotal: cartesTotal,
+      scratchCardsScratched: cartesGrattees,
+      purchases: achats,
+      referrals: filleuls,
+    };
   }
 
   /**
