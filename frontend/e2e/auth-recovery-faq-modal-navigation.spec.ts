@@ -3,22 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 async function prepareHome(page: Page, locale?: 'fr' | 'en') {
   await page.addInitScript((storedLocale) => {
     if (storedLocale) window.localStorage.setItem('skkup-language', storedLocale);
-    const target = window as Window & { __skkupLanguageReady?: boolean };
-    target.__skkupLanguageReady = false;
-    const expectedLocale = storedLocale ?? 'fr';
-    const observer = new MutationObserver((records) => {
-      if (
-        records.some((record) => record.attributeName === 'lang')
-        && document.documentElement.lang === expectedLocale
-      ) {
-        target.__skkupLanguageReady = true;
-        observer.disconnect();
-      }
-    });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   }, locale);
   await page.goto('/', { waitUntil: 'load' });
-  await page.waitForFunction(() => (window as Window & { __skkupLanguageReady?: boolean }).__skkupLanguageReady === true);
+  await page.waitForFunction((expectedLocale) => document.documentElement.dataset.skkupLanguageReady === expectedLocale, locale ?? 'fr');
 }
 
 test('le dialogue de récupération se ferme en revenant à la connexion', async ({ page }) => {

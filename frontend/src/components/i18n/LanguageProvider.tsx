@@ -8,17 +8,23 @@ const Contexte = createContext<ContexteLangue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [langue, setLangue] = useState<Langue>("fr");
+  const [langueInitialisee, setLangueInitialisee] = useState(false);
   useEffect(() => {
     const memorisee = window.localStorage.getItem("skkup-language");
     // Le français reste la langue par défaut du service. L'anglais n'est
     // appliqué qu'après un choix explicite conservé dans le navigateur.
     const langueInitiale = memorisee === "en" || memorisee === "fr" ? memorisee : "fr";
-    queueMicrotask(() => setLangue(langueInitiale));
+    queueMicrotask(() => {
+      setLangue(langueInitiale);
+      setLangueInitialisee(true);
+    });
   }, []);
   useEffect(() => {
+    if (!langueInitialisee) return;
     document.documentElement.lang = langue;
-  }, [langue]);
-  const valeur = useMemo(() => ({ langue, definirLangue: (nouvelle: Langue) => { setLangue(nouvelle); window.localStorage.setItem("skkup-language", nouvelle); document.documentElement.lang = nouvelle; } }), [langue]);
+    document.documentElement.dataset.skkupLanguageReady = langue;
+  }, [langue, langueInitialisee]);
+  const valeur = useMemo(() => ({ langue, definirLangue: (nouvelle: Langue) => { setLangue(nouvelle); window.localStorage.setItem("skkup-language", nouvelle); document.documentElement.lang = nouvelle; document.documentElement.dataset.skkupLanguageReady = nouvelle; } }), [langue]);
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }
 
