@@ -1219,6 +1219,9 @@ règles de mise en page desktop plus spécifiques. Le test ciblé
 `e2e/homepage-account-menu-hit-test.spec.ts` vérifie le hit-test et le clic réel
 sur les liens « Tableau de bord » et « Mon compte » lorsque le menu est ouvert,
 sur desktop et mobile.
+Les routes `/`, `/connexion` et `/inscription` réutilisent la même variante
+`home` de `EnteteVitrine` pour placer le logo et l’action/menu du compte avec
+les mêmes règles CSS; les pages d’authentification ne recopient pas ses valeurs.
 Sur mobile, le panneau du compte est centré sous son déclencheur pour rester
 dans le viewport; le placement desktop reste aligné au bord droit du bouton.
 Le changement de langue de la vitrine est accessible uniquement dans le menu
