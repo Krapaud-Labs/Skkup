@@ -112,9 +112,8 @@ test("valide le compte anglais et le formulaire de sécurité", async ({
     "href",
     "/dashboard/extension",
   );
-  await expect(
-    page.getByRole("heading", { name: "Change your password" }),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Edit account information" }).click();
+  await page.getByRole("button", { name: "Password", exact: true }).click();
   await page.getByLabel("Current password").fill("CurrentPassword123!");
   await page.getByLabel("New password", { exact: true }).fill("NewPassword123!");
   await page.getByLabel("Confirm new password").fill("DifferentPassword123!");

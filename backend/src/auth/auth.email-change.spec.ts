@@ -25,6 +25,12 @@ describe('AuthService email change', () => {
   let mail: { send: jest.Mock };
   let passwordHash: string;
 
+  const firstMockArgument = <T>(mock: jest.Mock): T => {
+    const calls = mock.mock.calls as unknown[][];
+    const firstCall = calls[0];
+    return firstCall?.[0] as T;
+  };
+
   beforeEach(async () => {
     process.env.FRONTEND_PUBLIC_URL = 'http://localhost:3000';
     process.env.NODE_ENV = 'test';
@@ -65,12 +71,10 @@ describe('AuthService email change', () => {
     const before = Date.now();
     await service.demanderChangementEmail(userId, ` ${newEmail} `, password);
 
-    const createArguments = (prisma.emailChangeToken.create.mock.calls as unknown[][])[0]?.[0];
-    const payload = (createArguments as { data: {
+    const payload = firstMockArgument<{ data: {
       newEmail: string; tokenHash: string; expiresAt: Date;
-    } }).data;
-    const mailArguments = (mail.send.mock.calls as unknown[][])[0]?.[0];
-    const sent = mailArguments as { to: string; text: string };
+    } }>(prisma.emailChangeToken.create).data;
+    const sent = firstMockArgument<{ to: string; text: string }>(mail.send);
     const token = sent.text.match(/#token=([a-f0-9]{64})/)?.[1];
     expect(sent.to).toBe(newEmail);
     expect(payload.newEmail).toBe(newEmail);
