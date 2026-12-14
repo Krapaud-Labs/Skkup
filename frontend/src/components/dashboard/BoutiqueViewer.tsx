@@ -311,15 +311,15 @@ export function BoutiqueViewer() {
 
   return (
     <div className="skuup-viewer-page skuup-dashboard-page skuup-shop-page skuup-secondary-dashboard-page skuup-secondary-shop">
-      <section className="skuup-shop-balance" aria-label={t.balance}>
-        <span className="skuup-shop-balance-icon"><SkkupIcon name="points" size={28} /></span>
-        <div><p className="skuup-shop-balance-label">{t.balance}</p>{profileError ? <button className="skuup-button skuup-button-outline" type="button" onClick={rechargerProfil}>{t.retry}</button> : profil ? <p className="skuup-shop-balance-value"><strong>{profil.soldePoints.toLocaleString(anglais ? "en-US" : "fr-FR")}</strong> {t.points}</p> : <p role="status">{anglais ? "Loading balance…" : "Chargement du solde…"}</p>}</div>
-      </section>
-
-
       <div className="skuup-shop-workspace">
         <section className="skuup-shop-catalog" aria-labelledby="shop-catalog-title" aria-label={t.ariaCatalog}>
-          <div className="skuup-viewer-section-heading"><div><h2 id="shop-catalog-title">{t.catalog}</h2><p>{t.catalogDescription}</p></div></div>
+          <div className="skuup-viewer-section-heading skuup-shop-catalog-heading">
+            <div><h2 id="shop-catalog-title">{t.catalog}</h2><p>{t.catalogDescription}</p></div>
+            <section className="skuup-shop-balance skuup-shop-catalog-balance" aria-label={t.balance}>
+              <span className="skuup-shop-balance-icon"><SkkupIcon name="points" size={28} /></span>
+              <div><p className="skuup-shop-balance-label">{t.balance}</p>{profileError ? <button className="skuup-button skuup-button-outline" type="button" onClick={rechargerProfil}>{t.retry}</button> : profil ? <p className="skuup-shop-balance-value"><strong>{profil.soldePoints.toLocaleString(anglais ? "en-US" : "fr-FR")}</strong> {t.points}</p> : <p role="status">{anglais ? "Loading balance…" : "Chargement du solde…"}</p>}</div>
+            </section>
+          </div>
           <div className="skuup-shop-catalog-content" tabIndex={0}>
             {catalogError && <div className="skuup-shop-state skuup-shop-state-error"><button className="skuup-button skuup-button-outline" type="button" onClick={() => void chargerCatalogue(catalogPage)}>{t.retry}</button></div>}
             {catalogLoading && items.length === 0 ? <p className="skuup-shop-state" role="status">{t.loadingCatalog}</p> : !catalogError && guaranteedItems.length === 0 ? <p className="skuup-shop-state">{t.empty}</p> : null}

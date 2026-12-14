@@ -16,7 +16,7 @@
   box-sizing: border-box;
   display: grid;
   block-size: auto;
-  grid-template-rows: minmax(3.55rem, auto) clamp(4.7rem, 9vh, 6rem) minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.7fr) minmax(0, 1fr);
   row-gap: var(--dashboard-page-row-gap);
   column-gap: var(--dashboard-page-column-gap);
   min-inline-size: 0;
@@ -28,10 +28,9 @@
   font-size: var(--dashboard-type-body);
 }
 @media (min-width: 901px) {
-  .skuup-secondary-shop { grid-template-rows: 0 minmax(4.7rem, 6rem) minmax(0, 1.7fr) minmax(0, 1fr); align-content: stretch; }
-  .skuup-secondary-shop > .skuup-shop-balance { grid-row: 2;}
-  .skuup-secondary-shop > .skuup-shop-workspace { grid-row: 3;}
-  .skuup-secondary-shop > .skuup-shop-history { grid-row: 4;}
+  .skuup-secondary-shop { grid-template-rows: minmax(0, 1.7fr) minmax(0, 1fr); align-content: stretch; }
+  .skuup-secondary-shop > .skuup-shop-workspace { grid-row: 1;}
+  .skuup-secondary-shop > .skuup-shop-history { grid-row: 2;}
 }
 
 /* The workspace itself stays structural; its two child panels own the surfaces. */
@@ -66,6 +65,26 @@
   align-items: center;
   gap: clamp(.8rem, 1.3vw, 1.25rem);
   padding: .65rem clamp(.9rem, 1.7vw, 1.5rem);}
+.skuup-secondary-shop .skuup-shop-catalog-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(.5rem, 1.2vw, 1rem);
+}
+.skuup-secondary-shop .skuup-shop-catalog-heading > div { min-inline-size: 0; }
+.skuup-secondary-shop .skuup-shop-catalog-balance {
+  min-block-size: 0;
+  gap: .45rem;
+  padding: .15rem .25rem;
+}
+.skuup-secondary-shop .skuup-shop-catalog-balance .skuup-shop-balance-icon {
+  inline-size: 2rem;
+  block-size: 2rem;
+  flex-basis: 2rem;
+}
+.skuup-secondary-shop .skuup-shop-catalog-balance .skuup-shop-balance-label { font-size: .7rem; }
+.skuup-secondary-shop .skuup-shop-catalog-balance .skuup-shop-balance-value { font-size: .78rem; white-space: nowrap; }
+.skuup-secondary-shop .skuup-shop-catalog-balance .skuup-shop-balance-value strong { font-size: 1.1rem; }
 .skuup-secondary-shop .skuup-shop-balance-icon { display: grid; inline-size: 3.25rem; block-size: 3.25rem; flex: 0 0 3.25rem; place-items: center;}
 .skuup-secondary-shop .skuup-shop-balance-icon :is(svg, img) { inline-size: 100%; block-size: 100%; object-fit: contain; }
 .skuup-secondary-shop .skuup-kicker { color: #deb3ff; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
@@ -195,7 +214,6 @@
     overflow: visible;
     padding: .8rem;
   }
-  .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-secondary-shop > .skuup-shop-balance { flex: 0 0 auto; }
   .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-secondary-shop > .skuup-shop-workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -258,6 +276,8 @@
   .skuup-secondary-shop .skuup-shop-catalog,
   .skuup-secondary-shop .skuup-shop-detail { gap: .35rem; padding: .55rem; }
   .skuup-secondary-shop :is(.skuup-shop-catalog, .skuup-shop-detail) > .skuup-viewer-section-heading { align-items: flex-start; }
+  .skuup-secondary-shop .skuup-shop-catalog-heading { align-items: center; }
+  .skuup-secondary-shop .skuup-shop-catalog-balance { flex: 0 0 auto; }
   .skuup-secondary-shop :is(.skuup-shop-catalog, .skuup-shop-detail) .skuup-viewer-section-heading h2 { font-size: 1rem; line-height: 1.12; }
   .skuup-secondary-shop :is(.skuup-shop-catalog, .skuup-shop-detail) .skuup-viewer-section-heading p { font-size: .72rem; line-height: 1.2; }
   .skuup-secondary-shop .skuup-shop-history-heading {
