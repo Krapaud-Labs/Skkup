@@ -21,7 +21,7 @@ describe('AuthService email change', () => {
       findUnique: AsyncMock;
       updateMany: AsyncMock<{ count: number }>;
     };
-    $transaction: jest.Mock<unknown, [(callback: (tx: unknown) => unknown)]>;
+    $transaction: jest.Mock<unknown, [callback: (tx: unknown) => unknown]>;
   };
   let mail: { send: AsyncMock<void> };
   let passwordHash: string;
@@ -49,7 +49,7 @@ describe('AuthService email change', () => {
         findUnique: jest.fn<Promise<unknown>, unknown[]>(),
         updateMany: jest.fn<Promise<{ count: number }>, unknown[]>().mockResolvedValue({ count: 1 }),
       },
-      $transaction: jest.fn<unknown, [(callback: (tx: unknown) => unknown)]>((callback) =>
+      $transaction: jest.fn<unknown, [callback: (tx: unknown) => unknown]>((callback) =>
         callback(prisma),
       ),
     };
