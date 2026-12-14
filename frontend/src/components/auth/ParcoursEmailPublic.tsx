@@ -153,9 +153,10 @@ export function ParcoursEmailPublic({ mode, presentation = "page" }: { mode: Mod
   const resetDansDialogue = presentation === "dialog" && mode === "mot-de-passe-oublie";
   const EnveloppeParcours = resetDansDialogue ? "div" : CarteGlow;
   const classeEnveloppeParcours = resetDansDialogue ? "skuup-reset-dialog-content" : "skuup-auth-card";
+  const classeConteneurParcours = resetDansDialogue ? "skuup-vitrine--dialog-reset" : "";
 
   return (
-    <ConteneurParcours className={`skuup-vitrine flex flex-col ${presentation === "page" ? "min-h-svh" : "min-h-0"}`}>
+    <ConteneurParcours className={`skuup-vitrine ${classeConteneurParcours} flex flex-col ${presentation === "page" ? "min-h-svh" : "min-h-0"}`}>
       {presentation === "page" && <EnteteVitrine actionHref="/connexion" actionLabel={t.signin} />}
       <section className={`skuup-mail-page flex ${resetDansDialogue ? "skuup-mail-page--dialog-reset" : ""} ${presentation === "page" ? "flex-1" : "min-h-0"} items-center`}>
         <EnveloppeParcours className={classeEnveloppeParcours}>

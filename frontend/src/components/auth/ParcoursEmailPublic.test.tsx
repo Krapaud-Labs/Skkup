@@ -30,6 +30,7 @@ describe("ParcoursEmailPublic", () => {
     const { container, rerender } = render(<ParcoursEmailPublic mode="mot-de-passe-oublie" presentation="dialog" />);
 
     expect(container.querySelector(".skuup-reset-dialog-content")).toBeTruthy();
+    expect(container.querySelector(".skuup-vitrine--dialog-reset")).toBeTruthy();
     expect(container.querySelector(".skuup-auth-card")).toBeNull();
     expect(container.querySelector(".skuup-card")).toBeNull();
     expect(screen.getByLabelText("Adresse e-mail")).toBeTruthy();
@@ -37,6 +38,7 @@ describe("ParcoursEmailPublic", () => {
     rerender(<ParcoursEmailPublic mode="mot-de-passe-oublie" presentation="page" />);
 
     expect(container.querySelector(".skuup-reset-dialog-content")).toBeNull();
+    expect(container.querySelector(".skuup-vitrine--dialog-reset")).toBeNull();
     expect(container.querySelector(".skuup-auth-card")).toBeTruthy();
     expect(container.querySelector(".skuup-card")).toBeTruthy();
   });

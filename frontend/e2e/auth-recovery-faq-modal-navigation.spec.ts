@@ -18,6 +18,7 @@ test('le dialogue de récupération se ferme en revenant à la connexion', async
   await expect(resetDialog).toHaveClass(/max-w-2xl/);
   await expect(resetDialog.locator('.skuup-reset-dialog-content')).toBeVisible();
   await expect(resetDialog.locator('.skuup-card')).toHaveCount(0);
+  await expect(resetDialog.locator('.skuup-vitrine--dialog-reset')).toHaveCSS('min-height', '0px');
   const viewport = page.viewportSize();
   const dimensions = await resetDialog.evaluate((element) => {
     const { x, y, width, height, right, bottom } = element.getBoundingClientRect();
@@ -113,10 +114,24 @@ test('les modales FAQ et récupération suivent la langue anglaise, y compris à
   expect(await faqDialog.evaluate((dialog) => dialog.scrollTop)).toBeGreaterThan(0);
 
   await prepareRoute(page, '/connexion', 'en');
+  await page.setViewportSize({ width: 320, height: 360 });
   await page.getByRole('link', { name: 'Forgot your password?' }).click();
   await expect(page).toHaveURL(/\/mot-de-passe-oublie$/);
-  await expect(page.getByRole('dialog', { name: 'Forgot password' })).toBeVisible();
+  const resetDialog = page.getByRole('dialog', { name: 'Forgot password' });
+  await expect(resetDialog).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Forgot password' })).toBeVisible();
   await expect(page.getByLabel('Email address')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Close' })).toBeVisible();
+  const resetGeometry = await resetDialog.evaluate((dialog) => ({
+    dialogWidth: dialog.getBoundingClientRect().width,
+    viewportWidth: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    clientHeight: dialog.clientHeight,
+    scrollHeight: dialog.scrollHeight,
+  }));
+  expect(resetGeometry.dialogWidth).toBeLessThanOrEqual(resetGeometry.viewportWidth);
+  expect(resetGeometry.documentWidth).toBeLessThanOrEqual(resetGeometry.viewportWidth);
+  expect(resetGeometry.scrollHeight).toBeGreaterThan(resetGeometry.clientHeight);
+  await resetDialog.evaluate((dialog) => { dialog.scrollTop = 40; });
+  expect(await resetDialog.evaluate((dialog) => dialog.scrollTop)).toBeGreaterThan(0);
 });
