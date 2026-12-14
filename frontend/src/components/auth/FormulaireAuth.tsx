@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BoutonCTA } from "@/components/ui/BoutonCTA";
@@ -11,6 +11,8 @@ import { connexion, inscription } from "@/lib/auth";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { ReglementVitrineDocument } from "@/components/legal/ReglementVitrineModal";
 import { PopupAuth } from "@/components/auth/PopupAuth";
+import { ParcoursEmailPublic } from "@/components/auth/ParcoursEmailPublic";
+import { PublicRouteModal } from "@/components/navigation/PublicRouteModal";
 
 /**
  * Formulaire partagé entre la connexion et l'inscription : les deux pages
@@ -57,6 +59,8 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
   const [reglementAccepte, setReglementAccepte] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
+  const [recuperationOuverte, setRecuperationOuverte] = useState(false);
+  const fermerRecuperation = useCallback(() => setRecuperationOuverte(false), []);
 
   useEffect(() => {
     if (mode !== "inscription" || reglementAccepte) return;
@@ -233,9 +237,9 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
             </div>
           )}
           {mode === "connexion" && (
-            <Link href="/mot-de-passe-oublie" className="self-end text-xs font-semibold text-accent-cta hover:underline">
+            <button type="button" onClick={() => setRecuperationOuverte(true)} className="self-end text-xs font-semibold text-accent-cta hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-fuchsia-300 focus-visible:outline-offset-2">
               {estAnglais ? "Forgot your password?" : "Mot de passe oublié ?"}
-            </Link>
+            </button>
           )}
         </div>
 
@@ -278,6 +282,11 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
         </Link>
       </p>
     </CarteGlow>
+    {mode === "connexion" && recuperationOuverte && (
+      <PublicRouteModal title={estAnglais ? "Forgot password" : "Mot de passe oublié"} size="compact" onClose={fermerRecuperation}>
+        <ParcoursEmailPublic mode="mot-de-passe-oublie" presentation="dialog" onReturnToLogin={fermerRecuperation} />
+      </PublicRouteModal>
+    )}
     {erreur && <PopupAuth titre={estAnglais ? "Unable to continue" : "Action impossible"} message={erreur} type="error" bouton={estAnglais ? "Close" : "Fermer"} onFermer={() => setErreur(null)} />}
     </>
   );

@@ -8,13 +8,14 @@ async function prepareRoute(page: Page, url: string, locale: 'fr' | 'en' = 'fr')
   await page.waitForFunction((expectedLocale) => document.documentElement.dataset.skkupLanguageReady === expectedLocale, locale);
 }
 
-test('le dialogue de récupération se ferme en revenant à la connexion', async ({ page }, testInfo) => {
+test('le dialogue de récupération s’ouvre en place et se ferme sans navigation', async ({ page }, testInfo) => {
   await prepareRoute(page, '/connexion');
-  const resetTrigger = page.getByRole('link', { name: 'Mot de passe oublié ?' });
+  const resetTrigger = page.getByRole('button', { name: 'Mot de passe oublié ?' });
   await resetTrigger.click();
-  await expect(page).toHaveURL(/\/mot-de-passe-oublie$/);
+  await expect(page).toHaveURL(/\/connexion$/);
   const resetDialog = page.getByRole('dialog', { name: 'Mot de passe oublié' });
   await expect(resetDialog).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(resetDialog).toHaveClass(/max-w-2xl/);
   await expect(resetDialog.locator('.skuup-reset-dialog-content')).toBeVisible();
   await expect(resetDialog.locator('.skuup-card')).toHaveCount(0);
@@ -31,6 +32,17 @@ test('le dialogue de récupération se ferme en revenant à la connexion', async
   expect(dimensions.documentWidth).toBeLessThanOrEqual(viewport?.width ?? 0);
   await resetDialog.screenshot({ path: testInfo.outputPath('forgot-password-modal.png') });
   await expect(page.getByRole('main')).toHaveCount(1);
+  const resetHeading = page.getByRole('heading', { name: 'Mot de passe oublié', exact: true });
+  await expect(resetHeading).toHaveCount(1);
+  await expect(resetDialog.getByRole('heading', { name: 'Mot de passe oublié', exact: true })).toHaveCount(1);
+
+  await page.getByRole('link', { name: 'Retour à la connexion' }).click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(resetTrigger).toBeFocused();
+
+  await resetTrigger.click();
+  await expect(page.getByRole('dialog', { name: 'Mot de passe oublié' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Fermer' }).click();
   await expect(page).toHaveURL(/\/connexion$/);
@@ -115,10 +127,11 @@ test('les modales FAQ et récupération suivent la langue anglaise, y compris à
 
   await prepareRoute(page, '/connexion', 'en');
   await page.setViewportSize({ width: 320, height: 360 });
-  await page.getByRole('link', { name: 'Forgot your password?' }).click();
-  await expect(page).toHaveURL(/\/mot-de-passe-oublie$/);
+  await page.getByRole('button', { name: 'Forgot your password?' }).click();
+  await expect(page).toHaveURL(/\/connexion$/);
   const resetDialog = page.getByRole('dialog', { name: 'Forgot password' });
   await expect(resetDialog).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'Forgot password' })).toBeVisible();
   await expect(page.getByLabel('Email address')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Close' })).toBeVisible();

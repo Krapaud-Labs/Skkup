@@ -35,13 +35,14 @@ donc en français jusqu'à la mise en place d'une architecture URL localisée.
 La validation Search Console, les métriques de performance réelles et la
 soumission externe restent hors du contrôle du build.
 
-Les parcours « Mot de passe oublié » et FAQ s’ouvrent en modale lors d’une
-navigation interne. Leurs URL (`/mot-de-passe-oublie` et `/faq`) restent
-accessibles directement et au rechargement comme des pages complètes. Les
-modales sont des routes interceptées Next.js: l’historique navigateur ferme ou
-rouvre la modale avec Précédent/Suivant. La FAQ conserve son canonical,
-OpenGraph et ses données structurées sur l’accès direct; la récupération de mot
-de passe reste `noindex` et conserve sa réponse neutre quel que soit le compte.
+Depuis `/connexion`, « Mot de passe oublié » s’ouvre en place dans une modale
+accessible: l’URL reste `/connexion`, et la page de récupération n’est pas
+rendue en parallèle. La route `/mot-de-passe-oublie` reste accessible
+directement et après rechargement comme une page complète. La FAQ reste une
+route interceptée Next.js; Précédent/Suivant ferme ou rouvre sa modale. La FAQ
+conserve son canonical, OpenGraph et ses données structurées sur l’accès direct;
+la récupération de mot de passe reste `noindex` et conserve sa réponse neutre
+quel que soit le compte.
 Le dialogue bloque le défilement de fond, garde le focus au clavier et se ferme
 avec Échap, le bouton fermer ou un clic sur le fond.
 Dans la modale de récupération, le dialogue épouse le formulaire sans carte
@@ -599,9 +600,10 @@ le chargement du tableau de bord.
 Le contrat complet est décrit dans `docs/04-api-contract.md`.
 
 Les parcours email sont accessibles sur `/verifier-email` et
-`/reinitialiser-mot-de-passe`; la page `/mot-de-passe-oublie` permet de demander
-le lien de récupération et est reliée au formulaire de connexion. Les pages
-utilisent les endpoints existants `POST /auth/email-verification/confirm`,
+`/reinitialiser-mot-de-passe`; le formulaire `/connexion` ouvre la demande de
+lien de récupération dans une modale sans changer d’URL. La route
+`/mot-de-passe-oublie` sert toujours le parcours complet en accès direct. Les
+pages utilisent les endpoints existants `POST /auth/email-verification/confirm`,
 `POST /auth/email-verification/resend`, `POST /auth/password-reset/request`
 et `POST /auth/password-reset/confirm`. La demande de réinitialisation affiche
 une réponse neutre quelle que soit l'existence du compte. Le renvoi du lien de
