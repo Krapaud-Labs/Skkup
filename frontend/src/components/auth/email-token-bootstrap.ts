@@ -1,6 +1,6 @@
 export const EMAIL_TOKEN_BOOTSTRAP = `(() => {
   const path = window.location.pathname;
-  if (path !== "/verifier-email" && path !== "/reinitialiser-mot-de-passe") return;
+  if (path !== "/verifier-email" && path !== "/reinitialiser-mot-de-passe" && path !== "/confirmer-changement-email") return;
   const fragment = window.location.hash;
   if (!fragment) return;
   const raw = fragment.slice(1);

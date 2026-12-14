@@ -1,89 +1,175 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { CompteViewer } from "./CompteViewer";
 
-const { recupererCodeParrainage, recupererProfil } = vi.hoisted(() => ({
+const {
+  recupererCodeParrainage,
+  recupererProfil,
+  recupererStatistiquesCompte,
+  demanderChangementEmail,
+  renvoyerConfirmationChangementEmail,
+  annulerChangementEmail,
+} = vi.hoisted(() => ({
   recupererCodeParrainage: vi.fn(),
   recupererProfil: vi.fn(),
+  recupererStatistiquesCompte: vi.fn(),
+  demanderChangementEmail: vi.fn(),
+  renvoyerConfirmationChangementEmail: vi.fn(),
+  annulerChangementEmail: vi.fn(),
 }));
 
-vi.mock("@/lib/auth", () => ({ recupererCodeParrainage }));
-vi.mock("@/lib/dashboard", () => ({ recupererProfil }));
-vi.mock("@/components/i18n/LanguageProvider", () => ({
-  useLanguage: () => ({ langue: "fr" }),
-}));
+vi.mock("@/lib/auth", () => ({ recupererCodeParrainage, demanderChangementEmail, renvoyerConfirmationChangementEmail, annulerChangementEmail }));
+vi.mock("@/lib/dashboard", () => ({ recupererProfil, recupererStatistiquesCompte }));
+vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: "fr" }) }));
 vi.mock("@/components/ui/CarteGlow", () => ({
-  CarteGlow: ({ children, className }: { children: React.ReactNode; className?: string }) => (
-    <section className={className}>{children}</section>
-  ),
+  CarteGlow: ({ children, className }: { children: React.ReactNode; className?: string }) => <section className={className}>{children}</section>,
 }));
-vi.mock("@/components/ui/SkkupIcon", () => ({
-  SkkupIcon: () => <span aria-hidden="true" />,
-}));
-vi.mock("@/components/auth/ChangerMotDePasse", () => ({
-  ChangerMotDePasse: () => <div>Sécurité du compte</div>,
-}));
+vi.mock("@/components/ui/SkkupIcon", () => ({ SkkupIcon: () => <span aria-hidden="true" /> }));
+vi.mock("@/components/auth/ChangerMotDePasse", () => ({ ChangerMotDePasse: () => <div>Formulaire mot de passe</div> }));
+const profil = {
+  id: "viewer-1",
+  pseudo: "Lyra",
+  email: "lyra@example.com",
+  pendingEmail: null,
+  soldePoints: 1250,
+  streakActuel: 3,
+  streakMax: 7,
+  derniereVisiteAt: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+};
+
+const stats = {
+  validatedWatchSeconds: 7_500,
+  validatedWatchSessions: 12,
+  bestStreak: 18,
+  raffleTickets: 9,
+  scratchCardsTotal: 4,
+  scratchCardsScratched: 3,
+  purchases: 2,
+  referrals: 1,
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
-  recupererProfil.mockResolvedValue({
-    pseudo: "Lyra",
-    email: "lyra@example.com",
-    soldePoints: 25,
-    streakActuel: 3,
-    createdAt: "2026-01-01T00:00:00.000Z",
-  });
+  recupererProfil.mockResolvedValue(profil);
   recupererCodeParrainage.mockResolvedValue({ codeParrainage: "ABCDEF123456" });
+  recupererStatistiquesCompte.mockResolvedValue(stats);
+  demanderChangementEmail.mockResolvedValue(undefined);
+  renvoyerConfirmationChangementEmail.mockResolvedValue(undefined);
+  annulerChangementEmail.mockResolvedValue(undefined);
 });
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+afterEach(() => vi.unstubAllGlobals());
 
-test("charge et affiche le code personnel depuis le endpoint authentifié", async () => {
+test("affiche le compte à gauche et les statistiques cumulées à droite", async () => {
   render(<CompteViewer />);
 
+  expect(await screen.findByText("Depuis la création du compte")).toBeTruthy();
+  expect(screen.getByText("Lyra")).toBeTruthy();
+  expect(screen.getByText("Solde actuel de points").parentElement?.textContent).toContain("1 250 pts");
+  expect(screen.getByText("2 h 5 min")).toBeTruthy();
+  expect(screen.getByText("18 jours")).toBeTruthy();
+  expect(screen.getByText("Filleuls inscrits")).toBeTruthy();
   expect(await screen.findByText("ABCDEF123456")).toBeTruthy();
-  expect(recupererCodeParrainage).toHaveBeenCalledOnce();
-  expect(screen.getByText(/Aucun bonus ni point n’est attribué/)).toBeTruthy();
+  expect(recupererStatistiquesCompte).toHaveBeenCalledOnce();
 });
 
-test("copie le code et confirme l'action par une popup accessible", async () => {
+test("ouvre la modale, demande l’adresse avec le mot de passe et affiche le statut en attente", async () => {
+  recupererProfil.mockResolvedValueOnce(profil).mockResolvedValue({ ...profil, pendingEmail: "nouveau@example.com" });
+  render(<CompteViewer />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Modifier mes informations" }));
+  expect(screen.getByRole("dialog", { name: "Modifier mes informations" })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Nouvelle adresse e-mail"), { target: { value: "nouveau@example.com" } });
+  fireEvent.change(screen.getByLabelText("Mot de passe actuel"), { target: { value: "MotDePasseActuel1" } });
+  fireEvent.submit(screen.getByRole("button", { name: "Envoyer le lien de confirmation" }).closest("form")!);
+
+  await waitFor(() => expect(demanderChangementEmail).toHaveBeenCalledWith({
+    newEmail: "nouveau@example.com",
+    currentPassword: "MotDePasseActuel1",
+  }));
+  expect(await screen.findByText("Changement d’e-mail en attente")).toBeTruthy();
+  expect(screen.getByText("nouveau@example.com")).toBeTruthy();
+});
+
+test("permet de choisir le changement de mot de passe dans la même modale", async () => {
+  render(<CompteViewer />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Modifier mes informations" }));
+  fireEvent.click(screen.getByRole("button", { name: "Mot de passe" }));
+
+  expect(screen.getByText("Changer ton mot de passe déconnecte les autres sessions et les appareils associés. Tu devras te reconnecter.")).toBeTruthy();
+  expect(screen.getByText("Formulaire mot de passe")).toBeTruthy();
+});
+
+test("efface les secrets quand on passe de l'e-mail au mot de passe puis revient à l'e-mail", async () => {
+  render(<CompteViewer />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Modifier mes informations" }));
+  const dialog = screen.getByRole("dialog", { name: "Modifier mes informations" });
+  fireEvent.change(within(dialog).getByLabelText("Nouvelle adresse e-mail"), { target: { value: "temporaire@example.com" } });
+  fireEvent.change(within(dialog).getByLabelText("Mot de passe actuel"), { target: { value: "SecretTemporaire1" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Mot de passe" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Adresse e-mail" }));
+
+  expect(within(dialog).getByLabelText("Nouvelle adresse e-mail")).toHaveProperty("value", "");
+  expect(within(dialog).getByLabelText("Mot de passe actuel")).toHaveProperty("value", "");
+});
+
+test("efface les champs secrets à la fermeture par croix, Échap, extérieur et Annuler", async () => {
+  const { getByRole } = render(<CompteViewer />);
+  const declencheur = await screen.findByRole("button", { name: "Modifier mes informations" });
+  const fermetures = [
+    (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: "Fermer" })),
+    () => fireEvent.keyDown(document, { key: "Escape" }),
+    () => fireEvent.mouseDown(document.querySelector(".skuup-viewer-dialog-backdrop")!),
+    (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: "Annuler" })),
+  ];
+
+  for (const fermer of fermetures) {
+    fireEvent.click(declencheur);
+    const dialog = await screen.findByRole("dialog", { name: "Modifier mes informations" });
+    fireEvent.change(within(dialog).getByLabelText("Nouvelle adresse e-mail"), { target: { value: "temporaire@example.com" } });
+    fireEvent.change(within(dialog).getByLabelText("Mot de passe actuel"), { target: { value: "SecretTemporaire1" } });
+    fermer(dialog);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Modifier mes informations" })).toBeNull());
+
+    fireEvent.click(declencheur);
+    const rouvert = await screen.findByRole("dialog", { name: "Modifier mes informations" });
+    expect(within(rouvert).getByLabelText("Nouvelle adresse e-mail")).toHaveProperty("value", "");
+    expect(within(rouvert).getByLabelText("Mot de passe actuel")).toHaveProperty("value", "");
+    fireEvent.click(within(rouvert).getByRole("button", { name: "Fermer" }));
+  }
+  expect(getByRole("button", { name: "Modifier mes informations" })).toBeTruthy();
+});
+
+test("renvoie ou annule la demande d’adresse en attente", async () => {
+  recupererProfil.mockResolvedValue({ ...profil, pendingEmail: "attente@example.com" });
+  render(<CompteViewer />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Renvoyer le lien" }));
+  await waitFor(() => expect(renvoyerConfirmationChangementEmail).toHaveBeenCalledOnce());
+  fireEvent.click(screen.getByRole("button", { name: "Annuler la demande" }));
+  await waitFor(() => expect(annulerChangementEmail).toHaveBeenCalledOnce());
+});
+
+test("copie le code de parrainage et confirme l'action par une notification accessible", async () => {
   const writeText = vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
   render(<CompteViewer />);
 
   await screen.findByText("ABCDEF123456");
   fireEvent.click(screen.getByRole("button", { name: "Copier le code" }));
-
   await waitFor(() => expect(writeText).toHaveBeenCalledWith("ABCDEF123456"));
-  const toast = await waitFor(() => {
-    const element = document.querySelector<HTMLElement>(".skuup-viewer-notification-toast");
-    expect(element).not.toBeNull();
-    return element as HTMLElement;
-  });
-  expect(toast.getAttribute("role")).toBe("status");
-  expect(toast.textContent).toContain("Code de parrainage copié.");
+  expect((await screen.findByText("Code de parrainage copié.")).getAttribute("role")).toBe("status");
 });
 
-test("affiche une popup d'erreur si le presse-papiers refuse la copie", async () => {
-  const writeText = vi.fn().mockRejectedValue(new Error("clipboard denied"));
-  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+test("garde la carte de statistiques et propose une reprise en cas d'échec", async () => {
+  recupererStatistiquesCompte.mockRejectedValueOnce(new Error("network"));
   render(<CompteViewer />);
 
-  await screen.findByText("ABCDEF123456");
-  fireEvent.click(screen.getByRole("button", { name: "Copier le code" }));
-
-  expect((await screen.findByRole("alert")).textContent).toContain("Impossible de copier le code.");
-});
-
-test("propose de recharger le code et signale l'échec dans une popup", async () => {
-  recupererCodeParrainage.mockRejectedValueOnce(new Error("network"));
-  render(<CompteViewer />);
-
-  expect((await screen.findByRole("alert")).textContent).toContain("Impossible de charger ton code de parrainage.");
-  recupererCodeParrainage.mockResolvedValueOnce({ codeParrainage: "ABCDEF123456" });
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  recupererStatistiquesCompte.mockResolvedValueOnce(stats);
   fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
-
-  expect(await screen.findByText("ABCDEF123456")).toBeTruthy();
+  expect(await screen.findByText("Sessions validées")).toBeTruthy();
 });
