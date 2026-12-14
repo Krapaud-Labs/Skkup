@@ -44,6 +44,8 @@ OpenGraph et ses données structurées sur l’accès direct; la récupération 
 de passe reste `noindex` et conserve sa réponse neutre quel que soit le compte.
 Le dialogue bloque le défilement de fond, garde le focus au clavier et se ferme
 avec Échap, le bouton fermer ou un clic sur le fond.
+Dans la modale de récupération, le dialogue épouse le formulaire sans carte
+lumineuse intérieure; l’accès direct à la page conserve son habillage habituel.
 
 ## Design system
 

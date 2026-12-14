@@ -6,6 +6,14 @@ const authCss = readFileSync(resolve(process.cwd(), "src/app/auth/auth-pages.css
 const publicRulesComponent = readFileSync(resolve(process.cwd(), "src/components/legal/ReglementVitrineModal.tsx"), "utf8");
 const registrationFormComponent = readFileSync(resolve(process.cwd(), "src/components/auth/FormulaireAuth.tsx"), "utf8");
 
+test("scopes the compact vitrine reset styles to its intercepted dialog", () => {
+  const resetDialogStyles = authCss.match(/\.skuup-vitrine\.skuup-vitrine--dialog-reset \{([^}]*)\}/)?.[1] ?? "";
+  expect(resetDialogStyles).toContain("min-height: 0");
+  expect(resetDialogStyles).toContain("height: auto");
+  expect(resetDialogStyles).toContain("overflow: visible");
+  expect(authCss).not.toContain(".skuup-vitrine { min-height: 0");
+});
+
 test("only the registration rules document removes its inner violet panel background", () => {
   expect(authCss).toContain(".skuup-auth-rules-dialog .skuup-auth-rules-scroll .skuup-vitrine-rules-content { background: transparent; }");
   expect(registrationFormComponent).toContain('className="skuup-auth-rules-dialog flex');

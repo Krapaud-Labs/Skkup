@@ -150,12 +150,16 @@ export function ParcoursEmailPublic({ mode, presentation = "page" }: { mode: Mod
   const description = mode === "mot-de-passe-oublie" ? t.textForgot : mode === "reinitialiser-mot-de-passe" ? t.textReset : mode === "verifier-email" ? t.textVerify : mode === "confirmer-changement-email" ? t.textEmailChange : t.textContact;
   const envoyer = mode === "contact" ? t.send : t.submit;
   const ConteneurParcours = presentation === "page" ? "main" : "div";
+  const resetDansDialogue = presentation === "dialog" && mode === "mot-de-passe-oublie";
+  const EnveloppeParcours = resetDansDialogue ? "div" : CarteGlow;
+  const classeEnveloppeParcours = resetDansDialogue ? "skuup-reset-dialog-content" : "skuup-auth-card";
+  const classeConteneurParcours = resetDansDialogue ? "skuup-vitrine--dialog-reset" : "";
 
   return (
-    <ConteneurParcours className={`skuup-vitrine flex flex-col ${presentation === "page" ? "min-h-svh" : "min-h-0"}`}>
+    <ConteneurParcours className={`skuup-vitrine ${classeConteneurParcours} flex flex-col ${presentation === "page" ? "min-h-svh" : "min-h-0"}`}>
       {presentation === "page" && <EnteteVitrine actionHref="/connexion" actionLabel={t.signin} />}
-      <section className={`skuup-mail-page flex ${presentation === "page" ? "flex-1" : "min-h-0"} items-center`}>
-        <CarteGlow className="skuup-auth-card">
+      <section className={`skuup-mail-page flex ${resetDansDialogue ? "skuup-mail-page--dialog-reset" : ""} ${presentation === "page" ? "flex-1" : "min-h-0"} items-center`}>
+        <EnveloppeParcours className={classeEnveloppeParcours}>
           <h1 className="text-3xl font-extrabold text-foreground">{titre}</h1>
           <p className="mt-2 text-sm leading-6 text-foreground-muted">{description}</p>
 
@@ -183,7 +187,7 @@ export function ParcoursEmailPublic({ mode, presentation = "page" }: { mode: Mod
               <Link href="/connexion" className="text-center text-sm font-semibold text-accent-cta hover:underline">{mode === "mot-de-passe-oublie" ? t.returnSignin : t.back}</Link>
             </form>
           )}
-        </CarteGlow>
+        </EnveloppeParcours>
       </section>
       {popup && <PopupAuth titre={popup.titre} message={popup.message} type={popup.erreur ? "error" : "success"} bouton={t.popupOk} onFermer={() => { const action = popup.action; setPopup(null); action?.(); }} boutonSecondaire={popup.boutonSecondaire} onActionSecondaire={popup.actionSecondaire ? () => { const action = popup.actionSecondaire; setPopup(null); action?.(); } : undefined} />}
     </ConteneurParcours>

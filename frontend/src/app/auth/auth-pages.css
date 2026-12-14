@@ -53,6 +53,9 @@
 .skuup-auth-popup-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; margin-top: 1.5rem; }
 .skuup-mail-page { width: min(100% - 2rem, 40rem); margin: auto; padding-block: 2rem; }
 .skuup-mail-page .skuup-auth-card { width: 100%; max-width: none; }
+.skuup-vitrine.skuup-vitrine--dialog-reset { min-height: 0; height: auto; overflow: visible; }
+.skuup-mail-page--dialog-reset { padding-block: 1rem; }
+.skuup-reset-dialog-content { width: 100%; padding: 3.5rem 1.5rem 1.5rem; }
 .skuup-mail-page textarea { min-height: 9rem; resize: vertical; }
 @media (max-width: 520px) { .skuup-auth-popup-actions { flex-direction: column-reverse; } .skuup-auth-popup-actions > button { width: 100%; } }
 
