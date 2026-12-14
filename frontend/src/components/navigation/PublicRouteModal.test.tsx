@@ -40,6 +40,16 @@ test("la variante compacte épouse son contenu et conserve le focus visible du b
   expect(screen.getByRole("button", { name: "Fermer" }).className).toContain("focus-visible:outline");
 });
 
+test("utilise le callback de fermeture local quand il est fourni", () => {
+  const onClose = vi.fn();
+  render(<PublicRouteModal title="Mot de passe oublié" size="compact" onClose={onClose}><input aria-label="Adresse e-mail" /></PublicRouteModal>);
+
+  fireEvent.keyDown(document, { key: "Escape" });
+
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(back).not.toHaveBeenCalled();
+});
+
 test("le bouton Fermer revient en arrière et la fermeture restaure le focus déclencheur", () => {
   const trigger = document.createElement("button");
   trigger.textContent = "Ouvrir";

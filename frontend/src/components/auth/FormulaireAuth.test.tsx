@@ -49,6 +49,21 @@ describe("mode connexion", () => {
     expect(screen.queryByRole("link", { name: /Continuer avec Facebook/i })).toBeNull();
   });
 
+  test("ouvre la récupération dans une modale locale et restaure le focus sans naviguer", async () => {
+    const utilisateur = userEvent.setup();
+    render(<FormulaireAuth mode="connexion" />);
+
+    const trigger = screen.getByRole("button", { name: "Mot de passe oublié ?" });
+    await utilisateur.click(trigger);
+
+    expect(screen.getAllByRole("dialog", { name: "Mot de passe oublié" })).toHaveLength(1);
+    expect(screen.queryByRole("main")).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+    await utilisateur.click(screen.getByRole("link", { name: "Retour à la connexion" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Mot de passe oublié" })).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+  });
+
   test.each([
     ["connexion", "Connexion"],
     ["inscription", "Créer un compte"],

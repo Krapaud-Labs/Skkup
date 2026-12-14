@@ -37,7 +37,7 @@ function contraintesMotDePasse(value: string) {
   return value.length >= 12 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /\d/.test(value) && /[^A-Za-z0-9]/.test(value);
 }
 
-export function ParcoursEmailPublic({ mode, presentation = "page" }: { mode: ModeParcours; presentation?: "page" | "dialog" }) {
+export function ParcoursEmailPublic({ mode, presentation = "page", onReturnToLogin }: { mode: ModeParcours; presentation?: "page" | "dialog"; onReturnToLogin?: () => void }) {
   const { langue } = useLanguage();
   const t = textes[langue];
   const routeur = useRouter();
@@ -184,7 +184,7 @@ export function ParcoursEmailPublic({ mode, presentation = "page" }: { mode: Mod
                 <div className="flex flex-col gap-2"><label className={labelClass} htmlFor="confirm-password">{t.confirmation}</label><input id="confirm-password" className={inputClass} type="password" autoComplete="new-password" minLength={12} required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></div>
               </>}
               <BoutonCTA type="submit" className="mt-1 w-full" disabled={enCours || (mode === "reinitialiser-mot-de-passe" && !token)}>{enCours ? (mode === "contact" ? t.sendBusy : t.busy) : envoyer}</BoutonCTA>
-              <Link href="/connexion" className="text-center text-sm font-semibold text-accent-cta hover:underline">{mode === "mot-de-passe-oublie" ? t.returnSignin : t.back}</Link>
+              <Link href="/connexion" onClick={onReturnToLogin ? (event) => { event.preventDefault(); onReturnToLogin(); } : undefined} className="text-center text-sm font-semibold text-accent-cta hover:underline">{mode === "mot-de-passe-oublie" ? t.returnSignin : t.back}</Link>
             </form>
           )}
         </EnveloppeParcours>
