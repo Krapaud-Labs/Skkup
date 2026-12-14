@@ -49,10 +49,25 @@ test("garde le titre du refus de profil en colonne sans modifier le titre Boutiq
 
 test("remplit la hauteur desktop et réserve les surfaces aux panneaux du catalogue et du détail", () => {
   const desktopRules = boutiqueCss.split("@media (min-width: 901px)")[1]?.split("@media")[0] ?? "";
-  expect(desktopRules).toContain("grid-template-rows: 0 minmax(4.7rem, 6rem) minmax(0, 1.7fr) minmax(0, 1fr)");
+  expect(desktopRules).toContain("grid-template-rows: minmax(0, 1.7fr) minmax(0, 1fr)");
   expect(desktopRules).toContain("align-content: stretch;");
   expect(boutiqueCss).not.toContain("27.5rem 16.25rem");
   expect(boutiqueCss).toContain(".skuup-secondary-shop > .skuup-shop-workspace {\n  border: 0;\n  border-radius: 0;\n  background: none;\n  background-image: none;\n  box-shadow: none;");
+});
+
+test("place le solde à droite du titre du catalogue sans déplacer son contenu", async () => {
+  api.catalog.mockResolvedValue({ items: [], total: 0, page: 1, limit: 24 });
+  const { container } = renderShopViewer();
+
+  const title = await screen.findByRole("heading", { name: "Catalogue des bons numériques et codes promo" });
+  const balance = screen.getByRole("region", { name: "Solde de points" });
+  const heading = title.closest(".skuup-shop-catalog-heading");
+
+  expect(heading?.contains(balance)).toBe(true);
+  expect(balance.textContent).toContain("500");
+  expect(container.querySelector(".skuup-shop-catalog > .skuup-shop-catalog-content")).not.toBeNull();
+  expect(boutiqueCss).toContain("grid-template-columns: minmax(0, 1fr) auto;");
+  expect(boutiqueCss).toContain(".skuup-secondary-shop .skuup-shop-catalog-content { min-block-size: 0; overflow: auto; }");
 });
 
 test("garde la pagination dans le scroll catalogue et le CTA détail hors du contenu défilant", async () => {
