@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment -- Jest exposes dynamic mock internals in this isolated test fixture. */
 import * as bcrypt from 'bcrypt';
 import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
