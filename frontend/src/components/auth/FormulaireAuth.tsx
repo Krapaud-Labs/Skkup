@@ -60,7 +60,14 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [recuperationOuverte, setRecuperationOuverte] = useState(false);
+  const [verificationOuverte, setVerificationOuverte] = useState(false);
+  const [inscriptionTerminee, setInscriptionTerminee] = useState(false);
+  const [emailVerificationSent, setEmailVerificationSent] = useState(false);
   const fermerRecuperation = useCallback(() => setRecuperationOuverte(false), []);
+  const fermerVerification = useCallback(() => setVerificationOuverte(false), []);
+  const actualiserResultatVerification = useCallback((emailSent: boolean) => {
+    setEmailVerificationSent(emailSent);
+  }, []);
 
   useEffect(() => {
     if (mode !== "inscription" || reglementAccepte) return;
@@ -97,14 +104,16 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
 
     try {
       if (mode === "inscription") {
-        await inscription({ email, motDePasse, pseudo, accepteReglement: true, ...(codeParrainage.trim() ? { codeParrainage: codeParrainage.trim().toUpperCase() } : {}) });
+        const resultat = await inscription({ email, motDePasse, pseudo, accepteReglement: true, ...(codeParrainage.trim() ? { codeParrainage: codeParrainage.trim().toUpperCase() } : {}) });
+        setEmailVerificationSent(resultat.emailVerificationSent === true);
+        setInscriptionTerminee(true);
+        setVerificationOuverte(true);
+        router.refresh();
       } else {
         await connexion({ email, motDePasse });
+        router.push("/dashboard");
+        router.refresh();
       }
-      // Le cookie de session est déjà posé par la réponse : refresh() force
-      // les composants serveur à se re-rendre avec l'état connecté.
-      router.push(mode === "inscription" ? "/verifier-email?inscription=1" : "/dashboard");
-      router.refresh();
     } catch (exception) {
       setErreur(
         exception instanceof ErreurApi
@@ -122,6 +131,19 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
         {t.titre}
       </h2>
       <p className="mt-2 text-sm text-foreground-muted">{t.sousTitre}</p>
+
+      {mode === "inscription" && inscriptionTerminee ? (
+        <div className="mt-6 grid gap-4">
+          <p role="status" className="text-sm text-foreground-muted">
+            {estAnglais
+              ? "Your account is ready. Verify your email address to finish setup."
+              : "Ton compte est créé. Vérifie ton adresse e-mail pour terminer la configuration."}
+          </p>
+          <BoutonCTA type="button" className="w-full" onClick={() => setVerificationOuverte(true)}>
+            {estAnglais ? "Open email verification" : "Ouvrir la vérification e-mail"}
+          </BoutonCTA>
+        </div>
+      ) : <>
 
       {mode === "inscription" && !reglementAccepte && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" role="presentation">
@@ -281,10 +303,29 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
           {t.libelleLien}
         </Link>
       </p>
+      </>}
     </CarteGlow>
     {mode === "connexion" && recuperationOuverte && (
       <PublicRouteModal title={estAnglais ? "Forgot password" : "Mot de passe oublié"} size="compact" onClose={fermerRecuperation}>
         <ParcoursEmailPublic mode="mot-de-passe-oublie" presentation="dialog" onReturnToLogin={fermerRecuperation} />
+      </PublicRouteModal>
+    )}
+    {mode === "inscription" && verificationOuverte && (
+      <PublicRouteModal
+        title={estAnglais ? "Verify your email address" : "Vérifier ton adresse e-mail"}
+        size="compact"
+        onClose={fermerVerification}
+      >
+        <ParcoursEmailPublic
+          mode="verifier-email"
+          presentation="dialog"
+          initialEmailSent={emailVerificationSent}
+          onEmailSentChange={actualiserResultatVerification}
+          onReturnToLogin={() => {
+            fermerVerification();
+            router.push("/connexion");
+          }}
+        />
       </PublicRouteModal>
     )}
     {erreur && <PopupAuth titre={estAnglais ? "Unable to continue" : "Action impossible"} message={erreur} type="error" bouton={estAnglais ? "Close" : "Fermer"} onFermer={() => setErreur(null)} />}

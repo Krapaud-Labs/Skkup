@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { confirmerAdresseEmail, confirmerChangementEmail, confirmerReinitialisationMotDePasse, demanderReinitialisationMotDePasse, recupererSession } from "@/lib/auth";
+import { confirmerAdresseEmail, confirmerChangementEmail, confirmerReinitialisationMotDePasse, demanderReinitialisationMotDePasse, recupererSession, renvoyerVerificationEmail } from "@/lib/auth";
 import { ErreurApi } from "@/lib/api";
 import { ParcoursEmailPublic } from "./ParcoursEmailPublic";
+import { LanguageProvider } from "@/components/i18n/LanguageProvider";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 
@@ -54,6 +55,57 @@ describe("ParcoursEmailPublic", () => {
     expect(window.location.pathname + window.location.search + window.location.hash).toBe("/verifier-email?source=mail");
     expect(confirmerAdresseEmail).toHaveBeenCalledTimes(1);
     expect(confirmerAdresseEmail).toHaveBeenCalledWith(token);
+  });
+
+  test.each([
+    [true, "La demande a été acceptée par le service d’envoi. Consulte ta boîte de réception et tes courriers indésirables."],
+    [false, "Le lien n’a pas pu être envoyé pour le moment. Réessaie depuis cette fenêtre."],
+  ])("affiche le résultat de l’envoi initial sans prétendre à la remise (%s)", (sent, message) => {
+    render(<ParcoursEmailPublic mode="verifier-email" presentation="dialog" initialEmailSent={sent} />);
+
+    expect(screen.getByRole("status").textContent).toBe(message);
+    expect(screen.queryByText(/a été remis|a été délivré/i)).toBeNull();
+  });
+
+  test.each([
+    [true, "The sending service accepted the request. Check your inbox and spam folder."],
+    [false, "The link could not be sent right now. Try again from this window."],
+  ])("localise le résultat initial du transport en anglais (%s)", async (sent, expected) => {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      value: { getItem: () => "en", setItem: () => undefined },
+    });
+    render(<LanguageProvider><ParcoursEmailPublic mode="verifier-email" presentation="dialog" initialEmailSent={sent} /></LanguageProvider>);
+
+    expect((await screen.findByRole("status")).textContent).toBe(expected);
+  });
+
+  test.each([
+    [true, "La demande a été acceptée par le service d’envoi. Consulte ta boîte de réception et tes courriers indésirables."],
+    [false, "Le lien n’a pas pu être envoyé pour le moment. Réessaie depuis cette fenêtre."],
+  ])("reflète le résultat du renvoi authentifié (%s)", async (sent, message) => {
+    vi.mocked(recupererSession).mockResolvedValue({
+      authentifie: true,
+      profil: {
+        id: "qa-user",
+        email: "qa@example.test",
+        pseudo: "QA",
+        soldePoints: 0,
+        streakActuel: 0,
+        streakMax: 0,
+        derniereVisiteAt: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+      },
+    });
+    vi.mocked(renvoyerVerificationEmail).mockResolvedValue({ message: "La demande a été traitée.", emailSent: sent });
+    render(<ParcoursEmailPublic mode="verifier-email" presentation="dialog" />);
+
+    const boutonRenvoi = screen.getByRole("button", { name: "Renvoyer le lien" });
+    await waitFor(() => expect(boutonRenvoi.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(boutonRenvoi);
+
+    await waitFor(() => expect(renvoyerVerificationEmail).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(message));
   });
 
   test("confirme la nouvelle adresse depuis le jeton du lien et retire le fragment", async () => {

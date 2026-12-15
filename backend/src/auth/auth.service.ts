@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   UnauthorizedException,
   ServiceUnavailableException,
   Inject,
@@ -77,6 +78,8 @@ function echapperHtml(value: string): string {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
@@ -132,11 +135,16 @@ export class AuthService {
     }
 
     await this.realtime?.notifierNombreUtilisateurs();
-    await this.envoyerVerificationSiDisponible(utilisateur);
+    const emailVerificationSent = await this.envoyerVerificationSiDisponible(
+      utilisateur,
+      false,
+      'signup',
+    );
     if (parrain) await this.notifierParrainage(utilisateur, parrain);
     return {
       ...(await this.genererSession(utilisateur)),
       codeParrainage: utilisateur.codeParrainage,
+      emailVerificationSent,
     };
   }
 
@@ -154,7 +162,8 @@ export class AuthService {
     newEmailRaw: string,
     currentPassword: string,
   ): Promise<void> {
-    if (!this.mail) throw new ServiceUnavailableException('E-mail indisponible.');
+    if (!this.mail)
+      throw new ServiceUnavailableException('E-mail indisponible.');
     const newEmail = newEmailRaw.trim().toLowerCase();
     const utilisateur = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -179,7 +188,8 @@ export class AuthService {
   }
 
   async renvoyerChangementEmail(userId: string): Promise<void> {
-    if (!this.mail) throw new ServiceUnavailableException('E-mail indisponible.');
+    if (!this.mail)
+      throw new ServiceUnavailableException('E-mail indisponible.');
     const utilisateur = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, email: true },
@@ -190,7 +200,8 @@ export class AuthService {
       orderBy: { createdAt: 'desc' },
       select: { newEmail: true },
     });
-    if (demande) await this.creerJetonChangementEmail(utilisateur, demande.newEmail);
+    if (demande)
+      await this.creerJetonChangementEmail(utilisateur, demande.newEmail);
   }
 
   async annulerChangementEmail(userId: string): Promise<void> {
@@ -218,7 +229,9 @@ export class AuthService {
           select: { id: true },
         });
         if (collision) {
-          throw new ConflictException('Cette adresse e-mail est déjà utilisée.');
+          throw new ConflictException(
+            'Cette adresse e-mail est déjà utilisée.',
+          );
         }
         const prise = await tx.emailChangeToken.updateMany({
           where: {
@@ -242,7 +255,10 @@ export class AuthService {
       });
       if (!consomme) throw new BadRequestException('Lien invalide ou expiré.');
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
         throw new ConflictException('Cette adresse e-mail est déjà utilisée.');
       }
       throw error;
@@ -293,7 +309,9 @@ export class AuthService {
       });
     } catch {
       await this.prisma.emailChangeToken.deleteMany({ where: { tokenHash } });
-      throw new ServiceUnavailableException('Le courriel de confirmation n’a pas pu être envoyé.');
+      throw new ServiceUnavailableException(
+        'Le courriel de confirmation n’a pas pu être envoyé.',
+      );
     }
     try {
       await this.mail!.send({
@@ -346,8 +364,14 @@ export class AuthService {
       email: string;
     },
     invaliderAnciensJetons = false,
-  ): Promise<void> {
-    if (!this.mail) return;
+    contexte: 'signup' | 'resend' = 'resend',
+  ): Promise<boolean> {
+    if (!this.mail) {
+      this.logger.warn(
+        `transactional_mail verification ${contexte} transport_unavailable`,
+      );
+      return false;
+    }
     const token = randomBytes(32).toString('hex');
     const tokenHash = empreinteJeton(token);
     try {
@@ -373,6 +397,8 @@ export class AuthService {
         text: `Confirmez votre adresse avec ce lien : ${url}\nCe lien expire dans 24 heures.`,
         html: `<p>Confirmez votre adresse e-mail Skkup :</p><p><a href="${echapperHtml(url)}">Vérifier mon adresse</a></p><p>Ce lien expire dans 24 heures.</p>`,
       });
+      this.logger.log(`transactional_mail verification ${contexte} accepted`);
+      return true;
     } catch {
       // L'inscription ne prétend jamais que le message a été distribué.
       try {
@@ -382,21 +408,35 @@ export class AuthService {
       } catch {
         // Une table absente ne doit pas transformer une inscription en panne.
       }
+      this.logger.warn(`transactional_mail verification ${contexte} failed`);
+      return false;
     }
   }
 
   /** Demande neutre pour ne pas révéler l'existence d'un compte. */
-  async demanderReinitialisationMotDePasse(email: string): Promise<void> {
-    if (!this.mail) return;
-    const utilisateur = await this.prisma.user.findUnique({
-      where: { email },
-      select: { id: true, email: true },
-    });
-    if (!utilisateur) return;
+  demanderReinitialisationMotDePasse(email: string): Promise<void> {
+    const mail = this.mail;
+    if (!mail) return Promise.resolve();
+    // Ne jamais attendre la recherche du compte, ni le fournisseur, avant le
+    // 202. Une différence de délai permettrait autrement d'énumérer les mails.
+    void this.traiterDemandeReinitialisation(email, mail);
+    return Promise.resolve();
+  }
 
-    const token = randomBytes(32).toString('hex');
-    const tokenHash = empreinteJeton(token);
+  private async traiterDemandeReinitialisation(
+    email: string,
+    mail: TransactionalMailPort,
+  ): Promise<void> {
+    let tokenHash: string | undefined;
     try {
+      const utilisateur = await this.prisma.user.findUnique({
+        where: { email },
+        select: { id: true, email: true },
+      });
+      if (!utilisateur) return;
+
+      const token = randomBytes(32).toString('hex');
+      tokenHash = empreinteJeton(token);
       await this.prisma.passwordResetToken.deleteMany({
         where: { userId: utilisateur.id },
       });
@@ -408,20 +448,23 @@ export class AuthService {
         },
       });
       const url = urlPubliqueSecurisee('/reinitialiser-mot-de-passe', token);
-      await this.mail.send({
+      await mail.send({
         to: utilisateur.email,
         subject: 'Réinitialisation de votre mot de passe Skkup',
         text: `Pour choisir un nouveau mot de passe : ${url}\nCe lien expire dans une heure.`,
         html: `<p>Une demande de réinitialisation a été faite pour votre compte Skkup.</p><p><a href="${echapperHtml(url)}">Choisir un nouveau mot de passe</a></p><p>Ce lien expire dans une heure.</p>`,
       });
     } catch {
-      try {
-        await this.prisma.passwordResetToken.deleteMany({
-          where: { tokenHash },
-        });
-      } catch {
-        // Même réponse neutre si la persistance ou le transport est indisponible.
+      if (tokenHash) {
+        try {
+          await this.prisma.passwordResetToken.deleteMany({
+            where: { tokenHash },
+          });
+        } catch {
+          // Une erreur différée ne doit modifier la réponse HTTP déjà envoyée.
+        }
       }
+      // L'erreur reste silencieuse pour ne pas corréler l'existence du compte.
     }
   }
 
@@ -504,13 +547,13 @@ export class AuthService {
     if (!consume) throw new BadRequestException('Lien invalide ou expiré.');
   }
 
-  async renvoyerVerificationEmail(userId: string): Promise<void> {
+  async renvoyerVerificationEmail(userId: string): Promise<boolean> {
     const utilisateur = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, email: true, emailVerifiedAt: true },
     });
-    if (!utilisateur || utilisateur.emailVerifiedAt) return;
-    await this.envoyerVerificationSiDisponible(utilisateur, true);
+    if (!utilisateur || utilisateur.emailVerifiedAt) return false;
+    return this.envoyerVerificationSiDisponible(utilisateur, true, 'resend');
   }
 
   async login(dto: LoginDto) {

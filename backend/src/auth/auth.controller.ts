@@ -63,10 +63,10 @@ export class AuthController {
     @Body() dto: RegisterDto,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const { accessToken, pseudo, codeParrainage } =
+    const { accessToken, pseudo, codeParrainage, emailVerificationSent } =
       await this.authService.register(dto);
     this.poserCookieSession(response, accessToken);
-    return { pseudo, codeParrainage };
+    return { pseudo, codeParrainage, emailVerificationSent };
   }
 
   @Get('referral-code')
@@ -133,8 +133,10 @@ export class AuthController {
   @Throttle({ default: { limit: 3, ttl: 60 * 60_000 } })
   @HttpCode(HttpStatus.ACCEPTED)
   async renvoyerVerification(@Req() req: RequeteAuthentifiee) {
-    await this.authService.renvoyerVerificationEmail(req.user.userId);
-    return { message: 'La demande a été traitée.' };
+    const emailSent = await this.authService.renvoyerVerificationEmail(
+      req.user.userId,
+    );
+    return { message: 'La demande a été traitée.', emailSent };
   }
 
   @Post('email-change/request')
@@ -150,14 +152,18 @@ export class AuthController {
       dto.newEmail,
       dto.currentPassword,
     );
-    return { message: 'Un lien de confirmation a été envoyé à la nouvelle adresse.' };
+    return {
+      message: 'Un lien de confirmation a été envoyé à la nouvelle adresse.',
+    };
   }
 
   @Post('email-change/confirm')
   @UseGuards(PostAuthThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60 * 60_000 } })
   @HttpCode(HttpStatus.NO_CONTENT)
-  async confirmerChangementEmail(@Body() dto: EmailChangeConfirmDto): Promise<void> {
+  async confirmerChangementEmail(
+    @Body() dto: EmailChangeConfirmDto,
+  ): Promise<void> {
     await this.authService.confirmerChangementEmail(dto.token);
   }
 
@@ -165,7 +171,9 @@ export class AuthController {
   @UseGuards(JwtAuthGuard, PostAuthThrottlerGuard)
   @Throttle({ default: { limit: 3, ttl: 60 * 60_000 } })
   @HttpCode(HttpStatus.NO_CONTENT)
-  async renvoyerChangementEmail(@Req() req: RequeteAuthentifiee): Promise<void> {
+  async renvoyerChangementEmail(
+    @Req() req: RequeteAuthentifiee,
+  ): Promise<void> {
     await this.authService.renvoyerChangementEmail(req.user.userId);
   }
 

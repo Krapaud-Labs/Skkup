@@ -70,6 +70,7 @@ describe('parrainage à l’inscription', () => {
       email: payload.email,
     });
     expect(result).toMatchObject({ codeParrainage: 'ABCDEF123456' });
+    expect(result.emailVerificationSent).toBe(true);
     const messages = (
       mail.send.mock.calls as unknown as Array<[TransactionalMailMessage]>
     ).map(([message]) => message);

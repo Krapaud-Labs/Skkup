@@ -582,20 +582,26 @@ l’introduction et les champs du formulaire restent alignés à gauche. Les
 illustrations points et ticket des bénéfices restent visibles.
 
 La session n'est pas stockée par le frontend. `POST /auth/login` et
-`POST /auth/register` ne renvoient que `{ pseudo }` et posent le jeton dans un
-cookie `httpOnly`, inaccessible au JavaScript de la page. Les requêtes
+`POST /auth/register` ne renvoient pas le jeton de session, qui est posé dans
+un cookie `httpOnly`, inaccessible au JavaScript de la page. L’inscription
+renvoie aussi `emailVerificationSent` pour distinguer l’acceptation ou l’échec
+du transport. Les requêtes
 authentifiées utilisent `credentials: "include"` par l'intermédiaire de
 `fetchAuthentifie()`. La déconnexion passe par `POST /auth/logout`. Si une page protégée reçoit une réponse `401`, elle redirige automatiquement vers la vitrine `/`; la page `/connexion` reste accessible explicitement pour ouvrir une session.
 L’inscription affiche d’abord le règlement dans un modal accessible et bloque
 l’accès aux champs tant que l’utilisateur n’a pas coché l’acceptation puis
 confirmé l’action. Le formulaire révèle ensuite les champs et transmet
 `accepteReglement: true`; l’API refuse toute création sans cette acceptation.
+Après création réussie, l’inscription reste sur `/inscription` et ouvre une
+modale de vérification. La réponse `emailVerificationSent` distingue une
+demande acceptée par le transport d’un échec d’envoi; elle ne confirme pas la
+remise du courriel. La modale peut être fermée puis rouverte depuis la page.
 Dans le modal, seul le contenu du règlement défile: son viewport interne utilise
 la scrollbar violette commune aux listes Viewer, tandis que l’en-tête et les
 commandes d’acceptation restent fixes.
-Le scénario Playwright d'inscription simule aussi `GET /me` après création :
-l'application navigue vers `/dashboard` et le sas conserve la session pendant
-le chargement du tableau de bord.
+Le scénario Playwright d'inscription simule aussi `GET /me` après création et
+vérifie l’état de vérification dans la modale sans changer l’URL. Le cookie de
+session est conservé après la création.
 
 Le contrat complet est décrit dans `docs/04-api-contract.md`.
 
@@ -607,8 +613,10 @@ pages utilisent les endpoints existants `POST /auth/email-verification/confirm`,
 `POST /auth/email-verification/resend`, `POST /auth/password-reset/request`
 et `POST /auth/password-reset/confirm`. La demande de réinitialisation affiche
 une réponse neutre quelle que soit l'existence du compte. Le renvoi du lien de
-vérification utilise la session authentifiée; la confirmation et la demande de
-réinitialisation n'envoient pas le cookie de session.
+vérification utilise la session authentifiée et affiche le résultat `emailSent`
+du transport lors d’un renvoi; la confirmation et la demande de réinitialisation
+n'envoient pas le cookie de session. Le dernier résultat de renvoi reste affiché
+si la modale d’inscription est fermée puis rouverte.
 
 Les liens portent leur jeton dans le fragment URL. Un script `beforeInteractive`
 du layout racine, limité à ces deux routes, copie le jeton en mémoire puis
@@ -1567,7 +1575,7 @@ Le contrôle `npm run test:e2e` lance un smoke test Chromium sur ordinateur et m
 
 Le contrôle complémentaire `npm run test:e2e:chrome-responsive` utilise Google Chrome stable (`channel: chrome`) dans une fenêtre headed, sans émulation du viewport (`viewport: null`). Il est prévu pour Linux sous Xvfb 1920×1200×24 et lance une fenêtre de 1920×900 afin d’éviter la maximisation automatique avant les sondes de hauteur. `QA_PORT` choisit le serveur Next isolé (3100 par défaut); `QA_BASE_URL=http://127.0.0.1:3000` cible le frontend Docker local habituel sans démarrer ce serveur. La configuration découvre uniquement `e2e/chrome-window-responsive.spec.ts`; la configuration générale `playwright.config.ts` exclut ce fichier pour que les contrôles de fenêtre réelle ne soient pas rejoués dans un viewport émulé. La suite vérifie la policy Chrome `BookmarkBarEnabled` en CI, les routes publiques, le breakpoint CSS à 899/900/901 px, puis `/dashboard`, `/admin`, `/dashboard/extension` et `/admin/users` avec la barre de favoris visible. Sur les écrans permettant ces dimensions, les pages sont contrôlées aux viewports intérieurs exacts 1920×963 et 1920×953; sinon deux hauteurs réelles courtes, déduites de la hauteur d’écran disponible et de l’interface Chrome, sont enregistrées. Ce parcours utilise un profil temporaire dont la barre de favoris est activée avant le démarrage; il confirme que la barre réduit bien la hauteur utile, sans modifier le profil Chrome de l’utilisateur. Le smoke exige un document fixe et `window.scrollY === 0`; sur chaque dashboard, il ajoute un marqueur absolu invisible au scroller interne dédié pour qu'une vraie molette fasse progresser son `scrollTop` sans changer la disposition CSS du scroller ni déplacer le document. Le marqueur disparaît avec le contexte Chrome éphémère; cela vérifie le scroll du conteneur mais ne remplace pas un scénario avec une longue liste de données métier réelle. Pour `/admin/users`, une fixture longue vérifie que le panneau de profil défile en interne et que les lignes tickets/série restent atteignables sous le bouton d’action. Les images eager du premier viewport doivent être chargées et garder leur ratio; les images explicitement `loading="lazy"` sont vérifiées après défilement dans le viewport afin de respecter leur chargement différé natif. Elles doivent rester dans leurs limites de clipping; l’illustration d’installation Extension est limitée à 16vh en hauteur courte pour ne pas être coupée par sa carte. Les fixtures bloquent les écritures métier. Les mesures JSON et les captures initiales/après molette sont enregistrées sous `test-results/chrome-responsive`; ces captures montrent le viewport de page, tandis que la mesure `outerHeight - innerHeight` consigne l’espace pris par l’interface Chrome et la barre. Ce contrôle complète, sans remplacer, la suite intégrale `npm run test:e2e`.
 
-Les parcours fonctionnels ciblés suivent les contrats UI actuels sans retirer de couverture métier : l’inscription vérifie le POST de création puis l’écran `/verifier-email?inscription=1`; la participation à un tirage vérifie le POST réussi et la disparition du bouton « Participer »; le règlement public utilise les boutons de sommaire pour sélectionner les articles 3 et 12; le cockpit Admin vérifie ses groupes de pilotage et liens vers le tirage; les récompenses suivent la collection, le détail de carte, le CTA de grattage et la confirmation. Ces scénarios sont définis dans `inscription-reglement.spec.ts`, `dashboard-raffles-functional.spec.ts`, `reglement-public-responsive.spec.ts`, `admin-cockpit-functional.spec.ts` et `dashboard-rewards-functional.spec.ts` et s’exécutent toujours dans la suite complète.
+Les parcours fonctionnels ciblés suivent les contrats UI actuels sans retirer de couverture métier : l’inscription vérifie le POST de création puis l’ouverture de la modale de vérification sur `/inscription`, avec les états transport accepté/indisponible; la participation à un tirage vérifie le POST réussi et la disparition du bouton « Participer »; le règlement public utilise les boutons de sommaire pour sélectionner les articles 3 et 12; le cockpit Admin vérifie ses groupes de pilotage et liens vers le tirage; les récompenses suivent la collection, le détail de carte, le CTA de grattage et la confirmation. Ces scénarios sont définis dans `inscription-reglement.spec.ts`, `dashboard-raffles-functional.spec.ts`, `reglement-public-responsive.spec.ts`, `admin-cockpit-functional.spec.ts` et `dashboard-rewards-functional.spec.ts` et s’exécutent toujours dans la suite complète.
 
 Le scénario `dashboard-rewards-functional.spec.ts` utilise des fixtures explicites pour la session, le profil, les cartes, les tickets et les annonces, dont `/viewer/announcements/unread-count`. Un garde réseau journalise puis bloque les requêtes vers l’API locale sur les ports 3001 qui ne correspondent pas à une fixture, afin que le parcours n’envoie pas de trafic réel au backend.
 
