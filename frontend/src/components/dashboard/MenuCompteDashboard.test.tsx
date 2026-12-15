@@ -90,14 +90,30 @@ test("conserve un ordre de tabulation complet dans le menu administrateur sans s
 });
 
 test("déconnecte le compte depuis le menu", async () => {
-  render(<MenuCompteDashboard profil={profil} />);
+  const onLogout = vi.fn();
+  render(<MenuCompteDashboard profil={profil} onLogout={onLogout} />);
 
   fireEvent.click(screen.getByRole("button", { name: "Ouvrir le menu de Ada" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Déconnexion" }));
 
   await waitFor(() => expect(mocks.deconnexion).toHaveBeenCalledOnce());
+  expect(onLogout).toHaveBeenCalledOnce();
   expect(mocks.push).toHaveBeenCalledWith("/");
   expect(mocks.refresh).toHaveBeenCalledOnce();
+});
+
+test("ne signale pas une déconnexion si la fermeture de session échoue", async () => {
+  const onLogout = vi.fn();
+  mocks.deconnexion.mockRejectedValueOnce(new Error("logout failed"));
+  render(<MenuCompteDashboard profil={profil} onLogout={onLogout} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Ouvrir le menu de Ada" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Déconnexion" }));
+
+  await waitFor(() => expect(mocks.deconnexion).toHaveBeenCalledOnce());
+  expect(onLogout).not.toHaveBeenCalled();
+  expect(mocks.push).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert").textContent).toContain("La déconnexion a échoué");
 });
 
 test("propose le dashboard dans le menu du compte", () => {
