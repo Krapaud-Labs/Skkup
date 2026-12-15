@@ -44,6 +44,16 @@ test("le menu du compte renvoie vers Mon compte pour la gestion du profil", () =
   expect(screen.getByRole("menuitem", { name: "Mon compte" }).getAttribute("href")).toBe("/dashboard/compte");
 });
 
+test("applique le format auth agrandi uniquement quand il est demandé", () => {
+  const { rerender } = render(<MenuCompteDashboard profil={profil} />);
+
+  const declencheur = screen.getByRole("button", { name: "Ouvrir le menu de Ada" });
+  expect(declencheur.classList.contains("skuup-account-trigger--auth")).toBe(false);
+
+  rerender(<MenuCompteDashboard profil={profil} pseudoSize="auth" />);
+  expect(screen.getByRole("button", { name: "Ouvrir le menu de Ada" }).classList.contains("skuup-account-trigger--auth")).toBe(true);
+});
+
 test("ferme le menu avec Escape et restitue le focus au déclencheur", async () => {
   render(<MenuCompteDashboard profil={profil} />);
 

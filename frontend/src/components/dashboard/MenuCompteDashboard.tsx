@@ -9,10 +9,11 @@ import { traductions, useLanguage } from "@/components/i18n/LanguageProvider";
 
 interface MenuCompteDashboardProps {
   profil: Profil | null;
+  pseudoSize?: "default" | "auth";
 }
 
 /** Menu du compte accessible depuis l'en-tête du sas Dashboard. */
-export function MenuCompteDashboard({ profil }: MenuCompteDashboardProps) {
+export function MenuCompteDashboard({ profil, pseudoSize = "default" }: MenuCompteDashboardProps) {
   const router = useRouter();
   const menuRef = useRef<HTMLDivElement>(null);
   const dernierDeclencheurRef = useRef<HTMLButtonElement | null>(null);
@@ -79,7 +80,7 @@ export function MenuCompteDashboard({ profil }: MenuCompteDashboardProps) {
       <div className="relative" ref={menuRef}>
         <button
           type="button"
-          className="skuup-account-trigger"
+          className={`skuup-account-trigger${pseudoSize === "auth" ? " skuup-account-trigger--auth" : ""}`}
           aria-haspopup="menu"
           aria-expanded={ouvert}
           aria-label={profil ? `${langue === "en" ? "Open" : "Ouvrir"} ${langue === "en" ? "the menu for" : "le menu de"} ${profil.pseudo}` : langue === "en" ? "Open account menu" : "Ouvrir le menu du compte"}

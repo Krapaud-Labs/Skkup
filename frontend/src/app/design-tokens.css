@@ -58,6 +58,12 @@
   --dashboard-button-border: rgb(217 70 239 / .7);
   --dashboard-button-shadow: 0 0 24px rgb(168 85 247 / .35);
   --dashboard-button-shadow-hover: 0 0 32px rgb(217 70 239 / .55);
+  --dashboard-button-control-border: rgb(182 149 255 / 68%);
+  --dashboard-button-control-border-hover: #efb4ff;
+  --dashboard-button-control-shadow: 0 0 8px rgb(139 61 255 / 18%);
+  --dashboard-button-control-shadow-hover: inset 0 0 10px rgb(217 70 239 / 12%), 0 0 20px rgb(217 70 239 / 48%);
+  --dashboard-button-control-shadow-active: inset 0 0 12px rgb(217 70 239 / 24%), 0 0 10px rgb(168 85 247 / 48%);
+  --dashboard-button-control-border-disabled: rgb(182 149 255 / 35%);
   --dashboard-radius-panel: .75rem;
   --dashboard-radius-hero: 1rem;
   --dashboard-radius-control: .6rem;

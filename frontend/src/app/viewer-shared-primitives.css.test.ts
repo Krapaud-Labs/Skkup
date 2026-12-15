@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const shellCss = readFileSync(resolve(process.cwd(), "src/app/dashboard-shell.css"), "utf8");
+const accountMenuCss = readFileSync(resolve(process.cwd(), "src/app/account-menu.css"), "utf8");
 const accountMenu = readFileSync(resolve(process.cwd(), "src/components/dashboard/MenuCompteDashboard.tsx"), "utf8");
 const designTokens = readFileSync(resolve(process.cwd(), "src/app/design-tokens.css"), "utf8");
 const viewerRoot = "src/app/(dashboard)/dashboard/(viewer)";
@@ -37,10 +38,10 @@ describe("shared Viewer dashboard visual primitives", () => {
     expect(designTokens).toContain("--dashboard-type-body: 1rem;");
     expect(shellCss).toContain(".skuup-premium-dashboard-nav-link.skuup-premium-dashboard-nav-active");
     expect(shellCss).toContain(".skuup-viewer-topbar {");
-    expect(accountMenu).toContain('className="skuup-account-trigger"');
-    expect(shellCss).toMatch(/\.skuup-account-trigger\s*\{[^}]*border:\s*0;/);
+    expect(accountMenu).toContain("skuup-account-trigger");
+    expect(accountMenuCss).toMatch(/\.skuup-account-trigger\s*\{[^}]*border:\s*1px solid var\(--dashboard-button-control-border\)/);
     expect(shellCss).toMatch(/\.skuup-account-trigger:focus-visible\s*\{[^}]*outline:\s*var\(--dashboard-focus-outline\);[^}]*box-shadow:\s*none;/);
-    expect(shellCss).toContain(".skuup-account-label {");
+    expect(accountMenuCss).toContain(".skuup-account-label {");
     expect(shellCss).toContain(".skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-dashboard-brand-image { max-inline-size: 12rem; }");
     expect(shellCss).toContain(".skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-viewer-wordmark { inline-size: min(100%, 9.2rem); block-size: auto; }");
   });
