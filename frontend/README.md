@@ -1704,10 +1704,13 @@ disparaît automatiquement et ne modifie pas la hauteur du hero ou des cartes
 du dashboard. Ces confirmations d’action restent séparées des annonces et du
 badge de la cloche.
 
-La carte « Prochain tirage » du dashboard viewer ne présente que le tirage
-ouvert : aperçu des deux premiers lots au maximum, date, participation au
-tirage courant et inscription. Un lien mène à la page des tirages pour voir
-les lots restants. La description détaillée reste sur cette page afin que la
+La carte « Prochain tirage » du dashboard viewer charge les tirages publics via
+`GET /raffles` et ne présente que le prochain tirage au statut ouvert : aperçu
+des deux premiers lots au maximum, date, participation personnelle et
+inscription via le parcours existant. Un lien mène à `/tirages` pour voir les
+lots restants. La carte distingue le chargement, l’erreur (avec réessai) et
+l’absence de tirage; dans l’état vide, l’icône ticket est rapprochée du texte
+dans la même carte. La description détaillée reste sur cette page afin que la
 carte du dashboard reste concise. Le total global de tickets demeure dans le
 KPI dédié et les participations archivées dans leur écran dédié. Sur desktop,
 la carte Tirage s’ajuste à la hauteur naturelle de Récompenses sans étirer son

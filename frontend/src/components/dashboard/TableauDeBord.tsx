@@ -24,12 +24,15 @@ import {
   gratterCarte,
   recupererProfil,
   recupererResumeDashboard,
+  recupererTiragesPublics,
   recupererTicketsTirage,
+  inscrireTirage,
   type Profil,
   type ResumeDashboard,
   type TypeTransactionPoints,
   type TicketsTirage,
   type CarteAGratter,
+  type TiragePublic,
 } from "@/lib/dashboard";
 import { dispositionIllustrationCarteParPalier, illustrationCarteParPalier, libelleGainCarte } from "@/lib/scratch-card-reward";
 import { formaterDateRelativeActivite } from "@/lib/dashboard-date";
@@ -58,12 +61,33 @@ function visuelTicketParPalier(palier: number): string {
   return palier >= 14 ? VISUEL_TICKET_PREMIUM : VISUEL_TICKET_CLASSIQUE;
 }
 
+function prochainTirageOuvert(tirages: TiragePublic[]): TiragePublic | null {
+  return tirages
+    .filter((tirage) => tirage.statut === "OUVERT")
+    .sort((a, b) => {
+      const dateA = Date.parse(a.dateTirage);
+      const dateB = Date.parse(b.dateTirage);
+      if (!Number.isFinite(dateA)) return Number.isFinite(dateB) ? 1 : 0;
+      if (!Number.isFinite(dateB)) return -1;
+      return dateA - dateB;
+    })[0] ?? null;
+}
+
+function formaterDateTirage(date: string, langue: "fr" | "en"): string {
+  const dateTirage = new Date(date);
+  if (Number.isNaN(dateTirage.getTime())) return langue === "en" ? "Date unavailable" : "Date indisponible";
+  return new Intl.DateTimeFormat(langue === "en" ? "en-US" : "fr-FR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(dateTirage);
+}
+
 const dashboardCopy = {
   fr: {
     loading: "Chargement du tableau de bord", kicker: "Espace viewer", title: "Ton espace de progression",
     scratchIntro: "Gratte une carte et tente de remporter des récompenses !", raffleIntro: "Participe aux tirages et tente de remporter des récompenses exclusives.",
     points: "Points disponibles", balance: "Solde de points", streak: "Série actuelle", tier: (value: number) => `Palier : ${value} jours`, tickets: "Tickets de tirage",
-    raffle: "Prochain tirage", drawsAndTickets: "Tirage et tickets", noRaffle: "Aucun tirage ouvert.", raffleLots: "Lots du tirage", prizeIllustration: (name: string) => `Illustration du lot ${name}`, availableSingular: "disponible", availablePlural: "disponibles", currentParticipation: (count: number) => count === 0 ? "Pas encore inscrit" : `${count} ticket${count > 1 ? "s" : ""} pour ce tirage`, drawLotCount: (count: number) => `${count} lot${count > 1 ? "s" : ""}`, allLots: (count: number) => `Voir les ${count} lots`, register: "S’inscrire", registering: "Inscription...", currentRaffleError: "Le tirage en cours est temporairement indisponible.",
+    raffle: "Prochain tirage", drawsAndTickets: "Tirage et tickets", noRaffle: "Aucun tirage ouvert.", loadingRaffle: "Chargement du tirage…", raffleLots: "Lots du tirage", prizeIllustration: (name: string) => `Illustration du lot ${name}`, availableSingular: "disponible", availablePlural: "disponibles", currentParticipation: (count: number) => count === 0 ? "Pas encore inscrit" : `${count} ticket${count > 1 ? "s" : ""} pour ce tirage`, drawLotCount: (count: number) => `${count} lot${count > 1 ? "s" : ""}`, allLots: (count: number) => `Voir les ${count} lots`, register: "S’inscrire", registering: "Inscription...", registrationConfirmed: "Inscription confirmée.", alreadyRegistered: "Tu es déjà inscrit à ce tirage.", registrationError: "L’inscription au tirage est temporairement indisponible.", currentRaffleError: "Le tirage en cours est temporairement indisponible.",
     extension: "Extension à associer", manageExtension: "Gérer l’extension", extensionDescription: "L’état de connexion n’est pas disponible depuis le site. Associe ton navigateur pour commencer.", extensionBenefits: ["Détection des streams après association", "Comptabilisation du temps de visionnage validé", "Gain de points selon les règles du service"], viewingSummary: "Résumé du visionnage", notAvailable: "Non disponible", validatedTime: "Temps validé", sessions: "Sessions", lastVisit: "Dernière visite", dailyVisit: "La visite quotidienne est validée automatiquement à la connexion.", liveNote: "Statut live et spectateurs non fournis par le contrat streams.",
     rewards: "Récompenses", scratch: "Cartes à gratter", allCards: "Voir toutes les cartes", loadingCards: "Chargement des cartes…", noCards: "Aucune carte dans ton inventaire.", noCardsDescription: "Les cartes personnelles confirmées apparaîtront ici.", rewardsLink: "Consulter les récompenses", availableCards: (count: number) => `${count} carte${count > 1 ? "s" : ""} dans ton inventaire`, usedCards: (count: number) => `${count} déjà utilisée${count > 1 ? "s" : ""}`, cardsError: "L’inventaire des cartes est temporairement indisponible.", retry: "Réessayer", ticket: "Ticket de tirage", used: "Déjà utilisée", scratchAction: "Gratter la carte", opening: "Ouverture…",
     activity: "Activité récente", activityIntro: "Tes dernières visites et points gagnés.", allActivity: "Voir l’activité", activityDialogTitle: "Historique de l’activité", closeActivity: "Fermer l’historique de l’activité", loadingHistory: "Chargement de l’activité…", noTransactions: "Aucune activité pour l’instant.", noTransactionsDescription: "Les activités apparaîtront ici dès que ton compte aura des événements à afficher.", noPointsActivity: "0", noPointsActivityLabel: "0 point, aucun point crédité", sessionDetails: (platform: string, duration: string) => `${platform} · ${duration} validées`, pairExtension: "Associer l’extension", participations: "Tes participations", participationsIntro: "Retrouve ici tes participations aux tirages.", participationEmptyDescription: "Participe à un tirage pour la retrouver ici.", loadingTickets: "Chargement des tickets…", noTickets: "Aucune participation pour le moment.", noTicketsDescription: "Les tickets gagnés pendant tes parcours seront regroupés ici.", chromeExtension: "Skkup pour Chrome", drawDate: "Tirage le", won: "Gagné", transactionLabels: libellesTypeTransaction, drawStatusLabels: libellesStatutTirage, previous: "Précédent", next: "Suivant", page: (current: number, total: number) => `Page ${current} / ${total}`,
@@ -72,7 +96,7 @@ const dashboardCopy = {
     loading: "Loading dashboard", kicker: "Viewer space", title: "Your progress space",
     scratchIntro: "Scratch a card to reveal your reward.", raffleIntro: "Join draws for a chance to win exclusive rewards.",
     points: "Available points", balance: "Points balance", streak: "Current streak", tier: (value: number) => `Tier: ${value} days`, tickets: "Draw tickets",
-    raffle: "Next draw", drawsAndTickets: "Draw and tickets", noRaffle: "No draw currently open.", raffleLots: "Draw prizes", prizeIllustration: (name: string) => `Illustration of prize ${name}`, availableSingular: "available", availablePlural: "available", currentParticipation: (count: number) => count === 0 ? "Not entered yet" : `${count} ticket${count === 1 ? "" : "s"} in this draw`, drawLotCount: (count: number) => `${count} prize${count === 1 ? "" : "s"}`, allLots: (count: number) => `See all ${count} prizes`, register: "Enter draw", registering: "Registering...", currentRaffleError: "The current draw is temporarily unavailable.",
+    raffle: "Next draw", drawsAndTickets: "Draw and tickets", noRaffle: "No draw currently open.", loadingRaffle: "Loading draw…", raffleLots: "Draw prizes", prizeIllustration: (name: string) => `Illustration of prize ${name}`, availableSingular: "available", availablePlural: "available", currentParticipation: (count: number) => count === 0 ? "Not entered yet" : `${count} ticket${count === 1 ? "" : "s"} in this draw`, drawLotCount: (count: number) => `${count} prize${count === 1 ? "" : "s"}`, allLots: (count: number) => `See all ${count} prizes`, register: "Enter draw", registering: "Registering...", registrationConfirmed: "Entry confirmed.", alreadyRegistered: "You are already entered in this draw.", registrationError: "Draw registration is temporarily unavailable.", currentRaffleError: "The current draw is temporarily unavailable.",
     extension: "Extension to pair", manageExtension: "Manage extension", extensionDescription: "The connection state is not available from the website. Pair your browser to get started.", extensionBenefits: ["Stream detection after pairing", "Validated viewing time tracking", "Points earned according to the service rules"], viewingSummary: "Viewing summary", notAvailable: "Not available", validatedTime: "Validated time", sessions: "Sessions", lastVisit: "Last visit", dailyVisit: "Daily visit is confirmed automatically when you sign in.", liveNote: "Live status and viewer counts are not provided by the streams contract.",
     rewards: "Rewards", scratch: "Scratch cards", allCards: "View all cards", loadingCards: "Loading scratch cards…", noCards: "No cards in your inventory.", noCardsDescription: "Confirmed personal cards will appear here.", rewardsLink: "View rewards", availableCards: (count: number) => `${count} card${count === 1 ? "" : "s"} in your inventory`, usedCards: (count: number) => `${count} already used`, cardsError: "Your card inventory is temporarily unavailable.", retry: "Retry", ticket: "Draw ticket", used: "Already used", scratchAction: "Scratch card", opening: "Opening…",
     activity: "Recent activity", activityIntro: "Your latest visits and points earned.", allActivity: "View activity", activityDialogTitle: "Activity history", closeActivity: "Close activity history", loadingHistory: "Loading activity…", noTransactions: "No activity yet.", noTransactionsDescription: "Activity will appear here once your account has events to show.", noPointsActivity: "0", noPointsActivityLabel: "0 points, no points credited", sessionDetails: (platform: string, duration: string) => `${platform} · ${duration} validated`, pairExtension: "Pair the extension", participations: "Your entries", participationsIntro: "Find your draw entries here.", participationEmptyDescription: "Join a draw to find it here.", loadingTickets: "Loading tickets…", noTickets: "No entries yet.", noTicketsDescription: "Tickets earned during your activity will be listed here.", chromeExtension: "Skkup pour Chrome", drawDate: "Draw date", won: "Won", transactionLabels: { VISITE_QUOTIDIENNE: "Daily visit", WATCH_TIME: "Viewing time", CARTE_A_GRATTER: "Scratch card", AJUSTEMENT_ADMIN: "Admin adjustment", SHOP_PURCHASE: "Shop purchase" }, drawStatusLabels: { OUVERT: "Open", CLOTURE: "Closed", TIRE: "Result published" }, previous: "Previous", next: "Next", page: (current: number, total: number) => `Page ${current} / ${total}`,
@@ -100,6 +124,10 @@ export function TableauDeBord() {
   const [activitesRecentes, setActivitesRecentes] = useState<ActiviteRecente[] | null>(null);
   const [maintenantMs, setMaintenantMs] = useState(() => Date.now());
   const [tickets, setTickets] = useState<TicketsTirage | null>(null);
+  const [tiragesPublics, setTiragesPublics] = useState<TiragePublic[] | null>(null);
+  const [erreurTiragesPublics, setErreurTiragesPublics] = useState(false);
+  const [inscriptionsTirage, setInscriptionsTirage] = useState<Record<string, "pending" | "confirmed" | "already" | "error">>({});
+  const [inscriptionTirageEnCours, setInscriptionTirageEnCours] = useState<string | null>(null);
   const [cartes, setCartes] = useState<CarteAGratter[] | null>(null);
   const [carteAGratter, setCarteAGratter] = useState<CarteAGratter | null>(null);
   const [erreursSections, setErreursSections] = useState<ErreursSections>({});
@@ -157,10 +185,75 @@ export function TableauDeBord() {
     }
   }, [actionEnCours]);
 
+  const actualiserTiragesPublics = useCallback(async () => {
+    setTiragesPublics(null);
+    setErreurTiragesPublics(false);
+    try {
+      setTiragesPublics(await recupererTiragesPublics());
+      setErreurTiragesPublics(false);
+    } catch {
+      setErreurTiragesPublics(true);
+    }
+  }, []);
+
+  const participerAuTirage = useCallback(async (tirage: TiragePublic) => {
+    if (inscriptionTirageEnCours) return;
+    setInscriptionTirageEnCours(tirage.id);
+    setInscriptionsTirage((actuelles) => ({ ...actuelles, [tirage.id]: "pending" }));
+    try {
+      const resultat = await inscrireTirage(tirage.id);
+      setInscriptionsTirage((actuelles) => ({ ...actuelles, [tirage.id]: "confirmed" }));
+      setTickets((actuels) => {
+        if (!actuels || actuels.tickets.some((ticket) => ticket.ticketId === resultat.ticketId)) return actuels;
+        const total = actuels.total + 1;
+        return {
+          ...actuels,
+          total,
+          totalPages: Math.max(actuels.totalPages, Math.ceil(total / actuels.limit)),
+          tickets: [{
+            ticketId: resultat.ticketId,
+            raffleId: tirage.id,
+            raffleTitre: tirage.titre,
+            raffleStatut: "OUVERT" as const,
+            obtenuLe: new Date().toISOString(),
+            gagnant: false,
+            lot: null,
+          }, ...actuels.tickets].slice(0, actuels.limit),
+        };
+      });
+      publierNotificationDashboard(
+        langueCourante.current === "en" ? "Draw registration" : "Inscription au tirage",
+        langueCourante.current === "en" ? dashboardCopy.en.registrationConfirmed : dashboardCopy.fr.registrationConfirmed,
+      );
+    } catch (exception) {
+      if (exception instanceof ErreurApi && exception.statut === 401) {
+        router.push("/connexion");
+        return;
+      }
+      if (exception instanceof ErreurApi && exception.statut === 409) {
+        setInscriptionsTirage((actuelles) => ({ ...actuelles, [tirage.id]: "already" }));
+        return;
+      }
+      setInscriptionsTirage((actuelles) => ({ ...actuelles, [tirage.id]: "error" }));
+    } finally {
+      setInscriptionTirageEnCours(null);
+    }
+  }, [inscriptionTirageEnCours, router]);
+
   // ─── Chargement initial ────────────────────────────────────────────────────
 
   useEffect(() => {
     let annule = false;
+
+    void recupererTiragesPublics()
+      .then((tirages) => {
+        if (annule) return;
+        setTiragesPublics(tirages);
+        setErreurTiragesPublics(false);
+      })
+      .catch(() => {
+        if (!annule) setErreurTiragesPublics(true);
+      });
 
     const profilPromesse = recupererProfil();
     profilPromesse
@@ -313,8 +406,9 @@ export function TableauDeBord() {
 
   const surTirageMisAJour = useCallback(() => {
     void actualiserDonneesTempsReel();
+    void actualiserTiragesPublics();
     publierStatutTirageDashboard();
-  }, [actualiserDonneesTempsReel]);
+  }, [actualiserDonneesTempsReel, actualiserTiragesPublics]);
 
   const preparerGrattage = useCallback(async () => {
     if (!carteAGratter) throw new Error("Aucune carte sélectionnée.");
@@ -389,6 +483,14 @@ export function TableauDeBord() {
     return <EtatChargementDashboard titre={t.loading} description={langue === "en" ? "Preparing your points, rewards and activity." : "Préparation de tes points, récompenses et activités."} />;
   }
 
+  const tirageOuvert = prochainTirageOuvert(tiragesPublics ?? []);
+  const ticketsDeCeTirage = tirageOuvert
+    ? tickets?.tickets.filter((ticket) => ticket.raffleId === tirageOuvert.id) ?? []
+    : [];
+  const statutInscription = tirageOuvert ? inscriptionsTirage[tirageOuvert.id] : undefined;
+  const dejaInscrit = ticketsDeCeTirage.length > 0 || statutInscription === "confirmed" || statutInscription === "already";
+  const nombreTicketsCeTirage = ticketsDeCeTirage.length || (statutInscription === "confirmed" ? 1 : 0);
+
   return (
     <>
     <motion.div
@@ -414,7 +516,21 @@ export function TableauDeBord() {
 
       <motion.div className="skuup-viewer-v3-rewards-grid" initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={reduceMotion ? { duration: 0 } : { delay: 0.2, duration: 0.35 }}>
         <SectionCartesPersonnelles cartes={cartes ?? []} chargement={cartes === null} erreur={erreursSections.cartes} surReessai={() => setCleRechargement((cle) => cle + 1)} surGratter={setCarteAGratter} />
-        <SectionHasardNeutre title={t.raffle} description={t.raffleIntro} icon="ticket" />
+        <SectionTirageOuvert
+          title={t.raffle}
+          description={t.raffleIntro}
+          chargement={tiragesPublics === null && !erreurTiragesPublics}
+          erreur={erreurTiragesPublics}
+          tirage={tirageOuvert}
+          nombreTickets={nombreTicketsCeTirage}
+          dejaInscrit={dejaInscrit}
+          inscriptionEnCours={inscriptionTirageEnCours === tirageOuvert?.id}
+          inscriptionErreur={statutInscription === "error"}
+          inscriptionConfirmee={statutInscription === "confirmed"}
+          inscriptionDejaConfirmee={statutInscription === "already"}
+          surReessai={() => void actualiserTiragesPublics()}
+          surInscrire={() => { if (tirageOuvert) void participerAuTirage(tirageOuvert); }}
+        />
       </motion.div>
 
       <motion.div id="history" className="skuup-viewer-v3-history-grid skuup-viewer-v3-home-bottom" initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={reduceMotion ? { duration: 0 } : { delay: 0.26, duration: 0.35 }}>
@@ -488,19 +604,72 @@ function SectionCartesPersonnelles({ cartes, chargement, erreur, surReessai, sur
   );
 }
 
-function SectionHasardNeutre({ title, description, icon }: { title: string; description: string; icon: "scratchCard" | "ticket" }) {
+function SectionTirageOuvert({
+  title,
+  description,
+  chargement,
+  erreur,
+  tirage,
+  nombreTickets,
+  dejaInscrit,
+  inscriptionEnCours,
+  inscriptionErreur,
+  inscriptionConfirmee,
+  inscriptionDejaConfirmee,
+  surReessai,
+  surInscrire,
+}: {
+  title: string;
+  description: string;
+  chargement: boolean;
+  erreur: boolean;
+  tirage: TiragePublic | null;
+  nombreTickets: number;
+  dejaInscrit: boolean;
+  inscriptionEnCours: boolean;
+  inscriptionErreur: boolean;
+  inscriptionConfirmee: boolean;
+  inscriptionDejaConfirmee: boolean;
+  surReessai: () => void;
+  surInscrire: () => void;
+}) {
   const { langue } = useLanguage();
+  const t = dashboardCopy[langue];
   return (
     <CarteGlow className="skuup-dashboard-panel skuup-viewer-v3-scratch-panel skuup-viewer-v3-draws-panel" aria-label={title}>
       <div className="skuup-viewer-v3-section-heading"><div><h2>{title}</h2><p>{description}</p></div></div>
-      <div className="skuup-viewer-v3-empty-panel skuup-viewer-v3-neutral-state" role="status">
-        <span className="skuup-viewer-v3-empty-icon" aria-hidden="true">
-          {icon === "ticket" ? <Image src={VISUEL_TICKET_KPI} alt="" width={1536} height={1024} sizes="128px" /> : <SkkupIcon name={icon} size={88} />}
-        </span>
-        <div className="skuup-viewer-v3-empty-copy">
-          <strong>{dashboardCopy[langue].noRaffle}</strong>
+      {chargement && <div className="skuup-viewer-v3-empty-panel skuup-viewer-v3-neutral-state" role="status"><span className="skuup-viewer-v3-empty-icon" aria-hidden="true"><Image src={VISUEL_TICKET_KPI} alt="" width={1536} height={1024} sizes="128px" /></span><div className="skuup-viewer-v3-empty-copy"><strong>{t.loadingRaffle}</strong></div></div>}
+      {erreur && <div className="skuup-viewer-v3-empty-panel skuup-viewer-v3-neutral-state" role="alert"><span className="skuup-viewer-v3-empty-icon" aria-hidden="true"><Image src={VISUEL_TICKET_KPI} alt="" width={1536} height={1024} sizes="128px" /></span><div className="skuup-viewer-v3-empty-copy"><strong>{t.currentRaffleError}</strong><button type="button" className="skuup-button skuup-button-outline" onClick={surReessai}>{t.retry}</button></div></div>}
+      {!chargement && !erreur && !tirage && <div className="skuup-viewer-v3-empty-panel skuup-viewer-v3-neutral-state" role="status"><span className="skuup-viewer-v3-empty-icon" aria-hidden="true"><Image src={VISUEL_TICKET_KPI} alt="" width={1536} height={1024} sizes="128px" /></span><div className="skuup-viewer-v3-empty-copy"><strong>{t.noRaffle}</strong></div></div>}
+      {!chargement && !erreur && tirage && <div className="skuup-viewer-v3-draw-content">
+        <div className="skuup-viewer-v3-draw-heading">
+          <div className="skuup-viewer-v3-draw-heading-main">
+            <span className="skuup-viewer-v3-draw-open"><span aria-hidden="true" />{t.drawStatusLabels.OUVERT}</span>
+            <strong className="skuup-viewer-v3-draw-title">{tirage.titre}</strong>
+          </div>
+          <div className="skuup-viewer-v3-draw-date">
+            <SkkupIcon name="calendar" size={18} aria-hidden="true" />
+            <span className="skuup-viewer-v3-draw-date-copy"><small>{t.drawDate}</small><time dateTime={tirage.dateTirage}>{formaterDateTirage(tirage.dateTirage, langue)}</time></span>
+          </div>
         </div>
-      </div>
+        <div className="skuup-viewer-v3-draw-prizes" aria-label={t.raffleLots}>
+          <div className="skuup-viewer-v3-draw-prizes-heading"><strong>{t.raffleLots}</strong><span>{t.drawLotCount(tirage.lots.length)}</span></div>
+          {tirage.lots.length > 0 ? <ul>{tirage.lots.slice(0, 2).map((lot) => <li key={lot.id}>
+            <span className="skuup-viewer-v3-draw-prize-name"><strong>{lot.quantite} × {lot.nom}</strong>{lot.fournisseur && <small>{lot.fournisseur}</small>}</span>
+            {lot.valeurEstimee && <small className="skuup-viewer-v3-draw-prize-value">{lot.valeurEstimee}</small>}
+          </li>)}</ul> : <p>{langue === "en" ? "Prizes will be announced soon." : "Les lots seront annoncés prochainement."}</p>}
+          {tirage.lots.length > 2 && <Link href="/tirages" className="skuup-viewer-v3-draw-all-lots">{t.allLots(tirage.lots.length)}</Link>}
+        </div>
+        <div className="skuup-viewer-v3-draw-registration">
+          <div className="skuup-viewer-v3-draw-participation">
+            <SkkupIcon name="ticket" size={18} aria-hidden="true" />
+            <p role="status" aria-live="polite">{dejaInscrit ? (inscriptionDejaConfirmee ? t.alreadyRegistered : t.currentParticipation(nombreTickets)) : t.currentParticipation(0)}</p>
+          </div>
+          {inscriptionErreur && <p className="skuup-viewer-v3-draw-registration-error" role="alert">{t.registrationError}</p>}
+          {inscriptionConfirmee && <p className="skuup-viewer-v3-draw-registration-confirmed" role="status">{t.registrationConfirmed}</p>}
+          {!dejaInscrit && <button className="skuup-button skuup-button-primary skuup-viewer-v3-draw-register" type="button" disabled={inscriptionEnCours} onClick={surInscrire}>{inscriptionEnCours ? t.registering : t.register}</button>}
+        </div>
+      </div>}
     </CarteGlow>
   );
 }

@@ -31,7 +31,22 @@ describe("Viewer home desktop composition", () => {
   it("sizes the empty scratch-card icon like the upcoming-draw illustration and keeps its copy centered", () => {
     expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-empty > :is(img, svg) { display: block; inline-size: min(clamp(6rem, 8vw, 7.5rem), 100%); block-size: auto; max-block-size: 7.5rem; aspect-ratio: 1; flex: 0 1 auto; color: #c87aff; object-fit: contain; }");
     expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-empty > div { display: grid; justify-items: center; gap: .25rem; max-inline-size: 100%; }");
-    expect(css).toContain(".skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) .skuup-viewer-v3-draws-panel .skuup-viewer-v3-neutral-state .skuup-viewer-v3-empty-icon img { display: block; inline-size: min(7.5rem, 100%);");
+    expect(css).toContain(".skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) .skuup-viewer-v3-draws-panel .skuup-viewer-v3-neutral-state .skuup-viewer-v3-empty-icon img { display: block; inline-size: min(6rem, 100%);");
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draws-panel .skuup-viewer-v3-neutral-state { gap: .25rem; }");
+  });
+
+  it("keeps the active draw information grouped and compact inside its existing card", () => {
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-heading { display: grid;");
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-open { display: inline-flex;");
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-prizes li { display: grid; grid-template-columns: minmax(0, 1fr) auto;");
+    expect(css).toContain(".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-viewer-dashboard-home) .skuup-viewer-dashboard-home .skuup-viewer-v3-draws-panel {\n  gap: .35rem;\n  padding: .8rem;");
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-content {\n  display: grid;\n  flex: 1 1 0%;\n  grid-template-rows: auto minmax(0, 1fr) auto;");
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-prizes { display: grid; min-block-size: 0; align-content: center;");
+    expect(css).toContain("@media (min-width: 901px) and (max-height: 780px)");
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-heading-main { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; min-inline-size: 0; gap: .45rem; }");
+    expect(css).toContain("@media (max-width: 1100px)");
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-registration { display: flex;");
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-register { min-block-size: 2.2rem;");
   });
 
   it("centers an unframed empty participation state like the approved dashboard", () => {

@@ -50,6 +50,7 @@ vi.mock("@/lib/dashboard", async (importOriginal) => {
     recupererAnnoncesActives: vi.fn(),
     recupererAnnoncesViewer: vi.fn().mockResolvedValue({ items: [], nextCursor: null }),
     recupererTiragesPublics: vi.fn(),
+    inscrireTirage: vi.fn(),
   };
 });
 
@@ -83,6 +84,7 @@ const {
   recupererAnnoncesActives,
   recupererAnnoncesViewer,
   recupererTiragesPublics,
+  inscrireTirage,
 } = await import("@/lib/dashboard");
 
 const profilDeBase = {
@@ -120,6 +122,7 @@ function preparerReponsesParDefaut() {
   vi.mocked(recupererTicketsTirage).mockResolvedValue(ticketsDeBase);
   vi.mocked(recupererAnnoncesActives).mockResolvedValue([]);
   vi.mocked(recupererTiragesPublics).mockResolvedValue([]);
+  vi.mocked(inscrireTirage).mockResolvedValue({ ticketId: "ticket-new", raffleId: "draw-current" });
 }
 
 beforeEach(() => {
@@ -182,7 +185,10 @@ describe("TableauDeBord", () => {
 
     expect((await screen.findAllByText("120")).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("3 jours")).toBeDefined();
-    expect(screen.getByText("Aucun tirage ouvert.")).toBeTruthy();
+    const emptyDrawCopy = screen.getByText("Aucun tirage ouvert.");
+    const emptyDrawState = emptyDrawCopy.closest(".skuup-viewer-v3-neutral-state");
+    expect(emptyDrawState?.querySelector(".skuup-viewer-v3-empty-icon img")).not.toBeNull();
+    expect(emptyDrawState?.querySelector(".skuup-viewer-v3-empty-copy strong")).toBe(emptyDrawCopy);
     expect(screen.getByText("Aucune carte dans ton inventaire.")).toBeTruthy();
     expect(screen.queryByText(/En direct|À jour|Mis à jour/)).toBeNull();
     const hero = screen.getByRole("banner", { name: "Ton espace de progression" });
@@ -200,7 +206,7 @@ describe("TableauDeBord", () => {
     expect(kpis?.querySelector("img[src*='skkup-icon-ticket-s.png']")).toBeNull();
     expect(kpis?.querySelector(".skuup-stat-meter, .skuup-stat-progress-label")).toBeNull();
     expect(recupererCartesAGratter).toHaveBeenCalledTimes(1);
-    expect(recupererTiragesPublics).not.toHaveBeenCalled();
+    expect(recupererTiragesPublics).toHaveBeenCalledOnce();
   });
 
   test("recharge les données après une déconnexion puis une reconnexion", async () => {
@@ -630,7 +636,7 @@ describe("TableauDeBord", () => {
     expect(screen.queryByRole("link", { name: "Consulter les récompenses" })).toBeNull();
     expect(preparerCarteAGratter).not.toHaveBeenCalled();
     expect(gratterCarte).not.toHaveBeenCalled();
-    expect(recupererTiragesPublics).not.toHaveBeenCalled();
+    expect(recupererTiragesPublics).toHaveBeenCalledOnce();
   });
 
   test("conserve l’inventaire confirmé si son actualisation échoue", async () => {
@@ -663,7 +669,7 @@ describe("TableauDeBord", () => {
     expect(gratterCarte).not.toHaveBeenCalled();
   });
 
-  test("neutralise les détails publics des tirages sans masquer les KPI personnels", async () => {
+  test("affiche l’état vide des tirages sans masquer les KPI personnels", async () => {
     render(<TableauDeBord />);
 
     expect(await screen.findByText("Aucun tirage ouvert.")).toBeTruthy();
@@ -678,7 +684,7 @@ describe("TableauDeBord", () => {
     expect(document.querySelector(".skuup-viewer-v3-activity-list")?.classList.contains("mt-4")).toBe(false);
     expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("0")).toBeDefined();
-    expect(recupererTiragesPublics).not.toHaveBeenCalled();
+    expect(recupererTiragesPublics).toHaveBeenCalledOnce();
   });
 
   test("structure les états neutres et rend la liste de participations accessible au clavier", async () => {
@@ -716,7 +722,7 @@ describe("TableauDeBord", () => {
     expect(list.scrollTop).toBe(340);
   });
 
-  test("affiche les participations personnelles sans charger les données publiques du tirage", async () => {
+  test("affiche les participations personnelles et les données du tirage courant", async () => {
     vi.mocked(recupererTicketsTirage).mockResolvedValue({
       tickets: [
         { ticketId: "ticket-current", raffleId: "draw-current", raffleTitre: "Tirage octobre · simulation", raffleStatut: "OUVERT", obtenuLe: "2026-10-02T10:00:00.000Z", gagnant: false, lot: null },
@@ -732,17 +738,18 @@ describe("TableauDeBord", () => {
     render(<TableauDeBord />);
 
     expect(await screen.findByRole("list", { name: "Tes participations" })).toBeDefined();
-    expect(screen.getByText("Tirage octobre · simulation")).toBeDefined();
+    expect(screen.getAllByText("Tirage octobre · simulation")).toHaveLength(2);
     expect(screen.getByText("Tirage septembre · archive")).toBeDefined();
     expect(screen.queryByRole("button", { name: "S’inscrire" })).toBeNull();
-    expect(screen.queryByText("Carte cadeau")).toBeNull();
-    expect(recupererTiragesPublics).not.toHaveBeenCalled();
+    expect(screen.getByText(/1 × Carte cadeau/)).toBeDefined();
+    expect(screen.getByText("1 ticket pour ce tirage")).toBeDefined();
+    expect(recupererTiragesPublics).toHaveBeenCalledOnce();
   });
 
-  test("n’affiche pas les lots publics ni un lien d’inscription depuis le dashboard", async () => {
+  test("ignore les tirages fermés dans la carte Prochain tirage", async () => {
     vi.mocked(recupererTiragesPublics).mockResolvedValue([{
       id: "draw-current", titre: "Tirage octobre · simulation", description: "Description longue masquée dans l’aperçu.",
-      dateOuverture: "2026-10-01T00:00:00.000Z", dateTirage: "2026-10-31T00:00:00.000Z", statut: "OUVERT",
+      dateOuverture: "2026-10-01T00:00:00.000Z", dateTirage: "2026-10-31T00:00:00.000Z", statut: "CLOTURE",
       lots: Array.from({ length: 5 }, (_, index) => ({
         id: `prize-${index + 1}`, nom: `Lot ${index + 1}`, valeurEstimee: `${50 + index} €`, quantite: 1, fournisseur: "Skkup",
       })), ticketsDistribues: 12,
@@ -755,7 +762,79 @@ describe("TableauDeBord", () => {
     expect(screen.queryByText("Description longue masquée dans l’aperçu.")).toBeNull();
     expect(screen.queryByRole("link", { name: /Voir les 5 lots/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "S’inscrire" })).toBeNull();
-    expect(recupererTiragesPublics).not.toHaveBeenCalled();
+    expect(recupererTiragesPublics).toHaveBeenCalledOnce();
+  });
+
+  test("affiche le chargement du tirage indépendamment des autres cartes", async () => {
+    vi.mocked(recupererTiragesPublics).mockImplementation(() => new Promise(() => undefined));
+
+    render(<TableauDeBord />);
+
+    expect(await screen.findByText("Chargement du tirage…")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Cartes à gratter" })).toBeDefined();
+  });
+
+  test("permet de relancer le chargement du tirage après une erreur", async () => {
+    vi.mocked(recupererTiragesPublics)
+      .mockRejectedValueOnce(new ErreurApi("Erreur réseau", 0))
+      .mockResolvedValueOnce([]);
+
+    render(<TableauDeBord />);
+
+    const message = await screen.findByText("Le tirage en cours est temporairement indisponible.");
+    const panneau = message.closest(".skuup-viewer-v3-draws-panel");
+    await userEvent.click(within(panneau as HTMLElement).getByRole("button", { name: "Réessayer" }));
+
+    expect(await screen.findByText("Aucun tirage ouvert.")).toBeDefined();
+    expect(recupererTiragesPublics).toHaveBeenCalledTimes(2);
+  });
+
+  test("affiche le plus proche tirage ouvert, deux lots et confirme l’inscription", async () => {
+    vi.mocked(recupererTiragesPublics).mockResolvedValue([
+      { id: "draw-late", titre: "Tirage plus tard", description: "", dateOuverture: "2027-01-01T00:00:00.000Z", dateTirage: "2027-03-10T20:00:00.000Z", statut: "OUVERT", lots: [], ticketsDistribues: 0 },
+      { id: "draw-closed", titre: "Tirage fermé", description: "", dateOuverture: "2026-12-01T00:00:00.000Z", dateTirage: "2026-12-20T20:00:00.000Z", statut: "CLOTURE", lots: [], ticketsDistribues: 0 },
+      { id: "draw-soon", titre: "Tirage prochain", description: "", dateOuverture: "2026-12-01T00:00:00.000Z", dateTirage: "2027-01-15T20:00:00.000Z", statut: "OUVERT", lots: [
+        { id: "prize-1", nom: "Console", valeurEstimee: "400", quantite: 1, fournisseur: "Skkup" },
+        { id: "prize-2", nom: "Manette", valeurEstimee: "60", quantite: 2, fournisseur: "Partenaire" },
+        { id: "prize-3", nom: "Carte cadeau", valeurEstimee: "50", quantite: 1, fournisseur: "Skkup" },
+      ], ticketsDistribues: 12 },
+    ]);
+    vi.mocked(inscrireTirage).mockResolvedValue({ ticketId: "ticket-new", raffleId: "draw-soon" });
+
+    render(<TableauDeBord />);
+
+    expect(await screen.findByText("Tirage prochain")).toBeDefined();
+    expect(screen.queryByText("Tirage plus tard")).toBeNull();
+    expect(screen.queryByText("Tirage fermé")).toBeNull();
+    const carteTirage = document.querySelector(".skuup-viewer-v3-draws-panel");
+    expect(carteTirage?.querySelector(".skuup-viewer-v3-draw-open")?.textContent).toBe("En cours");
+    expect(carteTirage?.querySelector(".skuup-viewer-v3-draw-title")?.textContent).toBe("Tirage prochain");
+    expect(carteTirage?.querySelector("time")?.getAttribute("datetime")).toBe("2027-01-15T20:00:00.000Z");
+    expect(carteTirage?.querySelectorAll(".skuup-viewer-v3-draw-prizes li")).toHaveLength(2);
+    expect(carteTirage?.querySelector(".skuup-viewer-v3-draw-register")?.classList.contains("skuup-button-primary")).toBe(true);
+    expect(screen.getByText("1 × Console")).toBeDefined();
+    expect(screen.getByText("2 × Manette")).toBeDefined();
+    expect(screen.queryByText("Carte cadeau")).toBeNull();
+    expect(screen.getByRole("link", { name: "Voir les 3 lots" }).getAttribute("href")).toBe("/tirages");
+
+    await userEvent.click(screen.getByRole("button", { name: "S’inscrire" }));
+
+    expect(inscrireTirage).toHaveBeenCalledWith("draw-soon");
+    expect(await screen.findByText("Inscription confirmée.")).toBeDefined();
+    expect(screen.getByText("1 ticket pour ce tirage")).toBeDefined();
+  });
+
+  test("signale une inscription déjà existante sans répéter la requête", async () => {
+    vi.mocked(recupererTiragesPublics).mockResolvedValue([{
+      id: "draw-current", titre: "Tirage ouvert", description: "", dateOuverture: "2026-12-01T00:00:00.000Z", dateTirage: "2027-01-15T20:00:00.000Z", statut: "OUVERT", lots: [], ticketsDistribues: 0,
+    }]);
+    vi.mocked(inscrireTirage).mockRejectedValue(new ErreurApi("Already registered", 409));
+
+    render(<TableauDeBord />);
+    await userEvent.click(await screen.findByRole("button", { name: "S’inscrire" }));
+
+    expect(await screen.findByText("Tu es déjà inscrit à ce tirage.")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "S’inscrire" })).toBeNull();
   });
 
   test("conserve les sections disponibles lorsqu une section secondaire échoue", async () => {
@@ -837,7 +916,7 @@ describe("TableauDeBord", () => {
     expect(recupererCartesAGratter).toHaveBeenCalledTimes(2);
     expect(preparerCarteAGratter).not.toHaveBeenCalled();
     expect(gratterCarte).not.toHaveBeenCalled();
-    expect(recupererTiragesPublics).not.toHaveBeenCalled();
+    expect(recupererTiragesPublics).toHaveBeenCalledOnce();
   });
 
   test("valide automatiquement la visite quotidienne à la connexion", async () => {
