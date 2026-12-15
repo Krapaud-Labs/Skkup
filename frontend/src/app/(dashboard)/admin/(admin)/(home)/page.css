@@ -10,10 +10,10 @@
 .skuup-admin-main-cockpit .skuup-admin-panel-heading h2 { min-width:0; line-height:1.2; }
 .skuup-admin-main-cockpit .skuup-admin-section-kicker { display:none; }
 .skuup-admin-main-cockpit .skuup-admin-table { padding:0; }
-.skuup-admin-main-cockpit .skuup-admin-table-row { min-height:3.5rem; padding:.6rem .9rem; border-color:var(--dashboard-line); font-size:.73rem; }
+.skuup-admin-main-cockpit .skuup-admin-table-row { min-height:var(--dashboard-table-row-min-height); padding:var(--dashboard-table-cell-padding); border-color:var(--dashboard-table-divider); font-size:var(--dashboard-type-body); }
 .skuup-admin-main-cockpit .skuup-admin-table-row > span:first-child { min-width:0; }
 .skuup-admin-main-cockpit .skuup-admin-table-row > span:first-child small { display:block; overflow:hidden; margin-top:.2rem; color:var(--dashboard-muted); font-size:.66rem; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
-.skuup-admin-main-cockpit .skuup-admin-table-head { min-height:2.2rem; background:var(--dashboard-table-header-surface); color:var(--dashboard-table-header-ink); font-size:.7rem; letter-spacing:0; text-transform:none; }
+.skuup-admin-main-cockpit .skuup-admin-table-head { min-height:var(--dashboard-table-header-min-height); background:var(--dashboard-table-header-surface); color:var(--dashboard-table-header-ink); padding:var(--dashboard-table-cell-padding); font-size:var(--dashboard-type-subtitle); letter-spacing:0; text-transform:none; }
 .skuup-admin-main-cockpit .skuup-admin-status-chip { border-radius:999px; }
 .skuup-admin-main-cockpit .skuup-admin-inline-empty { min-height:9.25rem; display:grid; place-items:center; padding:1rem; text-align:center; }
 .skuup-admin-main-cockpit .skuup-admin-flag-list { display:grid; gap:.4rem; padding:.75rem .9rem; }
@@ -47,12 +47,12 @@
 /* Final admin reference pass: preserve API-driven density and explicit empty
    states while tightening the cockpit's visual rhythm. */
 .skuup-admin-main-cockpit .skuup-admin-kpi strong { font-variant-numeric: tabular-nums; }
-.skuup-admin-main-cockpit .skuup-admin-table-row { min-height: 3.2rem; }
+.skuup-admin-main-cockpit .skuup-admin-table-row { min-height: var(--dashboard-table-row-min-height); }
 .skuup-admin-main-cockpit .skuup-admin-lot-cell img,
 .skuup-admin-main-cockpit .skuup-admin-lot-placeholder { border-color: var(--dashboard-line); box-shadow: none; }
 .skuup-admin-main-cockpit .skuup-admin-activity-list li { min-height: 3.1rem; }
 @media(max-width:767px) {
-  .skuup-admin-main-cockpit .skuup-admin-table-row { min-height: 3.5rem; }
+  .skuup-admin-main-cockpit .skuup-admin-table-row { min-height: var(--dashboard-table-row-min-height); }
 }
 
 /* DASH-V3 density parity: the admin cockpit follows the viewer's hierarchy
@@ -236,7 +236,7 @@
 .skuup-premium-admin-shell .skuup-admin-empty-state p { margin-top: .3rem; color: var(--admin-shell-muted); font-size: .68rem; line-height: 1.45; }
 .skuup-premium-admin-shell .skuup-admin-empty-state .skuup-button { white-space: nowrap; }
 .skuup-premium-admin-shell .skuup-admin-data-panel:has(.skuup-admin-empty-state) .skuup-admin-panel-heading { background: transparent; }
-.skuup-premium-admin-shell .skuup-admin-data-panel .skuup-admin-table-row { column-gap: .75rem; }
+.skuup-premium-admin-shell .skuup-admin-data-panel .skuup-admin-table-row { column-gap: var(--dashboard-table-column-gap); }
 .skuup-premium-admin-shell .skuup-admin-data-panel .skuup-admin-table-row > span strong { color: var(--dashboard-ink); font-size: .76rem; }
 .skuup-premium-admin-shell .skuup-admin-data-panel .skuup-admin-table-row > span small { max-width: 28rem; }
 .skuup-premium-admin-shell .skuup-admin-data-panel .skuup-admin-table-head > span { color: var(--dashboard-muted); font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
@@ -683,12 +683,12 @@
 
 .skuup-premium-admin-shell .skuup-admin-home-list-row {
   display: grid;
-  min-height: 4.25rem;
+  min-height: var(--dashboard-table-row-min-height);
   grid-template-columns: 2.4rem minmax(0, 1fr);
   align-items: center;
-  gap: .85rem;
-  border-bottom: 1px solid var(--dashboard-line);
-  padding: .55rem 1rem;
+  gap: var(--dashboard-table-column-gap);
+  border-bottom: 1px solid var(--dashboard-table-divider);
+  padding: var(--dashboard-table-cell-padding);
   color: inherit;
   text-decoration: none;
 }
@@ -699,7 +699,7 @@
 
 .skuup-premium-admin-shell .skuup-admin-home-list-row:hover,
 .skuup-premium-admin-shell .skuup-admin-home-list-row:focus-visible {
-  background: var(--dashboard-surface-panel);
+  background: var(--dashboard-table-row-hover);
 }
 
 .skuup-premium-admin-shell .skuup-admin-home-list-row:focus-visible {

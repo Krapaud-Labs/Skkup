@@ -164,6 +164,9 @@
   --dashboard-button-font-size: var(--dashboard-type-body);
   --dashboard-table-cell-padding: .75rem 1rem;
   --dashboard-table-cell-line-height: 1.4;
+  --dashboard-table-row-min-height: 3.25rem;
+  --dashboard-table-header-min-height: 2.5rem;
+  --dashboard-table-column-gap: .75rem;
   --dashboard-table-header-surface: #17122b;
   --dashboard-table-header-ink: var(--dashboard-ink);
   --dashboard-table-divider: var(--dashboard-line);

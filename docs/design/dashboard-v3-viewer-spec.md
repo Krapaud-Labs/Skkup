@@ -205,6 +205,13 @@ de la réponse serveur ou d’une nouvelle lecture. Les composants proposés son
 
 ## 9. Responsive et accessibilité
 
+Les tableaux de données Viewer partagent les mêmes paramètres que les tableaux
+Admin: espacement et hauteur des cellules, en-tête, séparateurs, survol,
+sélection et focus proviennent des tokens `--dashboard-table-*`. Les colonnes
+et actions restent propres à chaque domaine. Cette cohérence s'applique au
+tableau d'historique; les autres collections restent présentées en cartes
+lorsque le contrat de page le prévoit.
+
 ### 320 px
 
 - une seule colonne, navigation repliée, cartes empilées ;

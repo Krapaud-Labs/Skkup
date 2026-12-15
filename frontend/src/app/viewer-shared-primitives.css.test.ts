@@ -98,4 +98,12 @@ describe("shared Viewer dashboard visual primitives", () => {
     expect(shellCss).toContain(".skuup-history-table th, .skuup-history-table td");
     expect(shellCss).not.toContain(".skuup-storefront");
   });
+
+  it("applies the shared table surface, density, divider and interaction tokens to Viewer history", () => {
+    expect(designTokens).toContain("--dashboard-table-row-min-height:");
+    expect(shellCss).toContain(":is(.skuup-history-table, .skuup-admin-scroll-area > table, .skuup-users-table-wrap > table) thead th");
+    expect(shellCss).toContain("background: var(--dashboard-table-header-surface);");
+    expect(shellCss).toContain("border-block-end: 1px solid var(--dashboard-table-divider);");
+    expect(shellCss).toContain("background: var(--dashboard-table-row-hover);");
+  });
 });

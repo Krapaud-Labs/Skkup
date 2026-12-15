@@ -584,7 +584,7 @@
   }
 
   .skuup-premium-admin-shell .skuup-users-admin-v3 .skuup-users-table-wrap tr.is-selected td {
-    background: color-mix(in srgb, var(--dashboard-accent) 24%, transparent);
+    background: var(--dashboard-table-row-selected);
     border-color: transparent;
   }
 
@@ -797,7 +797,7 @@
   }
 
   .skuup-premium-admin-shell .skuup-users-table-wrap tr.is-selected td {
-    background: color-mix(in srgb, var(--dashboard-accent) 24%, transparent);
+    background: var(--dashboard-table-row-selected);
     border-color: transparent;
   }
 

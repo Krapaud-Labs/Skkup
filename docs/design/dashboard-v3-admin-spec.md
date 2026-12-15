@@ -121,6 +121,12 @@ pas remplacée par un nombre dérivé.
 
 ### 3.2 Tableaux et actions
 
+Les tableaux HTML et les lignes tabulaires de cockpit consomment les tokens
+communs `--dashboard-table-*` pour la densité, les en-têtes, séparateurs et
+états de survol/sélection. Une variante compacte n'est utilisée que lorsqu'elle
+est explicitement définie par le panneau. Le contenu, les colonnes, droits et
+actions restent spécifiques à chaque domaine.
+
 | Zone | Colonnes / contenu | Action principale | Permission |
 | --- | --- | --- | --- |
 | Tirages à piloter | titre, statut, date, participants ou valeur contractuelle | ouvrir le cockpit du tirage | `ADMIN`, lecture si le contrat l'autorise |
