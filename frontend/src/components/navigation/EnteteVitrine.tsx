@@ -52,7 +52,7 @@ export function EnteteVitrine({
         />
       </Link>
       <div className="flex items-center justify-end gap-3">
-        {profil ? <MenuCompteDashboard profil={profil} pseudoSize={accountPseudoSize} /> : (
+        {profil ? <MenuCompteDashboard profil={profil} pseudoSize={accountPseudoSize} onLogout={() => setProfil(null)} /> : (
           <Link href={actionHref} className="skuup-button skuup-button-small">
             {langue === "en" && actionLabel === "S'inscrire"
               ? t.signup

@@ -10,15 +10,17 @@ import { traductions, useLanguage } from "@/components/i18n/LanguageProvider";
 interface MenuCompteDashboardProps {
   profil: Profil | null;
   pseudoSize?: "default" | "auth";
+  onLogout?: () => void;
 }
 
 /** Menu du compte accessible depuis l'en-tête du sas Dashboard. */
-export function MenuCompteDashboard({ profil, pseudoSize = "default" }: MenuCompteDashboardProps) {
+export function MenuCompteDashboard({ profil, pseudoSize = "default", onLogout }: MenuCompteDashboardProps) {
   const router = useRouter();
   const menuRef = useRef<HTMLDivElement>(null);
   const dernierDeclencheurRef = useRef<HTMLButtonElement | null>(null);
   const [ouvert, setOuvert] = useState(false);
   const [deconnexionEnCours, setDeconnexionEnCours] = useState(false);
+  const [erreurDeconnexion, setErreurDeconnexion] = useState(false);
   const { langue } = useLanguage();
   const t = traductions[langue];
 
@@ -64,10 +66,14 @@ export function MenuCompteDashboard({ profil, pseudoSize = "default" }: MenuComp
 
   async function gererDeconnexion() {
     setDeconnexionEnCours(true);
+    setErreurDeconnexion(false);
     try {
       await deconnexion();
+      onLogout?.();
       router.push("/");
       router.refresh();
+    } catch {
+      setErreurDeconnexion(true);
     } finally {
       setDeconnexionEnCours(false);
     }
@@ -116,6 +122,13 @@ export function MenuCompteDashboard({ profil, pseudoSize = "default" }: MenuComp
             >
               {deconnexionEnCours ? (langue === "en" ? "Logging out..." : "Déconnexion...") : t.logout}
             </button>
+            {erreurDeconnexion && (
+              <p role="alert" className="px-3 py-2 text-sm text-red-300">
+                {langue === "en"
+                  ? "Unable to log out. Please try again."
+                  : "La déconnexion a échoué. Réessaie."}
+              </p>
+            )}
           </div>
         )}
       </div>
