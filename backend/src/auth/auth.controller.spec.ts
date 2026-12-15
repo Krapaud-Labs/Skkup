@@ -19,6 +19,8 @@ describe('AuthController', () => {
   let authService: {
     register: jest.Mock;
     login: jest.Mock;
+    renvoyerVerificationEmail: jest.Mock;
+    demanderReinitialisationMotDePasse: jest.Mock;
     session: jest.Mock;
     changerMotDePasse: jest.Mock;
     deconnecter: jest.Mock;
@@ -29,12 +31,19 @@ describe('AuthController', () => {
   beforeEach(() => {
     process.env.COOKIE_SECURE = 'true';
     authService = {
-      register: jest
-        .fn()
-        .mockResolvedValue({ accessToken: 'jeton-signe', pseudo: 'Alice' }),
+      register: jest.fn().mockResolvedValue({
+        accessToken: 'jeton-signe',
+        pseudo: 'Alice',
+        codeParrainage: 'ABCDEF123456',
+        emailVerificationSent: true,
+      }),
       login: jest
         .fn()
         .mockResolvedValue({ accessToken: 'jeton-signe', pseudo: 'Alice' }),
+      renvoyerVerificationEmail: jest.fn().mockResolvedValue(false),
+      demanderReinitialisationMotDePasse: jest
+        .fn()
+        .mockResolvedValue(undefined),
       session: jest
         .fn()
         .mockResolvedValue({ authentifie: false, profil: null }),
@@ -110,9 +119,46 @@ describe('AuthController', () => {
       reponse as unknown as Response,
     );
 
-    expect(inscription).toEqual({ pseudo: 'Alice' });
+    expect(inscription).toEqual({
+      pseudo: 'Alice',
+      codeParrainage: 'ABCDEF123456',
+      emailVerificationSent: true,
+    });
     expect(connexion).toEqual({ pseudo: 'Alice' });
     expect(JSON.stringify(connexion)).not.toContain('jeton-signe');
+  });
+
+  it('expose seulement le résultat du renvoi de vérification', async () => {
+    const resultat = await controller.renvoyerVerification({
+      user: { userId: 'user-1' },
+    } as never);
+
+    expect(resultat).toEqual({
+      message: 'La demande a été traitée.',
+      emailSent: false,
+    });
+    expect(authService.renvoyerVerificationEmail).toHaveBeenCalledWith(
+      'user-1',
+    );
+  });
+
+  it('garde le même corps de reset pour un compte connu ou inconnu', async () => {
+    const compteConnu = await controller.demanderReinitialisation({
+      email: 'known@example.com',
+    });
+    const compteInconnu = await controller.demanderReinitialisation({
+      email: 'unknown@example.com',
+    });
+
+    expect(compteConnu).toEqual({
+      message:
+        'Si un compte correspond à cette adresse, la demande sera traitée.',
+    });
+    expect(compteInconnu).toEqual(compteConnu);
+    expect(authService.demanderReinitialisationMotDePasse.mock.calls).toEqual([
+      ['known@example.com'],
+      ['unknown@example.com'],
+    ]);
   });
 
   it('retombe sur un nom de cookie sans préfixe quand Secure est désactivé', async () => {

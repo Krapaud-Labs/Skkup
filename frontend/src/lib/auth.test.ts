@@ -165,9 +165,9 @@ describe("parcours e-mail public", () => {
   });
 
   test("renvoie une vérification avec la session connectée", async () => {
-    fetchSimule.mockResolvedValue(reponseJson({ message: "La demande a été traitée." }, 202));
+    fetchSimule.mockResolvedValue(reponseJson({ message: "La demande a été traitée.", emailSent: true }, 202));
 
-    await renvoyerVerificationEmail();
+    await expect(renvoyerVerificationEmail()).resolves.toEqual({ message: "La demande a été traitée.", emailSent: true });
 
     const [url, options] = fetchSimule.mock.calls[0];
     expect(url).toContain("/auth/email-verification/resend");

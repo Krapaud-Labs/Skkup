@@ -1,4 +1,4 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { HostingerMailTransport } from './hostinger-mail.transport';
 
 describe('HostingerMailTransport', () => {
@@ -20,6 +20,24 @@ describe('HostingerMailTransport', () => {
     text: 'Contenu',
     html: '<p>Contenu</p>',
   };
+
+  it('signale une configuration absente au démarrage sans afficher ses valeurs', () => {
+    process.env.HOSTINGER_MAIL_API_TOKEN = 'secret-token-de-test';
+    delete process.env.HOSTINGER_MAIL_MAILBOX_RESOURCE_ID;
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const transport = new HostingerMailTransport();
+
+    transport.onModuleInit();
+
+    expect(warn).toHaveBeenCalledWith(
+      'transactional_mail configuration_unavailable',
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(
+      'secret-token-de-test',
+    );
+  });
 
   it('reste désactivé sans configuration et ne lance pas de requête', async () => {
     delete process.env.HOSTINGER_MAIL_API_TOKEN;

@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { AuthService } from './auth.service';
 import type { TransactionalMailMessage } from '../mail/transactional-mail.port';
@@ -13,6 +13,14 @@ type ResetConsumeArgs = {
   };
   data: { consumedAt: Date };
 };
+
+function creerSignal() {
+  let declencher!: () => void;
+  const promise = new Promise<void>((resolve) => {
+    declencher = resolve;
+  });
+  return { promise, declencher };
+}
 
 describe('AuthService e-mail token flows', () => {
   const frontendUrlBefore = process.env.FRONTEND_PUBLIC_URL;
@@ -57,7 +65,9 @@ describe('AuthService e-mail token flows', () => {
       mail,
     );
     const before = Date.now();
-    await service.renvoyerVerificationEmail(user.id);
+    await expect(service.renvoyerVerificationEmail(user.id)).resolves.toBe(
+      true,
+    );
 
     const createCalls = txCreate.mock.calls as unknown as Array<
       [TokenCreateArgs]
@@ -84,6 +94,11 @@ describe('AuthService e-mail token flows', () => {
   it('refuse une URL de frontend non HTTPS ou hors domaine en production', async () => {
     process.env.NODE_ENV = 'production';
     process.env.FRONTEND_PUBLIC_URL = 'https://attacker.example';
+    const nettoyageTermine = creerSignal();
+    const deleteMany = jest.fn((args: { where: Record<string, unknown> }) => {
+      if ('tokenHash' in args.where) nettoyageTermine.declencher();
+      return Promise.resolve({ count: 0 });
+    });
     const prisma = {
       user: {
         findUnique: jest
@@ -91,7 +106,7 @@ describe('AuthService e-mail token flows', () => {
           .mockResolvedValue({ id: 'user-1', email: 'alice@example.com' }),
       },
       passwordResetToken: {
-        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+        deleteMany,
         create: jest.fn().mockResolvedValue(undefined),
       },
     };
@@ -107,11 +122,18 @@ describe('AuthService e-mail token flows', () => {
     await expect(
       service.demanderReinitialisationMotDePasse('alice@example.com'),
     ).resolves.toBeUndefined();
+    await nettoyageTermine.promise;
     expect(mail.send).not.toHaveBeenCalled();
     expect(prisma.passwordResetToken.deleteMany).toHaveBeenCalledTimes(2);
   });
 
   it('supprime le jeton de réinitialisation si le transport échoue', async () => {
+    process.env.FRONTEND_PUBLIC_URL = 'http://localhost:3000';
+    const nettoyageTermine = creerSignal();
+    const deleteMany = jest.fn((args: { where: Record<string, unknown> }) => {
+      if ('tokenHash' in args.where) nettoyageTermine.declencher();
+      return Promise.resolve({ count: 0 });
+    });
     const prisma = {
       user: {
         findUnique: jest
@@ -119,7 +141,7 @@ describe('AuthService e-mail token flows', () => {
           .mockResolvedValue({ id: 'user-1', email: 'alice@example.com' }),
       },
       passwordResetToken: {
-        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+        deleteMany,
         create: jest.fn().mockResolvedValue(undefined),
       },
     };
@@ -133,10 +155,163 @@ describe('AuthService e-mail token flows', () => {
       undefined,
       mail,
     );
+    const log = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
     await expect(
       service.demanderReinitialisationMotDePasse('alice@example.com'),
     ).resolves.toBeUndefined();
+    await nettoyageTermine.promise;
+    expect(mail.send).toHaveBeenCalledTimes(1);
     expect(prisma.passwordResetToken.deleteMany.mock.calls).toHaveLength(2);
+    expect(log).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    log.mockRestore();
+    warn.mockRestore();
+  });
+
+  it('ne distingue pas un compte inconnu dans le résultat du reset', async () => {
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue(null) },
+      passwordResetToken: {
+        deleteMany: jest.fn(),
+        create: jest.fn(),
+      },
+    };
+    const mail = { send: jest.fn() };
+    const service = new AuthService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      undefined,
+      mail,
+    );
+
+    await expect(
+      service.demanderReinitialisationMotDePasse('unknown@example.com'),
+    ).resolves.toBeUndefined();
+    expect(mail.send).not.toHaveBeenCalled();
+    expect(prisma.passwordResetToken.create).not.toHaveBeenCalled();
+  });
+
+  it('répond avant la recherche utilisateur et le transport du reset', async () => {
+    process.env.FRONTEND_PUBLIC_URL = 'http://localhost:3000';
+    let terminerRecherche:
+      ((value: { id: string; email: string }) => void) | undefined;
+    const findUnique = jest.fn(
+      () =>
+        new Promise<{ id: string; email: string }>((resolve) => {
+          terminerRecherche = resolve;
+        }),
+    );
+    const sendLance = creerSignal();
+    const send = jest.fn(() => {
+      sendLance.declencher();
+      return new Promise<void>(() => undefined);
+    });
+    const prisma = {
+      user: { findUnique },
+      passwordResetToken: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+        create: jest.fn().mockResolvedValue(undefined),
+      },
+    };
+    const service = new AuthService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      undefined,
+      { send },
+    );
+
+    await expect(
+      service.demanderReinitialisationMotDePasse('alice@example.com'),
+    ).resolves.toBeUndefined();
+    expect(findUnique).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalled();
+
+    terminerRecherche?.({ id: 'user-1', email: 'alice@example.com' });
+    await sendLance.promise;
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('signale un renvoi de vérification échoué et supprime le jeton associé', async () => {
+    const deleteMany = jest.fn().mockResolvedValue({ count: 0 });
+    const create = jest.fn().mockResolvedValue(undefined);
+    const prisma = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'user-1',
+          email: 'alice@example.com',
+          emailVerifiedAt: null,
+        }),
+      },
+      emailVerificationToken: {
+        deleteMany,
+        create,
+      },
+      $transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+        callback({ emailVerificationToken: { deleteMany, create } }),
+      ),
+    };
+    const mail = {
+      send: jest.fn().mockRejectedValue(new Error('private provider response')),
+    };
+    const service = new AuthService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      undefined,
+      mail,
+    );
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    await expect(service.renvoyerVerificationEmail('user-1')).resolves.toBe(
+      false,
+    );
+    expect(deleteMany).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledWith(
+      'transactional_mail verification resend failed',
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('alice@example.com');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(
+      'private provider response',
+    );
+    warn.mockRestore();
+  });
+
+  it('indique un transport absent sans créer de jeton de vérification', async () => {
+    const prisma = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'user-1',
+          email: 'alice@example.com',
+          emailVerifiedAt: null,
+        }),
+      },
+      emailVerificationToken: {
+        create: jest.fn(),
+        deleteMany: jest.fn(),
+      },
+    };
+    const service = new AuthService(prisma as never, {} as never, {} as never);
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    await expect(service.renvoyerVerificationEmail('user-1')).resolves.toBe(
+      false,
+    );
+    expect(prisma.emailVerificationToken.create).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      'transactional_mail verification resend transport_unavailable',
+    );
+    warn.mockRestore();
   });
 
   it('consomme atomiquement un jeton de reset et révoque les sessions', async () => {

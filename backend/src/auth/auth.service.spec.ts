@@ -149,6 +149,7 @@ describe('AuthService', () => {
       accessToken: 'jeton-signe',
       pseudo: 'Nouveau',
       codeParrainage: 'ABCDEF123456',
+      emailVerificationSent: false,
     });
     const creationAppel = prisma.authSession.create.mock
       .calls[0] as unknown as [

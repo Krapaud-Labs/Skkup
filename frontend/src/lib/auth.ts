@@ -31,6 +31,13 @@ export interface IdentifiantsInscription extends IdentifiantsConnexion {
 export interface ReponseAuth {
   pseudo: string;
   codeParrainage?: string;
+  /** true signifie que le transport a accepté la demande, pas que le mail a été remis. */
+  emailVerificationSent?: boolean;
+}
+
+export interface ReponseRenvoiVerificationEmail {
+  message: string;
+  emailSent: boolean;
 }
 
 export interface ReponseCodeParrainage {
@@ -198,8 +205,8 @@ export function confirmerAdresseEmail(token: string): Promise<void> {
 }
 
 /** Renvoie le lien d'activation à la session actuellement connectée. */
-export function renvoyerVerificationEmail(): Promise<void> {
-  return fetchAuthentifie<void>("/auth/email-verification/resend", {
+export function renvoyerVerificationEmail(): Promise<ReponseRenvoiVerificationEmail> {
+  return fetchAuthentifie<ReponseRenvoiVerificationEmail>("/auth/email-verification/resend", {
     method: "POST",
   });
 }

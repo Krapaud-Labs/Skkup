@@ -18,9 +18,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/auth", () => ({
   connexion: vi.fn(),
   inscription: vi.fn(),
+  renvoyerVerificationEmail: vi.fn(),
 }));
 
-const { connexion, inscription } = await import("@/lib/auth");
+const { connexion, inscription, renvoyerVerificationEmail } = await import("@/lib/auth");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -160,7 +161,7 @@ describe("règlement du modal d’inscription", () => {
 
 describe("mode inscription", () => {
   test("soumet le pseudo avec les identifiants", async () => {
-    vi.mocked(inscription).mockResolvedValue({ pseudo: "Lyra" });
+    vi.mocked(inscription).mockResolvedValue({ pseudo: "Lyra", emailVerificationSent: false });
     const utilisateur = userEvent.setup();
     render(<FormulaireAuth mode="inscription" />);
 
@@ -190,7 +191,45 @@ describe("mode inscription", () => {
         accepteReglement: true,
       });
     });
-    expect(push).toHaveBeenCalledWith("/verifier-email?inscription=1");
+    expect(push).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledOnce();
+    const verification = screen.getByRole("dialog", { name: "Vérifier ton adresse e-mail" });
+    expect(verification).toBeDefined();
+    expect(within(verification).getByRole("status").textContent).toContain("n’a pas pu être envoyé");
+    expect(screen.queryByLabelText("Adresse email")).toBeNull();
+    vi.mocked(renvoyerVerificationEmail).mockResolvedValue({ message: "La demande a été traitée.", emailSent: true });
+    const boutonRenvoi = within(verification).getByRole("button", { name: "Renvoyer le lien" });
+    await waitFor(() => expect(boutonRenvoi.hasAttribute("disabled")).toBe(false));
+    await utilisateur.click(boutonRenvoi);
+    await waitFor(() => expect(within(verification).getByRole("status").textContent).toContain("a été acceptée par le service d’envoi"));
+    await utilisateur.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(screen.queryByRole("dialog", { name: "Vérifier ton adresse e-mail" })).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("Ton compte est créé");
+    await utilisateur.click(screen.getByRole("button", { name: "Ouvrir la vérification e-mail" }));
+    const reouverte = screen.getByRole("dialog", { name: "Vérifier ton adresse e-mail" });
+    expect(reouverte).toBeDefined();
+    expect(within(reouverte).getByRole("status").textContent).toContain("a été acceptée par le service d’envoi");
+    await utilisateur.click(screen.getByRole("link", { name: "Retour à la connexion" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/connexion"));
+    expect(screen.queryByRole("dialog", { name: "Vérifier ton adresse e-mail" })).toBeNull();
+  });
+
+  test("affiche le résultat accepté sans quitter la page d’inscription", async () => {
+    vi.mocked(inscription).mockResolvedValue({ pseudo: "Lyra", emailVerificationSent: true });
+    const utilisateur = userEvent.setup();
+    render(<FormulaireAuth mode="inscription" />);
+
+    await accepterLeReglement(utilisateur);
+    await utilisateur.type(screen.getByLabelText("Pseudo"), "Lyra");
+    await utilisateur.type(screen.getByLabelText("Adresse email"), "lyra@example.com");
+    await utilisateur.type(screen.getByLabelText("Mot de passe"), "Motdepasse123!");
+    await utilisateur.type(screen.getByLabelText("Confirmer le mot de passe"), "Motdepasse123!");
+    await utilisateur.click(screen.getByRole("button", { name: "Je crée mon compte" }));
+
+    const verification = await screen.findByRole("dialog", { name: "Vérifier ton adresse e-mail" });
+    expect(verification).toBeDefined();
+    expect(within(verification).getByRole("status").textContent).toContain("a été acceptée par le service d’envoi");
+    expect(push).not.toHaveBeenCalled();
   });
 
   test("le champ mot de passe demande un nouveau mot de passe au gestionnaire", async () => {

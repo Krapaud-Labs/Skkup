@@ -68,7 +68,22 @@ Le schéma conserve les jetons reset/vérification sous forme de hash. La
 confirmation reset révoque les sessions, appariements de l'extension et
 sessions de suivi. La demande reset répond de façon neutre même lorsque le
 transport échoue. L'inscription reste possible si le message de vérification
-ne part pas. Le formulaire contact ne journalise ni ne persiste son corps et
+ne part pas. Sa réponse contient `emailVerificationSent`: `true` signifie que
+Hostinger a accepté la demande, pas que le destinataire l'a reçue; `false`
+signale un transport absent ou un échec. La route authentifiée de renvoi expose
+le même résultat dans `emailSent`. Le frontend peut donc annoncer un prochain
+pas exact sans interrompre la connexion. La récupération de mot de passe garde
+la même réponse neutre pour un compte inconnu, une demande acceptée ou un échec,
+afin de ne pas révéler si l'adresse est inscrite. Les journaux d'échec ne
+contiennent que le type de flux et son résultat, sans adresse, jeton, URL ni
+message du fournisseur. Le reset n'écrit aucun journal par demande. Le
+transport émet une seule alerte générique au démarrage si sa configuration est
+absente, sans journaliser les valeurs. Le traitement du reset est déclenché en
+arrière-plan pour que le corps et le statut `202` soient renvoyés avant la
+recherche du compte et toute attente du fournisseur. Ce traitement est
+best-effort en mémoire et non durable: un redémarrage du processus peut
+interrompre une demande en cours. Aucun mécanisme outbox ou de reprise n'est
+fourni. Le formulaire contact ne journalise ni ne persiste son corps et
 retourne une erreur générique si l’API refuse la demande.
 
 Le parrainage est facultatif à l'inscription via `codeParrainage`, un code
