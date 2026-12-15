@@ -117,8 +117,8 @@ test("consomme les espacements partagés de page et différencie sélection/focu
   expect(css).toContain(
     ".skuup-premium-admin-shell .skuup-users-admin-v3 .skuup-users-table-wrap :is(th, td) {\n    text-align: var(--dashboard-table-cell-align);",
   );
-  expect(css).toContain("tr.is-selected td {\n    background: color-mix(in srgb, var(--dashboard-accent) 24%, transparent);");
-  expect(css.match(/tr\.is-selected td \{\n\s+background: color-mix\(in srgb, var\(--dashboard-accent\) 24%, transparent\);\n\s+border-color: transparent;/g)).toHaveLength(2);
+  expect(css).toContain(".skuup-premium-admin-shell .skuup-users-admin-v3 .skuup-users-table-wrap tr.is-selected td {\n    background: var(--dashboard-table-row-selected);");
+  expect(css.match(/tr\.is-selected td \{\n\s+background: var\(--dashboard-table-row-selected\);\n\s+border-color: transparent;/g)).toHaveLength(2);
   expect(css).not.toContain("outline: 1px solid var(--dashboard-border-selected)");
   expect(css).not.toContain("border-block: 1px solid var(--dashboard-border-selected)");
   expect(css).not.toContain("border-inline-start: 1px solid var(--dashboard-border-selected)");

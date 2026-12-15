@@ -648,6 +648,7 @@ describe("TableauDeBord", () => {
     expect(document.querySelectorAll(".skuup-viewer-v3-card-inventory-summary .sr-only")[0]?.textContent)
       .toBe("1 carte dans ton inventaire");
 
+    await waitFor(() => expect(gestionnaires.get("scratch-card:unlocked")).toBeDefined());
     vi.mocked(recupererCartesAGratter).mockRejectedValueOnce(new ErreurApi("Indisponible", 503));
     act(() => gestionnaires.get("scratch-card:unlocked")?.(undefined));
 
@@ -908,6 +909,8 @@ describe("TableauDeBord", () => {
     render(<TableauDeBord />);
 
     expect(await screen.findByText("Aucun tirage ouvert.")).toBeTruthy();
+    await waitFor(() => expect(gestionnaires.get("points:updated")).toBeDefined());
+    vi.mocked(recupererProfil).mockResolvedValueOnce({ ...profilDeBase, soldePoints: 145 });
     act(() => {
       gestionnaires.get("points:updated")?.({ soldePoints: 145, montant: 25, type: "WATCH_TIME" });
     });
