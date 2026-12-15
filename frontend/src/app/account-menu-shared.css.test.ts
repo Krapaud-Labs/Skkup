@@ -48,7 +48,7 @@ describe("shared account menu visual baseline", () => {
   });
 
   test("uses the same shared menu component from storefront, Viewer and Admin headers", () => {
-    expect(publicHeader).toContain("<MenuCompteDashboard profil={profil} pseudoSize={accountPseudoSize} />");
+    expect(publicHeader).toContain("<MenuCompteDashboard profil={profil} pseudoSize={accountPseudoSize} onLogout={() => setProfil(null)} />");
     expect(dashboardHeader).toContain("<MenuCompteDashboard profil={profil} />");
     expect(publicHeader).toContain('from "@/components/dashboard/MenuCompteDashboard"');
     expect(dashboardHeader).toContain('from "@/components/dashboard/MenuCompteDashboard"');
@@ -58,7 +58,7 @@ describe("shared account menu visual baseline", () => {
     for (const page of [homePage, signInPage, signUpPage]) {
       expect(page).toContain("<EnteteVitrine");
     }
-    expect(publicHeader).toContain("<MenuCompteDashboard profil={profil} pseudoSize={accountPseudoSize} />");
+    expect(publicHeader).toContain("<MenuCompteDashboard profil={profil} pseudoSize={accountPseudoSize} onLogout={() => setProfil(null)} />");
     expect(signInPage).toContain('accountPseudoSize="auth"');
     expect(signUpPage).toContain('accountPseudoSize="auth"');
     expect(homePage).not.toContain('accountPseudoSize="auth"');
