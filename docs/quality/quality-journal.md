@@ -318,4 +318,6 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - Vérifications locales: tests ciblés CSS et formulaire 26/26, typecheck frontend réussi, ESLint ciblé réussi avec Node 26 dans l’image QA isolée, build frontend Docker réussi.
 - QA Chromium/Playwright sur le conteneur local habituel: `/connexion` et `/inscription` répondent 200 à 1440 × 1000; fond visible sur les deux; cinq critères validés après saisie locale; aucun message positif redondant, erreur JavaScript ou débordement constaté. Aucun formulaire n’a été soumis.
 - Captures et rapports: `.codex/work-items/2026-12-15-auth-brick-background/proofs/` et `reports/`. La passe ne couvre pas d’autres tailles d’écran ni l’envoi réel d’une authentification.
-- Livraison vers `dev` et CI distante: en attente.
+- Première CI distante `49573298365`: 9 jobs réussis; le shard E2E 2/4 échoue avec 13 timeouts de `page.goto` attendant `networkidle`, avant ses assertions. Les erreurs répétées touchaient les specs vitrine et inscription.
+- Correctif des tests: les specs de navigation utilisent `domcontentloaded` et gardent leurs assertions fonctionnelles; l’inscription attend ensuite `load` avant le premier clic pour éviter la course d’hydratation React observée sur desktop. Les deux specs passent 13/13 sur le conteneur local au port 3000. ESLint ciblé sur les fichiers TypeScript concernés réussit sous Node 26.
+- Nouvelle CI de la PR #661: à relancer après le correctif; livraison vers `dev` toujours en attente.

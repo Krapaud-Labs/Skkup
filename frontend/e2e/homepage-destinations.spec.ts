@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('vitrine expose les destinations principales sans dépendre du backend', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
 
   const hrefs = await page.locator('a').evaluateAll((links) =>
     links.map((link) => link.getAttribute('href')).filter((href): href is string => Boolean(href)),

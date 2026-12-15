@@ -125,6 +125,7 @@ l'installation.
 - CI de livraison exécutée par GitHub Actions sur `ubuntu-latest` ;
 - sur les push vers `dev` ou `chore/**`, les Pull Requests ciblant `dev` ou `main`, et les lancements manuels, le check obligatoire `Frontend responsive and accessibility smoke tests` ouvre Google Chrome stable en mode visible sous Xvfb. Il fixe l'écran virtuel à `1600x1200x24`, la fenêtre Chrome à `1440x1000` et active la barre de favoris via la politique Chrome `BookmarkBarEnabled`. Le smoke dédié journalise et vérifie les dimensions de fenêtre et du viewport web réellement disponible ; son rapport est conservé comme artefact `chrome-responsive` pendant 7 jours ;
 - la suite Playwright frontend complète reste exécutée sans retrait de cas dans quatre shards parallèles, avec un worker par shard et un timeout de 20 minutes. Les rapports de chaque shard sont conservés dans un artefact `playwright-e2e-shard-N` pendant 7 jours. Le check Chrome visible et la suite complète restent des jobs distincts ;
+- les specs Playwright de destinations vitrine et d'inscription naviguent jusqu’à `domcontentloaded`, puis attendent le contenu utile avec des assertions Playwright. L’inscription attend aussi `load` avant les interactions React. Ces scénarios ne dépendent pas de l’inactivité globale du réseau ;
 - contrôle planifié de disponibilité de l'API et du frontend publics.
 
 La version de référence des métadonnées de maintenance du dépôt est vérifiée

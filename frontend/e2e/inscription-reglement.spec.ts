@@ -60,7 +60,8 @@ for (const viewport of [
     await page.route('**/auth/email-verification/resend', async (route) => {
       await route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify({ message: 'La demande a été traitée.', emailSent: resendSent }) });
     });
-    await page.goto('/inscription', { waitUntil: 'networkidle' });
+    await page.goto('/inscription', { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('load');
 
     const modal = page.getByRole('dialog', { name: /règlement|game rules/i });
     await expect(modal).toBeVisible();
