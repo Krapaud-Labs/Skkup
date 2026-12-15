@@ -12,6 +12,7 @@ interface EnteteVitrineProps {
   actionHref: string;
   actionLabel: string;
   variant?: "default" | "home";
+  accountPseudoSize?: "default" | "auth";
 }
 
 /** Header public partagé par la vitrine et les parcours d'authentification. */
@@ -19,6 +20,7 @@ export function EnteteVitrine({
   actionHref,
   actionLabel,
   variant = "default",
+  accountPseudoSize = "default",
 }: EnteteVitrineProps) {
   const [profil, setProfil] = useState<Profil | null>(null);
   const { langue } = useLanguage();
@@ -50,7 +52,7 @@ export function EnteteVitrine({
         />
       </Link>
       <div className="flex items-center justify-end gap-3">
-        {profil ? <MenuCompteDashboard profil={profil} /> : (
+        {profil ? <MenuCompteDashboard profil={profil} pseudoSize={accountPseudoSize} /> : (
           <Link href={actionHref} className="skuup-button skuup-button-small">
             {langue === "en" && actionLabel === "S'inscrire"
               ? t.signup

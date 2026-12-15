@@ -20,7 +20,7 @@ vi.mock("@/components/i18n/LanguageProvider", () => ({
   useLanguage: () => ({ langue: "fr" }),
 }));
 vi.mock("@/components/dashboard/MenuCompteDashboard", () => ({
-  MenuCompteDashboard: () => <button type="button">Menu du compte</button>,
+  MenuCompteDashboard: ({ pseudoSize }: { pseudoSize?: string }) => <button type="button" data-pseudo-size={pseudoSize ?? "default"}>Menu du compte</button>,
 }));
 
 describe("EnteteVitrine", () => {
@@ -52,5 +52,13 @@ describe("EnteteVitrine", () => {
     expect(screen.queryByRole("link", { name: "Tableau de bord" })).toBeNull();
     expect(screen.queryByRole("link", { name: "FAQ" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Tirages" })).toBeNull();
+  });
+
+  test("transmet le format de pseudo plus grand des en-têtes d’authentification", async () => {
+    recupererSession.mockResolvedValue({ profil: { id: "user-1", pseudo: "Ada" } });
+
+    render(<EnteteVitrine actionHref="/connexion" actionLabel="Se connecter" accountPseudoSize="auth" />);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Menu du compte" }).getAttribute("data-pseudo-size")).toBe("auth"));
   });
 });

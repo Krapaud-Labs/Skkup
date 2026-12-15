@@ -2154,9 +2154,13 @@ Les cartes de la deuxième section centrent leurs métriques et n’ajoutent auc
 
 La vitrine affiche le règlement dans un document continu en modal. Le panneau d’acceptation à l’inscription réutilise le document sans fond interne, avec alignement à gauche et barre de défilement violette. L’affichage du règlement du dashboard reste séparé.
 
-Le panneau du menu de compte et son style de base public sont définis dans
-`src/app/account-menu.css`, chargé depuis le layout global. Le déclencheur et
-son libellé Viewer/Admin conservent leurs règles propres au shell dans
-`src/app/dashboard-shell.css`. Les parcours publics de contact, vérification
-d’adresse et récupération du mot de passe utilisent le thème vitrine et les
-fenêtres de succès ou d’erreur Skkup.
+Le panneau du menu de compte et le déclencheur du pseudo partagent leurs styles
+dans `src/app/account-menu.css`, chargé depuis le layout global. Le déclencheur
+réutilise les tokens de taille, de typographie, de bordure, d’ombre et
+d’interaction des boutons dashboard définis dans `src/app/design-tokens.css`;
+Viewer, Admin et pages publiques gardent donc le même thème. Les pages
+`/connexion` et `/inscription` activent le format auth agrandi du pseudo, sans
+modifier les formulaires. Le focus visible et le comportement clavier du menu
+restent partagés. Les parcours publics de contact, vérification d’adresse et
+récupération du mot de passe utilisent le thème vitrine et les fenêtres de
+succès ou d’erreur Skkup.
