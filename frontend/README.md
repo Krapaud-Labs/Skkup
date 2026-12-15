@@ -571,8 +571,9 @@ Voir `docs/06-frontend-design-system.md` pour la spécification complète.
 Les pages `/connexion` et `/inscription` partagent le composant
 `src/components/auth/FormulaireAuth.tsx` et s'appuient sur
 `src/lib/auth.ts`.
-Leurs styles existants restent isolés dans `src/app/auth/auth-pages.css`;
-les pages et leur apparence ne sont pas refondues.
+Leurs styles restent isolés dans `src/app/auth/auth-pages.css`. Les deux pages
+réutilisent le fond brique existant de la vitrine avec un voile sombre qui
+préserve le contraste des formulaires.
 Chaque page conserve un seul titre principal dans son introduction. Les titres
 de l’introduction et du formulaire n’affichent pas d’icône de compte. Le bloc
 introduction + formulaire est centré dans l’espace disponible sous l’en-tête,
@@ -639,7 +640,7 @@ tentative automatique.
 majuscule, une minuscule, un chiffre et un symbole. Les contraintes sont
 affichées en temps réel en français et en anglais, puis vérifiées également
 par l’API. Le formulaire affiche directement les indicateurs détaillés sans
-répéter une phrase d’aide redondante.
+ajouter de phrase positive redondante lorsque tous les critères sont remplis.
 
 ## Catalogue public et suivi par extension
 
