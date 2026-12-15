@@ -39,7 +39,7 @@ describe("Viewer home desktop composition", () => {
     expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-heading { display: grid;");
     expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-open { display: inline-flex;");
     expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-prizes li { display: grid; grid-template-columns: minmax(0, 1fr) auto;");
-    expect(css).toContain(".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-viewer-dashboard-home) .skuup-viewer-dashboard-home .skuup-viewer-v3-draws-panel {\n  gap: .35rem;\n  padding: .8rem;");
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draws-panel {\n  --dashboard-panel-content-gap: .35rem;\n  --dashboard-panel-padding: .8rem;");
     expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-content {\n  display: grid;\n  flex: 1 1 0%;\n  grid-template-rows: auto minmax(0, 1fr) auto;");
     expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-prizes { display: grid; min-block-size: 0; align-content: center;");
     expect(css).toContain("@media (min-width: 901px) and (max-height: 780px)");

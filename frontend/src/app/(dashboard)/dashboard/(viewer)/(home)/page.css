@@ -129,9 +129,9 @@
   padding: var(--dashboard-panel-padding);}
 
 /* The upcoming draw shares the compact dashboard row, so keep its shell gap and inset explicit. */
-.skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-viewer-dashboard-home) .skuup-viewer-dashboard-home .skuup-viewer-v3-draws-panel {
-  gap: .35rem;
-  padding: .8rem;
+.skuup-viewer-dashboard-home .skuup-viewer-v3-draws-panel {
+  --dashboard-panel-content-gap: .35rem;
+  --dashboard-panel-padding: .8rem;
 }
 
 
