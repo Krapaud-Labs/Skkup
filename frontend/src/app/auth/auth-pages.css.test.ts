@@ -44,6 +44,13 @@ test("the post-consent registration submit uses the dashboard neon button treatm
   expect(authCss).toContain(".skuup-auth-card--inscription .skuup-auth-submit:focus-visible");
 });
 
+test("connexion et inscription réutilisent le fond brique existant avec un voile de contraste", () => {
+  expect(authCss).toContain('.skuup-vitrine:has(.skuup-auth-page-layout)');
+  expect(authCss).toContain('url("/assets/marketing/backgrounds/vitrine-neon-brick.webp?v=5b01c7e4")');
+  expect(authCss).toContain('linear-gradient(rgb(8 6 26 / .58), rgb(8 6 26 / .58))');
+  expect(authCss).toContain('background-size: auto, auto, cover;');
+});
+
 describe("auth desktop layout", () => {
   test("enlarges the two-column login composition only on wide desktop", () => {
     expect(authCss).toContain("@media (min-width: 1600px)");

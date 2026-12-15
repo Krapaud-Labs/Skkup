@@ -1,4 +1,15 @@
 /* Existing sign-in and sign-up styling, kept unchanged and grouped by purpose. */
+.skuup-vitrine:has(.skuup-auth-page-layout) {
+  background-image:
+    linear-gradient(rgb(8 6 26 / .58), rgb(8 6 26 / .58)),
+    radial-gradient(circle at 8% 75%, rgb(57 25 166 / .25), transparent 24rem),
+    url("/assets/marketing/backgrounds/vitrine-neon-brick.webp?v=5b01c7e4");
+  background-attachment: scroll, scroll, fixed;
+  background-position: 0 0, 0 0, center;
+  background-repeat: no-repeat;
+  background-size: auto, auto, cover;
+}
+
 .skuup-auth-card { border-color: rgb(132 171 255 / .22); background: linear-gradient(145deg, rgb(13 32 68 / .96), rgb(7 19 45 / .98)); box-shadow: inset 0 0 28px rgb(124 58 237 / .06), 0 1rem 2rem rgb(3 8 17 / .24); }
 .skuup-auth-card:hover, .skuup-auth-card:focus-within { border-color: rgb(182 149 255 / .72); box-shadow: inset 0 0 28px rgb(124 58 237 / .12), 0 0 28px rgb(168 85 247 / .2); }
 .skuup-auth-card--inscription .skuup-auth-submit {

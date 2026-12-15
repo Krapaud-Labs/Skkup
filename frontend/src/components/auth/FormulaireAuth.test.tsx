@@ -305,6 +305,8 @@ describe("mode inscription", () => {
     expect(imagesForSource(container, "/assets/dashboard/icons/clock.png")).toHaveLength(5);
     await utilisateur.type(screen.getByLabelText("Mot de passe"), "Motdepasse123!");
     expect(imagesForSource(container, "/assets/dashboard/icons/check-status.png")).toHaveLength(5);
+    expect(screen.queryByText("Mot de passe conforme")).toBeNull();
+    expect(screen.getByText(/12 caractères minimum/)).toBeDefined();
   });
 
   test("refuse l'inscription si les mots de passe ne correspondent pas", async () => {
