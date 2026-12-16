@@ -107,6 +107,10 @@ A Dokploy, ces deux variables doivent être ajoutées à l’environnement du se
 Backend. `docker-compose.dokploy.yml` les transmet au conteneur sans valeur par
 défaut; une variable absente reste vide et désactive l’envoi. Les secrets doivent
 être configurés dans l’environnement Dokploy, jamais dans le dépôt ou l’image.
+Le Compose de production exige aussi `FRONTEND_PUBLIC_URL=https://skkup.fr` pour
+construire les liens de récupération et de vérification. Si cette variable est
+absente ou invalide, le traitement du mot de passe oublié abandonne la demande
+avant l’appel Hostinger, tout en conservant sa réponse HTTP neutre.
 Aucun SMTP de secours n’existe. Le JSON ne contient ni `from` ni `reply_to` :
 Hostinger impose l’adresse de la mailbox gérée comme From et utilise le nom
 visible fixe `Skkup`. Configurez l’identifiant d’une mailbox existante, déjà
