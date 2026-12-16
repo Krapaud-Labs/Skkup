@@ -1197,7 +1197,7 @@ Ces deux PNG sont servis statiquement par Next.js depuis
 ## Administration des annonces
 
 L’écran DASH-V3 `/admin/announcements` utilise une composition dense
-master-detail responsive. Ses onglets, filtres, révisions et chronologies sont
+master-detail responsive. Ses onglets, filtres et chronologies sont
 calculés uniquement à partir des contrats API (`announcements` et `history`).
 Une réponse vide reste affichée comme un état vide explicite, sans auteur,
 version, média ou événement inventé.
@@ -1830,13 +1830,25 @@ restaure depuis le dernier événement d’archive non encore restauré. Après 
 création, la publication, l’archivage et la restauration, l’interface recharge
 l’historique API; une réponse tardive ne remplace pas l’historique de l’annonce
 sélectionnée entre-temps. Cela évite de réutiliser un ancien événement et garde
-les transitions visibles dans la chronologie. Les modifications de contenu ne
+les transitions visibles dans la chronologie. L’éditeur ne présente qu’un seul
+onglet Historique, car l’ancien onglet Révisions affichait les mêmes événements.
+Le chargement complet de l’historique est conservé, notamment pour retrouver
+l’événement d’archive nécessaire à la restauration. Les modifications de contenu ne
 changent pas le statut; les annonces archivées ne sont pas éditables. Le champ
 historique `actif` reste un alias de compatibilité et n’est pas la source d’état
 de l’interface. Si l’enregistrement échoue, l’erreur est annoncée dans la
 modale, associée au dialogue et visible au-dessus de son voile; le dialogue et
 les champs du brouillon restent ouverts pour permettre une correction ou une
 nouvelle tentative.
+Les cinq actions métier du journal (`CREATED`, `UPDATED`, `PUBLISHED`,
+`ARCHIVED`, `RESTORED`) ont des libellés français et anglais selon la langue du
+site. `CUSTOM_EVENT` est aussi traduit; les autres actions inconnues gardent
+leur identité sous une forme lisible (préfixe technique et séparateurs retirés)
+avec un contexte localisé. En français, elles commencent par « Événement : »;
+en anglais, elles gardent uniquement leur nom humanisé. Par exemple,
+`FUTURE_ACTION` devient « Événement : future action » et « Future action ».
+Les valeurs API et les événements consommés pour la restauration restent
+inchangés.
 
 Les dialogues de création et d’édition restent contenus dans le viewport; le
 panneau du formulaire défile indépendamment et les actions restent visibles en

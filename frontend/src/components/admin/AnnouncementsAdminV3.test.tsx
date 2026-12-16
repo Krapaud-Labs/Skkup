@@ -121,6 +121,68 @@ test("affiche les seules métadonnées contractuelles de l’annonce sans colonn
   expect(dialog.getByText(/30 sept\. 2026/)).toBeTruthy();
 });
 
+test.each([
+  {
+    language: "fr" as const,
+    expected: [
+      "Annonce créée",
+      "Annonce modifiée",
+      "Annonce publiée",
+      "Annonce archivée",
+      "Annonce restaurée",
+      "Événement personnalisé",
+      "Événement : future action",
+      "Événement : manual review",
+    ],
+  },
+  {
+    language: "en" as const,
+    expected: [
+      "Announcement created",
+      "Announcement updated",
+      "Announcement published",
+      "Announcement archived",
+      "Announcement restored",
+      "Custom event",
+      "Future action",
+      "Manual review",
+    ],
+  },
+])("localise les événements d’annonce en $language avec un fallback", async ({ language: locale, expected }) => {
+  language.value = locale;
+  const actions = [
+    "ANNOUNCEMENT_CREATED",
+    "ANNOUNCEMENT_UPDATED",
+    "ANNOUNCEMENT_PUBLISHED",
+    "ANNOUNCEMENT_ARCHIVED",
+    "ANNOUNCEMENT_RESTORED",
+    "ANNOUNCEMENT_CUSTOM_EVENT",
+    "ANNOUNCEMENT_FUTURE_ACTION",
+    "ANNOUNCEMENT_MANUAL_REVIEW",
+  ];
+  historiqueAnnonce.mockResolvedValueOnce(
+    actions.map((action, index) => ({
+      id: `localized-event-${index}`,
+      action,
+      metadata: {},
+      actorId: "admin",
+      createdAt: `2026-10-01T10:0${index}:00.000Z`,
+    })),
+  );
+  render(<AnnouncementsAdminV3 />);
+
+  await userEvent.setup().click(
+    await screen.findByRole("button", {
+      name: locale === "fr"
+        ? "Ouvrir l’annonce Maintenance planifiée"
+        : "Open announcement Maintenance planifiée",
+    }),
+  );
+  await userEvent.setup().click(screen.getByRole("tab", { name: locale === "fr" ? "Historique" : "History" }));
+
+  for (const label of expected) expect(await screen.findByText(label)).toBeTruthy();
+});
+
 test("conserve la sélection et les actions réelles depuis une carte responsive", async () => {
   const user = userEvent.setup();
   render(<AnnouncementsAdminV3 />);
@@ -181,7 +243,7 @@ test("ignore un historique retardé après le changement d’annonce sélectionn
   };
   resolveSecond([secondEvent]);
   await user.click(screen.getByRole("tab", { name: "Historique" }));
-  expect(await screen.findByText("Announcement published")).toBeTruthy();
+  expect(await screen.findByText("Annonce publiée")).toBeTruthy();
 
   resolveFirst([
     {
@@ -191,7 +253,7 @@ test("ignore un historique retardé après le changement d’annonce sélectionn
     },
   ]);
   await waitFor(() =>
-    expect(screen.queryByText("Announcement created")).toBeNull(),
+    expect(screen.queryByText("Annonce créée")).toBeNull(),
   );
   expect(
     screen.getByRole("button", { name: "Ouvrir l’annonce Nouvelle annonce" }).getAttribute("aria-pressed"),
@@ -281,8 +343,13 @@ test("relie les onglets aux panneaux par des identifiants ARIA stables", async (
 
   await user.click(screen.getByRole("tab", { name: /Expirées/ }));
   expect(screen.getByRole("tabpanel", { name: /Expirées/ }).getAttribute("aria-labelledby")).toBe("announcements-tab-expired");
-  await user.click(screen.getByRole("tab", { name: "Révisions (0)" }));
-  expect(screen.getByRole("tabpanel", { name: "Révisions (0)" }).getAttribute("aria-labelledby")).toBe("announcement-tab-revisions");
+  const editorTabList = within(screen.getByRole("tablist", { name: "Détail de l’annonce" }));
+  expect(editorTabList.getAllByRole("tab")).toHaveLength(2);
+  expect(editorTabList.queryByRole("tab", { name: /Révisions/ })).toBeNull();
+  const historyTab = editorTabList.getByRole("tab", { name: "Historique" });
+  await user.click(historyTab);
+  expect(screen.getByRole("tabpanel", { name: "Historique" }).getAttribute("aria-labelledby")).toBe("announcement-tab-history");
+  expect(screen.getByRole("heading", { name: "Historique de publication" })).toBeTruthy();
 });
 
 test("expose une erreur d’autorisation explicite lors de l’enregistrement", async () => {
@@ -424,14 +491,14 @@ test("crée une annonce en brouillon puis la publie par action explicite", async
   expect(screen.getByRole("button", { name: "Publier" })).toBeTruthy();
   await waitFor(() => expect(historiqueAnnonce).toHaveBeenNthCalledWith(1, draft.id));
   await user.click(screen.getByRole("tab", { name: "Historique" }));
-  expect(await screen.findByText("Announcement created")).toBeTruthy();
+  expect(await screen.findByText("Annonce créée")).toBeTruthy();
   await user.click(screen.getByRole("tab", { name: "Édition" }));
   publierAnnonce.mockResolvedValueOnce({ ...draft, status: "PUBLISHED", actif: true });
   await user.click(screen.getByRole("button", { name: "Publier" }));
   await waitFor(() => expect(publierAnnonce).toHaveBeenCalledWith(draft.id));
   await waitFor(() => expect(historiqueAnnonce).toHaveBeenNthCalledWith(2, draft.id));
   await user.click(screen.getByRole("tab", { name: "Historique" }));
-  expect(await screen.findByText("Announcement published")).toBeTruthy();
+  expect(await screen.findByText("Annonce publiée")).toBeTruthy();
   await user.click(screen.getByRole("tab", { name: "Édition" }));
   expect(await screen.findByRole("button", { name: "Archiver" })).toBeTruthy();
   expect((await screen.findAllByText("Publiée")).length).toBeGreaterThan(0);

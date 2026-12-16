@@ -62,7 +62,6 @@ const copy = {
     editorDetail: "Détail de l’annonce",
     edit: "Édition",
     modify: "Modifier",
-    revisions: "Révisions",
     history: "Historique",
     controlledEdit: "Édition contrôlée",
     newResource: "Nouvelle ressource",
@@ -79,7 +78,6 @@ const copy = {
     publish: "Publier",
     restore: "Restaurer",
     traceability: "Traçabilité API",
-    returnedRevisions: "Révisions renvoyées",
     publicationHistory: "Historique de publication",
     noEvents: "Aucun événement renvoyé par le contrat.",
     metadata: "Métadonnées disponibles",
@@ -139,7 +137,6 @@ const copy = {
     editorDetail: "Announcement detail",
     edit: "Edit",
     modify: "Edit",
-    revisions: "Revisions",
     history: "History",
     controlledEdit: "Controlled edit",
     newResource: "New resource",
@@ -156,7 +153,6 @@ const copy = {
     publish: "Publish",
     restore: "Restore",
     traceability: "API traceability",
-    returnedRevisions: "Returned revisions",
     publicationHistory: "Publication history",
     noEvents: "No event was returned by the contract.",
     metadata: "Available metadata",
@@ -272,11 +268,34 @@ function editorialStatusClass(item: AnnonceAdmin) {
   } as const;
   return classes[editorialStatus(item)];
 }
-function eventLabel(event: EvenementAnnonceAdmin) {
-  return event.action
+function eventLabel(event: EvenementAnnonceAdmin, langue: "fr" | "en") {
+  const labels = {
+    fr: {
+      ANNOUNCEMENT_CREATED: "Annonce créée",
+      ANNOUNCEMENT_UPDATED: "Annonce modifiée",
+      ANNOUNCEMENT_PUBLISHED: "Annonce publiée",
+      ANNOUNCEMENT_ARCHIVED: "Annonce archivée",
+      ANNOUNCEMENT_RESTORED: "Annonce restaurée",
+      ANNOUNCEMENT_CUSTOM_EVENT: "Événement personnalisé",
+    },
+    en: {
+      ANNOUNCEMENT_CREATED: "Announcement created",
+      ANNOUNCEMENT_UPDATED: "Announcement updated",
+      ANNOUNCEMENT_PUBLISHED: "Announcement published",
+      ANNOUNCEMENT_ARCHIVED: "Announcement archived",
+      ANNOUNCEMENT_RESTORED: "Announcement restored",
+      ANNOUNCEMENT_CUSTOM_EVENT: "Custom event",
+    },
+  } as const;
+  const knownLabel = labels[langue][event.action as keyof (typeof labels)["fr"]];
+  if (knownLabel) return knownLabel;
+
+  const actionName = event.action
+    .replace(/^ANNOUNCEMENT_/, "")
     .replaceAll("_", " ")
-    .toLocaleLowerCase()
-    .replace(/^./, (value) => value.toUpperCase());
+    .toLocaleLowerCase(langue === "fr" ? "fr-FR" : "en-US")
+    .replace(/^./, (value) => value.toLocaleUpperCase(langue === "fr" ? "fr-FR" : "en-US"));
+  return langue === "fr" ? `Événement : ${actionName.toLocaleLowerCase("fr-FR")}` : actionName;
 }
 
 function latestRestorableArchive(events: EvenementAnnonceAdmin[]) {
@@ -306,7 +325,7 @@ export function AnnouncementsAdminV3() {
   const viewDialogRef = useAdminDialog<HTMLElement>(viewOpen, () => setViewOpen(false));
   const editorDialogRef = useAdminDialog<HTMLFormElement>(editorOpen, () => !saving && setEditorOpen(false));
   const [history, setHistory] = useState<EvenementAnnonceAdmin[]>([]);
-  const [tab, setTab] = useState<"edition" | "revisions" | "historique">(
+  const [tab, setTab] = useState<"edition" | "historique">(
     "edition",
   );
   const [title, setTitle] = useState("");
@@ -800,18 +819,6 @@ export function AnnouncementsAdminV3() {
               {t.edit}
             </button>
             <button
-              id="announcement-tab-revisions"
-              type="button"
-              role="tab"
-              aria-controls="announcement-editor-panel"
-              aria-selected={tab === "revisions"}
-              className={tab === "revisions" ? "is-active" : ""}
-              onClick={() => setTab("revisions")}
-              disabled={!selected}
-            >
-              {t.revisions} ({history.length})
-            </button>
-            <button
               id="announcement-tab-history"
               type="button"
               role="tab"
@@ -828,7 +835,7 @@ export function AnnouncementsAdminV3() {
             id="announcement-editor-panel"
             className={`skuup-announcement-editor-panel${tab === "edition" ? " is-editing" : ""}`}
             role="tabpanel"
-            aria-labelledby={selected ? `announcement-tab-${tab === "edition" ? "edition" : tab === "revisions" ? "revisions" : "history"}` : "announcement-editor-title"}
+            aria-labelledby={selected ? `announcement-tab-${tab === "edition" ? "edition" : "history"}` : "announcement-editor-title"}
           >
             {tab === "edition" ? (
               <>
@@ -892,14 +899,10 @@ export function AnnouncementsAdminV3() {
             ) : (
               <section
                 className="skuup-admin-timeline"
-                aria-label={tab === "revisions" ? t.revisions : t.history}
+                aria-label={t.history}
               >
                 <p className="skuup-kicker">{t.traceability}</p>
-                <h2>
-                  {tab === "revisions"
-                    ? t.returnedRevisions
-                    : t.publicationHistory}
-                </h2>
+                <h2>{t.publicationHistory}</h2>
                 {history.length ? (
                   <ol>
                     {history.map((entry) => (
@@ -909,7 +912,7 @@ export function AnnouncementsAdminV3() {
                           aria-hidden="true"
                         />
                         <div>
-                          <strong>{eventLabel(entry)}</strong>
+                          <strong>{eventLabel(entry, langue)}</strong>
                           <time dateTime={entry.createdAt}>
                             {formatDate(entry.createdAt, langue, t)}
                           </time>
