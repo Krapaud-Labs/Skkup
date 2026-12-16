@@ -1519,6 +1519,13 @@ annonce assertive pour une erreur, `role="status"` et annonce polie pour un
 succès, fermeture explicite et retrait automatique après cinq secondes. Les
 erreurs identiques répétées sont regroupées pendant deux minutes pour éviter
 qu’un rafraîchissement périodique ne remplisse la file. Les boutons Réessayer, les champs et les dialogues de reprise restent disponibles. La popup globale est l’unique rendu du message d’erreur ou de succès; les vues locales gardent uniquement les contrôles de reprise et le contexte métier utile, sans répéter le même texte dans un panneau ou un dialogue.
+Le toast partagé utilise une surface sombre translucide, une barre latérale
+colorée selon le résultat, un titre distinct et jusqu’à deux lignes de message.
+Sur petit écran il reste fixé dans la zone sûre supérieure, au-dessus du
+contenu, sans déplacer ni faire défiler la page. Dans `/admin/users`, activer
+ou désactiver un compte passe par une modale localisée qui nomme le pseudo;
+seule l’action Confirmer appelle l’API, tandis qu’Annuler ferme la modale sans
+mutation.
 Les erreurs du chargement initial de profil Viewer/Admin suivent aussi cette
 règle : le bouton « Réessayer » reste affiché sous le titre de chargement, sans
 copie locale de l’erreur. L’inventaire Lots Admin réutilise son contrôle de

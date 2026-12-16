@@ -4,6 +4,15 @@ last_updated: 2026-12-13
 
 # Journal qualité, bugs et risques
 
+### Addendum QJ-016 - toast partagé et confirmation du statut utilisateur / 2026-12-16
+
+- Le toast global distingue désormais mieux le titre et le message, utilise une barre colorée selon le résultat et garde une position fixe adaptée aux petits écrans. La modale `/admin/users` remplace `window.confirm`; annuler ne lance pas l’API.
+- Vérifications: UsersAdminV3 Vitest 9/9; ESLint ciblé sans erreur ni avertissement; typecheck ciblé et `git diff --check` réussis. Build complet Next exécuté pendant le rebuild Docker du frontend et réussi.
+- Playwright sur le Docker local reconstruit: toast 512 × 70,9 px à 1920 × 953 et 358 × 88,1 px à 390 × 844; position fixe, message sur deux lignes et aucun scroll document. Captures réservées au rapport QA interne.
+- Le dialogue de statut réutilise `useAdminDialog`: focus initial, confinement Tab, fermeture Escape et retour focus. Tests unitaires vérifient annulation sans mutation, mutation mockée, rafraîchissement du résumé et notification de succès.
+- Limite: pas de fixture de session admin QA; le dialogue n'a pas été parcouru dans un navigateur authentifié. Aucun compte réel n'a été modifié. La route admin redirige vers la connexion sans session.
+- Rebuild local du seul frontend Docker sur le port 3000 réussi. Livraison vers `dev` en attente de branche dédiée, PR et CI verte; aucune promotion `main`.
+
 ## Règle de fonctionnement
 
 Ce journal est le registre chronologique des défauts, bugs, vulnérabilités, écarts de conception, régressions, résultats d'audit et corrections. Les responsables concernés le consultent avant leur revue et mettent à jour les entrées avec les preuves correspondantes. Les rapports spécialisés peuvent détailler une analyse, mais aucune anomalie ne doit exister uniquement dans un rapport isolé.

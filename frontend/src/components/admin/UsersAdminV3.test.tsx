@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { DashboardToastHost } from "@/components/dashboard/DashboardToastHost";
 import type { ReactNode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
+import { exerciseDialogKeyboard } from "@/test-utils/dialog-accessibility";
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
@@ -140,7 +141,54 @@ test("affiche une erreur 403 lors de la mutation du statut", async () => {
   await utilisateur.click(
     await screen.findByRole("button", { name: "Désactiver le compte" }),
   );
+  expect(await screen.findByRole("dialog", { name: "Confirmer le statut du compte" })).toBeTruthy();
+  expect(mocks.update).not.toHaveBeenCalled();
+  await utilisateur.click(screen.getByRole("button", { name: "Confirmer" }));
   expect((await screen.findByRole("alert")).textContent).toContain(
     "réservée aux administrateurs",
   );
+});
+
+test("l’annulation du dialogue de statut ne modifie pas le compte", async () => {
+  const utilisateur = userEvent.setup();
+  render(<><DashboardToastHost langue="fr" /><UsersAdminV3 /></>);
+  await utilisateur.click(await screen.findByRole("button", { name: "Désactiver le compte" }));
+  const dialog = await screen.findByRole("dialog", { name: "Confirmer le statut du compte" });
+  expect(dialog.textContent).toContain("Alice");
+  await utilisateur.click(within(dialog).getByRole("button", { name: "Annuler" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(mocks.update).not.toHaveBeenCalled();
+});
+
+test("le dialogue de statut piège le focus et se ferme avec Échap", async () => {
+  const utilisateur = userEvent.setup();
+  render(<><DashboardToastHost langue="fr" /><UsersAdminV3 /></>);
+  const trigger = await screen.findByRole("button", { name: "Désactiver le compte" });
+  await utilisateur.click(trigger);
+  const dialog = await screen.findByRole("dialog", { name: "Confirmer le statut du compte" });
+  const cancel = within(dialog).getByRole("button", { name: "Annuler" });
+  exerciseDialogKeyboard(dialog, trigger, cancel);
+  expect(mocks.update).not.toHaveBeenCalled();
+});
+
+test("confirme le statut et rafraîchit le résumé avec notification", async () => {
+  const utilisateur = userEvent.setup();
+  mocks.update.mockResolvedValueOnce({ ...user, actif: false });
+  mocks.summary.mockResolvedValueOnce({ total: 1284, actifs: 1197, desactives: 87, nouveaux7Jours: 42 });
+  mocks.summary.mockResolvedValueOnce({ total: 1284, actifs: 1196, desactives: 88, nouveaux7Jours: 42 });
+  render(<><DashboardToastHost langue="fr" /><UsersAdminV3 /></>);
+  await utilisateur.click(await screen.findByRole("button", { name: "Désactiver le compte" }));
+  await utilisateur.click(await screen.findByRole("button", { name: "Confirmer" }));
+  expect(mocks.update).toHaveBeenCalledWith("user-1", false);
+  expect(await screen.findByText("1 196")).toBeTruthy();
+  expect(await screen.findByText("Le compte Alice a été désactivé.")).toBeTruthy();
+});
+
+test("le toast conserve son message et expose un bouton de fermeture", async () => {
+  const { publierNotificationDashboard } = await import("@/lib/dashboard-notifications");
+  render(<DashboardToastHost langue="fr" />);
+  publierNotificationDashboard("Compte", "Une mise à jour est terminée.");
+  expect(await screen.findByText("Une mise à jour est terminée.")).toBeTruthy();
+  await userEvent.setup().click(screen.getByRole("button", { name: "Fermer la notification" }));
+  expect(screen.queryByText("Une mise à jour est terminée.")).toBeNull();
 });
