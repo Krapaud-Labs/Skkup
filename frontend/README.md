@@ -1838,6 +1838,18 @@ modale, associée au dialogue et visible au-dessus de son voile; le dialogue et
 les champs du brouillon restent ouverts pour permettre une correction ou une
 nouvelle tentative.
 
+Les dialogues de création et d’édition restent contenus dans le viewport; le
+panneau du formulaire défile indépendamment et les actions restent visibles en
+pied de dialogue. Le résumé de l’annonce sépare titre, dernière mise à jour et
+statut. Sur mobile, le voile couvre aussi le menu Admin. Ces ajustements sont
+limités à l’éditeur d’annonce et gardent la fenêtre opaque pendant l’animation
+d’entrée du dashboard; ils ne modifient pas les appels API ni les statuts.
+Sur mobile, Annuler et la transition de statut forment un groupe secondaire,
+tandis que l’enregistrement occupe une rangée pleine largeur. Les dates restent
+des contrôles natifs `datetime-local`, présentés dans la langue active pour que
+leur format visible ne dépende pas de la locale système du navigateur; leur
+valeur locale est convertie en ISO UTC pour l’API.
+
 Le dashboard viewer continue de charger les annonces paginées avec
 `GET /viewer/announcements`; cette route exige un JWT de session authentifié,
 et non un rôle Viewer seul, et ne renvoie que les annonces publiées. Les dates

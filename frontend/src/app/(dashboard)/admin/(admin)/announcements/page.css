@@ -1,4 +1,189 @@
 /* Announcement library/editor layout constraints for the route's master-detail view. */
+.skuup-premium-admin-shell .skuup-premium-dashboard-content:has(.skuup-announcement-editor) {
+  /* DashboardFrame fades the content during entry. Keep the dialog and veil
+     fully opaque even if an admin opens it before that transition finishes. */
+  opacity: 1 !important;
+}
+
+.skuup-premium-admin-shell .skuup-admin-modal.skuup-announcement-editor {
+  display: flex;
+  inline-size: min(44rem, 100%);
+  max-inline-size: 100%;
+  max-block-size: min(var(--dashboard-modal-max-block-size), calc(100dvh - 2rem));
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--dashboard-modal-surface);
+  transform: none;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-selected {
+  display: grid;
+  flex: 0 0 auto;
+  min-inline-size: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  border: 1px solid var(--dashboard-line);
+  border-radius: var(--dashboard-radius-control);
+  background: var(--dashboard-surface-raised);
+  padding: .7rem .8rem;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-editor-tabs {
+  flex: 0 0 auto;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-selected-mark {
+  display: grid;
+  inline-size: 2rem;
+  block-size: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--dashboard-border-selected);
+  border-radius: 50%;
+  color: var(--dashboard-accent);
+  font-size: .75rem;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-selected > div {
+  min-inline-size: 0;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-selected strong,
+.skuup-premium-admin-shell .skuup-announcement-selected > div > span {
+  display: block;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-selected strong {
+  color: var(--dashboard-ink);
+  font-size: .9rem;
+  line-height: 1.35;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-selected > div > span {
+  margin-block-start: .2rem;
+  color: var(--dashboard-muted);
+  font-size: .75rem;
+  line-height: 1.4;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-editor-panel {
+  display: flex;
+  min-block-size: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-editor-panel > .skuup-kicker {
+  margin: 0;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-editor-panel > .skuup-admin-modal-title {
+  margin-block-start: .2rem;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-editor-fields {
+  display: grid;
+  min-inline-size: 0;
+  gap: .85rem;
+  margin-block-start: .8rem;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-editor-fields > .skuup-admin-field {
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-editor-fields textarea {
+  min-block-size: 7rem;
+  resize: vertical;
+}
+
+.skuup-premium-admin-shell .skuup-admin-datetime-display {
+  position: relative;
+  display: flex;
+  min-block-size: var(--control-min-size);
+  align-items: center;
+  overflow: hidden;
+  color: var(--dashboard-ink);
+}
+
+.skuup-premium-admin-shell .skuup-admin-datetime-display > span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.skuup-premium-admin-shell .skuup-admin-datetime-native {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.skuup-premium-admin-shell .skuup-admin-datetime-display:focus-within {
+  outline: var(--dashboard-focus-outline);
+  outline-offset: var(--dashboard-focus-outline-offset);
+}
+
+@media (forced-colors: active) {
+  .skuup-premium-admin-shell .skuup-admin-datetime-native {
+    position: static;
+    block-size: auto;
+    border: 1px solid CanvasText;
+    background: Canvas;
+    padding: .6rem .75rem;
+    opacity: 1;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-datetime-display > span {
+    display: none;
+  }
+}
+
+.skuup-premium-admin-shell .skuup-announcement-date-grid {
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  border: 1px solid var(--dashboard-line);
+  border-radius: var(--dashboard-radius-control);
+  background: var(--dashboard-surface-raised);
+  padding: .7rem;
+  margin: 0;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-editor-actions {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: 0;
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .6rem;
+  margin-block-start: .25rem;
+  border-block-start: 1px solid var(--dashboard-line);
+  background: var(--dashboard-modal-surface);
+  padding-block-start: .8rem;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-editor-actions > button {
+  min-inline-size: 0;
+  white-space: normal;
+}
+
 .skuup-announcements-layout,
 .skuup-announcements-layout > * {
   min-inline-size: 0;
@@ -446,24 +631,62 @@
   }
 }
 @media (min-width: 901px) {
-  .skuup-premium-admin-shell .skuup-announcement-editor-fields {
-    min-block-size: 0;
-    flex: 1 1 auto;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);
+  .skuup-premium-admin-shell .skuup-announcement-editor-actions {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 700px) {
+  /* The mobile navigation forms its own z-index layer above the content. Raise
+     this page's content only while the editor is open so its backdrop covers
+     the navigation as well as the rest of the dashboard. */
+  .skuup-premium-admin-shell .skuup-premium-dashboard-content:has(.skuup-announcement-editor) {
+    position: relative;
+    z-index: 31;
   }
 
-  .skuup-premium-admin-shell .skuup-announcement-editor-actions {
-    position: relative;
-    flex: 0 0 auto;
-    background: var(--dashboard-modal-surface);
+  .skuup-premium-admin-shell .skuup-admin-modal.skuup-announcement-editor {
+    inline-size: 100%;
+    max-block-size: calc(100dvh - 1rem);
+  }
+
+  .skuup-premium-admin-shell .skuup-announcement-selected {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: .55rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-announcement-selected > .skuup-status-badge {
+    grid-column: 2;
+    justify-self: start;
   }
 
   .skuup-premium-admin-shell .skuup-announcement-date-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .7rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-announcement-editor-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .8rem;
+    gap: .55rem;
+    margin: 0 -.1rem -.1rem;
+    padding-block-start: .65rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-announcement-editor-actions > button {
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding-inline: .65rem;
+    font-size: .82rem;
+    line-height: 1.25;
+  }
+
+  .skuup-premium-admin-shell .skuup-announcement-editor-actions > button:nth-child(3) {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    inline-size: 100%;
+    min-inline-size: 0;
   }
 }
 
