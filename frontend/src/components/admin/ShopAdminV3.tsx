@@ -22,10 +22,10 @@ import {
 
 const labels = {
   fr: {
-    kicker: "Catalogue numérique", title: "Boutique", intro: "Configurez les récompenses et leur prix en points. Les codes importés ne sont jamais affichés dans l’administration.", add: "Ajouter un article", edit: "Modifier", deactivate: "Désactiver", active: "Actif", inactive: "Désactivé", type: "Type", promo: "Code promotionnel", gift: "Bon numérique", ticket: "Ticket de tirage", name: "Nom", description: "Description", image: "URL de l’image (facultatif)", cost: "Prix en points", limit: "Limite par compte", unlimited: "Aucune limite", raffle: "Identifiant du tirage", save: "Enregistrer", cancel: "Annuler", create: "Créer l’article", loading: "Chargement du catalogue…", error: "Impossible de charger la boutique.", saveError: "Enregistrement impossible.", saved: "Article enregistré.", disabled: "Article désactivé.", codes: "Importer des codes", codesHelp: "Un code par ligne. Les valeurs ne seront pas conservées dans la page après l’import.", import: "Importer", importing: "Import…", imported: (a: number, r: number) => `${a} accepté(s), ${r} refusé(s).`, stock: (n: number) => `${n} code(s) disponible(s)`, ticketNoCodes: "Offre de tickets", noItems: "Aucun article dans le catalogue.", purchases: "Achats récents", loadingPurchases: "Chargement des achats…", purchasesError: "Impossible de charger les achats.", noPurchases: "Aucun achat enregistré.", buyer: "Compte", date: "Date", item: "Article", status: "État", price: "Coût en points", scrollHint: "Défilez horizontalement; au clavier, utilisez les flèches gauche et droite pour voir toutes les colonnes.", ready: "Code attribué", fulfilled: "Ticket attribué", page: (p: number, total: number) => `Page ${p} sur ${total}`, previous: "Précédente", next: "Suivante", required: "Ce champ est obligatoire.", codeTypeError: "L’import de codes est réservé aux codes promotionnels et bons numériques.", emptyCodes: "Saisissez au moins un code.", forbidden: "Action réservée aux administrateurs.", confirmation: (name: string) => `Désactiver « ${name} » ?`, disableInfo: "La désactivation empêche les nouveaux achats et conserve l’historique.",
+    kicker: "Catalogue numérique", title: "Boutique", intro: "Configurez les récompenses et leur prix en points. Les codes importés ne sont jamais affichés dans l’administration.", add: "Ajouter un article", edit: "Modifier", deactivate: "Désactiver", active: "Actif", inactive: "Désactivé", type: "Type", promo: "Code promotionnel", gift: "Bon numérique", ticket: "Ticket de tirage", name: "Nom", description: "Description", image: "URL de l’image (facultatif)", cost: "Prix en points", limit: "Limite par compte", unlimited: "Aucune limite", raffle: "Identifiant du tirage", save: "Enregistrer", cancel: "Annuler", create: "Créer l’article", loading: "Chargement du catalogue…", error: "Impossible de charger la boutique.", saveError: "Enregistrement impossible.", saved: "Article enregistré.", disabled: "Article désactivé.", codes: "Importer des codes", codesHelp: "Un code par ligne. Les valeurs ne seront pas conservées dans la page après l’import.", import: "Importer", importing: "Import…", imported: (a: number, r: number) => `${a} accepté(s), ${r} refusé(s).`, stock: (n: number) => `${n} code(s) disponible(s)`, ticketNoCodes: "Offre de tickets", noItems: "Aucun article dans le catalogue.", purchases: "Achats récents", loadingPurchases: "Chargement des achats…", purchasesError: "Impossible de charger les achats.", noPurchases: "Aucun achat enregistré.", buyer: "Compte", date: "Date", item: "Article", status: "État", price: "Coût en points", scrollHint: "Défilez horizontalement; au clavier, utilisez les flèches gauche et droite pour voir toutes les colonnes.", ready: "Code attribué", fulfilled: "Ticket attribué", page: (p: number, total: number) => `Page ${p} sur ${total}`, previous: "Précédente", next: "Suivante", required: "Ce champ est obligatoire.", codeTypeError: "L’import de codes est réservé aux codes promotionnels et bons numériques.", emptyCodes: "Saisissez au moins un code.", forbidden: "Action réservée aux administrateurs.", confirmation: (name: string) => `Désactiver « ${name} » ?`, confirmationTitle: "Confirmer la désactivation", confirmAction: "Désactiver l’article", disableInfo: "La désactivation empêche les nouveaux achats et conserve l’historique.",
   },
   en: {
-    kicker: "Digital catalogue", title: "Shop", intro: "Configure rewards and their points price. Imported codes are never displayed in administration.", add: "Add item", edit: "Edit", deactivate: "Deactivate", active: "Active", inactive: "Disabled", type: "Type", promo: "Promo code", gift: "Digital gift card", ticket: "Draw ticket", name: "Name", description: "Description", image: "Image URL (optional)", cost: "Price in points", limit: "Per-account limit", unlimited: "No limit", raffle: "Draw identifier", save: "Save", cancel: "Cancel", create: "Create item", loading: "Loading catalogue…", error: "Unable to load the shop.", saveError: "Unable to save the item.", saved: "Item saved.", disabled: "Item deactivated.", codes: "Import codes", codesHelp: "One code per line. Values are cleared from the page after import.", import: "Import", importing: "Importing…", imported: (a: number, r: number) => `${a} accepted, ${r} rejected.`, stock: (n: number) => `${n} code(s) available`, ticketNoCodes: "Ticket offer", noItems: "No items in the catalogue.", purchases: "Recent purchases", loadingPurchases: "Loading purchases…", purchasesError: "Unable to load purchases.", noPurchases: "No purchases recorded.", buyer: "Account", date: "Date", item: "Item", status: "Status", price: "Points cost", scrollHint: "Scroll horizontally; use the left and right arrow keys to view all columns.", ready: "Code assigned", fulfilled: "Ticket assigned", page: (p: number, total: number) => `Page ${p} of ${total}`, previous: "Previous", next: "Next", required: "This field is required.", codeTypeError: "Code import is available for promo codes and gift cards only.", emptyCodes: "Enter at least one code.", forbidden: "This action is limited to administrators.", confirmation: (name: string) => `Deactivate “${name}”?`, disableInfo: "Deactivation prevents new purchases and preserves purchase history.",
+    kicker: "Digital catalogue", title: "Shop", intro: "Configure rewards and their points price. Imported codes are never displayed in administration.", add: "Add item", edit: "Edit", deactivate: "Deactivate", active: "Active", inactive: "Disabled", type: "Type", promo: "Promo code", gift: "Digital gift card", ticket: "Draw ticket", name: "Name", description: "Description", image: "Image URL (optional)", cost: "Price in points", limit: "Per-account limit", unlimited: "No limit", raffle: "Draw identifier", save: "Save", cancel: "Cancel", create: "Create item", loading: "Loading catalogue…", error: "Unable to load the shop.", saveError: "Unable to save the item.", saved: "Item saved.", disabled: "Item deactivated.", codes: "Import codes", codesHelp: "One code per line. Values are cleared from the page after import.", import: "Import", importing: "Importing…", imported: (a: number, r: number) => `${a} accepted, ${r} rejected.`, stock: (n: number) => `${n} code(s) available`, ticketNoCodes: "Ticket offer", noItems: "No items in the catalogue.", purchases: "Recent purchases", loadingPurchases: "Loading purchases…", purchasesError: "Unable to load purchases.", noPurchases: "No purchases recorded.", buyer: "Account", date: "Date", item: "Item", status: "Status", price: "Points cost", scrollHint: "Scroll horizontally; use the left and right arrow keys to view all columns.", ready: "Code assigned", fulfilled: "Ticket assigned", page: (p: number, total: number) => `Page ${p} of ${total}`, previous: "Previous", next: "Next", required: "This field is required.", codeTypeError: "Code import is available for promo codes and gift cards only.", emptyCodes: "Enter at least one code.", forbidden: "This action is limited to administrators.", confirmation: (name: string) => `Deactivate “${name}”?`, confirmationTitle: "Confirm deactivation", confirmAction: "Deactivate item", disableInfo: "Deactivation prevents new purchases and preserves purchase history.",
   },
 } as const;
 
@@ -48,6 +48,9 @@ export function ShopAdminV3({ initialItemId }: { initialItemId?: string } = {}) 
   const [editing, setEditing] = useState<AdminShopItem | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deactivationTarget, setDeactivationTarget] = useState<AdminShopItem | null>(null);
+  const [deactivating, setDeactivating] = useState(false);
+  const deactivationDialogRef = useAdminDialog<HTMLElement>(Boolean(deactivationTarget), () => !deactivating && setDeactivationTarget(null));
   const [codesFor, setCodesFor] = useState<AdminShopItem | null>(null);
   const [codesText, setCodesText] = useState("");
   const [importing, setImporting] = useState(false);
@@ -155,8 +158,13 @@ export function ShopAdminV3({ initialItemId }: { initialItemId?: string } = {}) 
       setSaving(false);
     }
   }
-  async function deactivate(item: AdminShopItem) {
-    if (!window.confirm(`${t.confirmation(item.nom)} ${t.disableInfo}`)) return;
+  function deactivate(item: AdminShopItem) {
+    setDeactivationTarget(item);
+  }
+  async function confirmDeactivation() {
+    if (!deactivationTarget || deactivating) return;
+    const item = deactivationTarget;
+    setDeactivating(true);
     try {
       await desactiverArticleAdmin(item.id);
       publierNotificationDashboard(t.title, t.disabled);
@@ -164,6 +172,9 @@ export function ShopAdminV3({ initialItemId }: { initialItemId?: string } = {}) 
     } catch (cause) {
       const message = cause instanceof ErreurApi && cause.statut === 403 ? t.forbidden : t.saveError;
       publierNotificationDashboard(t.title, message, "error");
+    } finally {
+      setDeactivating(false);
+      setDeactivationTarget(null);
     }
   }
   async function importCodes(event: FormEvent<HTMLFormElement>) {
@@ -217,6 +228,18 @@ export function ShopAdminV3({ initialItemId }: { initialItemId?: string } = {}) 
         </section>
       </div>
 
+      {deactivationTarget && <div className="skuup-admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !deactivating) setDeactivationTarget(null); }}>
+        <section ref={deactivationDialogRef} tabIndex={-1} className="skuup-admin-modal skuup-admin-confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="shop-deactivation-title" aria-describedby="shop-deactivation-description">
+          <p className="skuup-kicker">{t.title}</p>
+          <h2 className="skuup-admin-modal-title" id="shop-deactivation-title">{t.confirmationTitle}</h2>
+          <p id="shop-deactivation-description">{t.confirmation(deactivationTarget.nom)}</p>
+          <p>{t.disableInfo}</p>
+          <div className="skuup-admin-confirmation-actions">
+            <button type="button" className="skuup-button skuup-button-outline" onClick={() => setDeactivationTarget(null)} disabled={deactivating}>{t.cancel}</button>
+            <button type="button" className="skuup-button skuup-button-primary" onClick={() => void confirmDeactivation()} disabled={deactivating}>{deactivating ? "…" : t.confirmAction}</button>
+          </div>
+        </section>
+      </div>}
       {formOpen && <div className="skuup-shop-dialog-backdrop skuup-admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeForm(); }}><section ref={formDialogRef} tabIndex={-1} className="skuup-shop-dialog skuup-admin-modal skuup-admin-shop-dialog" role="dialog" aria-modal="true" aria-labelledby="shop-admin-form-title"><button className="skuup-shop-dialog-close skuup-admin-modal-close" type="button" onClick={closeForm} aria-label={t.cancel} disabled={saving}>×</button><p className="skuup-kicker">{editing ? t.edit : t.add}</p><h2 className="skuup-admin-modal-title" id="shop-admin-form-title">{editing ? t.edit : t.create}</h2><form onSubmit={(event) => void submit(event)} className="skuup-admin-shop-form">
         <label>{t.type}<select value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value as ShopItemType, raffleId: null })} disabled={Boolean(editing)}><option value="PROMO_CODE">{t.promo}</option><option value="GIFT_CARD">{t.gift}</option><option value="RAFFLE_TICKET">{t.ticket}</option></select></label>
         <label>{t.name}<input required maxLength={120} value={form.nom} onChange={(event) => setForm({ ...form, nom: event.target.value })} /></label>

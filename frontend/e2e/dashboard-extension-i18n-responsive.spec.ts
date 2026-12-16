@@ -27,6 +27,18 @@ async function mockAuthenticatedDashboard(page: import('@playwright/test').Page)
   await page.route('**/extension/pairings', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ appareils: [] }) });
   });
+  await page.route('**/announcements/active', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) });
+  });
+  await page.route('**/viewer/announcements/unread-count', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ publishedCount: 0, readPublishedCount: 0, publishedSetFingerprint: '0'.repeat(64) }) });
+  });
+  await page.route('**/viewer/announcements', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
+  });
+  await page.route(/raffle-tickets/, async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ tickets: [], total: 0, page: 1, limit: 1, totalPages: 0 }) });
+  });
 }
 
 for (const langue of [
@@ -148,3 +160,68 @@ for (const langue of [
     });
   }
 }
+
+test('la modale des appareils associés garde son titre et ses commandes sur les petits viewports', async ({ page }, testInfo) => {
+  for (const viewport of [{ width: 320, height: 360 }, { width: 390, height: 844 }]) {
+    const failedRelevantReads: string[] = [];
+    page.on('response', (response) => {
+      if (response.status() >= 400 && /raffle-tickets|announcements/.test(response.url())) {
+        failedRelevantReads.push(`${response.status()} ${response.url()}`);
+      }
+    });
+    await page.setViewportSize(viewport);
+    await page.addInitScript(() => window.localStorage.setItem('skkup-language', 'fr'));
+    await mockAuthenticatedDashboard(page);
+    const raffleTicketsResponse = page.waitForResponse((response) => /raffle-tickets/.test(response.url()));
+    await page.goto('/dashboard/extension', { waitUntil: 'domcontentloaded' });
+    expect((await raffleTicketsResponse).status()).toBe(200);
+
+    const trigger = page.getByRole('button', { name: 'Gérer les navigateurs associés' });
+    const bodyOverflow = await page.locator('body').evaluate((body) => (body as HTMLElement).style.overflow);
+    await trigger.click();
+    const dialog = page.getByRole('dialog', { name: 'Appareils associés' });
+    const title = dialog.getByRole('heading', { name: 'Appareils associés' });
+    const close = dialog.getByRole('button', { name: 'Fermer les appareils associés' });
+    await expect(dialog).toBeVisible();
+    expect(await page.locator('.skuup-viewer-notification-toast').count()).toBe(0);
+    expect(failedRelevantReads, failedRelevantReads.join('\n')).toEqual([]);
+    await expect(title).toBeInViewport();
+    await expect(dialog.getByText('Aucun appareil associé.')).toBeVisible();
+    await expect(close).toBeFocused();
+    await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
+
+    const geometry = await dialog.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const titleRect = element.querySelector('h2')!.getBoundingClientRect();
+      return {
+        left: Math.round(rect.left), top: Math.round(rect.top),
+        right: Math.round(rect.right), bottom: Math.round(rect.bottom),
+        width: Math.round(rect.width), height: Math.round(rect.height),
+        titleTop: Math.round(titleRect.top), titleBottom: Math.round(titleRect.bottom),
+        scrollHeight: element.scrollHeight, clientHeight: element.clientHeight,
+      };
+    });
+    expect(geometry.left).toBeGreaterThanOrEqual(0);
+    expect(geometry.top).toBeGreaterThanOrEqual(0);
+    expect(geometry.right).toBeLessThanOrEqual(viewport.width);
+    expect(geometry.bottom).toBeLessThanOrEqual(viewport.height);
+    expect(geometry.titleTop).toBeGreaterThanOrEqual(geometry.top);
+    console.log(`EXTENSION_MODAL_GEOMETRY ${viewport.width}x${viewport.height} ${JSON.stringify(geometry)}`);
+    await page.screenshot({ path: testInfo.outputPath(`extension-devices-${viewport.width}x${viewport.height}.png`) });
+
+    if (viewport.width === 320) {
+      const refresh = dialog.getByRole('button', { name: 'Actualiser l’état' });
+      await page.keyboard.press('Shift+Tab');
+      await expect(refresh).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(close).toBeFocused();
+      await page.keyboard.press('Escape');
+    } else {
+      await close.click();
+    }
+
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('body')).toHaveCSS('overflow', bodyOverflow || 'visible');
+  }
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ErreurApi } from "@/lib/api";
 import { CodeAppariement } from "./CodeAppariement";
@@ -51,17 +51,30 @@ afterEach(() => {
 
 describe("CodeAppariement", () => {
   it("permet d’ouvrir et de fermer les navigateurs associés par un lien texte sans icône", async () => {
+    const user = userEvent.setup();
     render(<CodeAppariement />);
 
     const manage = screen.getByRole("button", { name: "Gérer les navigateurs associés" });
     expect(manage.querySelector("img, svg")).toBeNull();
     expect(manage.getAttribute("aria-expanded")).toBe("false");
-    await userEvent.click(manage);
-    expect(await screen.findByRole("dialog")).toBeDefined();
+    expect(screen.getByTestId("extension-devices-panel").getAttribute("data-open")).toBe("false");
+    expect(document.querySelector(".skuup-extension-devices-backdrop")).toBeNull();
+    await user.click(manage);
+    const dialog = await screen.findByRole("dialog", { name: "Appareils associés" });
+    const close = within(dialog).getByRole("button", { name: "Fermer les appareils associés" });
+    const refresh = within(dialog).getByRole("button", { name: "Actualiser l’état" });
     expect(manage.getAttribute("aria-expanded")).toBe("true");
-    await userEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(document.activeElement).toBe(close);
+    expect(document.body.style.overflow).toBe("hidden");
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(refresh);
+    await user.tab();
+    expect(document.activeElement).toBe(close);
+    await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(manage.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(manage);
+    expect(document.body.style.overflow).toBe("");
   });
 
   // ─── Génération et expiration du code ──────────────────────────────────────

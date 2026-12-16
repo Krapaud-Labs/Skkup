@@ -160,7 +160,7 @@ test.describe('DASH-V3 viewer /dashboard/tirages functional', () => {
     });
     await openPage(page);
     await page.getByRole('button', { name: /^(Participer|Participate)$/ }).click();
-    await expect(page.getByText('Participation refusée pour ce tirage.')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('alert').filter({ hasText: 'Participation refusée pour ce tirage.' })).toBeVisible();
   });
 
   test('affiche une erreur de chargement et permet le retry', async ({ page }) => {

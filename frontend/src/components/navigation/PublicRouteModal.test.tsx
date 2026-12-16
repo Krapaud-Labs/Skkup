@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { beforeEach, expect, test, vi } from "vitest";
 import { PublicRouteModal } from "./PublicRouteModal";
+
+const globalStyles = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
 
 const { back } = vi.hoisted(() => ({ back: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ back }) }));
@@ -36,8 +40,13 @@ test("garde la tabulation dans le dialogue", () => {
 test("la variante compacte épouse son contenu et conserve le focus visible du bouton Fermer", () => {
   render(<PublicRouteModal title="Mot de passe oublié" size="compact"><input aria-label="Adresse e-mail" /></PublicRouteModal>);
   const dialog = screen.getByRole("dialog", { name: "Mot de passe oublié" });
-  expect(dialog.className).toContain("h-fit max-w-2xl");
-  expect(screen.getByRole("button", { name: "Fermer" }).className).toContain("focus-visible:outline");
+  expect(dialog.className).toContain("skuup-public-route-modal--compact");
+  expect(dialog.className).toContain("skuup-public-modal");
+  expect(dialog.parentElement?.className).toContain("skuup-public-modal-backdrop");
+  expect(screen.getByRole("button", { name: "Fermer" }).className).toContain("skuup-public-modal-close");
+  expect(globalStyles).toContain(".skuup-public-modal-backdrop");
+  expect(globalStyles).toContain("background: var(--dashboard-modal-overlay-surface)");
+  expect(globalStyles).toContain(".skuup-public-modal-close:focus-visible");
 });
 
 test("utilise le callback de fermeture local quand il est fourni", () => {

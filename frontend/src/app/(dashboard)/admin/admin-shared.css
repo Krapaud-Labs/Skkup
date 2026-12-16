@@ -107,6 +107,41 @@ body:has(.skuup-premium-admin-shell) {
   inline-size: min(44rem, 100%);
 }
 
+.skuup-premium-admin-shell .skuup-admin-confirmation-modal {
+  inline-size: min(32rem, 100%);
+}
+
+.skuup-premium-admin-shell .skuup-admin-modal-backdrop.skuup-raffle-execution-confirm-backdrop {
+  z-index: 1210;
+}
+
+.skuup-premium-admin-shell .skuup-admin-confirmation-modal > p:not(.skuup-kicker) {
+  margin: 0;
+  color: var(--dashboard-muted);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.skuup-premium-admin-shell .skuup-admin-confirmation-modal > p[id] {
+  color: var(--dashboard-ink);
+  font-size: 1.02rem;
+  font-weight: 650;
+}
+
+.skuup-premium-admin-shell .skuup-admin-confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .75rem;
+  margin-top: .35rem;
+}
+
+@media (max-width: 480px) {
+  .skuup-premium-admin-shell .skuup-admin-confirmation-actions > button {
+    flex: 1 1 8rem;
+  }
+}
+
 .skuup-premium-admin-shell .skuup-admin-modal-title,
 .skuup-premium-admin-shell .skuup-announcement-editor > h2,
 .skuup-premium-admin-shell .skuup-moderation-modal > h3,

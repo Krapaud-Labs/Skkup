@@ -113,12 +113,12 @@ export function ReglementVitrineModal({ open, onClose }: { open: boolean; onClos
 
   if (!open) return null;
   const title = langue === "en" ? "Game rules" : "Règlement du jeu";
-  return <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <section role="dialog" aria-modal="true" aria-labelledby="vitrine-reglement-title" className="relative flex max-h-[min(90dvh,58rem)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-violet-300/50 bg-[linear-gradient(145deg,#211735,#100d20)] text-white shadow-[0_0_40px_rgba(168,85,247,.22)]">
+  return <div className="skuup-public-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section role="dialog" aria-modal="true" aria-labelledby="vitrine-reglement-title" className="skuup-public-modal skuup-public-document-modal rounded-3xl">
       <header className="flex shrink-0 items-center gap-4 border-b border-violet-300/25 px-6 py-5 pr-16 sm:px-8">
         <SkkupIcon name="rules" size={38} aria-hidden="true" />
         <div><p className="skuup-kicker">{langue === "en" ? "Official document" : "Document officiel"}</p><h2 id="vitrine-reglement-title" className="text-xl font-bold sm:text-2xl">{title}</h2></div>
-        <button type="button" autoFocus aria-label={langue === "en" ? "Close rules" : "Fermer le règlement"} onClick={onClose} className="absolute right-4 top-4 inline-flex size-10 items-center justify-center rounded-full border border-violet-300/50 text-white transition hover:border-fuchsia-300 hover:shadow-[0_0_16px_rgba(217,70,239,.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-fuchsia-300"><SkkupIcon name="close" size={18} /></button>
+        <button type="button" autoFocus aria-label={langue === "en" ? "Close rules" : "Fermer le règlement"} onClick={onClose} className="skuup-public-modal-close"><SkkupIcon name="close" size={18} /></button>
       </header>
       <ReglementVitrineDocument className="flex-1 rounded-none rounded-b-2xl" />
       <footer className="shrink-0 border-t border-violet-300/25 px-6 py-4 text-right sm:px-8"><button type="button" onClick={onClose} className="skuup-button skuup-button-outline">{langue === "en" ? "Close" : "Fermer"}</button></footer>

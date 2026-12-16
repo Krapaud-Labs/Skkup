@@ -30,6 +30,15 @@ test("conserve le ratio des illustrations par défaut de la boutique", () => {
   expect(css).not.toContain(".skuup-shop-image-placeholder > img.skuup-generated-icon { inline-size: min(100%, 9rem); block-size: 5rem; min-block-size: 0; max-inline-size: 100%; max-block-size: 5rem; object-fit: fill;");
 });
 
+test("la confirmation d’achat utilise les tokens modaux partagés", () => {
+  expect(css).toContain(".skuup-secondary-shop .skuup-shop-dialog-backdrop");
+  expect(css).toContain("background: var(--dashboard-modal-overlay-surface)");
+  expect(css).toContain("max-block-size: var(--dashboard-modal-max-block-size)");
+  expect(css).toContain("border-radius: var(--dashboard-radius-panel)");
+  expect(css).toContain("padding: var(--dashboard-modal-padding)");
+  expect(css).toContain(".skuup-secondary-shop .skuup-shop-dialog-close:focus-visible");
+});
+
 test("place la pagination dans le scroller catalogue et affiche les titres en entier", () => {
   expect(css).toContain(".skuup-secondary-shop .skuup-shop-catalog { display: grid; grid-template-rows: auto minmax(0, 1fr); }");
   expect(css).toContain(".skuup-secondary-shop .skuup-shop-catalog-content { min-block-size: 0; overflow: auto; }");

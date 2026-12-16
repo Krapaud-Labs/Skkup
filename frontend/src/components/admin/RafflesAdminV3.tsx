@@ -38,10 +38,10 @@ const statusTone = (status: string) =>
 
 const copy = {
   fr: {
-    control: "Centre de pilotage", title: "Tirages", description: "Consultez les tirages, leurs lots, dates et participations, puis vérifiez les prérequis avant exécution.", loading: "Chargement des tirages", loadingDescription: "Les données opérationnelles sont récupérées depuis l’API.", empty: "Aucun tirage à piloter", emptyDescription: "L’API n’a renvoyé aucun tirage. Aucun lot, compteur ou statut n’est simulé.", operations: "Opérations", search: "Rechercher", searchLabel: "Rechercher un tirage", searchPlaceholder: "Titre ou description", all: "Tous", inProgress: "En cours", scheduled: "Planifiés", closed: "Clôturés", drawn: "Tirés", period: "Période", allPeriods: "Toutes les périodes", filterLabel: "Filtrer les tirages par statut", scrollHint: "Faites défiler le tableau horizontalement pour voir toutes les colonnes.", noMatch: "Aucun tirage ne correspond aux filtres.", manageKicker: "Tirages · Gérer un tirage", closeDetail: "Fermer le détail du tirage", opened: "Ouvert le", seeAnnouncement: "Voir l’annonce", moreActions: "Plus d’actions", mainPrize: "Lot principal", noImage: "Image du lot non fournie", noPrize: "Lot non renseigné", lots: "lot", lotsPlural: "lots", noDescription: "Aucune description fournie par l’API.", estimatedValue: "Valeur estimée", quantity: "Quantité", supplier: "Fournisseur", participationPeriod: "Période de participation", drawDates: "Dates du tirage", start: "Début", draw: "Tirage", entries: "Participations", validatedEntries: "participations validées", associatedLots: "lots associés", publishedWinners: "gagnants publiés", eligibility: "Éligibilité", configuredRules: "Règles configurées", apiData: "Données API", datesConfigured: "Dates configurées", linkedPrizes: "Lots associés", openContract: "Contrat ouvert", noLinkedPrizes: "Aucun lot associé au contrat.", progress: "Avancement du tirage", preparation: "Préparation", checks: "Vérifications", prerequisite: "préalables", prepare: "Préparer", manage: "Gérer", drawResults: "Tirage et résultats", stepVerify: "Étape 1 · Vérifier le tirage", stepDescription: "Contrôlez les conditions avant toute exécution.", operatorSeed: "Graine exploitant", publicEntropy: "Entropie publique", execute: "Exécuter le tirage", notExecutable: "Tirage non exécutable", validationPoints: "Points de validation à corriger", traceability: "Traçabilité", drawLog: "Journal du tirage", historyLoading: "Chargement de l’historique…", verifiableExecution: "Exécution vérifiable", noHistory: "Aucune exécution enregistrée dans l’historique API.", requiredInputs: "La graine exploitant et l’entropie publique sont obligatoires.", confirm: (name: string) => `Exécuter le tirage « ${name} » ?`, success: (hash?: string) => `Tirage exécuté${hash ? ` · hash ${hash}` : ""}.`, loadError: "Impossible de charger les tirages.", executeError: "Exécution du tirage impossible.", permissions: "L’exécution est réservée aux tirages ouverts et aux comptes autorisés.", locale: "fr-FR",
+    control: "Centre de pilotage", title: "Tirages", description: "Consultez les tirages, leurs lots, dates et participations, puis vérifiez les prérequis avant exécution.", loading: "Chargement des tirages", loadingDescription: "Les données opérationnelles sont récupérées depuis l’API.", empty: "Aucun tirage à piloter", emptyDescription: "L’API n’a renvoyé aucun tirage. Aucun lot, compteur ou statut n’est simulé.", operations: "Opérations", search: "Rechercher", searchLabel: "Rechercher un tirage", searchPlaceholder: "Titre ou description", all: "Tous", inProgress: "En cours", scheduled: "Planifiés", closed: "Clôturés", drawn: "Tirés", period: "Période", allPeriods: "Toutes les périodes", filterLabel: "Filtrer les tirages par statut", scrollHint: "Faites défiler le tableau horizontalement pour voir toutes les colonnes.", noMatch: "Aucun tirage ne correspond aux filtres.", manageKicker: "Tirages · Gérer un tirage", closeDetail: "Fermer le détail du tirage", opened: "Ouvert le", seeAnnouncement: "Voir l’annonce", moreActions: "Plus d’actions", mainPrize: "Lot principal", noImage: "Image du lot non fournie", noPrize: "Lot non renseigné", lots: "lot", lotsPlural: "lots", noDescription: "Aucune description fournie par l’API.", estimatedValue: "Valeur estimée", quantity: "Quantité", supplier: "Fournisseur", participationPeriod: "Période de participation", drawDates: "Dates du tirage", start: "Début", draw: "Tirage", entries: "Participations", validatedEntries: "participations validées", associatedLots: "lots associés", publishedWinners: "gagnants publiés", eligibility: "Éligibilité", configuredRules: "Règles configurées", apiData: "Données API", datesConfigured: "Dates configurées", linkedPrizes: "Lots associés", openContract: "Contrat ouvert", noLinkedPrizes: "Aucun lot associé au contrat.", progress: "Avancement du tirage", preparation: "Préparation", checks: "Vérifications", prerequisite: "préalables", prepare: "Préparer", manage: "Gérer", drawResults: "Tirage et résultats", stepVerify: "Étape 1 · Vérifier le tirage", stepDescription: "Contrôlez les conditions avant toute exécution.", operatorSeed: "Graine exploitant", publicEntropy: "Entropie publique", execute: "Exécuter le tirage", notExecutable: "Tirage non exécutable", validationPoints: "Points de validation à corriger", traceability: "Traçabilité", drawLog: "Journal du tirage", historyLoading: "Chargement de l’historique…", verifiableExecution: "Exécution vérifiable", noHistory: "Aucune exécution enregistrée dans l’historique API.", requiredInputs: "La graine exploitant et l’entropie publique sont obligatoires.", confirm: (name: string) => `Exécuter le tirage « ${name} » ?`, confirmTitle: "Confirmer l’exécution du tirage", confirmHelp: "Cette action publiera un résultat et ne peut pas être annulée.", cancel: "Annuler", confirmAction: "Confirmer l’exécution", success: (hash?: string) => `Tirage exécuté${hash ? ` · hash ${hash}` : ""}.`, loadError: "Impossible de charger les tirages.", executeError: "Exécution du tirage impossible.", permissions: "L’exécution est réservée aux tirages ouverts et aux comptes autorisés.", locale: "fr-FR",
   },
   en: {
-    control: "Control centre", title: "Draws", description: "Review draws, their prizes, dates and entries, then check prerequisites before execution.", loading: "Loading draws", loadingDescription: "Operational data is retrieved from the API.", empty: "No draw to manage", emptyDescription: "The API returned no draw. No prize, counter or status is simulated.", operations: "Operations", search: "Search", searchLabel: "Search draws", searchPlaceholder: "Title or description", all: "All", inProgress: "In progress", scheduled: "Scheduled", closed: "Closed", drawn: "Drawn", period: "Period", allPeriods: "All periods", filterLabel: "Filter draws by status", scrollHint: "Scroll the table horizontally to view all columns.", noMatch: "No draw matches these filters.", manageKicker: "Draws · Manage a draw", closeDetail: "Close draw details", opened: "Opened on", seeAnnouncement: "View announcement", moreActions: "More actions", mainPrize: "Main prize", noImage: "Prize image not provided", noPrize: "Prize not provided", lots: "prize", lotsPlural: "prizes", noDescription: "No description provided by the API.", estimatedValue: "Estimated value", quantity: "Quantity", supplier: "Supplier", participationPeriod: "Entry period", drawDates: "Draw dates", start: "Start", draw: "Draw", entries: "Entries", validatedEntries: "validated entries", associatedLots: "associated prizes", publishedWinners: "published winners", eligibility: "Eligibility", configuredRules: "Configured rules", apiData: "API data", datesConfigured: "Dates configured", linkedPrizes: "Linked prizes", openContract: "Open contract", noLinkedPrizes: "No prize is linked in the contract.", progress: "Draw progress", preparation: "Preparation", checks: "Checks", prerequisite: "prerequisites", prepare: "Prepare", manage: "Manage", drawResults: "Draw and results", stepVerify: "Step 1 · Verify the draw", stepDescription: "Check the conditions before executing anything.", operatorSeed: "Operator seed", publicEntropy: "Public entropy", execute: "Run draw", notExecutable: "Draw unavailable", validationPoints: "Validation points to fix", traceability: "Traceability", drawLog: "Draw log", noHistory: "No execution is recorded in the API history.", historyLoading: "Loading history…", verifiableExecution: "Verifiable execution", requiredInputs: "Operator seed and public entropy are required.", confirm: (name: string) => `Run the draw “${name}”?`, success: (hash?: string) => `Draw executed${hash ? ` · hash ${hash}` : ""}.`, loadError: "Unable to load draws.", executeError: "Unable to execute the draw.", permissions: "Execution is limited to open draws and authorised accounts.", locale: "en-US",
+    control: "Control centre", title: "Draws", description: "Review draws, their prizes, dates and entries, then check prerequisites before execution.", loading: "Loading draws", loadingDescription: "Operational data is retrieved from the API.", empty: "No draw to manage", emptyDescription: "The API returned no draw. No prize, counter or status is simulated.", operations: "Operations", search: "Search", searchLabel: "Search draws", searchPlaceholder: "Title or description", all: "All", inProgress: "In progress", scheduled: "Scheduled", closed: "Closed", drawn: "Drawn", period: "Period", allPeriods: "All periods", filterLabel: "Filter draws by status", scrollHint: "Scroll the table horizontally to view all columns.", noMatch: "No draw matches these filters.", manageKicker: "Draws · Manage a draw", closeDetail: "Close draw details", opened: "Opened on", seeAnnouncement: "View announcement", moreActions: "More actions", mainPrize: "Main prize", noImage: "Prize image not provided", noPrize: "Prize not provided", lots: "prize", lotsPlural: "prizes", noDescription: "No description provided by the API.", estimatedValue: "Estimated value", quantity: "Quantity", supplier: "Supplier", participationPeriod: "Entry period", drawDates: "Draw dates", start: "Start", draw: "Draw", entries: "Entries", validatedEntries: "validated entries", associatedLots: "associated prizes", publishedWinners: "published winners", eligibility: "Eligibility", configuredRules: "Configured rules", apiData: "API data", datesConfigured: "Dates configured", linkedPrizes: "Linked prizes", openContract: "Open contract", noLinkedPrizes: "No prize is linked in the contract.", progress: "Draw progress", preparation: "Preparation", checks: "Checks", prerequisite: "prerequisites", prepare: "Prepare", manage: "Manage", drawResults: "Draw and results", stepVerify: "Step 1 · Verify the draw", stepDescription: "Check the conditions before executing anything.", operatorSeed: "Operator seed", publicEntropy: "Public entropy", execute: "Run draw", notExecutable: "Draw unavailable", validationPoints: "Validation points to fix", traceability: "Traceability", drawLog: "Draw log", noHistory: "No execution is recorded in the API history.", historyLoading: "Loading history…", verifiableExecution: "Verifiable execution", requiredInputs: "Operator seed and public entropy are required.", confirm: (name: string) => `Run the draw “${name}”?`, confirmTitle: "Confirm draw execution", confirmHelp: "This action publishes a result and cannot be undone.", cancel: "Cancel", confirmAction: "Confirm execution", success: (hash?: string) => `Draw executed${hash ? ` · hash ${hash}` : ""}.`, loadError: "Unable to load draws.", executeError: "Unable to execute the draw.", permissions: "Execution is limited to open draws and authorised accounts.", locale: "en-US",
   },
 } as const;
 
@@ -75,6 +75,9 @@ export function RafflesAdminV3() {
   const [period, setPeriod] = useState("");
   const [seed, setSeed] = useState("");
   const [entropy, setEntropy] = useState("");
+  const [drawTarget, setDrawTarget] = useState<{ id: string; title: string; seed: string; entropy: string } | null>(null);
+  const [drawing, setDrawing] = useState(false);
+  const drawDialogRef = useAdminDialog<HTMLElement>(Boolean(drawTarget), () => !drawing && setDrawTarget(null));
   const selected =
     items.find((item) => item.id === selectedId) ?? items[0] ?? null;
   const visible = useMemo(
@@ -155,17 +158,23 @@ export function RafflesAdminV3() {
     }
   }, [selected, langue, t.title]);
 
-  async function draw() {
+  function draw() {
     if (!selected || !seed.trim() || !entropy.trim()) {
       publierNotificationDashboard(t.title, t.requiredInputs, "error");
       return;
     }
-    if (!window.confirm(t.confirm(selected.titre))) return;
+    setDrawTarget({ id: selected.id, title: selected.titre, seed, entropy });
+  }
+
+  async function confirmDraw() {
+    if (!drawTarget || drawing) return;
+    const target = drawTarget;
+    setDrawing(true);
     try {
-      const result = await executerTirage(selected.id, seed, entropy);
+      const result = await executerTirage(target.id, target.seed, target.entropy);
       setItems((all) =>
         all.map((item) =>
-          item.id === selected.id ? { ...item, statut: "TIRE" } : item,
+          item.id === target.id ? { ...item, statut: "TIRE" } : item,
         ),
       );
       publierNotificationDashboard(
@@ -173,7 +182,7 @@ export function RafflesAdminV3() {
         t.success(result.resultHash),
       );
       try {
-        setHistory(await historiqueTirage(selected.id));
+        setHistory(await historiqueTirage(target.id));
       } catch {
         const historyError = langue === "en" ? "Unable to load the draw history." : "Impossible de charger l’historique du tirage.";
         publierNotificationDashboard(t.title, historyError, "error");
@@ -181,6 +190,9 @@ export function RafflesAdminV3() {
     } catch (exception: unknown) {
       const message = exception instanceof ErreurApi && exception.statut === 403 ? t.permissions : t.executeError;
       publierNotificationDashboard(t.title, message, "error");
+    } finally {
+      setDrawing(false);
+      setDrawTarget(null);
     }
   }
 
@@ -349,6 +361,18 @@ export function RafflesAdminV3() {
                 )}
               </div>
             </section>
+            {drawTarget && <div className="skuup-admin-modal-backdrop skuup-raffle-execution-confirm-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !drawing) setDrawTarget(null); }}>
+              <section ref={drawDialogRef} tabIndex={-1} className="skuup-admin-modal skuup-admin-confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="raffle-execution-confirm-title" aria-describedby="raffle-execution-confirm-description">
+                <p className="skuup-kicker">{t.title}</p>
+                <h2 className="skuup-admin-modal-title" id="raffle-execution-confirm-title">{t.confirmTitle}</h2>
+                <p id="raffle-execution-confirm-description">{t.confirm(drawTarget.title)}</p>
+                <p>{t.confirmHelp}</p>
+                <div className="skuup-admin-confirmation-actions">
+                  <button type="button" className="skuup-button skuup-button-outline" onClick={() => setDrawTarget(null)} disabled={drawing}>{t.cancel}</button>
+                  <button type="button" className="skuup-button skuup-button-primary" onClick={() => void confirmDraw()} disabled={drawing}>{drawing ? "…" : t.confirmAction}</button>
+                </div>
+              </section>
+            </div>}
             {selected && detailOpen && (
               <div className="skuup-admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailOpen(false); }}>
               <div ref={detailDialogRef} tabIndex={-1} className="skuup-admin-modal skuup-raffle-admin-main skuup-raffle-admin-modal" role="dialog" aria-modal="true" aria-label={`${t.manageKicker}: ${selected.titre}`}>
