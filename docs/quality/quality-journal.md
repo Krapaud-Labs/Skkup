@@ -4,6 +4,22 @@ last_updated: 2026-12-13
 
 # Journal qualité, bugs et risques
 
+### Addendum QJ-019 - footer et horaires localisés de la modale annonce / 2026-12-16
+
+- À 390 px, les actions d’édition sont ordonnées pour le clavier comme à l’écran: Annuler et transition d’état ensemble, puis Enregistrer comme action primaire sur toute la largeur. Les trois cibles font au moins 44 px. Les onglets et le résumé ne rétrécissent plus à 390×600; seul le panneau du formulaire défile.
+- Le test Chromium a relevé que `datetime-local` affichait `12/20/2026, 09:00 AM` même avec navigateur `fr-FR`, document `lang=fr`, champ `lang=fr-FR` et timezone Europe/Paris. Le contrôle natif reste présent, focusable et accessible par libellé; une valeur visible `aria-hidden` utilise maintenant Intl `fr-FR` ou `en-US` selon la langue du site, avec focus visible sur le wrapper. Playwright vérifie aussi son clic et la modification par flèche clavier. La sélection native reste l’entrée; ISO API inchangé.
+- Les valeurs ISO sont converties correctement vers l’heure locale du navigateur à l’ouverture (`08:00Z` devient `09:00` à Paris en décembre); le retour conserve l’instant UTC à l’enregistrement (`09:30` locale devient `08:30Z`). La spec envoie le PATCH uniquement vers une fixture Playwright interceptée, jamais au backend réel.
+- QA locale après rebuild: 4 cas Chromium verts (create/edit × desktop/mobile), viewports 1440×900, 390×844 et 390×600; HTML/input langue, texte français, dimensions footer, focus, Escape/retour de focus et payload ISO testés. Captures viewport CSS exactes dans `.codex/work-items/2026-12-16-modal-audit-reprise-announcements/proofs/`, notamment `after-edit-390x600.png` et `after-edit-390x844.png`. Aucune mutation métier réelle.
+
+### Addendum QJ-018 - modale d’édition des annonces / 2026-12-16
+
+- Reproduction Playwright sur le conteneur local: l’éditeur desktop était décalé par `transform: translate(1.875rem,1.875rem)` et limité à 31,7 rem, règles de la modale placées par erreur dans un `@media (min-width: 901px)`. En mobile, le menu Admin à `z-index: 30` restait devant le voile; le titre et la date du résumé étaient concaténés; le formulaire et le pied d’action pouvaient sortir du cadre visible. Le `motion.main` du `DashboardFrame` anime aussi son opacité d’entrée; l’ancêtre de la modale était encore à 0,40 en mobile au moment où le voile s’ouvrait, ce qui atténuait la surface du dialogue.
+- Correction limitée à la modale Annonces: frame bornée au viewport et sans translation, résumé en grille, panneau de formulaire indépendant et actions fixes/visibles. Le contenu dashboard reçoit `z-index: 31` uniquement sous 700 px quand l’éditeur existe afin que son voile passe au-dessus du menu; l’opacité du même contenu est forcée à 1 pendant que l’éditeur est monté afin que l’animation d’entrée ne rende pas le dialogue translucide. Les champs, endpoints et transitions d’annonce sont inchangés.
+- Mesures après rebuild: desktop 1440×900, création 704×529 et édition 704×681, actions dans le dialogue; mobile 390×844, création 374×579 et édition 374×828, sans scroll du document; actions d’édition bottom=819 dans le dialogue bottom=836. Hit-test Playwright à (2,2) confirme que le voile couvre l’en-tête mobile.
+- Captures viewport Playwright avant/après dans `.codex/work-items/2026-12-16-modal-audit-reprise-announcements/proofs/`. La spec interdit les POST/PATCH/DELETE vers `/admin/announcements`; seule la lecture avec fixtures est simulée, aucune soumission n’est faite.
+- Vérifications ciblées: Vitest contrat CSS et composant annonce 23/23; Playwright Chromium create/edit 2/2, l’ancêtre dashboard est désormais à opacity=1 en create/edit; build Docker frontend réussi. ESLint ciblé sans erreur, avec deux avertissements préexistants de dépendance `t.title` dans des hooks; `git diff --check` propre. Les screenshots finaux utilisent l’échelle CSS pour correspondre aux dimensions de viewport.
+- Limite: cette intervention porte seulement sur l’éditeur d’annonce; les autres modales de l’audit global ne sont pas déclarées corrigées ni validées par cette passe.
+
 ### Addendum QJ-016 - toast partagé et confirmation du statut utilisateur / 2026-12-16
 
 - Le toast global distingue désormais mieux le titre et le message, utilise une barre colorée selon le résultat et revient au flux normal sous 900 px pour ne pas recouvrir le contenu. La modale `/admin/users` remplace `window.confirm`; annuler ne lance pas l’API.

@@ -195,6 +195,24 @@ function formatDate(
   }).format(new Date(value));
   return langue === "fr" ? formatted.replace(", ", " à ") : formatted;
 }
+function dateTimeLocalValue(value: string | null) {
+  if (!value) return "";
+  const instant = new Date(value);
+  if (Number.isNaN(instant.getTime())) return "";
+  const local = new Date(instant.getTime() - instant.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+function displayDateTimeLocal(value: string, locale: string) {
+  if (!value) return locale === "fr-FR" ? "JJ/MM/AAAA · HH:MM" : "MM/DD/YYYY · HH:MM AM/PM";
+  return new Intl.DateTimeFormat(locale, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: locale === "fr-FR" ? "h23" : "h12",
+  }).format(new Date(value));
+}
 function publication(
   item: AnnonceAdmin,
   langue: "fr" | "en",
@@ -325,8 +343,8 @@ export function AnnouncementsAdminV3() {
     setSelected(item);
     setTitle(item.titre);
     setText(item.texte);
-    setDebutAt(item.debutAt?.slice(0, 16) ?? "");
-    setFinAt(item.finAt?.slice(0, 16) ?? "");
+    setDebutAt(dateTimeLocalValue(item.debutAt));
+    setFinAt(dateTimeLocalValue(item.finAt));
     setTab("edition");
     setHistory([]);
     setViewOpen(false);
@@ -376,8 +394,8 @@ export function AnnouncementsAdminV3() {
     setSelected(item);
     setTitle(item.titre);
     setText(item.texte);
-    setDebutAt(item.debutAt?.slice(0, 16) ?? "");
-    setFinAt(item.finAt?.slice(0, 16) ?? "");
+    setDebutAt(dateTimeLocalValue(item.debutAt));
+    setFinAt(dateTimeLocalValue(item.finAt));
     setViewOpen(true);
     setEditorOpen(false);
   }
@@ -821,7 +839,7 @@ export function AnnouncementsAdminV3() {
                   {selected ? t.editAnnouncement : t.createAnnouncement}
                 </h2>
                 <div className="skuup-announcement-editor-fields">
-                <label className="skuup-admin-field mt-5">
+                <label className="skuup-admin-field">
                   {t.titleField}
                   <input
                     className="skuup-admin-input"
@@ -830,7 +848,7 @@ export function AnnouncementsAdminV3() {
                     onChange={(event) => setTitle(event.target.value)}
                   />
                 </label>
-                <label className="skuup-admin-field mt-3">
+                <label className="skuup-admin-field">
                   {t.messageField}
                   <textarea
                     className="skuup-admin-input min-h-40"
@@ -839,24 +857,34 @@ export function AnnouncementsAdminV3() {
                     onChange={(event) => setText(event.target.value)}
                   />
                 </label>
-                <div className="skuup-announcement-date-grid mt-3">
+                <div className="skuup-announcement-date-grid">
                   <label className="skuup-admin-field">
                     {t.start}
-                    <input
-                      className="skuup-admin-input"
-                      type="datetime-local"
-                      value={debutAt}
-                      onChange={(event) => setDebutAt(event.target.value)}
-                    />
+                    <span className="skuup-admin-input skuup-admin-datetime-display">
+                      <span aria-hidden="true">{displayDateTimeLocal(debutAt, t.locale)}</span>
+                      <input
+                        className="skuup-admin-datetime-native"
+                        type="datetime-local"
+                        lang={t.locale}
+                        value={debutAt}
+                        aria-label={t.start}
+                        onChange={(event) => setDebutAt(event.target.value)}
+                      />
+                    </span>
                   </label>
                   <label className="skuup-admin-field">
                     {t.end}
-                    <input
-                      className="skuup-admin-input"
-                      type="datetime-local"
-                      value={finAt}
-                      onChange={(event) => setFinAt(event.target.value)}
-                    />
+                    <span className="skuup-admin-input skuup-admin-datetime-display">
+                      <span aria-hidden="true">{displayDateTimeLocal(finAt, t.locale)}</span>
+                      <input
+                        className="skuup-admin-datetime-native"
+                        type="datetime-local"
+                        lang={t.locale}
+                        value={finAt}
+                        aria-label={t.end}
+                        onChange={(event) => setFinAt(event.target.value)}
+                      />
+                    </span>
                   </label>
                 </div>
                 </div>
@@ -902,12 +930,6 @@ export function AnnouncementsAdminV3() {
           </div>
           {tab === "edition" && <div className="skuup-announcement-editor-actions">
             <button type="button" className="skuup-button skuup-button-outline" onClick={() => !saving && setEditorOpen(false)} disabled={saving}>{t.cancel}</button>
-            <button
-              className="skuup-button skuup-button-primary"
-              disabled={saving || selected?.status === "ARCHIVED"}
-            >
-              {saving ? t.saving : selected ? t.save : t.create}
-            </button>
             {selected && selected.status !== "ARCHIVED" && (
               <button
                 type="button"
@@ -923,6 +945,12 @@ export function AnnouncementsAdminV3() {
                 <span className="inline-flex items-center gap-1"><SkkupIcon name="archiveBox" size={16} />{t.restore}</span>
               </button>
             )}
+            <button
+              className="skuup-button skuup-button-primary"
+              disabled={saving || selected?.status === "ARCHIVED"}
+            >
+              {saving ? t.saving : selected ? t.save : t.create}
+            </button>
           </div>}
         </form></div>}
       </div>

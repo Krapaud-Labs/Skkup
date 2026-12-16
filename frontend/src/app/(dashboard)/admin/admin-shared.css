@@ -2440,24 +2440,6 @@ body:has(.skuup-premium-admin-shell) {
     min-height: 19rem;
   }
 
-  .skuup-premium-admin-shell .skuup-announcement-editor {
-    inline-size: min(35rem, 100%);
-    max-block-size: min(31.7rem, calc(100dvh - 2rem));
-    overflow-y: auto;
-    transform: translate(1.875rem, 1.875rem);
-  }
-
-  .skuup-premium-admin-shell .skuup-announcement-editor-actions {
-    position: sticky;
-    inset-block-end: -1.5rem;
-    display: flex;
-    justify-content: flex-end;
-    gap: .65rem;
-    border-top: 1px solid var(--dashboard-line);
-    background: #17122b;
-    padding: .7rem 0 .25rem;
-  }
-
   .skuup-premium-admin-shell .skuup-announcements-page > .skuup-admin-collection {
     padding-block-start: .1rem;
   }

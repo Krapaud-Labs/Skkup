@@ -49,18 +49,27 @@ describe("Admin announcements consumes shared dashboard tokens", () => {
     expect(announcements).toContain("color: var(--dashboard-table-header-ink);");
   });
 
-  it("keeps announcement date fields side by side and the edit footer outside the scroll area", () => {
+  it("keeps the announcement editor within its shared modal surface and scrolls the panel above a visible footer", () => {
     expect(announcementsComponent).toContain("selected ? t.editAnnouncement : t.createAnnouncement");
-    expect(announcementsComponent).toContain("className=\"skuup-announcement-date-grid mt-3\"");
+    expect(announcementsComponent).toContain("className=\"skuup-announcement-date-grid\"");
     expect(announcementsComponent).toContain("className=\"skuup-announcement-editor-actions\"");
     expect(announcements).toContain(".skuup-announcement-date-grid {");
     expect(announcements).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
     expect(adminShared).toContain(".skuup-premium-admin-shell .skuup-admin-modal {");
     expect(adminShared).toContain("overflow-y: auto;");
-    expect(adminShared).toContain(".skuup-premium-admin-shell .skuup-announcement-editor-actions {");
-    expect(adminShared).toContain("position: sticky;");
+    expect(announcements).toContain(".skuup-admin-modal.skuup-announcement-editor {");
+    expect(announcements).toContain("max-block-size: min(var(--dashboard-modal-max-block-size), calc(100dvh - 2rem));");
+    expect(announcements).toContain("transform: none;");
+    expect(announcements).toContain(".skuup-announcement-editor-panel {");
+    expect(announcements).toContain(".skuup-announcement-editor-actions {");
+    expect(announcements).toContain("position: sticky;");
     expect(announcements).toContain(".skuup-announcement-editor-fields {");
     expect(announcements).toContain("overscroll-behavior: contain;");
     expect(announcements).toContain("background: var(--dashboard-modal-surface);");
+    expect(announcements).toContain(".skuup-premium-dashboard-content:has(.skuup-announcement-editor) {");
+    expect(announcements).toContain("opacity: 1 !important;");
+    expect(announcements).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
+    expect(announcements).toContain(".skuup-admin-datetime-display:focus-within {");
+    expect(announcements).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
   });
 });
