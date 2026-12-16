@@ -12,6 +12,7 @@ import {
   type UtilisateurAdmin,
 } from "@/lib/admin";
 import { Shell } from "@/components/admin/AdminSectionPage";
+import { useAdminDialog } from "@/components/admin/useAdminDialog";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 export function UsersAdminV3() {
@@ -74,6 +75,12 @@ export function UsersAdminV3() {
       en
         ? `Confirm: ${action} account ${pseudo}?`
         : `Confirmer : ${action} le compte ${pseudo} ?`,
+    confirmTitle: en ? "Confirm account status" : "Confirmer le statut du compte",
+    confirmHelp: en
+      ? "This change affects the user's ability to access Skkup."
+      : "Ce changement affecte la capacité de cette personne à accéder à Skkup.",
+    cancel: en ? "Cancel" : "Annuler",
+    confirmAction: en ? "Confirm" : "Confirmer",
   };
   const [items, setItems] = useState<UtilisateurAdmin[]>([]);
   const [summary, setSummary] = useState<ResumeUtilisateursAdmin | null>(null);
@@ -86,6 +93,8 @@ export function UsersAdminV3() {
   const [reloadAttempt, setReloadAttempt] = useState(0);
   const [pending, setPending] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [statusTarget, setStatusTarget] = useState<UtilisateurAdmin | null>(null);
+  const statusDialogRef = useAdminDialog<HTMLElement>(Boolean(statusTarget), () => setStatusTarget(null));
   useEffect(() => {
     void listerUtilisateursAdmin("")
       .then((loaded) => { setItems(loaded); setSelectedId(loaded[0]?.id ?? null); setDataLoaded(true); })
@@ -121,14 +130,12 @@ export function UsersAdminV3() {
   );
   const selected = visible.find((item) => item.id === selectedId) ?? visible[0] ?? null;
   async function toggle(item: UtilisateurAdmin) {
-    const action = item.actif
-      ? en
-        ? "disable"
-        : "désactiver"
-      : en
-        ? "enable"
-        : "réactiver";
-    if (!window.confirm(text.confirm(action, item.pseudo))) return;
+    setStatusTarget(item);
+  }
+  async function confirmStatusChange() {
+    if (!statusTarget) return;
+    const item = statusTarget;
+    setStatusTarget(null);
     setPending(item.id);
     try {
       const result = await modifierStatutUtilisateurAdmin(item.id, !item.actif);
@@ -333,6 +340,18 @@ export function UsersAdminV3() {
           </aside>
         </div>
       </div>
+      {statusTarget && <div className="skuup-admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) setStatusTarget(null); }}>
+        <section ref={statusDialogRef} tabIndex={-1} className="skuup-admin-modal skuup-users-status-dialog" role="dialog" aria-modal="true" aria-labelledby="user-status-dialog-title" aria-describedby="user-status-dialog-description">
+          <p className="skuup-kicker">{text.title}</p>
+          <h2 className="skuup-admin-modal-title" id="user-status-dialog-title">{text.confirmTitle}</h2>
+          <p id="user-status-dialog-description">{text.confirm(statusTarget.actif ? (en ? "disable" : "désactiver") : (en ? "enable" : "réactiver"), statusTarget.pseudo)}</p>
+          <p>{text.confirmHelp}</p>
+          <div className="skuup-users-status-actions">
+            <button type="button" className="skuup-button skuup-button-outline" onClick={() => setStatusTarget(null)} disabled={Boolean(pending)}>{text.cancel}</button>
+            <button type="button" className="skuup-button skuup-button-primary" onClick={() => void confirmStatusChange()} disabled={Boolean(pending)}>{pending ? "…" : text.confirmAction}</button>
+          </div>
+        </section>
+      </div>}
     </Shell>
   );
 }

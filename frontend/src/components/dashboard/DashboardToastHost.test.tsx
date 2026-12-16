@@ -46,4 +46,9 @@ test("réserve le toast dans le flux mobile pour ne masquer aucun bloc", () => {
   expect(mobileRules).toMatch(/\.skuup-viewer-notification-toast\s*\{[^}]*inset:\s*auto/);
   expect(mobileRules).toMatch(/\.skuup-viewer-notification-toast\s*\{[^}]*transform:\s*none/);
   expect(mobileRules).not.toMatch(/inset-block-end:\s*\.75rem/);
+  expect(mobileRules).toMatch(/body:has\(\.skuup-viewer-notification-toast\) \.skuup-dashboard-host\s*\{[^}]*block-size:\s*calc\(100dvh - var\(--dashboard-toast-flow-reservation\)\)/);
+  expect(mobileRules).toMatch(/body:has\(\.skuup-viewer-notification-toast\) \.skuup-dashboard-host > \.skuup-premium-dashboard-shell\.skuup-dashboard-shared-frame\s*\{[^}]*height:\s*calc\(100dvh - var\(--dashboard-toast-flow-reservation\)\)/);
+  expect(mobileRules).toMatch(/body:has\(\.skuup-viewer-notification-toast\) \.skuup-dashboard-host \.skuup-premium-dashboard-content\s*\{[^}]*overflow-y:\s*auto/);
+  expect(mobileRules).toMatch(/body:has\(\.skuup-viewer-notification-toast\) \.skuup-dashboard-host\s*\{[^}]*min-block-size:\s*0;[^}]*overflow:\s*hidden;/);
+  expect(mobileRules).toMatch(/body:has\(\.skuup-viewer-notification-toast\) \.skuup-dashboard-host:has\(\.skuup-premium-dashboard-shell:not\(\.skuup-premium-admin-shell\)\)\s*\{[^}]*min-block-size:\s*0 !important;[^}]*overflow:\s*hidden !important;/);
 });
