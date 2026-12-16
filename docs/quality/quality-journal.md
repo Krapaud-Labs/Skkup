@@ -4,6 +4,13 @@ last_updated: 2026-12-13
 
 # Journal qualité, bugs et risques
 
+### Addendum QJ-020 - onglet Historique unique des annonces / 2026-12-16
+
+- L’éditeur d’annonce retire l’onglet Révisions redondant: il affichait le même tableau d’événements que l’onglet Historique. L’interface ne conserve que Édition et Historique, avec leurs libellés/panneaux ARIA cohérents.
+- Le chargement API et la liste complète des événements restent inchangés. Ils alimentent toujours l’historique affiché et la recherche du dernier événement d’archive non restauré; publier, archiver et restaurer conservent leurs endpoints.
+- Le journal traduit les cinq actions métier et `CUSTOM_EVENT` en français et anglais selon la langue du site. Toute action inconnue conserve son nom humanisé; le français ajoute « Événement : » et l’anglais garde le libellé seul. Le contrat et les valeurs API ne changent pas.
+- Vérification ciblée: tests de composant couvrent les deux libellés FR/EN et le fallback, et Playwright contrôle le rendu français et anglais sur fixtures. Le test confirme aussi deux onglets de détail seulement, absence de Révisions et panneau Historique conservé. Aucun appel métier réel ni commit/push.
+
 ### Addendum QJ-019 - footer et horaires localisés de la modale annonce / 2026-12-16
 
 - À 390 px, les actions d’édition sont ordonnées pour le clavier comme à l’écran: Annuler et transition d’état ensemble, puis Enregistrer comme action primaire sur toute la largeur. Les trois cibles font au moins 44 px. Les onglets et le résumé ne rétrécissent plus à 390×600; seul le panneau du formulaire défile.

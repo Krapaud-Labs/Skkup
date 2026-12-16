@@ -1,0 +1,137 @@
+import { expect, test } from '@playwright/test';
+
+test.use({ locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+
+const profile = {
+  id: 'modal-admin-history-qa',
+  email: 'admin@example.test',
+  pseudo: 'Admin modal QA',
+  role: 'ADMIN',
+  soldePoints: 0,
+  streakActuel: 0,
+  streakMax: 0,
+  derniereVisiteAt: null,
+  createdAt: '2026-01-15T10:00:00.000Z',
+};
+
+const archivedAnnouncement = {
+  id: 'announcement-history-qa',
+  titre: 'Annonce archivée de test',
+  texte: 'Contenu de fixture pour vérifier l’historique.',
+  status: 'ARCHIVED',
+  actif: false,
+  debutAt: null,
+  finAt: null,
+  createdAt: '2026-12-01T10:00:00.000Z',
+};
+
+type HistoryEvent = {
+  id: string;
+  action: string;
+  metadata: Record<string, unknown>;
+  actorId: string;
+  createdAt: string;
+};
+
+async function openArchivedAnnouncement(
+  page: import('@playwright/test').Page,
+  events: HistoryEvent[],
+  language: 'fr' | 'en' = 'fr',
+) {
+  const restoreCalls: string[] = [];
+  let announcement = archivedAnnouncement;
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (!['127.0.0.1', 'localhost'].includes(url.hostname)) {
+      await route.abort();
+      return;
+    }
+    if (url.port === '3001' || url.pathname.startsWith('/api/')) {
+      const path = url.pathname.replace(/^\/api/, '');
+      let body: unknown = [];
+      if (path === '/auth/session') body = { authentifie: true, profil: profile };
+      else if (path === '/me') body = profile;
+      else if (path === '/viewer/announcements/unread-count') body = { publishedCount: 0, readPublishedCount: 0, publishedSetFingerprint: '0'.repeat(64) };
+      else if (path === '/viewer/announcements') body = { items: [], nextCursor: null };
+      else if (path === '/admin/announcements') body = [announcement];
+      else if (path.endsWith('/history')) body = events;
+      else if (request.method() === 'POST' && path.includes('/restore/')) {
+        restoreCalls.push(`${request.method()} ${path}`);
+        announcement = { ...announcement, status: 'PUBLISHED', actif: true };
+        body = announcement;
+      }
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+      return;
+    }
+    await route.continue();
+  });
+  await page.addInitScript((selectedLanguage) => localStorage.setItem('skkup-language', selectedLanguage), language);
+  await page.goto('/admin/announcements', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('tab', { name: language === 'fr' ? /Archivées/ : /Archived/ }).click();
+  await page.getByRole('button', {
+    name: language === 'fr' ? 'Ouvrir l’annonce Annonce archivée de test' : 'Open announcement Annonce archivée de test',
+  }).click();
+  return restoreCalls;
+}
+
+test('la modale propose seulement Édition et Historique avec journal vide puis peuplé', async ({ page }) => {
+  const events: HistoryEvent[] = [];
+  await openArchivedAnnouncement(page, events);
+  const tabs = page.getByRole('tablist', { name: 'Détail de l’annonce' }).getByRole('tab');
+  await expect(tabs).toHaveCount(2);
+  await expect(tabs.nth(0)).toHaveAccessibleName('Édition');
+  await expect(tabs.nth(1)).toHaveAccessibleName('Historique');
+  await expect(page.getByRole('tab', { name: /Révisions/ })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Historique' }).click();
+  await expect(page.getByRole('heading', { name: 'Historique de publication' })).toBeVisible();
+  await expect(page.getByText('Aucun événement renvoyé par le contrat.')).toBeVisible();
+
+  events.push({
+    id: 'history-archive-qa',
+    action: 'ANNOUNCEMENT_ARCHIVED',
+    metadata: {},
+    actorId: 'admin-fixture',
+    createdAt: '2026-12-01T10:00:00.000Z',
+  });
+  await page.getByRole('button', { name: 'Fermer' }).click();
+  await page.getByRole('button', { name: 'Ouvrir l’annonce Annonce archivée de test' }).click();
+  await page.getByRole('tab', { name: 'Historique' }).click();
+  await expect(page.getByText('Annonce archivée', { exact: true })).toBeVisible();
+});
+
+test('le journal affiche le libellé anglais selon la langue du site', async ({ page }) => {
+  const events: HistoryEvent[] = [
+    {
+      id: 'history-archive-en-qa',
+      action: 'ANNOUNCEMENT_ARCHIVED',
+      metadata: {},
+      actorId: 'admin-fixture',
+      createdAt: '2026-12-01T10:00:00.000Z',
+    },
+  ];
+  await openArchivedAnnouncement(page, events, 'en');
+  await page.getByRole('tab', { name: 'History' }).click();
+  await expect(page.getByText('Announcement archived')).toBeVisible();
+});
+
+test('la restauration utilise le dernier événement d’archive du journal mocké', async ({ page }) => {
+  const events: HistoryEvent[] = [
+    {
+      id: 'history-archive-qa',
+      action: 'ANNOUNCEMENT_ARCHIVED',
+      metadata: {},
+      actorId: 'admin-fixture',
+      createdAt: '2026-12-01T10:00:00.000Z',
+    },
+  ];
+  const restoreCalls = await openArchivedAnnouncement(page, events);
+  await expect(page.getByRole('button', { name: 'Restaurer' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Historique' }).click();
+  await expect(page.getByText('Annonce archivée', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Édition' }).click();
+  await page.getByRole('button', { name: 'Restaurer' }).click();
+  await expect.poll(() => restoreCalls.length).toBe(1);
+  expect(restoreCalls).toEqual(['POST /admin/announcements/announcement-history-qa/restore/history-archive-qa']);
+  await expect(page.getByRole('button', { name: 'Archiver' })).toBeVisible();
+});
