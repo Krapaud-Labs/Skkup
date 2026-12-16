@@ -6,9 +6,10 @@ last_updated: 2026-12-13
 
 ### Addendum QJ-016 - toast partagé et confirmation du statut utilisateur / 2026-12-16
 
-- Le toast global distingue désormais mieux le titre et le message, utilise une barre colorée selon le résultat et garde une position fixe adaptée aux petits écrans. La modale `/admin/users` remplace `window.confirm`; annuler ne lance pas l’API.
-- Vérifications: UsersAdminV3 Vitest 9/9; ESLint ciblé sans erreur ni avertissement; typecheck ciblé et `git diff --check` réussis. Build complet Next exécuté pendant le rebuild Docker du frontend et réussi.
-- Playwright sur le Docker local reconstruit: toast 512 × 70,9 px à 1920 × 953 et 358 × 88,1 px à 390 × 844; position fixe, message sur deux lignes et aucun scroll document. Captures réservées au rapport QA interne.
+- Le toast global distingue désormais mieux le titre et le message, utilise une barre colorée selon le résultat et revient au flux normal sous 900 px pour ne pas recouvrir le contenu. La modale `/admin/users` remplace `window.confirm`; annuler ne lance pas l’API.
+- Vérifications: UsersAdminV3 et DashboardToastHost Vitest, 11/11; ESLint ciblé sans avertissement; typecheck frontend et `git diff --check` réussis. Sous 900 px, le toast est dans le flux et une réserve `--dashboard-toast-flow-reservation: 7rem` réduit la hauteur du host et du shell à `calc(100dvh - var(...))` pour Admin et Viewer. Les overrides conditionnels de hauteur/hauteur max, min-height et overflow passent après les règles mobile Viewer qui remettent normalement le host à auto/visible.
+- QA finale après rebuild Docker: fixture Admin et Viewer à 390×844, document=844 et `scrollY=0`; toast statique dans le flux sans chevauchement, shell=732 px après réserve 7 rem; `scrollTop=500` dans le contenu interne ne déplace pas le document. Build Docker frontend réussi; tests combinés 11/11, ESLint ciblé sans warning, typecheck réussi et `git diff --check` propre.
+- Limite: sans session QA, `/admin/users` réelle redirige vers connexion et ne monte pas son shell; composition authentifiée vérifiée en fixture et parcours modale couvert par Vitest. Aucun appel API métier ou compte réel modifié.
 - Le dialogue de statut réutilise `useAdminDialog`: focus initial, confinement Tab, fermeture Escape et retour focus. Tests unitaires vérifient annulation sans mutation, mutation mockée, rafraîchissement du résumé et notification de succès.
 - Limite: pas de fixture de session admin QA; le dialogue n'a pas été parcouru dans un navigateur authentifié. Aucun compte réel n'a été modifié. La route admin redirige vers la connexion sans session.
 - Rebuild local du seul frontend Docker sur le port 3000 réussi. Livraison vers `dev` en attente de branche dédiée, PR et CI verte; aucune promotion `main`.

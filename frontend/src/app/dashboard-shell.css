@@ -350,16 +350,40 @@
 .skuup-viewer-notification-toast.is-error { border-color: rgb(248 113 113 / 58%); background: linear-gradient(120deg, rgb(52 24 42 / 98%), rgb(30 20 42 / 98%)); }
 .skuup-viewer-notification-toast.is-error::before { background: linear-gradient(180deg, #ff8194, #ffb06d); }
 @media (max-width: 900px) {
+  :root { --dashboard-toast-flow-reservation: 7rem; }
+  body:has(.skuup-viewer-notification-toast) .skuup-dashboard-host {
+    block-size: calc(100dvh - var(--dashboard-toast-flow-reservation));
+    height: calc(100dvh - var(--dashboard-toast-flow-reservation));
+    max-height: calc(100dvh - var(--dashboard-toast-flow-reservation));
+    min-block-size: 0;
+    overflow: hidden;
+  }
+  body:has(.skuup-viewer-notification-toast) .skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) {
+    block-size: calc(100dvh - var(--dashboard-toast-flow-reservation)) !important;
+    height: calc(100dvh - var(--dashboard-toast-flow-reservation)) !important;
+    max-height: calc(100dvh - var(--dashboard-toast-flow-reservation)) !important;
+    min-block-size: 0 !important;
+    overflow: hidden !important;
+  }
+  body:has(.skuup-viewer-notification-toast) .skuup-dashboard-host > .skuup-premium-dashboard-shell.skuup-dashboard-shared-frame {
+    block-size: calc(100dvh - var(--dashboard-toast-flow-reservation));
+    height: calc(100dvh - var(--dashboard-toast-flow-reservation)) !important;
+    max-height: calc(100dvh - var(--dashboard-toast-flow-reservation)) !important;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+  body:has(.skuup-viewer-notification-toast) .skuup-dashboard-host .skuup-premium-dashboard-content {
+    min-block-size: 0;
+    overflow-y: auto;
+  }
   .skuup-viewer-notification-toast {
-    position: fixed;
-    inset-block-start: max(.5rem, env(safe-area-inset-top));
-    inset-inline-start: 50%;
-    max-height: min(34dvh, 10rem);
-    margin: 0;
+    position: static;
+    inset: auto;
+    max-height: none;
+    margin: .5rem auto;
     padding: .7rem .8rem;
     gap: .65rem;
     transform: none;
-    transform: translateX(-50%);
   }
 }
 .skuup-dashboard-toast-copy { display: grid; min-width: 0; gap: .25rem; }
