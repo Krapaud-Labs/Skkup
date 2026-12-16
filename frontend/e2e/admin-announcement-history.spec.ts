@@ -115,6 +115,87 @@ test('le journal affiche le libellé anglais selon la langue du site', async ({ 
   await expect(page.getByText('Announcement archived')).toBeVisible();
 });
 
+for (const language of ['fr', 'en'] as const) {
+  test(`le journal détaille les seules modifications enregistrées (${language})`, async ({ page }, testInfo) => {
+    const events: HistoryEvent[] = [{
+      id: `history-update-${language}`,
+      action: 'ANNOUNCEMENT_UPDATED',
+      metadata: {
+        previous: {
+          titre: 'Ancien titre',
+          texte: 'Message avant de la fixture QA.',
+          debutAt: '2026-10-01T08:00:00.000Z',
+          finAt: '2026-10-10T08:00:00.000Z',
+          status: 'LEGACY_INTERNAL_STATUS',
+        },
+        current: {
+          titre: 'Nouveau titre',
+          texte: 'Message après de la fixture QA.',
+          debutAt: null,
+          finAt: null,
+          status: 'PUBLISHED',
+        },
+      },
+      actorId: 'private-actor-id-fixture',
+      createdAt: '2026-10-02T08:01:00.000Z',
+    }];
+    await openArchivedAnnouncement(page, events, language);
+    await page.getByRole('tab', { name: language === 'fr' ? 'Historique' : 'History' }).click();
+
+    const event = page.locator('.skuup-admin-timeline > ol > li').filter({ hasText: language === 'fr' ? 'Annonce modifiée' : 'Announcement updated' });
+    await expect(page.getByText(language === 'fr' ? 'Activité de l’annonce' : 'Announcement activity')).toBeVisible();
+    await expect(event).toContainText(language === 'fr' ? 'Administrateur' : 'Administrator');
+    await expect(event).not.toContainText('private-actor-id-fixture');
+    await expect(event).toContainText('Ancien titre');
+    await expect(event).toContainText('Nouveau titre');
+    await expect(event).toContainText(language === 'fr' ? 'Autre statut' : 'Other status');
+    await expect(event).toContainText(language === 'fr' ? 'Publiée' : 'Published');
+    await expect(event).toContainText(language === 'fr' ? 'Non planifiée' : 'Not scheduled');
+    await expect(event).toContainText(language === 'fr' ? 'Aucune date de fin' : 'No end date');
+    await expect(event).not.toContainText('LEGACY_INTERNAL_STATUS');
+    await expect(event).toContainText(language === 'fr' ? '1 oct. 2026' : 'Oct 1, 2026');
+    await expect(event).toContainText(language === 'fr' ? 'Fin de publication' : 'Publication ends');
+    await expect(event.getByText('Message avant de la fixture QA.')).not.toBeVisible();
+    await event.getByText(language === 'fr' ? 'Afficher le texte avant et après' : 'Show text before and after').click();
+    await expect(event.getByText('Message avant de la fixture QA.')).toBeVisible();
+    await expect(event.getByText('Message après de la fixture QA.')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath(`announcement-history-${language}.png`), fullPage: false });
+    if (testInfo.project.name === 'mobile') {
+      const panel = page.locator('.skuup-announcement-editor-panel');
+      const scrollTop = await panel.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+        return element.scrollTop;
+      });
+      expect(scrollTop).toBeGreaterThan(0);
+      expect(await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBe(0);
+      await expect(event.getByText(language === 'fr' ? 'Aucune date de fin' : 'No end date')).toBeInViewport();
+      await page.screenshot({ path: testInfo.outputPath(`announcement-history-${language}-bottom.png`), fullPage: false });
+    }
+  });
+}
+
+test('un événement historique de création ne montre que ses faits stockés', async ({ page }) => {
+  const events: HistoryEvent[] = [{
+    id: 'legacy-create-fixture',
+    action: 'ANNOUNCEMENT_CREATED',
+    metadata: { titre: 'Titre historique', status: 'DRAFT', actif: false },
+    actorId: 'private-actor-id-fixture',
+    createdAt: '2026-12-01T10:00:00.000Z',
+  }];
+  await openArchivedAnnouncement(page, events);
+  await page.getByRole('tab', { name: 'Historique' }).click();
+
+  const event = page.locator('.skuup-admin-timeline > ol > li').filter({ hasText: 'Annonce créée' });
+  await expect(event).toContainText('Informations enregistrées');
+  await expect(event).toContainText('Titre historique');
+  await expect(event).toContainText('Brouillon');
+  await expect(event).toContainText('Non');
+  await expect(event).toContainText('Administrateur');
+  await expect(event).not.toContainText('private-actor-id-fixture');
+  await expect(event).not.toContainText('Message');
+  await expect(event).not.toContainText('Début de publication');
+});
+
 test('la restauration utilise le dernier événement d’archive du journal mocké', async ({ page }) => {
   const events: HistoryEvent[] = [
     {

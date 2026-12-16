@@ -3532,3 +3532,135 @@ body:has(.skuup-premium-admin-shell) {
 .skuup-premium-admin-shell .skuup-admin-scroll-area:has(> table) tbody tr.is-selected {
   background: var(--dashboard-table-row-selected);
 }
+
+.skuup-premium-admin-shell .skuup-admin-timeline > ol {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skuup-premium-admin-shell .skuup-admin-timeline > ol > li {
+  position: relative;
+  min-width: 0;
+  padding-inline-start: 1.4rem;
+  border-inline-start: 1px solid var(--dashboard-border-raised);
+}
+
+.skuup-premium-admin-shell .skuup-admin-timeline .skuup-timeline-dot {
+  position: absolute;
+  inset-block-start: .2rem;
+  inset-inline-start: -.32rem;
+  inline-size: .58rem;
+  block-size: .58rem;
+  border: 1px solid var(--dashboard-accent);
+  border-radius: 50%;
+  background: var(--dashboard-panel);
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-entry {
+  display: grid;
+  min-width: 0;
+  gap: .35rem;
+  padding-block-end: 1rem;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-entry > strong {
+  color: var(--dashboard-ink);
+  font-size: 1rem;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-entry > time,
+.skuup-premium-admin-shell .skuup-announcement-history-entry > span {
+  color: var(--dashboard-muted);
+  font-size: .88rem;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-facts {
+  display: grid;
+  min-width: 0;
+  gap: .45rem;
+  margin-block-start: .35rem;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-facts-title {
+  color: var(--dashboard-accent);
+  font-size: .82rem;
+  font-weight: 750;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-facts > ul {
+  display: grid;
+  gap: .5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-facts > ul > li {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(7rem, .35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: .25rem .75rem;
+  color: var(--dashboard-ink);
+  overflow-wrap: anywhere;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-facts > ul > li > strong {
+  color: var(--dashboard-muted);
+  font-size: .88rem;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-diff {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: .45rem;
+  overflow-wrap: anywhere;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-facts details {
+  min-width: 0;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-facts summary {
+  width: fit-content;
+  color: var(--dashboard-accent);
+  cursor: pointer;
+  font-size: .88rem;
+  font-weight: 650;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-facts summary:focus-visible {
+  border-radius: .2rem;
+  outline: 2px solid var(--dashboard-accent);
+  outline-offset: 3px;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-message {
+  min-width: 0;
+  margin-block-start: .5rem;
+  padding-inline-start: .7rem;
+  border-inline-start: 2px solid var(--dashboard-border-raised);
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-message strong {
+  color: var(--dashboard-muted);
+  font-size: .82rem;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-history-message p {
+  margin: .2rem 0 0;
+  color: var(--dashboard-ink);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .skuup-premium-admin-shell .skuup-announcement-history-facts > ul > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

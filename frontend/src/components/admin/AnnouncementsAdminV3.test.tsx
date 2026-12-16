@@ -183,6 +183,108 @@ test.each([
   for (const label of expected) expect(await screen.findByText(label)).toBeTruthy();
 });
 
+test.each([
+  {
+    language: "fr" as const,
+    labels: { tab: "Historique", event: "Annonce modifiée", admin: "Administrateur", title: "Titre", before: "Brouillon", after: "Publiée", message: "Afficher le texte avant et après" },
+    dates: ["1 oct. 2026", "2 oct. 2026"],
+  },
+  {
+    language: "en" as const,
+    labels: { tab: "History", event: "Announcement updated", admin: "Administrator", title: "Title", before: "Draft", after: "Published", message: "Show text before and after" },
+    dates: ["Oct 1, 2026", "Oct 2, 2026"],
+  },
+])("présente les changements confirmés du journal en $language", async ({ language: locale, labels, dates }) => {
+  language.value = locale;
+  historiqueAnnonce.mockResolvedValueOnce([{
+    id: "updated-event-1",
+    action: "ANNOUNCEMENT_UPDATED",
+    metadata: {
+      previous: { titre: "Ancien titre", texte: "Message avant, conservé dans l’historique.", debutAt: "2026-10-01T08:00:00.000Z", finAt: null, status: "DRAFT" },
+      current: { titre: "Nouveau titre", texte: "Message après, conservé dans l’historique.", debutAt: "2026-10-02T08:00:00.000Z", finAt: null, status: "PUBLISHED" },
+    },
+    actorId: "internal-actor-id",
+    createdAt: "2026-10-02T08:01:00.000Z",
+  }]);
+  render(<AnnouncementsAdminV3 />);
+
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", {
+    name: locale === "fr" ? "Ouvrir l’annonce Maintenance planifiée" : "Open announcement Maintenance planifiée",
+  }));
+  await user.click(screen.getByRole("tab", { name: labels.tab }));
+
+  expect(await screen.findByText(labels.event)).toBeTruthy();
+  expect(screen.getByText(locale === "fr" ? "Activité de l’annonce" : "Announcement activity")).toBeTruthy();
+  expect(screen.getByText(labels.admin)).toBeTruthy();
+  expect(screen.queryByText("internal-actor-id")).toBeNull();
+  expect(screen.getByText("Ancien titre")).toBeTruthy();
+  expect(screen.getByText("Nouveau titre")).toBeTruthy();
+  expect(screen.getByText(labels.before)).toBeTruthy();
+  expect(screen.getAllByText(labels.after).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/Fin de publication|Publication ends/)).toBeNull();
+  expect(screen.getAllByText(new RegExp(dates[0])).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(new RegExp(dates[1])).length).toBeGreaterThan(0);
+
+  const messageDetails = screen.getByText(labels.message).closest("details");
+  expect(messageDetails?.hasAttribute("open")).toBe(false);
+  await user.click(screen.getByText(labels.message));
+  expect(screen.getByText("Message avant, conservé dans l’historique.")).toBeTruthy();
+  expect(screen.getByText("Message après, conservé dans l’historique.")).toBeTruthy();
+});
+
+test("présente les faits disponibles d’un ancien événement sans inventer de valeurs", async () => {
+  historiqueAnnonce.mockResolvedValueOnce([{
+    id: "legacy-create-1",
+    action: "ANNOUNCEMENT_CREATED",
+    metadata: { titre: "Annonce historique", status: "DRAFT", actif: false },
+    actorId: "internal-actor-id",
+    createdAt: "2026-10-01T08:00:00.000Z",
+  }]);
+  render(<AnnouncementsAdminV3 />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Ouvrir l’annonce Maintenance planifiée" }));
+  await user.click(screen.getByRole("tab", { name: "Historique" }));
+
+  expect(await screen.findByText("Annonce créée")).toBeTruthy();
+  expect(screen.getByText("Informations enregistrées")).toBeTruthy();
+  expect(screen.getByText("Annonce historique")).toBeTruthy();
+  expect(screen.getByText("Brouillon")).toBeTruthy();
+  expect(screen.getByText("Non")).toBeTruthy();
+  expect(screen.getByText("Administrateur")).toBeTruthy();
+  expect(screen.queryByText("internal-actor-id")).toBeNull();
+  expect(screen.queryByText("Message")).toBeNull();
+});
+
+test.each([
+  { language: "fr" as const, tab: "Historique", startEmpty: "Non planifiée", endEmpty: "Aucune date de fin", unknownStatus: "Autre statut", published: "Publiée" },
+  { language: "en" as const, tab: "History", startEmpty: "Not scheduled", endEmpty: "No end date", unknownStatus: "Other status", published: "Published" },
+])("localise les dates nulles et masque un code de statut inconnu en $language", async ({ language: locale, tab, startEmpty, endEmpty, unknownStatus, published }) => {
+  language.value = locale;
+  historiqueAnnonce.mockResolvedValueOnce([{
+    id: `unknown-status-${locale}`,
+    action: "ANNOUNCEMENT_UPDATED",
+    metadata: {
+      previous: { titre: "Maintenance planifiée", texte: "Le service sera indisponible quelques minutes.", debutAt: "2026-10-01T08:00:00.000Z", finAt: "2026-10-10T08:00:00.000Z", status: "LEGACY_INTERNAL_STATUS" },
+      current: { titre: "Maintenance planifiée", texte: "Le service sera indisponible quelques minutes.", debutAt: null, finAt: null, status: "PUBLISHED" },
+    },
+    actorId: "internal-actor-id",
+    createdAt: "2026-10-02T08:00:00.000Z",
+  }]);
+  render(<AnnouncementsAdminV3 />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", {
+    name: locale === "fr" ? "Ouvrir l’annonce Maintenance planifiée" : "Open announcement Maintenance planifiée",
+  }));
+  await user.click(screen.getByRole("tab", { name: tab }));
+
+  expect(await screen.findByText(startEmpty)).toBeTruthy();
+  expect(screen.getByText(endEmpty)).toBeTruthy();
+  expect(screen.getByText(unknownStatus)).toBeTruthy();
+  expect(screen.getAllByText(published).length).toBeGreaterThan(0);
+  expect(screen.queryByText("LEGACY_INTERNAL_STATUS")).toBeNull();
+});
+
 test("conserve la sélection et les actions réelles depuis une carte responsive", async () => {
   const user = userEvent.setup();
   render(<AnnouncementsAdminV3 />);
@@ -314,6 +416,8 @@ test("ouvre la consultation de l’annonce dans une modal distincte de l’édit
 test("stylise la consultation annonce en lignes de métadonnées et CTA compact", () => {
   expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-announcement-view-facts > div\s*\{[^}]*grid-template-columns:[^}]*border-bottom:\s*1px solid var\(--dashboard-line\);/);
   expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-announcement-view-edit\s*\{[^}]*justify-self:\s*end;[^}]*inline-size:\s*fit-content;/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-announcement-history-diff\s*\{[^}]*grid-template-columns:[^}]*overflow-wrap:\s*anywhere;/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-announcement-history-message p\s*\{[^}]*white-space:\s*pre-wrap;[^}]*overflow-wrap:\s*anywhere;/);
 });
 
 test("le système modal Admin partagé centre le dialogue et borne son défilement", () => {
