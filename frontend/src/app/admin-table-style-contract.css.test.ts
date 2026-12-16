@@ -14,6 +14,10 @@ const dashboardTokens = readFileSync(
   resolve(process.cwd(), "src/app/design-tokens.css"),
   "utf8",
 );
+const dashboardShellCss = readFileSync(
+  resolve(process.cwd(), "src/app/dashboard-shell.css"),
+  "utf8",
+);
 
 describe("shared Admin data table styling", () => {
   test("keeps headers fixed and opaque within internal table scrollers", () => {
@@ -82,5 +86,25 @@ describe("shared Admin data table styling", () => {
     expect(cockpitCss).toContain(".skuup-premium-admin-shell .skuup-admin-home-list-row:hover,");
     expect(cockpitCss).toContain("background: var(--dashboard-table-row-hover);");
     expect(cockpitCss).toContain(".skuup-premium-admin-shell .skuup-admin-home-list-row:focus-visible {\n  outline: 2px solid var(--dashboard-accent);");
+  });
+
+  test("keeps cockpit table typography on shared tokens and prevents wrapped rows from expanding", () => {
+    expect(adminCockpitCss).toContain("--admin-cockpit-copy-size: var(--dashboard-type-body);");
+    expect(adminCockpitCss).toContain("--admin-cockpit-dense-size: var(--dashboard-font-size-body);");
+    expect(adminCockpitCss).toContain(".skuup-admin-data-panel .skuup-admin-table-row > span strong {");
+    expect(adminCockpitCss).toContain("text-overflow: ellipsis;\n  white-space: nowrap;\n  overflow-wrap: normal;");
+    expect(adminCockpitCss).toContain("line-height: var(--dashboard-table-cell-line-height);");
+    expect(adminCockpitCss).not.toContain("font-size: clamp(.875rem, .8rem + .3vw, 1rem);");
+    const homeListTitleRule = adminCockpitCss.match(/\.skuup-premium-admin-shell \.skuup-admin-home-list-row strong \{([^}]+)\}/)?.[1] ?? "";
+    const homeListMetadataRule = adminCockpitCss.match(/\.skuup-premium-admin-shell \.skuup-admin-home-list-row small \{([^}]+)\}/)?.[1] ?? "";
+    expect(homeListTitleRule).toContain("font-size: var(--dashboard-type-body);");
+    expect(homeListMetadataRule).toContain("font-size: var(--dashboard-font-size-body);");
+    expect(homeListMetadataRule).toContain("text-overflow: ellipsis;");
+    expect(homeListMetadataRule).toContain("white-space: nowrap;");
+    expect(adminCockpitCss).toContain(".skuup-premium-admin-shell .skuup-admin-main-cockpit .skuup-admin-home-list-row {\n    min-height: var(--dashboard-table-row-min-height);\n    min-block-size: var(--dashboard-table-row-min-height);\n    flex: 0 0 var(--dashboard-table-row-min-height);");
+    expect(adminCockpitCss).not.toContain(".skuup-premium-admin-shell .skuup-admin-main-cockpit .skuup-admin-home-list-row {\n    min-height: 0;\n    flex: 1 1 0;");
+    expect(adminCockpitCss).not.toContain("min-block-size: 2.9rem;");
+    expect(dashboardShellCss).toContain(":is(.skuup-viewer-kpi-copy strong, .skuup-admin-kpi strong, .skuup-admin-kpi-value)");
+    expect(dashboardShellCss).not.toContain('[class*="kpi"] strong');
   });
 });

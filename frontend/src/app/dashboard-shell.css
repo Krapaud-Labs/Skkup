@@ -793,7 +793,7 @@
   padding: var(--dashboard-panel-padding);
   gap: var(--dashboard-panel-content-gap);
 }
-.skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host :is(.skuup-viewer-kpi-copy strong, [class*="kpi"] strong, .skuup-admin-kpi-value) {
+.skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host :is(.skuup-viewer-kpi-copy strong, .skuup-admin-kpi strong, .skuup-admin-kpi-value) {
   font-size: var(--dashboard-kpi-value-size-prominent);
   font-weight: var(--dashboard-kpi-value-font-weight);
   line-height: var(--dashboard-kpi-value-line-height);
@@ -878,7 +878,7 @@
 .skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host :is(.skuup-dashboard-page h2, .skuup-premium-dashboard-content main h2, .skuup-viewer-v3-section-heading h2, .skuup-viewer-section-heading h2, .skuup-secondary-heading h2, .skuup-raffles-panel h2, .skuup-extension-reference-card h2, .skuup-admin-panel-heading h2, .skuup-admin-page-heading h2) {
   font-weight: var(--dashboard-section-title-font-weight);
 }
-.skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host :is(.skuup-viewer-kpi-copy strong, [class*="kpi"] strong, .skuup-admin-kpi-value) {
+.skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host :is(.skuup-viewer-kpi-copy strong, .skuup-admin-kpi strong, .skuup-admin-kpi-value) {
   font-weight: var(--dashboard-kpi-value-font-weight);
 }
 
