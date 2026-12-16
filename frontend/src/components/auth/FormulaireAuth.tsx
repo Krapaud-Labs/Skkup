@@ -146,7 +146,7 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
       ) : <>
 
       {mode === "inscription" && !reglementAccepte && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" role="presentation">
+        <div className="skuup-public-modal-backdrop" role="presentation">
           <section
             role="dialog"
             aria-modal="true"
@@ -155,7 +155,7 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
             onKeyDown={(evenement) => {
               if (evenement.key === "Escape") refuserReglement();
             }}
-            className="skuup-auth-rules-dialog flex max-h-[calc(100vh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-accent-violet-light/40 bg-background shadow-2xl"
+            className="skuup-public-modal skuup-auth-rules-dialog flex flex-col overflow-hidden rounded-3xl"
           >
             <div className="flex items-start justify-between gap-4 border-b border-accent-violet-light/20 px-6 py-5 sm:px-8">
               <div>

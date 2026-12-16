@@ -49,6 +49,16 @@ body {
 .skuup-global-header { background: linear-gradient(105deg, rgb(20 16 43 / .96), rgb(49 20 112 / .88)); }
 .skuup-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 
+/* Public route dialogs keep their content wrappers while sharing the common modal frame. */
+.skuup-public-modal-backdrop { position: fixed; z-index: 120; inset: 0; display: flex; align-items: center; justify-content: center; overflow-y: auto; overscroll-behavior: contain; padding: var(--dashboard-modal-viewport-inset); background: var(--dashboard-modal-overlay-surface); backdrop-filter: blur(var(--dashboard-modal-overlay-blur)); -webkit-backdrop-filter: blur(var(--dashboard-modal-overlay-blur)); }
+.skuup-public-modal { position: relative; display: flex; box-sizing: border-box; inline-size: min(60rem, 100%); max-block-size: var(--dashboard-modal-max-block-size); flex-direction: column; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--dashboard-border-selected); border-radius: 1.5rem; background: var(--dashboard-modal-surface); color: var(--dashboard-ink); box-shadow: var(--dashboard-modal-shadow); }
+.skuup-public-route-modal--compact { inline-size: min(42rem, 100%); }
+.skuup-public-document-modal { inline-size: min(56rem, 100%); overflow: hidden; }
+.skuup-public-modal-close { position: absolute; z-index: 10; inset-block-start: var(--dashboard-modal-close-inset); inset-inline-end: var(--dashboard-modal-close-inset); display: inline-flex; inline-size: var(--dashboard-modal-close-size); block-size: var(--dashboard-modal-close-size); align-items: center; justify-content: center; border: 1px solid var(--dashboard-modal-close-border); border-radius: 50%; background: var(--dashboard-surface-raised); color: var(--dashboard-modal-close-ink); font-size: var(--dashboard-modal-close-icon-size); cursor: pointer; transition: var(--dashboard-motion-control); }
+.skuup-public-modal-close:hover { border-color: var(--dashboard-modal-close-border-hover); color: var(--dashboard-modal-close-ink-hover); box-shadow: var(--dashboard-modal-close-shadow-hover); }
+.skuup-public-modal :focus-visible, .skuup-public-modal-close:focus-visible { outline: var(--dashboard-focus-outline); outline-offset: var(--dashboard-focus-outline-offset); }
+@media (max-width: 700px) { .skuup-public-modal-backdrop { padding: var(--dashboard-modal-viewport-inset-compact); } .skuup-public-modal { max-block-size: var(--dashboard-modal-max-block-size-compact); } }
+
 .skuup-language-dialog { width: min(100%, 24rem); }
 .skuup-language-option { display: flex; align-items: center; justify-content: space-between; border: 1px solid rgb(168 85 247 / .28); border-radius: .85rem; background: rgb(20 10 59 / .55); padding: .8rem 1rem; color: #fff; text-align: left; transition: border-color .2s ease, background .2s ease; }
 .skuup-language-option:hover, .skuup-language-option-active { border-color: rgb(217 70 239 / .82); background: rgb(72 25 142 / .6); }

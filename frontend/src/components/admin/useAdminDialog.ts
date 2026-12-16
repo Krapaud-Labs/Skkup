@@ -33,6 +33,13 @@ export function useAdminDialog<T extends HTMLElement>(
     (controls[0] ?? dialog)?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
+      const activeElement = document.activeElement;
+      const activeDialog = activeElement instanceof HTMLElement
+        ? activeElement.closest<HTMLElement>('[role="dialog"][aria-modal="true"]')
+        : null;
+      // Some confirmations are intentionally layered over a larger dialog.
+      // Only the dialog that currently owns focus may consume Escape or Tab.
+      if (activeDialog && activeDialog !== dialog) return;
       if (event.key === "Escape") {
         event.preventDefault();
         closeRef.current();

@@ -16,7 +16,7 @@ test('le dialogue de récupération s’ouvre en place et se ferme sans navigati
   const resetDialog = page.getByRole('dialog', { name: 'Mot de passe oublié' });
   await expect(resetDialog).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(1);
-  await expect(resetDialog).toHaveClass(/max-w-2xl/);
+  await expect(resetDialog).toHaveClass(/skuup-public-route-modal--compact/);
   await expect(resetDialog.locator('.skuup-reset-dialog-content')).toBeVisible();
   await expect(resetDialog.locator('.skuup-card')).toHaveCount(0);
   await expect(resetDialog.locator('.skuup-vitrine--dialog-reset')).toHaveCSS('min-height', '0px');
@@ -49,6 +49,46 @@ test('le dialogue de récupération s’ouvre en place et se ferme sans navigati
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(resetTrigger).toBeVisible();
   await expect(resetTrigger).toBeFocused();
+});
+
+test('garde le titre du reset visible en viewport court et standard', async ({ page }, testInfo) => {
+  for (const viewport of [{ width: 320, height: 360 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await prepareRoute(page, '/connexion');
+    await page.getByRole('button', { name: 'Mot de passe oublié ?' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Mot de passe oublié' });
+    const heading = dialog.getByRole('heading', { name: 'Mot de passe oublié', exact: true });
+    await expect(heading).toBeVisible();
+    const geometry = await dialog.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const headingRect = element.querySelector('h1')!.getBoundingClientRect();
+      const layout = element.querySelector('.skuup-mail-page--dialog-reset')!;
+      return {
+        dialogTop: rect.top,
+        headingTop: headingRect.top,
+        headingBottom: headingRect.bottom,
+        dialogBottom: rect.bottom,
+        alignItems: getComputedStyle(layout).alignItems,
+        dialogScrollHeight: element.scrollHeight,
+        dialogClientHeight: element.clientHeight,
+      };
+    });
+    expect(geometry.alignItems).toBe('flex-start');
+    expect(geometry.headingTop).toBeGreaterThanOrEqual(geometry.dialogTop + 16);
+    expect(geometry.headingBottom).toBeLessThan(geometry.dialogBottom);
+    console.log(`RESET_GEOMETRY ${viewport.width}x${viewport.height} ${JSON.stringify(geometry)}`);
+    if (viewport.height === 360) {
+      expect(geometry.dialogScrollHeight).toBeGreaterThan(geometry.dialogClientHeight);
+      const continueButton = dialog.getByRole('button', { name: 'Continuer' });
+      await continueButton.scrollIntoViewIfNeeded();
+      await expect(continueButton).toBeInViewport();
+      expect(await dialog.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      await dialog.evaluate((element) => { element.scrollTop = 0; });
+    }
+    await dialog.screenshot({ path: testInfo.outputPath(`forgot-password-${viewport.width}x${viewport.height}.png`) });
+    await page.getByRole('button', { name: 'Fermer' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
 });
 
 test('FAQ se ferme vers l’accueil et suit Précédent/Suivant', async ({ page }) => {

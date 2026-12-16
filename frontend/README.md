@@ -47,6 +47,24 @@ Le dialogue bloque le défilement de fond, garde le focus au clavier et se ferme
 avec Échap, le bouton fermer ou un clic sur le fond.
 Dans la modale de récupération, le dialogue épouse le formulaire sans carte
 lumineuse intérieure; l’accès direct à la page conserve son habillage habituel.
+Sur un viewport court, le contenu de récupération s’aligne en haut du dialogue
+et peut défiler dans la modale, afin que son titre reste visible; cette règle
+est limitée au reset intercepté et ne change pas l’alignement des autres pages.
+
+Les boîtes de dialogue utilisent les tokens `--dashboard-modal-*` de
+`src/app/design-tokens.css` pour l’overlay, le flou, les espacements, la hauteur
+maximale, les boutons de fermeture et le focus visible. Les dialogues publics
+FAQ/récupération, le règlement vitrine et le consentement d’inscription partagent
+la frame `.skuup-public-modal`; leurs wrappers et contenus restent spécialisés.
+Les dialogues Viewer/Admin conservent leurs composants et hooks dédiés. La
+confirmation d’achat Viewer, le grattage, les annonces et les confirmations
+Admin consomment les mêmes valeurs communes tout en gardant leurs surfaces ou
+contenus métier distincts. Sur `/admin/shop` et `/admin/raffles`, Annuler ferme
+la confirmation sans appeler l’API; Confirmer déclenche le même appel que
+l’ancienne boîte native et conserve les messages, permissions et rafraîchissements.
+Dans une confirmation imbriquée (exécution Raffles depuis le détail), seul le
+dialogue qui détient le focus traite Échap/Tab; la confirmation apparaît au-dessus
+du détail et la fermeture restitue le focus au contrôle qui l’a ouverte.
 
 ## Design system
 
@@ -1022,8 +1040,9 @@ quatre cartes. Les illustrations sont agrandies, les titres et descriptions
 reprennent une échelle lisible à 1280 × 900, et une ligne relie les étapes.
 L'installation conserve un lien vers le Chrome Web Store. Le panneau des
 appareils associés est accessible depuis une icône officielle compacte dans
-l’en-tête de la carte « Association du navigateur »; elle ouvre une fenêtre contextuelle et garde la
-liste, la révocation et le rafraîchissement sans ajouter un cinquième bloc
+l’en-tête de la carte « Association du navigateur »; elle ouvre une modale accessible,
+avec voile partagé, verrouillage du défilement, focus clavier et restitution au
+bouton déclencheur. Elle garde la liste, la révocation et le rafraîchissement sans ajouter un cinquième bloc
 permanent ni une action textuelle visible au repos. Le statut
 « À jour » ou « Vérification interrompue » n'apparaît qu'après une réponse
 réussie ou échouée du GET des appareils; il n'est jamais une valeur fixe.
@@ -2139,7 +2158,9 @@ les fondations partagées Admin (`skuup-admin-modal-backdrop` et
 bordure violette et le défilement interne que les autres dialogues Admin. Les
 champs de formulaire reprennent aussi les surfaces sombres et les bordures du
 thème; les règles locales de la Boutique Viewer ne s’appliquent qu’à cette
-route Viewer.
+route Viewer. La confirmation de désactivation nomme l’article et explique
+l’effet sur les achats et l’historique; Annuler ou Échap ferme sans appel API,
+et seule l’action explicite Désactiver déclenche la mutation.
 La matrice des six références et les parcours de consultation détaillée connus
 sont consignés dans [`../reports/frontend-modal-audit-20261202.md`](../reports/frontend-modal-audit-20261202.md).
 Cette documentation ne change pas les panneaux Viewer intégrés aux maquettes.

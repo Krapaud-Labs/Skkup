@@ -62,7 +62,6 @@ beforeEach(() => {
   api.history.mockResolvedValue([]);
   api.draw.mockResolvedValue({ resultHash: "hash-real" });
   api.update.mockImplementation(async (_id: string, value: { lots?: Array<Record<string, unknown>> }) => ({ ...raffle, ...value, lots: value.lots?.map((lot, index) => ({ id: `updated-${index}`, ...lot })) ?? raffle.lots }));
-  vi.stubGlobal("confirm", vi.fn(() => true));
 });
 
 test("le détail Tirages conserve ses cartes responsives et empile les faits à 320 px", async () => {
@@ -188,12 +187,41 @@ test("filtre les tirages et conserve un état vide explicite", async () => {
 test("exécute un tirage ouvert avec les entrées contractuelles", async () => {
   const user = userEvent.setup();
   render(<RafflesAdminV3 />);
-  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
+  const trigger = await screen.findByRole("button", { name: /Gérer|Manage/ });
+  await user.click(trigger);
   await user.type(screen.getByLabelText("Graine exploitant"), "seed");
   await user.type(screen.getByLabelText("Entropie publique"), "entropy");
   await user.click(screen.getByRole("button", { name: "Exécuter le tirage" }));
+  const confirmDialog = await screen.findByRole("dialog", { name: "Confirmer l’exécution du tirage" });
+  const historyCallsBeforeDraw = api.history.mock.calls.length;
+  expect(api.draw).not.toHaveBeenCalled();
+  expect(screen.getByText("Cette action publiera un résultat et ne peut pas être annulée.")).toBeTruthy();
+  expect(document.activeElement).toBe(within(confirmDialog).getByRole("button", { name: "Annuler" }));
+  await user.click(within(confirmDialog).getByRole("button", { name: "Confirmer l’exécution" }));
   await waitFor(() => expect(api.draw).toHaveBeenCalledWith("raffle-1", "seed", "entropy"));
   expect(notification).toHaveBeenCalledWith("Exécution du tirage", expect.stringContaining("Tirage exécuté"));
+  await waitFor(() => expect(api.history.mock.calls.length).toBeGreaterThan(historyCallsBeforeDraw));
+  expect(screen.getByText("Terminés").parentElement?.textContent).toContain("1");
+});
+
+
+test("annule la confirmation d’exécution sans appeler l’API", async () => {
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-modal-backdrop\.skuup-raffle-execution-confirm-backdrop\s*\{[^}]*z-index:\s*1210;/);
+  const user = userEvent.setup();
+  render(<RafflesAdminV3 />);
+  const trigger = await screen.findByRole("button", { name: /Gérer|Manage/ });
+  await user.click(trigger);
+  await user.type(screen.getByLabelText("Graine exploitant"), "seed");
+  await user.type(screen.getByLabelText("Entropie publique"), "entropy");
+  await user.click(screen.getByRole("button", { name: "Exécuter le tirage" }));
+  await screen.findByRole("dialog", { name: "Confirmer l’exécution du tirage" });
+  const executionTrigger = screen.getByRole("button", { name: "Exécuter le tirage" });
+  expect(api.draw).not.toHaveBeenCalled();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog", { name: "Confirmer l’exécution du tirage" })).toBeNull();
+  expect(screen.getByRole("dialog", { name: /Gérer un tirage: Soirée finale/ })).toBeTruthy();
+  expect(document.activeElement).toBe(executionTrigger);
+  expect(api.draw).not.toHaveBeenCalled();
 });
 
 test("gère focus, tabulation et fermeture clavier dans le détail du tirage", async () => {
@@ -217,6 +245,7 @@ test("annonce explicitement une permission refusée par l’API", async () => {
   await user.type(screen.getByLabelText("Graine exploitant"), "seed");
   await user.type(screen.getByLabelText("Entropie publique"), "entropy");
   await user.click(screen.getByRole("button", { name: "Exécuter le tirage" }));
+  await user.click(await screen.findByRole("button", { name: "Confirmer l’exécution" }));
   expect(notification).toHaveBeenCalledWith("Tirages", expect.stringContaining("comptes autorisés"), "error");
 });
 

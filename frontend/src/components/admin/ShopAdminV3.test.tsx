@@ -52,6 +52,31 @@ test("ouvre l’édition de l’article demandé par lien profond sans enregistr
   expect(api.deactivateItem).not.toHaveBeenCalled();
 });
 
+
+test("la désactivation utilise une modal Skkup et Annuler n’appelle pas l’API", async () => {
+  const user = userEvent.setup();
+  render(<><DashboardToastHost langue="fr" /><ShopAdminV3 /></>);
+  const trigger = await screen.findByRole("button", { name: "Désactiver" });
+  await user.click(trigger);
+  const dialog = await screen.findByRole("dialog", { name: "Confirmer la désactivation" });
+  expect(dialog.textContent).toContain("Code test");
+  expect(api.deactivateItem).not.toHaveBeenCalled();
+  exerciseDialogKeyboard(dialog, trigger, within(dialog).getByRole("button", { name: "Annuler" }));
+  expect(screen.queryByRole("dialog", { name: "Confirmer la désactivation" })).toBeNull();
+  expect(api.deactivateItem).not.toHaveBeenCalled();
+});
+
+test("confirme la désactivation avec le même identifiant d’article", async () => {
+  const user = userEvent.setup();
+  api.deactivateItem.mockResolvedValue(undefined);
+  render(<><DashboardToastHost langue="fr" /><ShopAdminV3 /></>);
+  await user.click(await screen.findByRole("button", { name: "Désactiver" }));
+  await user.click(await screen.findByRole("button", { name: "Désactiver l’article" }));
+  await waitFor(() => expect(api.deactivateItem).toHaveBeenCalledWith("item-1"));
+  expect(await screen.findByText("Article désactivé.")).toBeTruthy();
+  await waitFor(() => expect(api.listItems).toHaveBeenCalledTimes(2));
+});
+
 test("garde la boutique canonique fermée sans identifiant de lot", async () => {
   render(<ShopAdminV3 />);
   await screen.findByRole("region", { name: "Catalogue numérique" });

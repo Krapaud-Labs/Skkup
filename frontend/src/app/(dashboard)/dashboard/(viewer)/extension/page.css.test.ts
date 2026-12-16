@@ -12,6 +12,19 @@ const extensionRoute = readFileSync(
 );
 
 describe("Viewer Extension connection steps", () => {
+  it("keeps the paired-devices panel hidden when closed and tokenized when modal", () => {
+    expect(extensionCss).toContain('[data-testid="extension-devices-panel"][data-open="false"] { display: none; }');
+    expect(extensionCss).toContain(".skuup-extension-devices-backdrop");
+    expect(extensionCss).toContain("backdrop-filter: blur(var(--dashboard-modal-overlay-blur))");
+    expect(extensionCss).toContain(".skuup-extension-devices-panel[data-open=\"true\"]");
+    expect(extensionCss).toContain("max-block-size: var(--dashboard-modal-max-block-size)");
+    expect(extensionCss).toContain("background: var(--dashboard-modal-surface)");
+    expect(extensionCss).toContain("var(--dashboard-modal-overlay-surface)");
+    expect(extensionCss).toContain("padding: var(--dashboard-modal-padding)");
+    expect(extensionCss).toContain(".skuup-extension-devices-panel[data-open=\"true\"] :focus-visible");
+    expect(extensionCss).toContain("var(--dashboard-modal-close-border)");
+  });
+
   it("keeps a visible code slot and lets the desktop page fill its available height", () => {
     expect(extensionCss).toContain("[data-testid=\"extension-pairing-code-slot\"] { box-sizing: border-box; flex: 0 0 auto; min-block-size: 5.5rem;");
     expect(extensionCss).toContain("block-size: 100%;\n    max-block-size: none;\n    align-self: stretch;");

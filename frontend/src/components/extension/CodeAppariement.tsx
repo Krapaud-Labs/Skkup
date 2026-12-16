@@ -62,10 +62,10 @@ export function CodeAppariement({ onFreshnessChange, devicesOpen, onDevicesOpenC
   const t = traductions[langue].extension;
   const [localDevicesOpen, setLocalDevicesOpen] = useState(false);
   const isDevicesOpen = devicesOpen ?? localDevicesOpen;
-  const setDevicesOpen = (open: boolean) => {
+  const setDevicesOpen = useCallback((open: boolean) => {
     setLocalDevicesOpen(open);
     onDevicesOpenChange?.(open);
-  };
+  }, [onDevicesOpenChange]);
 
   const [code, setCode] = useState<Code | null>(null);
   const [restant, setRestant] = useState(0);
@@ -117,6 +117,48 @@ export function CodeAppariement({ onFreshnessChange, devicesOpen, onDevicesOpenC
   // Le code affiché sert de cible au focus après génération, pour que la
   // lecture d'écran annonce le code sans que l'usager ait à le chercher.
   const zoneCode = useRef<HTMLParagraphElement | null>(null);
+  const devicesTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!isDevicesOpen) return;
+    const panel = document.getElementById("extension-paired-devices");
+    const trigger = devicesTriggerRef.current;
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const getFocusable = () => [...(panel?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ) ?? [])].filter((element) => element.getAttribute("aria-hidden") !== "true");
+    const initial = getFocusable()[0];
+    (initial ?? panel)?.focus({ preventScroll: true });
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setDevicesOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const controls = getFocusable();
+      const first = controls[0];
+      const last = controls.at(-1);
+      if (!first || !last) {
+        event.preventDefault();
+        panel?.focus({ preventScroll: true });
+      } else if (event.shiftKey && (document.activeElement === first || !panel?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus({ preventScroll: true });
+      } else if (!event.shiftKey && (document.activeElement === last || !panel?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [isDevicesOpen, setDevicesOpen]);
 
   useEffect(() => {
     if (code === null) {
@@ -197,7 +239,7 @@ export function CodeAppariement({ onFreshnessChange, devicesOpen, onDevicesOpenC
         <p className="skuup-extension-pairing-description text-sm text-foreground-muted">
           {t.pairingDescription}
         </p>
-        <button type="button" className="skuup-extension-devices-link" aria-expanded={isDevicesOpen} aria-controls="extension-paired-devices" onClick={() => setDevicesOpen(true)}>
+        <button ref={devicesTriggerRef} type="button" className="skuup-extension-devices-link" aria-expanded={isDevicesOpen} aria-controls="extension-paired-devices" onClick={() => setDevicesOpen(true)}>
           {langue === "en" ? "Manage paired browsers" : "Gérer les navigateurs associés"}
         </button>
 
@@ -256,8 +298,9 @@ export function CodeAppariement({ onFreshnessChange, devicesOpen, onDevicesOpenC
         </p>
       </CarteGlow>
 
-      <CarteGlow id="extension-paired-devices" className="flex h-full flex-col gap-4" role={isDevicesOpen ? "dialog" : undefined} aria-modal={isDevicesOpen ? true : undefined} aria-labelledby="extension-pairings-title" data-testid="extension-devices-panel" data-open={isDevicesOpen ? "true" : "false"}>
-        <button type="button" className="skuup-extension-devices-close" onClick={() => setDevicesOpen(false)}>{langue === "en" ? "Close" : "Fermer"}</button>
+      {isDevicesOpen && <div className="skuup-extension-devices-backdrop" aria-hidden="true" />}
+      <CarteGlow id="extension-paired-devices" tabIndex={isDevicesOpen ? -1 : undefined} className="skuup-extension-devices-panel flex h-full flex-col gap-4" role={isDevicesOpen ? "dialog" : undefined} aria-modal={isDevicesOpen ? true : undefined} aria-labelledby="extension-pairings-title" data-testid="extension-devices-panel" data-open={isDevicesOpen ? "true" : "false"}>
+        <button type="button" className="skuup-extension-devices-close" aria-label={langue === "en" ? "Close paired devices" : "Fermer les appareils associés"} onClick={() => setDevicesOpen(false)}>{langue === "en" ? "Close" : "Fermer"}</button>
         <div>
           <h2 id="extension-pairings-title" className="text-xl font-bold text-foreground">
             {t.pairedDevicesTitle}

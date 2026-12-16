@@ -43,9 +43,9 @@ export function PublicRouteModal({ title, children, size = "default", onClose }:
   }, [closeModal, router]);
 
   const closeLabel = langue === "en" ? "Close" : "Fermer";
-  return <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) closeModal(); }}>
-    <section ref={dialogRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={`relative flex max-h-[min(94dvh,60rem)] w-full ${size === "compact" ? "h-fit max-w-2xl" : "max-w-4xl"} flex-col overflow-y-auto overscroll-contain rounded-3xl border border-violet-300/50 bg-[linear-gradient(145deg,#211735,#100d20)] text-white shadow-[0_0_40px_rgba(168,85,247,.22)]`}>
-      <button ref={closeRef} type="button" onClick={closeModal} aria-label={closeLabel} className="absolute right-3 top-3 z-10 inline-flex size-10 items-center justify-center rounded-full border border-violet-300/50 bg-slate-950/70 text-white hover:border-fuchsia-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-fuchsia-300">×</button>
+  return <div className="skuup-public-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeModal(); }}>
+    <section ref={dialogRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={`skuup-public-modal${size === "compact" ? " skuup-public-route-modal--compact" : ""}`}>
+      <button ref={closeRef} type="button" onClick={closeModal} aria-label={closeLabel} className="skuup-public-modal-close">×</button>
       {children}
     </section>
   </div>;

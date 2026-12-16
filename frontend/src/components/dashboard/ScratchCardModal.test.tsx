@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import sharp from "sharp";
 import { resolve } from "node:path";
@@ -17,6 +18,15 @@ const carte = (streakPalier: number): CarteAGratter => ({
   gainMontant: null,
   createdAt: "2026-10-27T00:00:00.000Z",
   gratteeAt: null,
+});
+
+test("la modale de grattage partage les tokens de cadre, overlay et fermeture", () => {
+  const styles = readFileSync(resolve(process.cwd(), "src/components/dashboard/ScratchCardModal.css"), "utf8");
+  expect(styles).toContain("background: var(--dashboard-modal-overlay-surface)");
+  expect(styles).toContain("max-block-size: var(--dashboard-modal-max-block-size)");
+  expect(styles).toContain("border: 1px solid var(--dashboard-border-selected)");
+  expect(styles).toContain("font-size: var(--dashboard-modal-title-size)");
+  expect(styles).toContain(".skuup-scratch-modal-close:focus-visible");
 });
 
 async function chargerMasqueRedimensionne(tier: number, width = 100, height = 50) {

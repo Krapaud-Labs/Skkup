@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 
 const authCss = readFileSync(resolve(process.cwd(), "src/app/auth/auth-pages.css"), "utf8");
+const globalCss = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
 const publicRulesComponent = readFileSync(resolve(process.cwd(), "src/components/legal/ReglementVitrineModal.tsx"), "utf8");
 const registrationFormComponent = readFileSync(resolve(process.cwd(), "src/components/auth/FormulaireAuth.tsx"), "utf8");
 
@@ -12,14 +13,26 @@ test("scopes the compact vitrine reset styles to its intercepted dialog", () => 
   expect(resetDialogStyles).toContain("height: auto");
   expect(resetDialogStyles).toContain("overflow: visible");
   expect(authCss).not.toContain(".skuup-vitrine { min-height: 0");
+  expect(authCss).toContain(".skuup-mail-page--dialog-reset { align-items: flex-start; padding-block: 1rem; }");
 });
 
 test("only the registration rules document removes its inner violet panel background", () => {
   expect(authCss).toContain(".skuup-auth-rules-dialog .skuup-auth-rules-scroll .skuup-vitrine-rules-content { background: transparent; }");
-  expect(registrationFormComponent).toContain('className="skuup-auth-rules-dialog flex');
+  expect(registrationFormComponent).toContain('skuup-public-modal skuup-auth-rules-dialog flex');
   expect(registrationFormComponent).toContain('className="skuup-auth-rules-scroll skuup-violet-scrollbar');
   expect(publicRulesComponent).toContain("rounded-2xl bg-violet-950/25");
   expect(publicRulesComponent).toContain('<ReglementVitrineDocument className="flex-1 rounded-none rounded-b-2xl" />');
+});
+
+test("les dialogues Public et Auth utilisent les tokens partagés d’overlay et de viewport", () => {
+  expect(globalCss).toContain("background: var(--dashboard-modal-overlay-surface)");
+  expect(globalCss).toContain("backdrop-filter: blur(var(--dashboard-modal-overlay-blur))");
+  expect(authCss).toContain("max-block-size: var(--dashboard-modal-max-block-size)");
+  expect(authCss).toContain(".skuup-auth-popup-backdrop");
+  expect(globalCss).toContain(".skuup-public-modal-backdrop");
+  expect(globalCss).toContain("padding: var(--dashboard-modal-viewport-inset)");
+  expect(registrationFormComponent).toContain('className="skuup-public-modal-backdrop"');
+  expect(registrationFormComponent).toContain('className="skuup-public-modal skuup-auth-rules-dialog');
 });
 
 test("registration rules actions use the scoped transparent neon button treatment", () => {

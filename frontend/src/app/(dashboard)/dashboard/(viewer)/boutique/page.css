@@ -196,10 +196,11 @@
   .skuup-secondary-shop .skuup-shop-purchase-delivery .skuup-button { min-block-size: 2.4rem; padding: .35rem .7rem; font-size: .85rem;}
 }
 
-.skuup-secondary-shop .skuup-shop-dialog-backdrop { position: fixed; z-index: 70; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgb(3 8 27 / 76%); backdrop-filter: blur(5px); }
-.skuup-secondary-shop .skuup-shop-dialog { position: relative; display: grid; width: min(34rem, 100%); gap: .8rem; border: 1px solid var(--shop-line); border-radius: 1rem; background: #17122b; padding: 1.5rem; color: var(--shop-ink); box-shadow: 0 1.2rem 3rem rgb(0 0 0 / 40%); }
+.skuup-secondary-shop .skuup-shop-dialog-backdrop { position: fixed; z-index: 70; inset: 0; display: grid; overflow-y: auto; overscroll-behavior: contain; place-items: center; padding: var(--dashboard-modal-viewport-inset); background: var(--dashboard-modal-overlay-surface); backdrop-filter: blur(var(--dashboard-modal-overlay-blur)); -webkit-backdrop-filter: blur(var(--dashboard-modal-overlay-blur)); }
+.skuup-secondary-shop .skuup-shop-dialog { position: relative; display: grid; box-sizing: border-box; width: min(34rem, 100%); max-block-size: var(--dashboard-modal-max-block-size); overflow-y: auto; overscroll-behavior: contain; gap: var(--dashboard-modal-gap); border: 1px solid var(--dashboard-border-selected); border-radius: var(--dashboard-radius-panel); background: var(--dashboard-modal-surface); padding: var(--dashboard-modal-padding); color: var(--dashboard-ink); box-shadow: var(--dashboard-modal-shadow); }
 .skuup-secondary-shop .skuup-shop-dialog h2 { font-size: 1.45rem; font-weight: 800; }
-.skuup-secondary-shop .skuup-shop-dialog-close { position: absolute; inset-block-start: .55rem; inset-inline-end: .55rem; inline-size: 2.5rem; block-size: 2.5rem; border: 1px solid var(--shop-line); border-radius: .5rem; background: transparent; color: inherit; font-size: 1.4rem; }
+.skuup-secondary-shop .skuup-shop-dialog-close { position: absolute; inset-block-start: var(--dashboard-modal-close-inset); inset-inline-end: var(--dashboard-modal-close-inset); inline-size: var(--dashboard-modal-close-size); block-size: var(--dashboard-modal-close-size); border: 1px solid var(--dashboard-modal-close-border); border-radius: var(--dashboard-radius-control); background: var(--dashboard-surface-raised); color: var(--dashboard-modal-close-ink); font-size: var(--dashboard-modal-close-icon-size); transition: var(--dashboard-motion-control); }
+.skuup-secondary-shop .skuup-shop-dialog :focus-visible, .skuup-secondary-shop .skuup-shop-dialog-close:focus-visible { outline: var(--dashboard-focus-outline); outline-offset: var(--dashboard-focus-outline-offset); }
 .skuup-secondary-shop .skuup-shop-dialog-actions { display: flex; justify-content: flex-end; gap: .55rem; }
 
 @media (max-width: 900px) {
@@ -251,6 +252,7 @@
   .skuup-secondary-shop .skuup-shop-purchase { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .skuup-secondary-shop .skuup-shop-purchase-delivery { justify-content: flex-start; }
 }
+@media (max-width: 700px) { .skuup-secondary-shop .skuup-shop-dialog-backdrop { padding: var(--dashboard-modal-viewport-inset-compact); } .skuup-secondary-shop .skuup-shop-dialog { max-block-size: var(--dashboard-modal-max-block-size-compact); padding: var(--dashboard-modal-padding-compact); } }
 
 /* Small screens: keep catalogue/detail and purchase history in distinct rows. */
 @media (max-width: 480px) {

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-async function installerSessionDeTest(page: import('@playwright/test').Page, role: 'VIEWER' | 'ADMIN', includeAnnouncements = false) {
+async function installerSessionDeTest(page: import('@playwright/test').Page, role: 'VIEWER' | 'ADMIN', includeAnnouncements = false, includeShopItem = false, includeAdminUser = false, includeAdminRaffle = false) {
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     const pathname = url.pathname;
@@ -19,7 +19,9 @@ async function installerSessionDeTest(page: import('@playwright/test').Page, rol
       || apiPathname.startsWith('/admin/raffles')
       || apiPathname.startsWith('/admin/lots')
       || apiPathname.startsWith('/admin/shop')
+      || apiPathname.startsWith('/admin/users')
       || apiPathname.startsWith('/admin/sponsors')
+      || apiPathname.startsWith('/viewer/announcements')
       || apiPathname === '/announcements/active');
     if (url.port !== '3001' && !isApiPath) {
       await route.continue();
@@ -73,12 +75,24 @@ async function installerSessionDeTest(page: import('@playwright/test').Page, rol
       raffle: { id: 'raffle-e2e', titre: 'Tirage automne', statut: 'OUVERT' },
       sponsor: null, _count: { winners: 0 },
     }];
-    else if (apiPathname === '/admin/shop/items') body = { items: [], total: 0, page: 1, limit: 50 };
+    else if (apiPathname === '/admin/shop/items') body = {
+      items: includeShopItem ? [{ id: 'item-modal-qa', type: 'PROMO_CODE', nom: 'Code QA', description: 'Entrée synthétique', imageUrl: null, costPoints: 100, maxPerUser: 1, raffleId: null, active: true, availableCodeCount: 2 }] : [],
+      total: includeShopItem ? 1 : 0, page: 1, limit: 50,
+    };
     else if (apiPathname === '/admin/shop/purchases') body = { items: [], total: 0, page: 1, limit: 25 };
+    else if (apiPathname === '/admin/users/summary') body = { total: includeAdminUser ? 1 : 0, actifs: includeAdminUser ? 1 : 0, desactives: 0, nouveaux7Jours: 0 };
+    else if (apiPathname === '/admin/users') body = includeAdminUser ? [{ id: 'user-modal-qa', pseudo: 'Compte QA', email: 'qa@example.test', role: 'VIEWER', actif: true, soldePoints: 120, streakActuel: 2, createdAt: '2026-10-10T10:00:00.000Z', _count: { raffleTickets: 1, scratchCards: 0, watchSessions: 2 } }] : [];
+    else if (apiPathname === '/viewer/announcements/unread-count') body = { publishedCount: 0, readPublishedCount: 0, publishedSetFingerprint: '0'.repeat(64) };
+    else if (apiPathname === '/viewer/announcements') body = { items: [], nextCursor: null };
     else if (apiPathname === '/me/points/history') body = { transactions: [], page: 1, limit: 10, total: 0, totalPages: 1 };
     else if (apiPathname === '/me/raffle-tickets') body = { tickets: [], page: 1, limit: 10, total: 0, totalPages: 1 };
     else if (apiPathname === '/raffles') body = [];
-    else if (apiPathname === '/admin/fraud/flags' || apiPathname === '/admin/sponsors' || apiPathname === '/admin/announcements' || apiPathname === '/admin/raffles') body = [];
+    else if (apiPathname === '/admin/raffles') body = includeAdminRaffle ? [{
+      id: 'raffle-modal-qa', titre: 'Tirage QA', description: 'Entrée synthétique', dateOuverture: '2026-10-01T10:00:00.000Z', dateTirage: '2030-10-20T18:00:00.000Z', statut: 'OUVERT',
+      lots: [{ id: 'prize-modal-qa', nom: 'Lot QA', valeurEstimee: '50 €', quantite: 1, fournisseur: 'Fixture', imageUrl: null }], audits: [], _count: { tickets: 12, winners: 0 },
+    }] : [];
+    else if (apiPathname.startsWith('/admin/raffles/')) body = [];
+    else if (apiPathname === '/admin/fraud/flags' || apiPathname === '/admin/sponsors' || apiPathname === '/admin/announcements') body = [];
     else if (apiPathname === '/me/scratch-cards') body = [];
     else if (apiPathname === '/me/daily-checkin') body = { pointsCredites: 25, soldePoints: 445, streakActuel: 8, streakMax: 14, carteDebloquee: null };
     else if (apiPathname === '/announcements/active') body = includeAnnouncements ? [{ id: 'announcement-e2e', titre: 'Maintenance', texte: 'Une maintenance est prévue.', debutAt: null, finAt: null }] : [];
@@ -473,6 +487,115 @@ test('/admin/lots redirige vers la boutique administrateur', async ({ page }) =>
   await page.goto('/admin/lots', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/admin\/shop$/u);
   await expect(page.locator('.skuup-admin-shop-page')).toBeVisible();
+});
+
+test('/admin/shop confirme la désactivation dans une modale sans mutation avant confirmation', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installerSessionDeTest(page, 'ADMIN', false, true);
+  const mutations: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'GET' && /\/admin\/shop\/items\//u.test(new URL(request.url()).pathname)) {
+      mutations.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    }
+  });
+
+  await page.goto('/admin/shop', { waitUntil: 'domcontentloaded' });
+  const toast = page.locator('.skuup-viewer-notification-toast');
+  if (await toast.count()) await toast.getByRole('button', { name: 'Fermer la notification' }).click();
+  await page.getByRole('button', { name: 'Désactiver' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Confirmer la désactivation' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Code QA');
+  await expect(dialog).toContainText('La désactivation empêche les nouveaux achats et conserve l’historique.');
+  await expect(dialog.getByRole('button', { name: 'Annuler' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Désactiver l’article' })).toBeVisible();
+  const dialogVisual = await dialog.evaluate((element) => ({
+    backgroundImage: getComputedStyle(element).backgroundImage,
+    backgroundColor: getComputedStyle(element).backgroundColor,
+    opacity: getComputedStyle(element).opacity,
+  }));
+  expect(dialogVisual.backgroundImage).toContain('linear-gradient');
+  expect(dialogVisual.opacity).toBe('1');
+  await page.screenshot({ path: testInfo.outputPath('admin-shop-confirmation-390x844.png') });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(mutations).toEqual([]);
+});
+
+test('/admin/users confirme le changement de statut sans mutation avant confirmation', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installerSessionDeTest(page, 'ADMIN', false, false, true);
+  const mutations: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'GET' && /\/admin\/users\//u.test(new URL(request.url()).pathname)) {
+      mutations.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    }
+  });
+
+  await page.goto('/admin/users', { waitUntil: 'domcontentloaded' });
+  const trigger = page.getByRole('button', { name: 'Désactiver le compte' });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Confirmer le statut du compte' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Compte QA');
+  await expect(dialog).toContainText('cette personne');
+  await expect(dialog.getByRole('button', { name: 'Annuler' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Confirmer' })).toBeVisible();
+  const geometry = await dialog.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), width: Math.round(rect.width) };
+  });
+  expect(geometry.top).toBeGreaterThanOrEqual(0);
+  expect(geometry.bottom).toBeLessThanOrEqual(844);
+  await page.screenshot({ path: testInfo.outputPath('admin-user-status-390x844.png') });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(mutations).toEqual([]);
+});
+
+test('/admin/raffles confirme l’exécution dans une modale sans mutation avant confirmation', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installerSessionDeTest(page, 'ADMIN', false, false, false, true);
+  const mutations: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'GET' && /\/admin\/raffles\//u.test(new URL(request.url()).pathname)) {
+      mutations.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    }
+  });
+
+  await page.goto('/admin/raffles', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /Gérer/ }).click();
+  await page.getByLabel('Graine exploitant').fill('seed-fixture');
+  await page.getByLabel('Entropie publique').fill('entropy-fixture');
+  const trigger = page.getByRole('button', { name: 'Exécuter le tirage' });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Confirmer l’exécution du tirage' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Tirage QA');
+  await expect(dialog).toContainText('Cette action publiera un résultat et ne peut pas être annulée.');
+  await expect(dialog.getByRole('button', { name: 'Annuler' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Confirmer l’exécution' })).toBeVisible();
+  const geometry = await dialog.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const backdrop = element.parentElement;
+    const x = Math.round(rect.left + rect.width / 2);
+    const y = Math.round(rect.top + rect.height / 2);
+    return {
+      top: Math.round(rect.top), bottom: Math.round(rect.bottom), width: Math.round(rect.width),
+      backdropZIndex: backdrop ? getComputedStyle(backdrop).zIndex : '',
+      isTopLayer: document.elementFromPoint(x, y)?.closest('[role="dialog"]') === element,
+    };
+  });
+  expect(geometry.top).toBeGreaterThanOrEqual(0);
+  expect(geometry.bottom).toBeLessThanOrEqual(844);
+  expect(geometry.backdropZIndex).toBe('1210');
+  expect(geometry.isTopLayer).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('admin-raffle-execution-390x844.png') });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(mutations).toEqual([]);
 });
 
 test('/dashboard expose les icônes décoratives sans polluer le nom accessible des liens', async ({ page }) => {

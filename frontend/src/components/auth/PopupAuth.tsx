@@ -20,7 +20,7 @@ export function PopupAuth({
   onActionSecondaire?: () => void;
 }) {
   return (
-    <div className="skuup-auth-popup-backdrop" role="presentation">
+    <div className="skuup-public-modal-backdrop skuup-auth-popup-backdrop" role="presentation">
       <section
         className={`skuup-auth-popup${type === "error" ? " is-error" : ""}`}
         role={type === "error" ? "alertdialog" : "dialog"}
