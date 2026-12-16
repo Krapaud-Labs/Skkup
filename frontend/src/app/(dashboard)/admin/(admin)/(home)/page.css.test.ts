@@ -44,7 +44,7 @@ describe("Admin shared visual foundations", () => {
   it.each([1280, 1440])("keeps Home report and announcement rows readable at %ipx", (width) => {
     expect(width).toBeGreaterThan(900);
     expect(cockpitCss).toContain("height: calc(100dvh - 8rem);");
-    expect(cockpitCss).toContain(".skuup-admin-main-cockpit .skuup-admin-home-list-row {\n    flex: 0 0 2.9rem;\n    min-block-size: 2.9rem;");
+    expect(cockpitCss).toContain(".skuup-admin-main-cockpit .skuup-admin-home-list-row {\n    min-height: var(--dashboard-table-row-min-height);\n    min-block-size: var(--dashboard-table-row-min-height);\n    flex: 0 0 var(--dashboard-table-row-min-height);");
     expect(cockpitCss).toContain(".skuup-admin-home-list {\n    min-height: 0;\n    overflow: auto;");
   });
   it("prevents the entry animation from causing document scroll on the Admin shell", () => {
