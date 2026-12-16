@@ -1850,6 +1850,21 @@ en anglais, elles gardent uniquement leur nom humanisé. Par exemple,
 Les valeurs API et les événements consommés pour la restauration restent
 inchangés.
 
+Le journal Admin présente des changements compréhensibles plutôt que les
+métadonnées JSON internes. Il compare uniquement les instantanés `previous` et
+`current` présents dans l’événement, traduit les noms de champs, statuts et
+dates, et ne montre pas les champs inchangés. Le texte avant/après se déplie
+dans une section dédiée. Les anciens événements sans instantanés n’affichent
+que les faits enregistrés (par exemple titre, statut et état actif d’une
+création); aucune valeur manquante n’est déduite. Le pseudo est affiché quand
+il existe, sinon l’auteur est présenté comme Administrateur.
+Le panneau est intitulé « Activité de l’annonce » en français et
+« Announcement activity » en anglais. Son défilement reste dans la modale;
+sur mobile, les dernières valeurs sont atteignables sans faire défiler la page.
+Les dates absentes restent explicites selon le champ (« Non planifiée » pour le
+début, « Aucune date de fin » pour la fin); un statut historique inconnu est
+présenté comme « Autre statut » sans exposer son code interne.
+
 Les dialogues de création et d’édition restent contenus dans le viewport; le
 panneau du formulaire défile indépendamment et les actions restent visibles en
 pied de dialogue. Le résumé de l’annonce sépare titre, dernière mise à jour et

@@ -1,8 +1,16 @@
 ---
-last_updated: 2026-12-13
+last_updated: 2026-12-16
 ---
 
 # Journal qualité, bugs et risques
+
+### Addendum QJ-021 - journal d’annonces lisible Admin / 2026-12-16
+
+- L’historique Admin transforme les snapshots `previous/current` en différences de titre, message, dates et statut; seuls les champs effectivement différents sont affichés. Les dates et statuts sont localisés. Les messages avant/après sont repliés par défaut pour garder la chronologie compacte.
+- Les événements legacy ou incomplets n’affichent que les valeurs stockées et reconnues. Les métadonnées JSON brutes et les `actorId` internes ne sont plus rendus; le pseudo est conservé s’il existe, sinon l’auteur s’affiche comme Administrateur.
+- Les événements de création ne contenant que titre/statut/actif montrent uniquement ces faits. Les actions de restauration continuent de consommer le même ID d’événement d’archive; aucun endpoint ni contrat backend ne change.
+- Le panneau utilise le titre métier « Activité de l’annonce » / « Announcement activity », et son contenu se défile dans le dialogue, sans défilement de la page sur mobile. Les dates nulles distinguent début non planifié et absence de date de fin; un statut inconnu reçoit un libellé neutre sans exposer son code.
+- Vérification ciblée: tests composant FR/EN pour diffs, dates, statuts, texte replié, création legacy et auteur; E2E Chromium sur fixtures, y compris atteinte du bas du dialogue mobile sans scroll document; build Docker local et rendu sur `localhost:3000` consignés au rapport frontend. Aucun endpoint métier réel ni mutation réelle.
 
 ### Addendum QJ-020 - onglet Historique unique des annonces / 2026-12-16
 

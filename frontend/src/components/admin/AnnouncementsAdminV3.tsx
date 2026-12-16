@@ -30,8 +30,7 @@ const copy = {
   fr: {
     kicker: "Éditorial",
     title: "Annonces",
-    description:
-      "Gérez les annonces renvoyées par l’API et leur traçabilité de publication.",
+    description: "Gérez les annonces et consultez leur historique de publication.",
     newAnnouncement: "Nouvelle annonce",
     library: "Bibliothèque éditoriale",
     published: "Annonces publiées",
@@ -77,11 +76,25 @@ const copy = {
     archive: "Archiver",
     publish: "Publier",
     restore: "Restaurer",
-    traceability: "Traçabilité API",
     publicationHistory: "Historique de publication",
+    announcementActivity: "Activité de l’annonce",
     noEvents: "Aucun événement renvoyé par le contrat.",
-    metadata: "Métadonnées disponibles",
+    changeSummary: "Changements constatés",
+    administrator: "Administrateur",
+    recordedData: "Informations enregistrées",
+    fieldActive: "Publication active",
+    historyStart: "Début de publication",
+    historyEnd: "Fin de publication",
+    activeYes: "Oui",
+    activeNo: "Non",
+    before: "Avant",
+    after: "Après",
+    messageChanged: "Message modifié",
+    expandMessageChange: "Afficher le texte avant et après",
+    expandRecordedMessage: "Afficher le texte enregistré",
     noSchedule: "Non planifiée",
+    noEndDate: "Aucune date de fin",
+    unknownStatus: "Autre statut",
     from: "À partir du",
     until: "Jusqu’au",
     to: "au",
@@ -105,8 +118,7 @@ const copy = {
   en: {
     kicker: "Editorial",
     title: "Announcements",
-    description:
-      "Manage announcements returned by the API and their publication traceability.",
+    description: "Manage announcements and review their publication history.",
     newAnnouncement: "New announcement",
     library: "Editorial library",
     published: "Published announcements",
@@ -152,11 +164,25 @@ const copy = {
     archive: "Archive",
     publish: "Publish",
     restore: "Restore",
-    traceability: "API traceability",
     publicationHistory: "Publication history",
+    announcementActivity: "Announcement activity",
     noEvents: "No event was returned by the contract.",
-    metadata: "Available metadata",
+    changeSummary: "Recorded changes",
+    administrator: "Administrator",
+    recordedData: "Recorded information",
+    fieldActive: "Publication active",
+    historyStart: "Publication starts",
+    historyEnd: "Publication ends",
+    activeYes: "Yes",
+    activeNo: "No",
+    before: "Before",
+    after: "After",
+    messageChanged: "Message changed",
+    expandMessageChange: "Show text before and after",
+    expandRecordedMessage: "Show recorded text",
     noSchedule: "Not scheduled",
+    noEndDate: "No end date",
+    unknownStatus: "Other status",
     from: "From",
     until: "Until",
     to: "to",
@@ -296,6 +322,87 @@ function eventLabel(event: EvenementAnnonceAdmin, langue: "fr" | "en") {
     .toLocaleLowerCase(langue === "fr" ? "fr-FR" : "en-US")
     .replace(/^./, (value) => value.toLocaleUpperCase(langue === "fr" ? "fr-FR" : "en-US"));
   return langue === "fr" ? `Événement : ${actionName.toLocaleLowerCase("fr-FR")}` : actionName;
+}
+
+type HistoryField = "titre" | "texte" | "debutAt" | "finAt" | "status" | "actif";
+type HistoryFact = {
+  field: HistoryField;
+  label: string;
+  value?: string;
+  before?: string;
+  after?: string;
+};
+
+function metadataRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+function historyFieldLabel(field: HistoryField, t: AnnouncementCopy) {
+  return ({
+    titre: t.titleField,
+    texte: t.messageField,
+    debutAt: t.historyStart,
+    finAt: t.historyEnd,
+    status: t.status,
+    actif: t.fieldActive,
+  })[field];
+}
+
+function historyFieldValue(
+  field: HistoryField,
+  value: unknown,
+  langue: "fr" | "en",
+  t: AnnouncementCopy,
+): string | null {
+  if (field === "debutAt" || field === "finAt") {
+    if (value === null) return field === "debutAt" ? t.noSchedule : t.noEndDate;
+    if (typeof value !== "string") return null;
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : formatDate(value, langue, t);
+  }
+  if (field === "status") {
+    if (typeof value !== "string") return null;
+    const labels = langue === "fr"
+      ? { DRAFT: "Brouillon", PUBLISHED: "Publiée", ARCHIVED: "Archivée" }
+      : { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" };
+    return labels[value as keyof typeof labels] ?? t.unknownStatus;
+  }
+  if (field === "actif") {
+    if (typeof value !== "boolean") return null;
+    return value ? t.activeYes : t.activeNo;
+  }
+  return typeof value === "string" ? value : null;
+}
+
+function historyFacts(
+  event: EvenementAnnonceAdmin,
+  langue: "fr" | "en",
+  t: AnnouncementCopy,
+): HistoryFact[] {
+  const metadata = metadataRecord(event.metadata);
+  if (!metadata) return [];
+  const previous = metadataRecord(metadata.previous);
+  const current = metadataRecord(metadata.current);
+  const fields: HistoryField[] = ["titre", "texte", "debutAt", "finAt", "status", "actif"];
+
+  if (previous && current) {
+    return fields.flatMap((field) => {
+      if (!(field in previous) || !(field in current) || Object.is(previous[field], current[field])) return [];
+      const before = historyFieldValue(field, previous[field], langue, t);
+      const after = historyFieldValue(field, current[field], langue, t);
+      if (before === null || after === null) return [];
+      return [{ field, label: historyFieldLabel(field, t), before, after }];
+    });
+  }
+
+  const source = metadataRecord(metadata.changes) ?? current ?? previous ?? metadata;
+  return fields.flatMap((field) => {
+    if (!(field in source)) return [];
+    const value = historyFieldValue(field, source[field], langue, t);
+    if (value === null) return [];
+    return [{ field, label: historyFieldLabel(field, t), value }];
+  });
 }
 
 function latestRestorableArchive(events: EvenementAnnonceAdmin[]) {
@@ -901,29 +1008,66 @@ export function AnnouncementsAdminV3() {
                 className="skuup-admin-timeline"
                 aria-label={t.history}
               >
-                <p className="skuup-kicker">{t.traceability}</p>
+                <p className="skuup-kicker">{t.announcementActivity}</p>
                 <h2>{t.publicationHistory}</h2>
                 {history.length ? (
                   <ol>
-                    {history.map((entry) => (
-                      <li key={entry.id}>
-                        <span
-                          className="skuup-timeline-dot"
-                          aria-hidden="true"
-                        />
-                        <div>
-                          <strong>{eventLabel(entry, langue)}</strong>
-                          <time dateTime={entry.createdAt}>
-                            {formatDate(entry.createdAt, langue, t)}
-                          </time>
-                          <span>{entry.actor?.pseudo || entry.actorId}</span>
-                          <details>
-                            <summary>{t.metadata}</summary>
-                            <pre>{JSON.stringify(entry.metadata, null, 2)}</pre>
-                          </details>
-                        </div>
-                      </li>
-                    ))}
+                    {history.map((entry) => {
+                      const facts = historyFacts(entry, langue, t);
+                      const hasBeforeAfter = facts.some((fact) => fact.before !== undefined);
+                      return (
+                        <li key={entry.id}>
+                          <span
+                            className="skuup-timeline-dot"
+                            aria-hidden="true"
+                          />
+                          <div className="skuup-announcement-history-entry">
+                            <strong>{eventLabel(entry, langue)}</strong>
+                            <time dateTime={entry.createdAt}>
+                              {formatDate(entry.createdAt, langue, t)}
+                            </time>
+                            <span>{entry.actor?.pseudo?.trim() || t.administrator}</span>
+                            {facts.length > 0 && (
+                              <section className="skuup-announcement-history-facts" aria-label={hasBeforeAfter ? t.changeSummary : t.recordedData}>
+                                <span className="skuup-announcement-history-facts-title">
+                                  {hasBeforeAfter ? t.changeSummary : t.recordedData}
+                                </span>
+                                <ul>
+                                  {facts.map((fact) => (
+                                    <li key={fact.field}>
+                                      <strong>{fact.label}</strong>
+                                      {fact.field === "texte" ? (
+                                        <details>
+                                          <summary>{fact.before !== undefined ? t.expandMessageChange : t.expandRecordedMessage}</summary>
+                                          {fact.before !== undefined && (
+                                            <div className="skuup-announcement-history-message">
+                                              <strong>{t.before}</strong>
+                                              <p>{fact.before}</p>
+                                            </div>
+                                          )}
+                                          <div className="skuup-announcement-history-message">
+                                            {fact.before !== undefined && <strong>{t.after}</strong>}
+                                            <p>{fact.after ?? fact.value}</p>
+                                          </div>
+                                        </details>
+                                      ) : fact.before !== undefined ? (
+                                        <span className="skuup-announcement-history-diff">
+                                          <span>{fact.before}</span>
+                                          <span aria-hidden="true">→</span>
+                                          <span>{fact.after}</span>
+                                        </span>
+                                      ) : (
+                                        <span>{fact.value}</span>
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </section>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ol>
                 ) : (
                   <p className="skuup-admin-inline-empty">{t.noEvents}</p>
