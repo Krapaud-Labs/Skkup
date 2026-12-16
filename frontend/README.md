@@ -54,7 +54,14 @@ Les tableaux de données Viewer et Admin partagent les tokens
 `--dashboard-table-*` pour l'espacement des cellules, la densité, les en-têtes,
 les séparateurs et les états de survol/sélection. Les colonnes et actions
 restent propres à chaque domaine; sur mobile, les vues conservent leurs cartes
-ou leur défilement interne accessible.
+ou leur défilement interne accessible. Dans le cockpit Admin, le texte des
+lignes tabulaires utilise les tailles partagées du Viewer et les valeurs
+longues sont tronquées sur une ligne pour maintenir l'alignement des colonnes;
+la donnée complète reste présente dans le DOM. Les règles de taille KPI
+ciblent les classes de valeur dédiées afin d'éviter d'agrandir les textes de
+tableau par une correspondance partielle du nom de classe. Sur desktop, les
+lignes remplies gardent leur hauteur tokenisée même quand le panneau dispose
+d'une grande hauteur; l'espace restant demeure dans le bloc de liste.
 
 Le bloc logo Viewer suit la règle shell réellement calculée sur `/admin`. Ses bornes d’image suivent celles de l’Admin: 12 rem sur desktop, 6 rem entre 561 et 900 px, puis 10 rem à 560 px et moins. Les paramètres Next Image restent communs aux deux espaces.
 

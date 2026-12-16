@@ -127,6 +127,17 @@ communs `--dashboard-table-*` pour la densité, les en-têtes, séparateurs et
 est explicitement définie par le panneau. Le contenu, les colonnes, droits et
 actions restent spécifiques à chaque domaine.
 
+La typographie des lignes de cockpit reprend `--dashboard-type-body` et
+`--dashboard-font-size-body`. Les libellés de cellules restent sur une ligne
+avec ellipsis, afin qu'une valeur longue ne fasse pas grandir une ligne et
+décale les colonnes voisines. Les règles partagées de valeur KPI ciblent les
+classes de valeur explicites, sans sélecteur partiel de nom de classe qui
+pourrait inclure les textes des tableaux. Les mêmes règles s'appliquent aux
+listes de raccourcis tabulaires. À partir de 901 px, chaque ligne remplie garde
+la hauteur partagée de `3.25rem`; la hauteur restante demeure dans la zone de
+liste et ne s'ajoute pas à chaque ligne. Le focus et le défilement interne
+restent inchangés.
+
 | Zone | Colonnes / contenu | Action principale | Permission |
 | --- | --- | --- | --- |
 | Tirages à piloter | titre, statut, date, participants ou valeur contractuelle | ouvrir le cockpit du tirage | `ADMIN`, lecture si le contrat l'autorise |
