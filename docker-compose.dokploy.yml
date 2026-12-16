@@ -37,6 +37,8 @@ services:
       REDIS_URL: "${REDIS_URL:?obligatoire}"
       JWT_SECRET: "${JWT_SECRET:?obligatoire}"
       CORS_ORIGINS: "${CORS_ORIGINS:?obligatoire}"
+      HOSTINGER_MAIL_API_TOKEN: "${HOSTINGER_MAIL_API_TOKEN:-}"
+      HOSTINGER_MAIL_MAILBOX_RESOURCE_ID: "${HOSTINGER_MAIL_MAILBOX_RESOURCE_ID:-}"
       COOKIE_SECURE: "true"
       # Un seul proxy Dokploy est autorisé à fournir l'adresse du client.
       TRUSTED_PROXY_HOPS: "1"

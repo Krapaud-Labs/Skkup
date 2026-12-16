@@ -103,6 +103,10 @@ reprise des e-mails échoués n'est implémenté.
 /api/v1/mailboxes/{mailboxResourceId}/send`, avec jeton Bearer, délai maximal de
 8 secondes, redirections HTTP refusées et erreurs neutralisées. Il est inactif
 si `HOSTINGER_MAIL_API_TOKEN` ou `HOSTINGER_MAIL_MAILBOX_RESOURCE_ID` manque.
+A Dokploy, ces deux variables doivent être ajoutées à l’environnement du service
+Backend. `docker-compose.dokploy.yml` les transmet au conteneur sans valeur par
+défaut; une variable absente reste vide et désactive l’envoi. Les secrets doivent
+être configurés dans l’environnement Dokploy, jamais dans le dépôt ou l’image.
 Aucun SMTP de secours n’existe. Le JSON ne contient ni `from` ni `reply_to` :
 Hostinger impose l’adresse de la mailbox gérée comme From et utilise le nom
 visible fixe `Skkup`. Configurez l’identifiant d’une mailbox existante, déjà

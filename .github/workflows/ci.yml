@@ -333,11 +333,15 @@ jobs:
           export JWT_SECRET=ci-only-jwt-secret
           export CORS_ORIGINS=http://localhost:3000
           export NEXT_PUBLIC_API_URL=http://localhost:3000
+          export HOSTINGER_MAIL_API_TOKEN=ci-only-hostinger-token
+          export HOSTINGER_MAIL_MAILBOX_RESOURCE_ID=ci-only-mailbox-resource
           compose_json="$(docker compose -f docker-compose.dokploy.yml config --format json)"
           printf '%s' "$compose_json" | jq -e '
             ([.services[] | select(.ports != null)] | length == 0) and
             (.networks.data.internal == true) and
-            (.services.backend.environment.COOKIE_SECURE == "true")
+            (.services.backend.environment.COOKIE_SECURE == "true") and
+            (.services.backend.environment.HOSTINGER_MAIL_API_TOKEN == "ci-only-hostinger-token") and
+            (.services.backend.environment.HOSTINGER_MAIL_MAILBOX_RESOURCE_ID == "ci-only-mailbox-resource")
           ' >/dev/null
           local_json="$(docker compose -f docker-compose.yml -f docker-compose.override.yml config --format json)"
           printf '%s' "$local_json" | jq -e '

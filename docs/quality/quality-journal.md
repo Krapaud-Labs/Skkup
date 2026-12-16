@@ -4,6 +4,12 @@ last_updated: 2026-12-16
 
 # Journal qualité, bugs et risques
 
+### Addendum QJ-022 - variables mail du compose Dokploy / 2026-12-16
+
+- Défaut prouvé dans le `docker-compose.dokploy.yml` versionné: le service `backend` ne transmettait pas `HOSTINGER_MAIL_API_TOKEN` ni `HOSTINGER_MAIL_MAILBOX_RESOURCE_ID`, alors que `HostingerMailTransport` en dépend. Les deux variables sont maintenant interpolées de façon optionnelle vers le conteneur backend, sans aucune valeur secrète dans le dépôt. Le contrôle CI utilise des placeholders et vérifie leur présence dans la configuration Compose résolue avec `jq`.
+- La configuration réelle de l’application Dokploy et la présence des secrets au runtime n’ont pas été inspectées; il n’est donc pas prouvé qu’elles manquent actuellement en production. L’accès Docker local est bloqué par les permissions sur `~/.docker/run/docker.sock`. Aucun secret n’a été lu, aucun paramètre Dokploy/production modifié et aucun e-mail réel envoyé.
+- La correction ne configure pas les secrets: Dokploy doit contenir ces deux variables dans l’environnement du service Backend pour permettre l’envoi. Si elles sont absentes ou vides, le transport reste inactif comme prévu.
+
 ### Addendum QJ-021 - journal d’annonces lisible Admin / 2026-12-16
 
 - L’historique Admin transforme les snapshots `previous/current` en différences de titre, message, dates et statut; seuls les champs effectivement différents sont affichés. Les dates et statuts sont localisés. Les messages avant/après sont repliés par défaut pour garder la chronologie compacte.
