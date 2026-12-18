@@ -638,8 +638,10 @@ session est conservé après la création.
 Le contrat complet est décrit dans `docs/04-api-contract.md`.
 
 Les parcours email sont accessibles sur `/verifier-email` et
-`/reinitialiser-mot-de-passe`; le formulaire `/connexion` ouvre la demande de
-lien de récupération dans une modale sans changer d’URL. La route
+`/reinitialiser-mot-de-passe`; l'ouverture du lien de réinitialisation capture
+le fragment avant de le retirer de l’URL, puis redirige vers `/connexion` et
+ouvre la modale de nouveau mot de passe. Le formulaire `/connexion` ouvre aussi
+la demande de lien de récupération dans une modale sans changer d’URL. La route
 `/mot-de-passe-oublie` sert toujours le parcours complet en accès direct. Les
 pages utilisent les endpoints existants `POST /auth/email-verification/confirm`,
 `POST /auth/email-verification/resend`, `POST /auth/password-reset/request`

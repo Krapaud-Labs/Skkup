@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ParcoursEmailPublic } from "@/components/auth/ParcoursEmailPublic";
+import { RedirectionConnexion } from "./redirection-connexion";
 
 export const metadata: Metadata = {
   title: "Nouveau mot de passe | Skkup",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function PageReinitialiserMotDePasse() {
-  return <ParcoursEmailPublic mode="reinitialiser-mot-de-passe" />;
+  return <RedirectionConnexion />;
 }
