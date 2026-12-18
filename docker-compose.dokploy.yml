@@ -37,7 +37,7 @@ services:
       REDIS_URL: "${REDIS_URL:?obligatoire}"
       JWT_SECRET: "${JWT_SECRET:?obligatoire}"
       CORS_ORIGINS: "${CORS_ORIGINS:?obligatoire}"
-      FRONTEND_PUBLIC_URL: "${FRONTEND_PUBLIC_URL:?obligatoire}"
+      FRONTEND_PUBLIC_URL: "${FRONTEND_PUBLIC_URL:-https://skkup.fr}"
       HOSTINGER_MAIL_API_TOKEN: "${HOSTINGER_MAIL_API_TOKEN:-}"
       HOSTINGER_MAIL_MAILBOX_RESOURCE_ID: "${HOSTINGER_MAIL_MAILBOX_RESOURCE_ID:-}"
       COOKIE_SECURE: "true"

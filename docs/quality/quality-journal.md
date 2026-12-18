@@ -1,8 +1,14 @@
 ---
-last_updated: 2026-12-16
+last_updated: 2026-12-18
 ---
 
 # Journal qualité, bugs et risques
+
+### Addendum QJ-023 - défaut d’origine publique du Compose Dokploy / 2026-12-18
+
+- Le dernier déploiement de `9079dc79` échouait avant le démarrage des services, car `FRONTEND_PUBLIC_URL` était obligatoire dans le Compose Dokploy mais absente de l’environnement Dokploy. Cette variable fournit l’origine utilisée pour les liens de récupération de compte.
+- `docker-compose.dokploy.yml` utilise maintenant `https://skkup.fr` comme défaut et respecte toujours une valeur explicitement fournie. Cela évite de remplacer ou d’exposer le bloc d’environnement masqué dans Dokploy; aucun secret ni variable Dokploy n’a été modifié.
+- Vérification de configuration ciblée, CI, déploiement de production et santé runtime restent à établir avant de conclure que les e-mails de récupération sont rétablis. Aucun e-mail réel n’a été envoyé par l’agent.
 
 ### Addendum QJ-022 - variables mail du compose Dokploy / 2026-12-16
 
