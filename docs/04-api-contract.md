@@ -587,9 +587,11 @@ et aucun message réel n’a été envoyé.
 - Le backend génère un lien vers
   `${FRONTEND_PUBLIC_URL}/reinitialiser-mot-de-passe#token=<jeton>`. Le fragment
   est transmis au navigateur dans le lien; le backend ne purge pas ce fragment
-  côté client. Le frontend doit le lire puis le retirer de l'URL avant tout
-  chargement de ressource tierce ou d'outil analytique. Cette protection
-  frontend n'est pas attestée par l'implémentation backend.
+  côté client. Le bootstrap frontend le capture puis retire le fragment avant
+  l'hydratation et tout chargement de ressource tierce ou d'outil analytique.
+  La route redirige ensuite vers `/connexion`, où le formulaire de nouveau mot
+  de passe s'ouvre dans une modale et consomme le jeton via l'endpoint de
+  confirmation existant.
   Le formulaire envoie ensuite
   `POST /auth/password-reset/confirm` avec `{ token, nouveauMotDePasse }`. La
   confirmation consomme le jeton et change le hash du mot de passe dans une

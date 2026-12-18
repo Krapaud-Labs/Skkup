@@ -37,7 +37,7 @@ function contraintesMotDePasse(value: string) {
   return value.length >= 12 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /\d/.test(value) && /[^A-Za-z0-9]/.test(value);
 }
 
-export function ParcoursEmailPublic({ mode, presentation = "page", onReturnToLogin, initialEmailSent, onEmailSentChange }: { mode: ModeParcours; presentation?: "page" | "dialog"; onReturnToLogin?: () => void; initialEmailSent?: boolean; onEmailSentChange?: (emailSent: boolean) => void }) {
+export function ParcoursEmailPublic({ mode, presentation = "page", onReturnToLogin, initialEmailSent, onEmailSentChange, initialToken, onResetComplete }: { mode: ModeParcours; presentation?: "page" | "dialog"; onReturnToLogin?: () => void; initialEmailSent?: boolean; onEmailSentChange?: (emailSent: boolean) => void; initialToken?: string; onResetComplete?: () => void }) {
   const { langue } = useLanguage();
   const t = textes[langue];
   const routeur = useRouter();
@@ -55,7 +55,9 @@ export function ParcoursEmailPublic({ mode, presentation = "page", onReturnToLog
 
   useEffect(() => {
     if (mode !== "reinitialiser-mot-de-passe" && mode !== "verifier-email" && mode !== "confirmer-changement-email") return;
-    const valeur = consommerJetonEmail();
+    const valeur = mode === "reinitialiser-mot-de-passe" && initialToken !== undefined
+      ? initialToken
+      : consommerJetonEmail();
     queueMicrotask(() => {
       setToken(valeur);
       setPret(true);
@@ -117,7 +119,7 @@ export function ParcoursEmailPublic({ mode, presentation = "page", onReturnToLog
         setPopup({ titre: t.resetSentTitle, message: t.genericReset, erreur: false });
       } else if (mode === "reinitialiser-mot-de-passe") {
         await confirmerReinitialisationMotDePasse({ token, nouveauMotDePasse: motDePasse });
-        setPopup({ titre: t.successTitle, message: t.resetDone, erreur: false, action: () => routeur.push("/connexion") });
+        setPopup({ titre: t.successTitle, message: t.resetDone, erreur: false, action: () => { onResetComplete?.(); routeur.push("/connexion"); } });
       } else if (mode === "contact") {
         await envoyerMessageContact({ name: nom, email, subject: sujet, message });
         setNom(""); setEmail(""); setSujet(""); setMessage("");
@@ -126,10 +128,12 @@ export function ParcoursEmailPublic({ mode, presentation = "page", onReturnToLog
     } catch (exception) {
       const failure = mode === "contact" ? t.contactFailure : t.genericFailure;
       const apiStatus = exception instanceof ErreurApi ? exception.statut : 0;
-      const messageErreur = mode === "contact" && apiStatus === 400
-        ? (langue === "en" ? "Check the form fields and try again." : "Vérifie les champs du formulaire et réessaie.")
-        : failure;
-      setPopup({ titre: t.errorTitle, message: messageErreur, erreur: true });
+      const messageErreur = mode === "reinitialiser-mot-de-passe" && (apiStatus === 400 || apiStatus === 404)
+        ? t.invalidLink
+        : mode === "contact" && apiStatus === 400
+          ? (langue === "en" ? "Check the form fields and try again." : "Vérifie les champs du formulaire et réessaie.")
+          : failure;
+      setPopup({ titre: t.errorTitle, message: messageErreur, erreur: true, action: mode === "reinitialiser-mot-de-passe" && (apiStatus === 400 || apiStatus === 404) ? onResetComplete : undefined });
     } finally {
       setEnCours(false);
     }

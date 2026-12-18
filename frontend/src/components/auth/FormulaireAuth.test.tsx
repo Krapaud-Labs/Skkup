@@ -19,12 +19,14 @@ vi.mock("@/lib/auth", () => ({
   connexion: vi.fn(),
   inscription: vi.fn(),
   renvoyerVerificationEmail: vi.fn(),
+  confirmerReinitialisationMotDePasse: vi.fn(),
 }));
 
-const { connexion, inscription, renvoyerVerificationEmail } = await import("@/lib/auth");
+const { connexion, inscription, renvoyerVerificationEmail, confirmerReinitialisationMotDePasse } = await import("@/lib/auth");
 
 beforeEach(() => {
   vi.clearAllMocks();
+  delete (window as Window & { __SKKUP_EMAIL_LIFECYCLE_TOKEN__?: string }).__SKKUP_EMAIL_LIFECYCLE_TOKEN__;
 });
 
 async function accepterLeReglement(utilisateur: ReturnType<typeof userEvent.setup>) {
@@ -63,6 +65,54 @@ describe("mode connexion", () => {
     await utilisateur.click(screen.getByRole("link", { name: "Retour à la connexion" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Mot de passe oublié" })).toBeNull());
     expect(document.activeElement).toBe(trigger);
+  });
+
+  test("ouvre la modale de nouveau mot de passe depuis le jeton du lien et confirme le parcours nominal", async () => {
+    (window as Window & { __SKKUP_EMAIL_LIFECYCLE_TOKEN__?: string }).__SKKUP_EMAIL_LIFECYCLE_TOKEN__ = "fixture-reset-token";
+    vi.mocked(confirmerReinitialisationMotDePasse).mockResolvedValue(undefined);
+    render(<FormulaireAuth mode="connexion" />);
+
+    expect(await screen.findByRole("dialog", { name: "Choisir un nouveau mot de passe" })).toBeTruthy();
+    expect(await screen.findByLabelText("Nouveau mot de passe")).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Nouveau mot de passe"), "SecurePassword123!");
+    await userEvent.type(screen.getByLabelText("Confirmer le mot de passe"), "SecurePassword123!");
+    await userEvent.click(screen.getByRole("button", { name: "Continuer" }));
+
+    expect(await screen.findByText("Le mot de passe a été modifié. Les sessions précédentes ont été révoquées.")).toBeTruthy();
+    expect(confirmerReinitialisationMotDePasse).toHaveBeenCalledTimes(1);
+    expect((window as Window & { __SKKUP_EMAIL_LIFECYCLE_TOKEN__?: string }).__SKKUP_EMAIL_LIFECYCLE_TOKEN__).toBeUndefined();
+  });
+
+  test("conserve le jeton en mémoire et permet de rouvrir le parcours après fermeture", async () => {
+    (window as Window & { __SKKUP_EMAIL_LIFECYCLE_TOKEN__?: string }).__SKKUP_EMAIL_LIFECYCLE_TOKEN__ = "fixture-reopen-token";
+    vi.mocked(confirmerReinitialisationMotDePasse).mockResolvedValue(undefined);
+    render(<FormulaireAuth mode="connexion" />);
+
+    expect(await screen.findByRole("dialog", { name: "Choisir un nouveau mot de passe" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Choisir un nouveau mot de passe" })).toBeNull());
+
+    await userEvent.click(screen.getByRole("button", { name: "Rouvrir la réinitialisation" }));
+    expect(await screen.findByRole("dialog", { name: "Choisir un nouveau mot de passe" })).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Nouveau mot de passe"), "SecurePassword123!");
+    await userEvent.type(screen.getByLabelText("Confirmer le mot de passe"), "SecurePassword123!");
+    await userEvent.click(screen.getByRole("button", { name: "Continuer" }));
+
+    expect(await screen.findByText("Le mot de passe a été modifié. Les sessions précédentes ont été révoquées.")).toBeTruthy();
+    expect(confirmerReinitialisationMotDePasse).toHaveBeenCalledTimes(1);
+  });
+
+  test("la modale affiche l’état de lien expiré sans soumettre de nouveau mot de passe", async () => {
+    (window as Window & { __SKKUP_EMAIL_LIFECYCLE_TOKEN__?: string }).__SKKUP_EMAIL_LIFECYCLE_TOKEN__ = "fixture-expired-token";
+    vi.mocked(confirmerReinitialisationMotDePasse).mockRejectedValue(new ErreurApi("Jeton expiré.", 400));
+    render(<FormulaireAuth mode="connexion" />);
+
+    expect(await screen.findByRole("dialog", { name: "Choisir un nouveau mot de passe" })).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Nouveau mot de passe"), "SecurePassword123!");
+    await userEvent.type(screen.getByLabelText("Confirmer le mot de passe"), "SecurePassword123!");
+    await userEvent.click(screen.getByRole("button", { name: "Continuer" }));
+    expect(await screen.findByText("Le lien est invalide ou a expiré. Demande un nouveau lien.")).toBeTruthy();
+    expect(confirmerReinitialisationMotDePasse).toHaveBeenCalledTimes(1);
   });
 
   test.each([
@@ -350,5 +400,35 @@ describe("mode inscription", () => {
     await accepterLeReglementAnglais(utilisateur);
     expect((await screen.findAllByText(/At least 12 characters/)).length).toBeGreaterThan(0);
     expect(await screen.findByText(/One symbol/)).toBeDefined();
+  });
+
+  test("localise la modale de réinitialisation en anglais", async () => {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      value: { getItem: () => "en", setItem: () => undefined },
+    });
+    (window as Window & { __SKKUP_EMAIL_LIFECYCLE_TOKEN__?: string }).__SKKUP_EMAIL_LIFECYCLE_TOKEN__ = "fixture-reset-token";
+    render(<LanguageProvider><FormulaireAuth mode="connexion" /></LanguageProvider>);
+
+    expect(await screen.findByRole("dialog", { name: "Choose a new password" })).toBeTruthy();
+    expect(await screen.findByLabelText("New password")).toBeTruthy();
+  });
+
+  test("localise en anglais un jeton de réinitialisation expiré retourné en 404", async () => {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      value: { getItem: () => "en", setItem: () => undefined },
+    });
+    (window as Window & { __SKKUP_EMAIL_LIFECYCLE_TOKEN__?: string }).__SKKUP_EMAIL_LIFECYCLE_TOKEN__ = "fixture-not-found-token";
+    vi.mocked(confirmerReinitialisationMotDePasse).mockRejectedValue(new ErreurApi("Not found.", 404));
+    render(<LanguageProvider><FormulaireAuth mode="connexion" /></LanguageProvider>);
+
+    expect(await screen.findByRole("dialog", { name: "Choose a new password" })).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("New password"), "SecurePassword123!");
+    await userEvent.type(screen.getByLabelText("Confirm password"), "SecurePassword123!");
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByText("This link is invalid or has expired. Request a new link.")).toBeTruthy();
+    expect(confirmerReinitialisationMotDePasse).toHaveBeenCalledTimes(1);
   });
 });

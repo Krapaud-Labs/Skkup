@@ -13,6 +13,7 @@ import { ReglementVitrineDocument } from "@/components/legal/ReglementVitrineMod
 import { PopupAuth } from "@/components/auth/PopupAuth";
 import { ParcoursEmailPublic } from "@/components/auth/ParcoursEmailPublic";
 import { PublicRouteModal } from "@/components/navigation/PublicRouteModal";
+import { consommerJetonEmail } from "@/components/auth/email-token-bootstrap";
 
 /**
  * Formulaire partagé entre la connexion et l'inscription : les deux pages
@@ -60,6 +61,8 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [recuperationOuverte, setRecuperationOuverte] = useState(false);
+  const [reinitialisationOuverte, setReinitialisationOuverte] = useState(false);
+  const [jetonReinitialisation, setJetonReinitialisation] = useState<string | null>(null);
   const [verificationOuverte, setVerificationOuverte] = useState(false);
   const [inscriptionTerminee, setInscriptionTerminee] = useState(false);
   const [emailVerificationSent, setEmailVerificationSent] = useState(false);
@@ -75,6 +78,21 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previousOverflow; };
   }, [mode, reglementAccepte]);
+
+  useEffect(() => {
+    if (mode !== "connexion") return;
+    const jeton = consommerJetonEmail();
+    if (!jeton) return;
+    queueMicrotask(() => {
+      setJetonReinitialisation(jeton);
+      setReinitialisationOuverte(true);
+    });
+  }, [mode]);
+
+  const terminerReinitialisation = useCallback(() => {
+    setJetonReinitialisation(null);
+    setReinitialisationOuverte(false);
+  }, []);
 
   const reglesMotDePasse = [motDePasse.length >= 12, /[A-Z]/.test(motDePasse), /[a-z]/.test(motDePasse), /\d/.test(motDePasse), /[^A-Za-z0-9]/.test(motDePasse)];
   const motDePasseValide = reglesMotDePasse.every(Boolean);
@@ -304,9 +322,19 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
       </p>
       </>}
     </CarteGlow>
+    {mode === "connexion" && jetonReinitialisation && !reinitialisationOuverte && (
+      <button type="button" className="mx-auto mt-4 text-sm font-semibold text-accent-cta hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-fuchsia-300 focus-visible:outline-offset-2" onClick={() => setReinitialisationOuverte(true)}>
+        {estAnglais ? "Reopen password reset" : "Rouvrir la réinitialisation"}
+      </button>
+    )}
     {mode === "connexion" && recuperationOuverte && (
       <PublicRouteModal title={estAnglais ? "Forgot password" : "Mot de passe oublié"} size="compact" onClose={fermerRecuperation}>
         <ParcoursEmailPublic mode="mot-de-passe-oublie" presentation="dialog" onReturnToLogin={fermerRecuperation} />
+      </PublicRouteModal>
+    )}
+    {mode === "connexion" && reinitialisationOuverte && (
+      <PublicRouteModal title={estAnglais ? "Choose a new password" : "Choisir un nouveau mot de passe"} size="compact" onClose={() => setReinitialisationOuverte(false)}>
+        <ParcoursEmailPublic mode="reinitialiser-mot-de-passe" presentation="dialog" initialToken={jetonReinitialisation ?? ""} onResetComplete={terminerReinitialisation} onReturnToLogin={() => setReinitialisationOuverte(false)} />
       </PublicRouteModal>
     )}
     {mode === "inscription" && verificationOuverte && (
