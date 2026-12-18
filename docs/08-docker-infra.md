@@ -67,6 +67,12 @@ valeurs de production minimales sont :
 - `CORS_ORIGINS=https://<domaine-frontend>` ;
 - `NEXT_PUBLIC_API_URL=https://<domaine-api>`.
 
+Le service `backend` reçoit aussi `FRONTEND_PUBLIC_URL`, utilisée pour les
+liens de récupération de compte. Le fichier `docker-compose.dokploy.yml`
+utilise `https://skkup.fr` par défaut si cette variable manque; une valeur
+explicite dans l’environnement Dokploy la remplace, notamment pour un
+environnement servi sous un autre domaine.
+
 Dans l'onglet Domains, ajouter séparément :
 
 - le domaine public au service `frontend`, port interne `3000` ;
