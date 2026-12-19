@@ -8,7 +8,6 @@ import {
   demanderChangementEmail,
   demanderReinitialisationMotDePasse,
   deconnexion,
-  envoyerMessageContact,
   fetchAuthentifie,
   inscription,
   renvoyerVerificationEmail,
@@ -175,15 +174,6 @@ describe("parcours e-mail public", () => {
     expect(options.credentials).toBe("include");
   });
 
-  test("envoie le formulaire de contact sans demander de destinataire", async () => {
-    fetchSimule.mockResolvedValue(reponseJson({ accepte: true }, 202));
-
-    await envoyerMessageContact({ name: "Lyra", email: "lyra@example.com", subject: "Question", message: "Bonjour" });
-
-    const [url, options] = fetchSimule.mock.calls[0];
-    expect(url).toContain("/contact");
-    expect(JSON.parse(options.body)).toEqual({ name: "Lyra", email: "lyra@example.com", subject: "Question", message: "Bonjour" });
-  });
 });
 
 describe("changement d'adresse e-mail authentifié", () => {

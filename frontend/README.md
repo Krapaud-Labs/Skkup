@@ -35,6 +35,10 @@ donc en français jusqu'à la mise en place d'une architecture URL localisée.
 La validation Search Console, les métriques de performance réelles et la
 soumission externe restent hors du contrôle du build.
 
+Le lien Contact du pied de page ouvre directement le client de messagerie avec
+`contact@skkup.fr` comme destinataire. Le site ne propose plus de page ni de
+formulaire Contact.
+
 Depuis `/connexion`, « Mot de passe oublié » s’ouvre en place dans une modale
 accessible: l’URL reste `/connexion`, et la page de récupération n’est pas
 rendue en parallèle. La route `/mot-de-passe-oublie` reste accessible

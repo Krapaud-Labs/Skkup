@@ -68,13 +68,6 @@ export interface ConfirmationReinitialisationMotDePasse {
   nouveauMotDePasse: string;
 }
 
-export interface MessageContact {
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-}
-
 // ─── Requêtes authentifiées ──────────────────────────────────────────────────
 
 /**
@@ -208,14 +201,5 @@ export function confirmerAdresseEmail(token: string): Promise<void> {
 export function renvoyerVerificationEmail(): Promise<ReponseRenvoiVerificationEmail> {
   return fetchAuthentifie<ReponseRenvoiVerificationEmail>("/auth/email-verification/resend", {
     method: "POST",
-  });
-}
-
-/** Envoie une demande de contact à la destination configurée côté serveur. */
-export function envoyerMessageContact(donnees: MessageContact): Promise<void> {
-  return requeteApi<void>("/contact", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(donnees),
   });
 }
