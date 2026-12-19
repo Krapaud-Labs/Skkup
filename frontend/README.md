@@ -219,7 +219,13 @@ La Boutique Viewer est disponible dans `/dashboard/boutique`; elle affiche le
 solde de points dans l’en-tête du catalogue, le catalogue paginé, les limites
 d’achat et l’historique. Le catalogue et le panneau de consultation partagent
 l’espace vertical libéré par la rangée KPI supprimée et conservent leur défilement
-interne et leur pagination. L’achat demande
+interne et leur pagination. Sur desktop, le catalogue occupe la colonne gauche;
+consultation et historique sont empilés à droite avec une largeur commune. Le
+montant du solde reste visible dans un bloc compact sans libellé visible. Sur mobile,
+la page reste confinée au viewport et le catalogue, le détail et l’historique gardent
+leurs zones de défilement internes. À 480px et moins, le détail compacte l’image à côté
+du titre et du prix, garde le bouton d’achat visible et masque la description. Les
+notifications restent superposées sans redimensionner la page. L’achat demande
 confirmation et utilise une clé d’idempotence; un code attribué est récupéré
 uniquement à la demande depuis l’endpoint propriétaire et reste en mémoire de
 la page, sans stockage persistant. Le focus reste contenu dans la confirmation,

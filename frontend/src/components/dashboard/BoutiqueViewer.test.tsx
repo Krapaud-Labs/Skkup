@@ -49,7 +49,7 @@ test("garde le titre du refus de profil en colonne sans modifier le titre Boutiq
 
 test("remplit la hauteur desktop et réserve les surfaces aux panneaux du catalogue et du détail", () => {
   const desktopRules = boutiqueCss.split("@media (min-width: 901px)")[1]?.split("@media")[0] ?? "";
-  expect(desktopRules).toContain("grid-template-rows: minmax(0, 1.7fr) minmax(0, 1fr)");
+  expect(desktopRules).toContain("grid-template-rows: minmax(0, 1fr) minmax(0, .62fr)");
   expect(desktopRules).toContain("align-content: stretch;");
   expect(boutiqueCss).not.toContain("27.5rem 16.25rem");
   expect(boutiqueCss).toContain(".skuup-secondary-shop > .skuup-shop-workspace {\n  border: 0;\n  border-radius: 0;\n  background: none;\n  background-image: none;\n  box-shadow: none;");
@@ -65,9 +65,19 @@ test("place le solde à droite du titre du catalogue sans déplacer son contenu"
 
   expect(heading?.contains(balance)).toBe(true);
   expect(balance.textContent).toContain("500");
+  expect(balance.textContent).not.toContain("Solde de points");
   expect(container.querySelector(".skuup-shop-catalog > .skuup-shop-catalog-content")).not.toBeNull();
   expect(boutiqueCss).toContain("grid-template-columns: minmax(0, 1fr) auto;");
   expect(boutiqueCss).toContain(".skuup-secondary-shop .skuup-shop-catalog-content { min-block-size: 0; overflow: auto; }");
+});
+
+test("place détail et historique en colonne droite, le catalogue occupe la gauche et le solde est compact", () => {
+  const desktopRules = boutiqueCss.split("@media (min-width: 901px)")[1]?.split("@media")[0] ?? "";
+  expect(desktopRules).toContain("grid-column: 1 / -1; grid-row: 1 / -1");
+  expect(desktopRules).toContain(".skuup-shop-detail { grid-column: 2; grid-row: 1; }");
+  expect(desktopRules).toContain(".skuup-shop-history { grid-column: 2; grid-row: 2; }");
+  expect(boutiqueCss).toContain("grid-template-columns: minmax(0, 1.6fr) minmax(19rem, .8fr)");
+  expect(boutiqueCss).toContain(".skuup-secondary-shop .skuup-shop-catalog-balance {\n  min-block-size: 0;\n  gap: .45rem;\n  padding: 0;");
 });
 
 test("garde la pagination dans le scroll catalogue et le CTA détail hors du contenu défilant", async () => {
@@ -99,16 +109,16 @@ test("garde la pagination dans le scroll catalogue et le CTA détail hors du con
   expect(detailViewport?.contains(exchange)).toBe(false);
 });
 
-test("empile detail et historique dans le flux mobile sans couper la page", () => {
+test("confine le layout mobile au viewport avec scrolls internes", () => {
   const mobileRules = boutiqueCss.split("@media (max-width: 900px)")[1];
-  expect(mobileRules).toContain(".skuup-premium-dashboard-content:has(.skuup-secondary-shop) > .skuup-dashboard-page { display: block; block-size: auto;");
+  expect(mobileRules).toContain(".skuup-premium-dashboard-content:has(.skuup-secondary-shop) > .skuup-dashboard-page { display: grid; block-size: 100%;");
   expect(mobileRules).toContain(".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-secondary-shop {\n    display: flex;");
   expect(mobileRules).toContain(".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-secondary-shop > .skuup-shop-workspace {\n    display: grid;");
-  expect(mobileRules).toContain("grid-template-rows: auto auto;");
-  expect(mobileRules).toContain("min-block-size: auto;");
-  expect(mobileRules).toContain("min-block-size: 24rem;");
+  expect(mobileRules).toContain("grid-template-rows: minmax(0, 1fr) minmax(0, .7fr);");
+  expect(mobileRules).toContain("min-block-size: 0;");
+  expect(mobileRules).toContain("overflow: hidden;");
   expect(mobileRules).not.toMatch(/\n\s*block-size:\s*0;/);
-  expect(mobileRules).toContain(".skuup-secondary-shop .skuup-shop-history { min-block-size: 17rem; flex: 0 0 auto;");
+  expect(mobileRules).toContain(".skuup-shop-history { min-block-size: 0; flex: 1 1 0; overflow: hidden;");
 });
 
 test("fait revenir titre, date, coût, statut et action sur une colonne à 320px", () => {
