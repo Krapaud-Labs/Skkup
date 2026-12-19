@@ -111,25 +111,24 @@ Le Compose de production exige aussi `FRONTEND_PUBLIC_URL=https://skkup.fr` pour
 construire les liens de récupération et de vérification. Si cette variable est
 absente ou invalide, le traitement du mot de passe oublié abandonne la demande
 avant l’appel Hostinger, tout en conservant sa réponse HTTP neutre.
-Aucun SMTP de secours n’existe. Le JSON ne contient ni `from` ni `reply_to` :
-Hostinger impose l’adresse de la mailbox gérée comme From et utilise le nom
-visible fixe `Skkup`. Configurez l’identifiant d’une mailbox existante, déjà
-autorisée pour le jeton; ne créez pas de mailbox pour cette intégration. Le nom
-d’expéditeur ne transforme pas le From en alias.
+Aucun SMTP de secours n’existe. La requête Hostinger utilise `display_name`
+avec la valeur fixe `Skkup`, mais ne contient ni `from` ni `reply_to`. L’adresse
+expéditeur est donc celle de la mailbox dont l’identifiant est configuré dans
+`HOSTINGER_MAIL_MAILBOX_RESOURCE_ID`. Pour obtenir exactement
+`Skkup <no-reply@skkup.fr>`, cette intégration doit cibler une mailbox dont
+l’adresse est `no-reply@skkup.fr`; un alias ne suffit pas. Le contrat Mail API
+ne propose pas de champ permettant de remplacer l’adresse de la mailbox. Les
+alias peuvent être sélectionnés dans Hostinger Webmail, mais Hostinger ne
+documente pas leur envoi depuis une application externe. Le jeton utilisé doit
+être autorisé pour la mailbox ciblée. Références : [Mail API Hostinger](https://docs.hostinger.com/emails/mail-api.md), [modèle de requête officiel](https://github.com/hostinger/mail-api-typescript-sdk/blob/main/docs/V1SendRequest.md) et [envoi depuis un alias dans Hostinger Webmail](https://www.hostinger.com/support/how-to-send-emails-from-an-email-alias-using-hostinger-mail-web-app/).
 
-L’alias `no-reply@skkup.fr` reste destiné aux automatisations lorsque la
-plateforme l’autorise, mais l’API Hostinger documentée ne permet pas de le
-choisir; avec ce transport, l’adresse principale de la mailbox apparaît comme
-expéditeur selon l’autorisation du propriétaire. `contact@skkup.fr` est le
-destinataire fixe du formulaire; l’adresse du visiteur est incluse dans le
-contenu et n’est pas utilisée en Reply-To, champ absent du contrat Mail API.
-La réponse Hostinger `204` signifie seulement « accepté pour distribution »;
-elle ne confirme pas la remise finale au destinataire. Le code courant ne
-contient ni outbox transactionnelle. Le parrainage est associé à l'inscription
-par code, sans bonus ni crédit de points. Le token Mail API `skkup-local-dev` a été créé pour la mailbox
-autorisée, mais `GET /api/v1/me` a répondu HTTP 403; le `resourceId` n’est pas
-confirmé. Le runtime mail n’a pas été vérifié et aucun e-mail réel n’a été
-envoyé. Les limites de débit utilisent le stockage mémoire NestJS par processus:
+`contact@skkup.fr` est le destinataire fixe du formulaire; l’adresse du visiteur
+est incluse dans le contenu et n’est pas utilisée en Reply-To, champ absent du
+contrat Mail API. La réponse Hostinger `204` signifie seulement « accepté pour
+distribution »; elle ne confirme pas la remise finale au destinataire. Le code
+courant ne contient pas d’outbox transactionnelle. Le parrainage est associé à
+l'inscription par code, sans bonus ni crédit de points. Les limites de débit
+utilisent le stockage mémoire NestJS par processus:
 les compteurs repartent à zéro au redémarrage et ne sont pas partagés entre
 instances. La valeur runtime de `TRUSTED_PROXY_HOPS` n’a pas été vérifiée.
 
