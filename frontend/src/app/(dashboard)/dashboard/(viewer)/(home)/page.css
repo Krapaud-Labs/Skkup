@@ -49,7 +49,7 @@
 @media (min-width: 901px) and (max-width: 1599px) {
   .skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-list {
     block-size: 6.5rem;
-    transform: translateY(-.2rem);
+    transform: none;
   }
 
   .skuup-viewer-dashboard-home .skuup-button.skuup-viewer-v3-scratch-action {
@@ -131,7 +131,6 @@
 /* The upcoming draw shares the compact dashboard row, so keep its shell gap and inset explicit. */
 .skuup-viewer-dashboard-home .skuup-viewer-v3-draws-panel {
   --dashboard-panel-content-gap: .35rem;
-  --dashboard-panel-padding: .8rem;
 }
 
 
@@ -202,7 +201,9 @@
   gap: 0;
   inline-size: min(78%, 42rem);
   block-size: 9rem;
-  transform: translateY(-.65rem);
+  box-sizing: content-box;
+  padding-block: 1rem;
+  transform: none;
   overflow: visible;
 }
 
@@ -223,7 +224,7 @@
 .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="side"],
 .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="left"] { z-index: 1; transform: rotate(-8deg) scale(.92); opacity: .92; }
 .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="right"] { z-index: 1; transform: rotate(8deg) scale(.92); opacity: .92; }
-.skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="center"] { z-index: 2; transform: translateY(-.25rem) scale(1); }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="center"] { z-index: 2; transform: scale(1); }
 .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="single"] { z-index: 2; transform: scale(1); }
 .skuup-viewer-dashboard-home .skuup-button.skuup-viewer-v3-scratch-action { justify-self: center; inline-size: min(20rem, 100%); min-block-size: 3rem; margin-block-start: .8rem; font-size: 1rem;}
 .skuup-viewer-dashboard-home .skuup-viewer-v3-scratch-action:disabled { cursor: not-allowed; opacity: .58; }
@@ -380,9 +381,9 @@
   }
 
   .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="side"],
-  .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="left"] { transform: translateY(-.8rem) rotate(-8deg) scale(.92); }
-  .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="right"] { transform: translateY(-.8rem) rotate(8deg) scale(.92); }
-  .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="center"] { transform: translateY(-1rem) scale(1); }
+  .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="left"] { transform: rotate(-8deg) scale(.92); }
+  .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="right"] { transform: rotate(8deg) scale(.92); }
+  .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item[data-card-index="center"] { transform: scale(1); }
   .skuup-viewer-dashboard-home .skuup-button.skuup-viewer-v3-scratch-action { margin-block-start: .8rem;}
 }
 
