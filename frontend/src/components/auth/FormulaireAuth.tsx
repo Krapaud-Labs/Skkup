@@ -333,7 +333,7 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
       </PublicRouteModal>
     )}
     {mode === "connexion" && reinitialisationOuverte && (
-      <PublicRouteModal title={estAnglais ? "Choose a new password" : "Choisir un nouveau mot de passe"} size="compact" onClose={() => setReinitialisationOuverte(false)}>
+      <PublicRouteModal title={estAnglais ? "Choose a new password" : "Choisir un nouveau mot de passe"} size="compact" className="skuup-password-reset-dialog" onClose={() => setReinitialisationOuverte(false)}>
         <ParcoursEmailPublic mode="reinitialiser-mot-de-passe" presentation="dialog" initialToken={jetonReinitialisation ?? ""} onResetComplete={terminerReinitialisation} onReturnToLogin={() => setReinitialisationOuverte(false)} />
       </PublicRouteModal>
     )}

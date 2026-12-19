@@ -59,6 +59,13 @@ test("utilise le callback de fermeture local quand il est fourni", () => {
   expect(back).not.toHaveBeenCalled();
 });
 
+test("ajoute une classe de présentation dédiée sans remplacer la frame partagée", () => {
+  render(<PublicRouteModal title="FAQ" className="skuup-faq-dialog"><button>Question</button></PublicRouteModal>);
+  const dialog = screen.getByRole("dialog", { name: "FAQ" });
+  expect(dialog.className).toContain("skuup-public-modal");
+  expect(dialog.className).toContain("skuup-faq-dialog");
+});
+
 test("le bouton Fermer revient en arrière et la fermeture restaure le focus déclencheur", () => {
   const trigger = document.createElement("button");
   trigger.textContent = "Ouvrir";

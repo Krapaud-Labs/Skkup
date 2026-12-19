@@ -44,6 +44,17 @@ describe("ParcoursEmailPublic", () => {
     expect(container.querySelector(".skuup-card")).toBeTruthy();
   });
 
+  test("affiche le choix du nouveau mot de passe sans carte imbriquée dans le dialogue", () => {
+    const { container } = render(<ParcoursEmailPublic mode="reinitialiser-mot-de-passe" presentation="dialog" initialToken="fixture-token" />);
+
+    expect(container.querySelector(".skuup-reset-dialog-content")).toBeTruthy();
+    expect(container.querySelector(".skuup-vitrine--dialog-reset")).toBeTruthy();
+    expect(container.querySelector(".skuup-auth-card")).toBeNull();
+    expect(container.querySelector(".skuup-card")).toBeNull();
+    expect(screen.getByLabelText("Nouveau mot de passe")).toBeTruthy();
+    expect(screen.getByLabelText("Confirmer le mot de passe")).toBeTruthy();
+  });
+
   test("retire le fragment avant de confirmer l'adresse", async () => {
     const token = "v".repeat(64);
     window.history.replaceState(window.history.state, "", `/verifier-email?source=mail#token=${token}`);

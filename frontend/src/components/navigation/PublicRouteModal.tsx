@@ -6,7 +6,7 @@ import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function PublicRouteModal({ title, children, size = "default", onClose }: { title: string; children: ReactNode; size?: "default" | "compact"; onClose?: () => void }) {
+export function PublicRouteModal({ title, children, size = "default", onClose, className = "" }: { title: string; children: ReactNode; size?: "default" | "compact"; onClose?: () => void; className?: string }) {
   const router = useRouter();
   const { langue } = useLanguage();
   const dialogRef = useRef<HTMLElement>(null);
@@ -44,7 +44,7 @@ export function PublicRouteModal({ title, children, size = "default", onClose }:
 
   const closeLabel = langue === "en" ? "Close" : "Fermer";
   return <div className="skuup-public-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeModal(); }}>
-    <section ref={dialogRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={`skuup-public-modal${size === "compact" ? " skuup-public-route-modal--compact" : ""}`}>
+    <section ref={dialogRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={`skuup-public-modal${size === "compact" ? " skuup-public-route-modal--compact" : ""}${className ? ` ${className}` : ""}`}>
       <button ref={closeRef} type="button" onClick={closeModal} aria-label={closeLabel} className="skuup-public-modal-close">×</button>
       {children}
     </section>

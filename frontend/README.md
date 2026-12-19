@@ -50,6 +50,12 @@ lumineuse intérieure; l’accès direct à la page conserve son habillage habit
 Sur un viewport court, le contenu de récupération s’aligne en haut du dialogue
 et peut défiler dans la modale, afin que son titre reste visible; cette règle
 est limitée au reset intercepté et ne change pas l’alignement des autres pages.
+Le lien de réinitialisation ouvre une modale plus étroite qui épouse le formulaire
+de nouveau mot de passe sans carte intérieure ni hauteur vide. Son cadre ne
+défile que si le formulaire dépasse la hauteur disponible. Le règlement vitrine
+est rendu au niveau du document pour rester au-dessus des ancêtres de la page.
+Dans la FAQ ouverte en modale, l’en-tête et le lien de retour restent fixes; seule
+la liste des questions défile dans sa zone.
 
 Les boîtes de dialogue utilisent les tokens `--dashboard-modal-*` de
 `src/app/design-tokens.css` pour l’overlay, le flou, les espacements, la hauteur
