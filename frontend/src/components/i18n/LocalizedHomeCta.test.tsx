@@ -10,6 +10,12 @@ beforeEach(() => {
   lireContenuPublic.mockResolvedValue(null);
 });
 
+test("le lien Contact ouvre le client mail vers l’alias Skkup", () => {
+  render(<LocalizedHomeCta />);
+
+  expect(screen.getByRole("link", { name: "Contact" }).getAttribute("href")).toBe("mailto:contact@skkup.fr");
+});
+
 test("ouvre le règlement vitrine comme un document complet à défilement continu", async () => {
   const previousOverflow = document.body.style.overflow;
   render(<LocalizedHomeCta />);
