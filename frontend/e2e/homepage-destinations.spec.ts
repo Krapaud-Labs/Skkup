@@ -12,7 +12,7 @@ test('vitrine expose les destinations principales sans dépendre du backend', as
     '/connexion',
     '/faq',
     '/confidentialite',
-    '/contact',
+    'mailto:contact@skkup.fr',
     '#fonctionnement',
   ]));
 
@@ -23,7 +23,7 @@ test('vitrine expose les destinations principales sans dépendre du backend', as
   await expect(page.locator('a[href="/#lots"]')).toHaveCount(0);
   await expect(page.locator('a[href="/tirages"]')).toHaveCount(0);
   await expect(page.locator('a[href="/reglement"]')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact');
+  await expect(page.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', 'mailto:contact@skkup.fr');
   const rulesButton = page.getByRole('button', { name: 'Règlement' });
   await rulesButton.click();
   await expect(page.getByRole('dialog')).toBeVisible();
