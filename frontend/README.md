@@ -61,6 +61,13 @@ est rendu au niveau du document pour rester au-dessus des ancêtres de la page.
 Dans la FAQ ouverte en modale, l’en-tête et le lien de retour restent fixes; seule
 la liste des questions défile dans sa zone.
 
+Sur l’accueil du dashboard Viewer, les illustrations des cartes à gratter
+restent centrées dans leur zone sans décalage vertical négatif; leur conteneur
+leur réserve un dégagement vertical pour que les cartes latérales inclinées ne
+soient pas rognées, tout en gardant le défilement interne de l’inventaire. Le
+bloc « Prochain tirage » reprend le padding partagé des autres panneaux; son
+espacement vertical compact reste dédié à son contenu.
+
 Les boîtes de dialogue utilisent les tokens `--dashboard-modal-*` de
 `src/app/design-tokens.css` pour l’overlay, le flou, les espacements, la hauteur
 maximale, les boutons de fermeture et le focus visible. Les dialogues publics

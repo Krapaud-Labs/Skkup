@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const css = readFileSync(resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/(home)/page.css"), "utf8");
 const shellCss = readFileSync(resolve(process.cwd(), "src/app/dashboard-shell.css"), "utf8");
+const designTokens = readFileSync(resolve(process.cwd(), "src/app/design-tokens.css"), "utf8");
 const desktopRules = css.slice(css.indexOf("/* Desktop layout: reference proportions"));
 
 describe("Viewer home desktop composition", () => {
@@ -39,7 +40,9 @@ describe("Viewer home desktop composition", () => {
     expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-heading { display: grid;");
     expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-open { display: inline-flex;");
     expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-prizes li { display: grid; grid-template-columns: minmax(0, 1fr) auto;");
-    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draws-panel {\n  --dashboard-panel-content-gap: .35rem;\n  --dashboard-panel-padding: .8rem;");
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draws-panel {\n  --dashboard-panel-content-gap: .35rem;");
+    expect(css).not.toContain("--dashboard-panel-padding: .8rem;");
+    expect(designTokens).toContain("--dashboard-panel-padding: 1.5rem;");
     expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-content {\n  display: grid;\n  flex: 1 1 0%;\n  grid-template-rows: auto minmax(0, 1fr) auto;");
     expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-draw-prizes { display: grid; min-block-size: 0; align-content: center;");
     expect(css).toContain("@media (min-width: 901px) and (max-height: 780px)");
@@ -80,6 +83,15 @@ describe("Viewer home desktop composition", () => {
     expect(shortHeightRules).not.toContain("overflow: visible;");
     expect(shellCss).toContain("block-size: 100dvh;");
     expect(shellCss).toContain("overflow: hidden;");
+  });
+
+  it("keeps the scratch-card artwork out of the panel crop area", () => {
+    const artworkRules = css.slice(css.indexOf(".skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-list {\n  position: relative;"));
+    expect(artworkRules).toContain("block-size: 9rem;\n  box-sizing: content-box;\n  padding-block: 1rem;\n  transform: none;");
+    expect(css).toContain(".skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-body {\n  display: grid;\n  flex: 1 1 auto;\n  place-items: center;\n  min-block-size: 0;\n  overflow: auto;\n  overscroll-behavior: contain;");
+    expect(artworkRules).not.toContain("transform: translateY(-.65rem);");
+    expect(desktopRules).not.toContain("translateY(-.8rem)");
+    expect(desktopRules).not.toContain("translateY(-1rem)");
   });
 
   it("keeps the scratch action fully inside its fixed card at standard desktop widths", () => {
