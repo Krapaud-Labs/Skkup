@@ -81,9 +81,9 @@ describe("Tirages Viewer scroll confinement", () => {
     expect(css).toContain(`${route} .skuup-raffles-list-empty { box-sizing: border-box; display: grid; flex: 1 1 auto; align-content: center; justify-items: center; gap: .5rem; min-block-size: 0; inline-size: 100%; padding: 1rem; text-align: center; }`);
   });
 
-  it("keeps the desktop list to six visible rows without nested panel surfaces", () => {
+  it("fills the bounded desktop list panel and scrolls its full content", () => {
     expect(css).toContain(`${route} .skuup-raffles-toolbar {\n    border: 0;\n    background: transparent;\n    padding: 0;`);
-    expect(css).toContain(`${route} .skuup-raffles-list {\n    flex: 0 1 auto;\n    max-block-size: 32.8rem;\n    border: 0;`);
+    expect(css).toContain(`${route} .skuup-raffles-list {\n    flex: 1 1 0;\n    min-block-size: 0;\n    max-block-size: none;\n    border: 0;`);
     expect(css).toContain(".skuup-raffle-list-item {\n    grid-template-columns: 3.75rem minmax(0, 1fr) auto;\n    min-block-size: 5rem;");
   });
 
