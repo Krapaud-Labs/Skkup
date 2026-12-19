@@ -158,12 +158,18 @@ test('les modales FAQ et récupération suivent la langue anglaise, y compris à
     documentWidth: document.documentElement.scrollWidth,
     clientHeight: dialog.clientHeight,
     scrollHeight: dialog.scrollHeight,
+    questions: dialog.querySelector<HTMLElement>('.skuup-faq-questions') && {
+      clientHeight: dialog.querySelector<HTMLElement>('.skuup-faq-questions')!.clientHeight,
+      scrollHeight: dialog.querySelector<HTMLElement>('.skuup-faq-questions')!.scrollHeight,
+    },
   }));
   expect(geometry.dialogWidth).toBeLessThanOrEqual(geometry.viewportWidth);
   expect(geometry.documentWidth).toBeLessThanOrEqual(geometry.viewportWidth);
-  expect(geometry.scrollHeight).toBeGreaterThan(geometry.clientHeight);
-  await faqDialog.evaluate((dialog) => { dialog.scrollTop = 100; });
-  expect(await faqDialog.evaluate((dialog) => dialog.scrollTop)).toBeGreaterThan(0);
+  expect(geometry.scrollHeight).toBeLessThanOrEqual(geometry.clientHeight);
+  expect(geometry.questions).not.toBeNull();
+  expect(geometry.questions!.scrollHeight).toBeGreaterThan(geometry.questions!.clientHeight);
+  await faqDialog.locator('.skuup-faq-questions').evaluate((questions) => { questions.scrollTop = 100; });
+  expect(await faqDialog.locator('.skuup-faq-questions').evaluate((questions) => questions.scrollTop)).toBeGreaterThan(0);
 
   await prepareRoute(page, '/connexion', 'en');
   await page.setViewportSize({ width: 320, height: 360 });

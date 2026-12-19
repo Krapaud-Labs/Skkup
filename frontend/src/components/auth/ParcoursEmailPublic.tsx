@@ -157,7 +157,7 @@ export function ParcoursEmailPublic({ mode, presentation = "page", onReturnToLog
   const description = mode === "mot-de-passe-oublie" ? t.textForgot : mode === "reinitialiser-mot-de-passe" ? t.textReset : mode === "verifier-email" ? t.textVerify : mode === "confirmer-changement-email" ? t.textEmailChange : t.textContact;
   const envoyer = mode === "contact" ? t.send : t.submit;
   const ConteneurParcours = presentation === "page" ? "main" : "div";
-  const resetDansDialogue = presentation === "dialog" && mode === "mot-de-passe-oublie";
+  const resetDansDialogue = presentation === "dialog" && (mode === "mot-de-passe-oublie" || mode === "reinitialiser-mot-de-passe");
   const EnveloppeParcours = resetDansDialogue ? "div" : CarteGlow;
   const classeEnveloppeParcours = resetDansDialogue ? "skuup-reset-dialog-content" : "skuup-auth-card";
   const classeConteneurParcours = resetDansDialogue ? "skuup-vitrine--dialog-reset" : "";

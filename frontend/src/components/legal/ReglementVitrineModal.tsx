@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { lireContenuPublic, type ContenuPublic } from "@/lib/api";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
@@ -113,7 +114,7 @@ export function ReglementVitrineModal({ open, onClose }: { open: boolean; onClos
 
   if (!open) return null;
   const title = langue === "en" ? "Game rules" : "Règlement du jeu";
-  return <div className="skuup-public-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+  return createPortal(<div className="skuup-public-modal-backdrop skuup-public-rules-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section role="dialog" aria-modal="true" aria-labelledby="vitrine-reglement-title" className="skuup-public-modal skuup-public-document-modal rounded-3xl">
       <header className="flex shrink-0 items-center gap-4 border-b border-violet-300/25 px-6 py-5 pr-16 sm:px-8">
         <SkkupIcon name="rules" size={38} aria-hidden="true" />
@@ -123,5 +124,5 @@ export function ReglementVitrineModal({ open, onClose }: { open: boolean; onClos
       <ReglementVitrineDocument className="flex-1 rounded-none rounded-b-2xl" />
       <footer className="shrink-0 border-t border-violet-300/25 px-6 py-4 text-right sm:px-8"><button type="button" onClick={onClose} className="skuup-button skuup-button-outline">{langue === "en" ? "Close" : "Fermer"}</button></footer>
     </section>
-  </div>;
+  </div>, document.body);
 }
