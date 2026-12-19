@@ -9,10 +9,10 @@ const css = readFileSync(
 
 test("sépare catalogue et détail en rangées mobiles avant l’historique", () => {
   expect(css).toContain("display: flex;\n    flex-direction: column;\n    align-items: stretch;");
-  expect(css).toContain(".skuup-premium-dashboard-content:has(.skuup-secondary-shop) > .skuup-dashboard-page { display: block;");
+  expect(css).toContain(".skuup-premium-dashboard-content:has(.skuup-secondary-shop) > .skuup-dashboard-page { display: grid; block-size: 100%;");
   expect(css).toContain(".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-secondary-shop {");
-  expect(css).toContain("grid-template-rows: auto auto;");
-  expect(css).toContain(".skuup-shop-workspace > :is(.skuup-shop-catalog, .skuup-shop-detail) { min-block-size: 24rem; }");
+  expect(css).toContain("grid-template-rows: minmax(0, 1fr) minmax(0, .7fr);");
+  expect(css).toContain(".skuup-shop-workspace > :is(.skuup-shop-catalog, .skuup-shop-detail) { min-block-size: 0; overflow: hidden; }");
   expect(css).toContain(".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host:has(.skuup-premium-dashboard-shell:not(.skuup-premium-admin-shell)) .skuup-secondary-shop > .skuup-shop-history");
   expect(css).toContain(".skuup-premium-dashboard-content:has(.skuup-secondary-shop) .skuup-secondary-shop .skuup-shop-workspace");
   expect(css).not.toContain("min-block-size: 44rem;");
@@ -62,11 +62,11 @@ test("permet de faire défiler le détail jusqu’au CTA dans le panneau", () =>
 
 test("garde les panneaux utilisables dans la pile mobile avec leurs scrolls internes", () => {
   const mobileRules = css.slice(css.indexOf("@media (max-width: 900px)"));
-  expect(mobileRules).toContain(".skuup-shop-workspace > :is(.skuup-shop-catalog, .skuup-shop-detail) { min-block-size: 24rem; }");
-  expect(mobileRules).toContain(".skuup-secondary-shop .skuup-shop-history { min-block-size: 17rem; flex: 0 0 auto;");
+  expect(mobileRules).toContain(".skuup-shop-workspace > :is(.skuup-shop-catalog, .skuup-shop-detail) { min-block-size: 0; overflow: hidden; }");
+  expect(mobileRules).toContain(".skuup-secondary-shop .skuup-shop-history { min-block-size: 0; flex: 1 1 0; overflow: hidden;");
   expect(mobileRules).toContain(":is(.skuup-shop-catalog-content, .skuup-shop-detail-scroll, .skuup-shop-history-content)");
   expect(mobileRules).toContain("overflow: auto;");
   expect(mobileRules).not.toMatch(/\n\s*block-size:\s*0;/);
-  expect(mobileRules).not.toContain("overflow: hidden !important;");
+  expect(mobileRules).toContain("overflow: hidden !important;");
   expect(mobileRules).not.toContain("grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr);");
 });
