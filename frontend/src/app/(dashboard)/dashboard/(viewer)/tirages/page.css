@@ -688,8 +688,9 @@
   }
 
   .skuup-dashboard-raffles-page .skuup-raffles-list {
-    flex: 0 1 auto;
-    max-block-size: 32.8rem;
+    flex: 1 1 0;
+    min-block-size: 0;
+    max-block-size: none;
     border: 0;
     border-radius: 0;
     background: transparent;
