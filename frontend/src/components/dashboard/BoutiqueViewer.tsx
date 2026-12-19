@@ -317,7 +317,7 @@ export function BoutiqueViewer() {
             <div><h2 id="shop-catalog-title">{t.catalog}</h2><p>{t.catalogDescription}</p></div>
             <section className="skuup-shop-balance skuup-shop-catalog-balance" aria-label={t.balance}>
               <span className="skuup-shop-balance-icon"><SkkupIcon name="points" size={28} /></span>
-              <div><p className="skuup-shop-balance-label">{t.balance}</p>{profileError ? <button className="skuup-button skuup-button-outline" type="button" onClick={rechargerProfil}>{t.retry}</button> : profil ? <p className="skuup-shop-balance-value"><strong>{profil.soldePoints.toLocaleString(anglais ? "en-US" : "fr-FR")}</strong> {t.points}</p> : <p role="status">{anglais ? "Loading balance…" : "Chargement du solde…"}</p>}</div>
+              <div>{profileError ? <button className="skuup-button skuup-button-outline" type="button" onClick={rechargerProfil}>{t.retry}</button> : profil ? <p className="skuup-shop-balance-value"><strong>{profil.soldePoints.toLocaleString(anglais ? "en-US" : "fr-FR")}</strong> {t.points}</p> : <p role="status">{anglais ? "Loading balance…" : "Chargement du solde…"}</p>}</div>
             </section>
           </div>
           <div className="skuup-shop-catalog-content" tabIndex={0}>
