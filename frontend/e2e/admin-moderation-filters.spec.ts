@@ -75,7 +75,7 @@ test("les filtres de modération restent accessibles et contenus aux viewports A
   const ignored = group.getByRole("button", { name: /^Ignoré/ });
   const records = page.locator(".skuup-moderation-record");
   await expect(group).toBeVisible();
-  await expect(page.getByRole("button", { name: /Alice/ })).toBeVisible();
+  await expect(records).toHaveCount(2);
 
   for (const viewport of [
     { width: 1920, height: 1080 },
