@@ -17,6 +17,7 @@ import type { StockageLocal } from "../commun/stockage-jeton";
 import { codeComplet, formaterCodeSaisi } from "./code-appariement";
 import { calculerPourcentageProgression } from "./progression";
 import { choisirLangueInterface } from "./langue";
+import { copierPresence } from "./presence-copy";
 
 const depotJeton = creerDepotJeton(
   navigateur.storage.local as unknown as StockageLocal,
@@ -91,12 +92,6 @@ type Libelles = {
   prochainCredit: (points: number) => string;
   plafondAtteint: string;
   pointsYoutubeSuspendus: string;
-  presenceRequise: string;
-  titrePresence: string;
-  delaiPresence: string;
-  progressionEnPause: string;
-  confirmerPresence: string;
-  reprendreSuivi: string;
   statuts: Record<ReponseEtatExtension["etat"], string>;
 };
 const libelles: Record<Langue, Libelles> = {
@@ -117,12 +112,6 @@ const libelles: Record<Langue, Libelles> = {
     prochainCredit: (points) => `Prochain crédit estimé : +${points} points`,
     plafondAtteint: "Plafond de points du jour atteint.",
     pointsYoutubeSuspendus: "La collecte de points sur YouTube est temporairement suspendue en raison des règles YouTube sur les récompenses de visionnage.",
-    presenceRequise: "Confirme ta présence dans les 15 secondes pour continuer le suivi.",
-    titrePresence: "Confirme ta présence",
-    delaiPresence: "15 secondes",
-    progressionEnPause: "Le suivi des points est en pause. Reprends-le explicitement quand tu es prêt.",
-    confirmerPresence: "Je suis là",
-    reprendreSuivi: "Reprendre la progression",
     statuts: { inactif: "Aucun direct détecté", "non-apparie": "Compte non associé", "en-lecture": "Visionnage en cours", "en-pause": "Lecture en pause", "presence-requise": "Présence à confirmer", "progression-en-pause": "Progression en pause", erreur: "Suivi interrompu" },
   },
   en: {
@@ -142,12 +131,6 @@ const libelles: Record<Langue, Libelles> = {
     prochainCredit: (points) => `Next estimated credit: +${points} points`,
     plafondAtteint: "Daily points cap reached.",
     pointsYoutubeSuspendus: "Points collection on YouTube is temporarily paused due to YouTube rules on viewing rewards.",
-    presenceRequise: "Confirm you are present within 15 seconds to keep tracking.",
-    titrePresence: "Confirm your presence",
-    delaiPresence: "15 seconds",
-    progressionEnPause: "Points tracking is paused. Resume it explicitly when you are ready.",
-    confirmerPresence: "I'm here",
-    reprendreSuivi: "Resume progress",
     statuts: { inactif: "No live stream detected", "non-apparie": "Account not paired", "en-lecture": "Watching in progress", "en-pause": "Playback paused", "presence-requise": "Presence check", "progression-en-pause": "Progress paused", erreur: "Tracking interrupted" },
   },
 };
@@ -209,18 +192,19 @@ function rendre(etat: ReponseEtatExtension, afficherErreur = true): void {
   libelleStatut.textContent = libelle;
   pastille.className = `repere-etat ${PASTILLES_STATUT[etat.etat]}`.trim();
   libelleStatut.className = `badge-statut ${PASTILLES_STATUT[etat.etat]}`.trim();
-  cartePresence.hidden = etat.etat !== "presence-requise" && etat.etat !== "progression-en-pause";
-  boutonConfirmerPresence.hidden = etat.etat !== "presence-requise";
-  boutonReprendreSuivi.hidden = etat.etat !== "progression-en-pause";
-  textePresence.textContent = etat.etat === "presence-requise"
-    ? libelles[langueActive].presenceRequise
-    : etat.etat === "progression-en-pause"
-      ? libelles[langueActive].progressionEnPause
-      : "";
-  titrePresence.textContent = libelles[langueActive].titrePresence;
-  delaiPresence.textContent = libelles[langueActive].delaiPresence;
-  boutonConfirmerPresence.textContent = libelles[langueActive].confirmerPresence;
-  boutonReprendreSuivi.textContent = libelles[langueActive].reprendreSuivi;
+  const presenceRequise = etat.etat === "presence-requise";
+  const progressionEnPause = etat.etat === "progression-en-pause";
+  cartePresence.hidden = !presenceRequise && !progressionEnPause;
+  boutonConfirmerPresence.hidden = !presenceRequise;
+  boutonReprendreSuivi.hidden = !progressionEnPause;
+  const copieActive = copierPresence(langueActive, "presence-requise");
+  const copiePause = copierPresence(langueActive, "progression-en-pause");
+  const copiePresence = progressionEnPause ? copiePause : copieActive;
+  textePresence.textContent = presenceRequise || progressionEnPause ? copiePresence.message : "";
+  titrePresence.textContent = copiePresence.titre;
+  delaiPresence.textContent = copiePresence.badge;
+  boutonConfirmerPresence.textContent = copieActive.libelleAction;
+  boutonReprendreSuivi.textContent = copiePause.libelleAction;
 
   chaine.hidden = etat.chaine === null;
   liveCard.hidden = etat.chaine === null;
@@ -361,7 +345,7 @@ boutonConfirmerPresence.addEventListener("click", () => {
   void (async () => {
     const confirmee = await navigateur.runtime.sendMessage({ type: "confirmer-presence" });
     if (!confirmee) {
-      afficherMessage(libelles[langueActive].progressionEnPause, "erreur");
+      afficherMessage(copierPresence(langueActive, "progression-en-pause").message, "erreur");
     }
     await rafraichir();
   })();

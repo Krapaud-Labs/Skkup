@@ -205,9 +205,12 @@ Le logo de la popup et les icônes du manifeste sont également centralisés dan
    de présence. La popup affiche un bouton « Je suis là » et la confirmation
    doit arriver dans les 15 secondes. Aucun heartbeat n'est envoyé pendant
    cette fenêtre. À l'échéance, le worker ferme la session côté serveur;
-   la popup indique que la progression est en pause. Le bouton « Reprendre la
-   progression » ouvre une nouvelle session explicitement. Les heartbeats
-   restent ensuite conditionnés à la lecture détectée par le script de contenu.
+   la popup affiche un titre et un badge distincts (« Suivi en pause »,
+   « Défi expiré » en français) au lieu de conserver le compte à rebours du
+   défi. Le bouton « Reprendre la progression » reste disponible et ouvre une
+   nouvelle session explicitement. L'anglais affiche « Tracking paused » et
+   « Check expired ». Les heartbeats restent ensuite conditionnés à la lecture
+   détectée par le script de contenu.
 5. Le backend reste seul juge : chaîne partenaire ou non, durée
    créditée, points accordés. L'extension ne calcule aucun point.
 
