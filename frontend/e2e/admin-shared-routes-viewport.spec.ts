@@ -73,15 +73,16 @@ const summary = {
 test("les routes Admin conservées restent rendues sans overflow aux viewports ciblés", async ({ page }) => {
   const apiRequests: string[] = [];
   const blockedRequests: string[] = [];
+  const frontendPort = process.env.QA_PORT ?? "3000";
   await page.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const localHost = ["127.0.0.1", "localhost"].includes(url.hostname);
-    if (!localHost || !["3000", "3001"].includes(url.port)) {
+    if (!localHost || ![frontendPort, "3001"].includes(url.port)) {
       await route.abort();
       return;
     }
-    if (url.port === "3000") {
+    if (url.port === frontendPort) {
       if (!["GET", "HEAD"].includes(request.method())) {
         blockedRequests.push(`${request.method()} ${url.pathname}`);
         await route.abort();

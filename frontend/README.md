@@ -167,7 +167,8 @@ le filtrage et les viewports 1920×1080, 1920×953 et 390×844 avec des fixtures
 `e2e/admin-shared-routes-viewport.spec.ts` rend `/admin`, Annonces, Utilisateurs,
 Tirages et Boutique aux mêmes viewports et refuse tout débordement horizontal ou
 vertical du document. Ces parcours interceptent les API en local et ne modifient
-pas de données métier.
+pas de données métier. Le port frontend est celui de `QA_PORT` (3000 en Docker
+local, 3210 dans les shards CI); seules les requêtes GET/HEAD y passent.
 Le premier rendu rose/violet historique reste archivé dans
 `../docs/archive/design/ui-icons-before-neutral-2026-11-09.tar.gz`. Le mapping,
 la méthode déterministe de recoloration, la matrice des fonds observés et les
