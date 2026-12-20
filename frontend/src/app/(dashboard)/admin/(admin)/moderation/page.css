@@ -348,7 +348,7 @@
     white-space: nowrap;
   }
 
-  .skuup-premium-admin-shell .skuup-moderation-status-tabs button[aria-selected="true"] {
+  .skuup-premium-admin-shell .skuup-moderation-status-tabs button[aria-pressed="true"] {
     background: var(--dashboard-accent);
     color: white;
   }

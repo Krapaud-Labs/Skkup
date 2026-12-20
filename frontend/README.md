@@ -159,6 +159,15 @@ renvoie zéro alerte. À partir de 1600 px, la règle de route cible directement
 le contenu Admin afin de primer sur la grille desktop générale, puis répartit
 la page en rangée KPI et workspace extensible. Les panneaux liste/détail gardent
 la même hauteur et les données longues défilent à l'intérieur de leurs panneaux.
+Les statuts de signalement sont des boutons de filtre exclusifs dans un groupe
+nommé, avec `aria-pressed` pour exposer le filtre actif. Ils restent des boutons
+navigables avec Tab, sans sémantique d’onglets ni panneaux associés.
+Le smoke Playwright `e2e/admin-moderation-filters.spec.ts` vérifie le clavier,
+le filtrage et les viewports 1920×1080, 1920×953 et 390×844 avec des fixtures.
+`e2e/admin-shared-routes-viewport.spec.ts` rend `/admin`, Annonces, Utilisateurs,
+Tirages et Boutique aux mêmes viewports et refuse tout débordement horizontal ou
+vertical du document. Ces parcours interceptent les API en local et ne modifient
+pas de données métier.
 Le premier rendu rose/violet historique reste archivé dans
 `../docs/archive/design/ui-icons-before-neutral-2026-11-09.tar.gz`. Le mapping,
 la méthode déterministe de recoloration, la matrice des fonds observés et les
