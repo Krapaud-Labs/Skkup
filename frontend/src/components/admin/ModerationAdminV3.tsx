@@ -242,14 +242,14 @@ export function ModerationAdminV3() {
                   placeholder={text.placeholder}
                 />
               </label>
-              <div className="skuup-moderation-status-tabs" role="tablist" aria-label={text.status}>
+              <div className="skuup-moderation-status-tabs" role="group" aria-label={text.status}>
                 {([
                   ["ALL", text.all, counts.all],
                   ["OUVERTE", statusLabel("OUVERTE", en), counts.open],
                   ["EXAMINEE", statusLabel("EXAMINEE", en), counts.examined],
                   ["IGNOREE", statusLabel("IGNOREE", en), counts.ignored],
                 ] as [StatusTab, string, number][]).map(([value, label, count]) => (
-                  <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}>
+                  <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}>
                     {label} <span>({loadingReports || !reportsLoaded ? "…" : count})</span>
                   </button>
                 ))}

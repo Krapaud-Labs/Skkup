@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 
@@ -62,6 +62,35 @@ beforeEach(() => {
   mocks.lister.mockResolvedValue([report]);
   mocks.detail.mockResolvedValue(detail);
   mocks.modifier.mockResolvedValue({ ...report, statut: "EXAMINEE" });
+});
+
+test("expose les statuts comme des boutons de filtre exclusifs", async () => {
+  const user = userEvent.setup();
+  render(<ModerationAdminV3 />);
+
+  const filters = screen.getByRole("group", { name: "Statut" });
+  const all = within(filters).getByRole("button", { name: /^Tous/ });
+  const open = within(filters).getByRole("button", { name: /^Ouverte/ });
+  const examined = within(filters).getByRole("button", { name: /^Examiné/ });
+  const ignored = within(filters).getByRole("button", { name: /^Ignoré/ });
+
+  expect(all.getAttribute("aria-pressed")).toBe("true");
+  expect(ignored.getAttribute("aria-pressed")).toBe("false");
+  expect(screen.queryByRole("tablist")).toBeNull();
+
+  screen.getByRole("textbox", { name: "Rechercher une alerte" }).focus();
+  await user.tab();
+  expect(document.activeElement).toBe(all);
+  await user.tab();
+  expect(document.activeElement).toBe(open);
+  await user.tab();
+  expect(document.activeElement).toBe(examined);
+  await user.tab();
+  expect(document.activeElement).toBe(ignored);
+  await user.keyboard(" ");
+
+  expect(all.getAttribute("aria-pressed")).toBe("false");
+  expect(ignored.getAttribute("aria-pressed")).toBe("true");
 });
 
 test("le détail reste dans le panneau master/detail sans bouton ni modale redondante", async () => {
