@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EnteteVitrine } from "@/components/navigation/EnteteVitrine";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { listerPartenairesPublics, type PartenairePublic } from "@/lib/api";
 
@@ -25,8 +26,9 @@ export function PartnersPublicContent() {
   }, []);
 
   return <main className="skuup-vitrine skuup-partners-public-page min-h-screen">
+    <EnteteVitrine variant="home" actionHref="/connexion" actionLabel="Se connecter" />
     <section className="skuup-partners-public-content" aria-labelledby="partners-page-title">
-      <header><p className="skuup-kicker">Skkup</p><h1 id="partners-page-title">{t.title}</h1><p>{t.intro}</p></header>
+      <header><h1 id="partners-page-title">{t.title}</h1><p>{t.intro}</p></header>
       {loading ? <p className="skuup-partners-public-state" role="status">{t.loading}</p> : failed ? <p className="skuup-partners-public-state" role="alert">{t.error}</p> : partners.length === 0 ? <div className="skuup-partners-public-empty"><p>{t.empty}</p><p>{t.contact} <a href="mailto:contact@skkup.fr">{t.contactLink}</a></p></div> : <ul className="skuup-partners-public-list">{partners.map((partner) => <li key={partner.id} className="skuup-partners-public-card">{partner.logoUrl && <img src={partner.logoUrl} alt="" loading="lazy" />}<h2>{partner.nom}</h2></li>)}</ul>}
     </section>
   </main>;

@@ -14,11 +14,11 @@
 .skuup-global-public-auth { display: flex; justify-content: flex-end; }
 
 .skuup-partners-public-page { padding-block-end: 4rem; }
-.skuup-partners-public-content { width: min(calc(100% - 2rem), 75rem); margin: clamp(2rem, 8vh, 6rem) auto 0; }
-.skuup-partners-public-content > header { max-width: 46rem; margin-inline: auto; text-align: center; }
+.skuup-partners-public-content { box-sizing: border-box; width: min(calc(100% - 3rem), 81.25rem); margin: 10.625rem auto 0; }
+.skuup-partners-public-content > header { max-width: 46rem; }
 .skuup-partners-public-content h1 { margin: .35rem 0 .75rem; font-size: clamp(2.4rem, 5vw, 4.5rem); line-height: 1.05; }
 .skuup-partners-public-content > header > p:last-child { color: var(--color-foreground-muted); font-size: clamp(1rem, 1.8vw, 1.2rem); }
-.skuup-partners-public-state, .skuup-partners-public-empty { margin: 3rem auto 0; padding: clamp(1.5rem, 5vw, 3rem); border: 1px solid rgb(185 133 255 / 48%); border-radius: var(--radius-card); background: rgb(17 12 38 / .8); color: var(--color-foreground-muted); text-align: center; }
+.skuup-partners-public-state, .skuup-partners-public-empty { box-sizing: border-box; width: min(100%, 42rem); margin: 3rem 0 0; padding: clamp(1.5rem, 5vw, 3rem); border: 1px solid rgb(185 133 255 / 48%); border-radius: var(--radius-card); background: rgb(17 12 38 / .8); color: var(--color-foreground-muted); text-align: center; }
 .skuup-partners-public-empty p { margin: 0; }
 .skuup-partners-public-empty p + p { margin-block-start: 1rem; }
 .skuup-partners-public-empty a { color: var(--color-accent-cta); font-weight: 700; }
@@ -38,9 +38,10 @@ html:has(main.skuup-homepage) { scroll-snap-type: y mandatory; scroll-behavior: 
 
 html.skuup-homepage-wheel-animating { scroll-snap-type: none !important; scroll-behavior: auto !important; }
 
-.skuup-vitrine.skuup-homepage { overflow-x: clip; overflow-y: visible; }
+.skuup-vitrine:is(.skuup-homepage, .skuup-partners-public-page) { overflow-x: clip; overflow-y: visible; }
 
-.skuup-homepage {
+.skuup-homepage,
+.skuup-partners-public-page {
   --shell-background:
     linear-gradient(rgb(8 6 26 / .58), rgb(8 6 26 / .58)),
     radial-gradient(circle at 8% 75%, rgb(57 25 166 / .25), transparent 24rem),
@@ -209,6 +210,7 @@ html.skuup-homepage-wheel-animating { scroll-snap-type: none !important; scroll-
   .skuup-homepage .skuup-hero-treasure { width: min(calc(100% - 6rem), 100rem); }
   .skuup-homepage .skuup-hero-treasure h1 { font-size: 6rem; }
   .skuup-homepage .skuup-hero-treasure .skuup-hero-copy { max-width: 42rem; }
+  .skuup-partners-public-content { width: min(calc(100% - 6rem), 100rem); margin-block-start: max(2rem, calc(46svh - 20.375rem)); padding-inline-start: 3.75rem; }
 }
 
 /* A short browser viewport must use the full desktop width; its artboard may
@@ -327,6 +329,8 @@ html.skuup-homepage-wheel-animating { scroll-snap-type: none !important; scroll-
 }
 
 @media (max-width: 640px) {
+  .skuup-partners-public-content { width: 100%; margin-block-start: 2rem; padding-inline: 1.5rem; }
+  .skuup-partners-public-state, .skuup-partners-public-empty { margin-block-start: 2rem; }
   .skuup-prize-orbit { min-height: 18rem; transform: scale(.85); }
   .skuup-public-header--home { width: min(calc(100% - 2rem), 99rem); }
   .skuup-public-header--home .skuup-logo { width: 6.2rem; }

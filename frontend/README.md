@@ -43,6 +43,10 @@ séparateurs violets. Dans `/admin/partners`, un administrateur peut créer un
 partenaire en brouillon, modifier son nom ou son URL de logo, puis le publier
 ou le retirer de la vitrine. La publication (`publie`) reste distincte de
 l’état métier `actif` utilisé pour les lots et sponsors.
+La page Partenaires réutilise le header et le fond brique de l’accueil. Son
+contenu reprend le repère horizontal du hero, avec des marges adaptées à la
+hauteur disponible et un état vide plafonné à 42rem. Une longue liste conserve
+le défilement vertical de la page.
 
 Le lien Contact du pied de page ouvre directement le client de messagerie avec
 `contact@skkup.fr` comme destinataire. Le site ne propose plus de page ni de
