@@ -21,7 +21,12 @@ services:
       - public
     healthcheck:
       test:
-        ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -40,6 +45,7 @@ services:
       FRONTEND_PUBLIC_URL: "${FRONTEND_PUBLIC_URL:-https://skkup.fr}"
       HOSTINGER_MAIL_API_TOKEN: "${HOSTINGER_MAIL_API_TOKEN:-}"
       HOSTINGER_MAIL_MAILBOX_RESOURCE_ID: "${HOSTINGER_MAIL_MAILBOX_RESOURCE_ID:-}"
+      SKKUP_LEGAL_RAFFLE_APPROVED: "${SKKUP_LEGAL_RAFFLE_APPROVED:-false}"
       COOKIE_SECURE: "true"
       # Un seul proxy Dokploy est autorisé à fournir l'adresse du client.
       TRUSTED_PROXY_HOPS: "1"
@@ -58,7 +64,12 @@ services:
       - data
     healthcheck:
       test:
-        ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -128,7 +139,7 @@ services:
     command:
       - "sh"
       - "-c"
-      - "exec redis-server --appendonly yes --requirepass \"$${REDIS_PASSWORD}\""
+      - 'exec redis-server --appendonly yes --requirepass "$${REDIS_PASSWORD}"'
     environment:
       REDIS_PASSWORD: "${REDIS_PASSWORD:?obligatoire}"
       REDISCLI_AUTH: "${REDIS_PASSWORD:?obligatoire}"

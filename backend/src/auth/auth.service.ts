@@ -23,6 +23,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { DUREE_SESSION_SECONDES, jourConnexion } from './cookie-session';
 import { TRANSACTIONAL_MAIL } from '../mail/transactional-mail.port';
 import type { TransactionalMailPort } from '../mail/transactional-mail.port';
+import { PointsTransactionType } from '../../generated/prisma/enums';
 
 const NOMBRE_TOURS_HASH = 12;
 const DUREE_VERIFICATION_MS = 24 * 60 * 60 * 1000;
@@ -113,15 +114,34 @@ export class AuthService {
       sessionVersion?: number;
     };
     try {
-      utilisateur = await this.prisma.user.create({
-        data: {
-          email: dto.email,
-          passwordHash,
-          pseudo: dto.pseudo,
-          codeParrainage: randomBytes(6).toString('hex').toUpperCase(),
-          ...(parrain ? { parrainId: parrain.id } : {}),
-        },
-      });
+      const donnees = {
+        email: dto.email,
+        passwordHash,
+        pseudo: dto.pseudo,
+        codeParrainage: randomBytes(6).toString('hex').toUpperCase(),
+        ...(parrain ? { parrainId: parrain.id } : {}),
+      };
+      if (parrain) {
+        utilisateur = await this.prisma.$transaction(async (tx) => {
+          const filleul = await tx.user.create({ data: donnees });
+          for (const beneficiaireId of [parrain.id, filleul.id]) {
+            await tx.user.update({
+              where: { id: beneficiaireId },
+              data: { soldePoints: { increment: 15 } },
+            });
+            await tx.pointsTransaction.create({
+              data: {
+                userId: beneficiaireId,
+                type: PointsTransactionType.REFERRAL_BONUS,
+                montant: 15,
+              },
+            });
+          }
+          return filleul;
+        });
+      } else {
+        utilisateur = await this.prisma.user.create({ data: donnees });
+      }
     } catch (erreur) {
       if (
         erreur instanceof Prisma.PrismaClientKnownRequestError &&
@@ -337,14 +357,14 @@ export class AuthService {
       {
         to: filleul.email,
         subject: 'Ton inscription avec un code de parrainage Skkup',
-        text: `Ton inscription a été effectuée avec le code de parrainage de ${parrain.pseudo}. Aucun bonus ni crédit de points n'est associé à ce parrainage.`,
-        html: `<p>Ton inscription a été effectuée avec le code de parrainage de <strong>${pseudoParrain}</strong>.</p><p>Aucun bonus ni crédit de points n'est associé à ce parrainage.</p>`,
+        text: `Ton inscription a été effectuée avec le code de parrainage de ${parrain.pseudo}. Tu as reçu 15 points de bonus.`,
+        html: `<p>Ton inscription a été effectuée avec le code de parrainage de <strong>${pseudoParrain}</strong>.</p><p>Tu as reçu 15 points de bonus.</p>`,
       },
       {
         to: parrain.email,
         subject: 'Une personne a utilisé ton code de parrainage Skkup',
-        text: `Le compte ${filleul.pseudo} vient d'utiliser ton code de parrainage. Aucun bonus ni crédit de points n'est associé à ce parrainage.`,
-        html: `<p>Le compte <strong>${pseudoFilleul}</strong> vient d'utiliser ton code de parrainage.</p><p>Aucun bonus ni crédit de points n'est associé à ce parrainage.</p>`,
+        text: `Le compte ${filleul.pseudo} vient d'utiliser ton code de parrainage. Tu as reçu 15 points de bonus.`,
+        html: `<p>Le compte <strong>${pseudoFilleul}</strong> vient d'utiliser ton code de parrainage.</p><p>Tu as reçu 15 points de bonus.</p>`,
       },
     ];
     for (const message of notifications) {

@@ -9,18 +9,10 @@ import {
   RaffleStatus,
 } from '../../generated/prisma/enums';
 import { RealtimeService } from '../realtime/realtime.service';
+import { tiragesAutorisesParApprobationJuridique } from '../raffles/raffle-legal-gate';
 
 // Montant crédité par visite quotidienne.
 const POINTS_VISITE_QUOTIDIENNE = 5;
-
-// Les cartes suivent la progression demandée : 3, 7, 14 et 30 jours. À partir
-// de 40 jours, un palier de dix jours prépare
-// une récompense ticket au lieu d'ajouter une carte à chaque connexion.
-const PALIERS_STREAK_CARTE_A_GRATTER = [3, 7, 14, 30];
-
-function palierTicket(streak: number): boolean {
-  return streak > 30 && streak % 10 === 0;
-}
 
 // Pagination par défaut de l'historique de points.
 const HISTORIQUE_LIMITE_PAR_DEFAUT = 20;
@@ -74,7 +66,10 @@ export class MeService {
       throw new NotFoundException('Utilisateur introuvable.');
     }
     const { emailChangeTokens, ...profil } = utilisateur;
-    return { ...profil, pendingEmail: emailChangeTokens?.[0]?.newEmail ?? null };
+    return {
+      ...profil,
+      pendingEmail: emailChangeTokens?.[0]?.newEmail ?? null,
+    };
   }
 
   /** Statistiques cumulées, lues exclusivement pour le compte authentifié. */
@@ -102,8 +97,12 @@ export class MeService {
 
     if (!profil) throw new NotFoundException('Utilisateur introuvable.');
 
-    const cartesGrattees = cartes.find((groupe) => groupe.grattee)?._count._all ?? 0;
-    const cartesTotal = cartes.reduce((total, groupe) => total + groupe._count._all, 0);
+    const cartesGrattees =
+      cartes.find((groupe) => groupe.grattee)?._count._all ?? 0;
+    const cartesTotal = cartes.reduce(
+      (total, groupe) => total + groupe._count._all,
+      0,
+    );
     return {
       validatedWatchSeconds: visionnage._sum.dureeValideeSecondes ?? 0,
       validatedWatchSessions: visionnage._count._all,
@@ -405,6 +404,11 @@ export class MeService {
   }
 
   async inscrireTirage(userId: string, raffleId: string) {
+    if (!tiragesAutorisesParApprobationJuridique()) {
+      throw new ConflictException(
+        'Les participations aux tirages sont suspendues.',
+      );
+    }
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId + raffleId}, 0))::text`;
       // Serialize registration with the draw transaction, which conditionally
@@ -505,19 +509,43 @@ export class MeService {
         },
       });
 
-      const carteDebloquee =
-        PALIERS_STREAK_CARTE_A_GRATTER.includes(nouveauStreak) ||
-        palierTicket(nouveauStreak)
-          ? await tx.scratchCard.create({
+      const cartesDebloquees: Array<{ id: string; streakPalier: number }> = [];
+      if (tiragesAutorisesParApprobationJuridique()) {
+        const cartesClassicSupplementaires =
+          nouveauStreak === 3
+            ? 1
+            : nouveauStreak === 7 ||
+                nouveauStreak === 14 ||
+                nouveauStreak === 30
+              ? 2
+              : 0;
+        const cartesPremiumSupplementaires =
+          nouveauStreak === 14 ? 1 : nouveauStreak === 30 ? 2 : 0;
+        const nombreCartesClassic = 1 + cartesClassicSupplementaires;
+        for (let index = 0; index < nombreCartesClassic; index += 1) {
+          cartesDebloquees.push(
+            await tx.scratchCard.create({
+              data: {
+                userId,
+                streakPalier: Math.min(nouveauStreak, 13),
+              },
+            }),
+          );
+        }
+        for (let index = 0; index < cartesPremiumSupplementaires; index += 1) {
+          cartesDebloquees.push(
+            await tx.scratchCard.create({
               data: {
                 userId,
                 streakPalier: nouveauStreak,
-                ...(palierTicket(nouveauStreak)
-                  ? { gainType: 'TICKET', gainMontant: 1 }
-                  : {}),
+                gainType: 'TICKET',
+                gainMontant: 1,
               },
-            })
-          : null;
+            }),
+          );
+        }
+      }
+      const carteDebloquee = cartesDebloquees[0] ?? null;
 
       return {
         streakActuel: utilisateurMisAJour.streakActuel,
@@ -525,6 +553,7 @@ export class MeService {
         soldePoints: utilisateurMisAJour.soldePoints,
         pointsCredites: POINTS_VISITE_QUOTIDIENNE,
         carteDebloquee,
+        cartesDebloquees,
       };
     });
 
@@ -539,10 +568,10 @@ export class MeService {
       streakActuel: resultat.streakActuel,
       streakMax: resultat.streakMax,
     });
-    if (resultat.carteDebloquee) {
+    for (const carte of resultat.cartesDebloquees) {
       this.realtime.notifierCarteDebloquee(userId, {
-        carteId: resultat.carteDebloquee.id,
-        streakPalier: resultat.carteDebloquee.streakPalier,
+        carteId: carte.id,
+        streakPalier: carte.streakPalier,
       });
     }
 

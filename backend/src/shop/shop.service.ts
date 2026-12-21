@@ -19,10 +19,12 @@ import { CreateShopItemDto } from './dto/create-shop-item.dto';
 import { ImportShopCodesDto } from './dto/import-shop-codes.dto';
 import { UpdateShopItemDto } from './dto/update-shop-item.dto';
 import { chiffrerCode, dechiffrerCode } from './shop-code-crypto';
+import { tiragesAutorisesParApprobationJuridique } from '../raffles/raffle-legal-gate';
 
 const LIMITE_PAGE_DEFAUT = 20;
 const LIMITE_PAGE_MAX = 100;
 const TENTATIVES_TRANSACTION = 3;
+const PRIX_TICKET_CONCOURS_POINTS = 2_500;
 
 type AchatAvecRelations = PrismaTypes.ShopPurchaseGetPayload<{
   include: { digitalCode: true; raffleTicket: true };
@@ -102,19 +104,21 @@ export class ShopService {
     const maintenant = new Date();
     const where: PrismaTypes.ShopItemWhereInput = {
       active: true,
-      OR: [
-        { type: { not: ShopItemType.RAFFLE_TICKET } },
-        {
-          type: ShopItemType.RAFFLE_TICKET,
-          raffle: {
-            is: {
-              statut: RaffleStatus.OUVERT,
-              dateOuverture: { lte: maintenant },
-              dateTirage: { gt: maintenant },
+      OR: tiragesAutorisesParApprobationJuridique()
+        ? [
+            { type: { not: ShopItemType.RAFFLE_TICKET } },
+            {
+              type: ShopItemType.RAFFLE_TICKET,
+              raffle: {
+                is: {
+                  statut: RaffleStatus.OUVERT,
+                  dateOuverture: { lte: maintenant },
+                  dateTirage: { gt: maintenant },
+                },
+              },
             },
-          },
-        },
-      ],
+          ]
+        : [{ type: { not: ShopItemType.RAFFLE_TICKET } }],
     };
     const [itemsBruts, total] = await Promise.all([
       this.prisma.shopItem.findMany({
@@ -222,6 +226,22 @@ export class ShopService {
             });
             if (!item || !item.active) {
               throw new NotFoundException('Article indisponible.');
+            }
+            if (
+              item.type === ShopItemType.RAFFLE_TICKET &&
+              !tiragesAutorisesParApprobationJuridique()
+            ) {
+              throw new ConflictException(
+                'Les achats de tickets concours sont temporairement suspendus.',
+              );
+            }
+            if (
+              item.type === ShopItemType.RAFFLE_TICKET &&
+              item.costPoints !== PRIX_TICKET_CONCOURS_POINTS
+            ) {
+              throw new ConflictException(
+                'Le ticket de concours doit coûter 2 500 points.',
+              );
             }
             const maintenant = new Date();
             if (item.type === ShopItemType.RAFFLE_TICKET) {
@@ -487,6 +507,7 @@ export class ShopService {
 
   async creerArticle(dto: CreateShopItemDto, actorId: string) {
     this.validerLienTirage(dto.type, dto.raffleId);
+    this.validerCoutTicketConcours(dto.type, dto.costPoints);
     if (dto.active && dto.type !== ShopItemType.RAFFLE_TICKET) {
       throw new ConflictException(
         'Importe d’abord les codes numériques avant d’activer l’article.',
@@ -534,6 +555,10 @@ export class ShopService {
       });
       if (!current) throw new NotFoundException('Article introuvable.');
       const type = dto.type ?? current.type;
+      this.validerCoutTicketConcours(
+        type,
+        dto.costPoints ?? current.costPoints,
+      );
       const raffleId =
         dto.raffleId === undefined ? current.raffleId : dto.raffleId;
       this.validerLienTirage(type, raffleId ?? undefined);
@@ -735,6 +760,17 @@ export class ShopService {
     if (type !== ShopItemType.RAFFLE_TICKET && raffleId) {
       throw new BadRequestException(
         'Seul un ticket de tirage peut être associé à un tirage.',
+      );
+    }
+  }
+
+  private validerCoutTicketConcours(type: ShopItemType, costPoints: number) {
+    if (
+      type === ShopItemType.RAFFLE_TICKET &&
+      costPoints !== PRIX_TICKET_CONCOURS_POINTS
+    ) {
+      throw new BadRequestException(
+        'Le ticket de concours doit coûter 2 500 points.',
       );
     }
   }
