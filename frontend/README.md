@@ -60,6 +60,10 @@ défile que si le formulaire dépasse la hauteur disponible. Le règlement vitri
 est rendu au niveau du document pour rester au-dessus des ancêtres de la page.
 Dans la FAQ ouverte en modale, l’en-tête et le lien de retour restent fixes; seule
 la liste des questions défile dans sa zone.
+Le règlement ouvert depuis la vitrine garde aussi son cadre, son en-tête et son
+pied fixes pendant que le document défile. Le contrôle de molette par sections
+de la page d’accueil laisse les événements hors de son contenu principal aux
+modales, afin que leurs zones de défilement natives restent utilisables.
 
 Sur l’accueil du dashboard Viewer, les illustrations des cartes à gratter
 restent centrées dans leur zone sans décalage vertical négatif; leur conteneur
