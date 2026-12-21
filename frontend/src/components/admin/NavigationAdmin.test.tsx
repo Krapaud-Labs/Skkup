@@ -16,12 +16,13 @@ test("expose uniquement les parcours de l’espace administrateur", () => {
   expect(screen.getByRole("link", { name: /Annonces/ }).getAttribute("href")).toBe("/admin/announcements");
   expect(screen.getByRole("link", { name: /Tirages/ }).getAttribute("href")).toBe("/admin/raffles");
   expect(screen.getByRole("link", { name: /Boutique/ }).getAttribute("href")).toBe("/admin/shop");
+  expect(screen.getByRole("link", { name: /Partenaires/ }).getAttribute("href")).toBe("/admin/partners");
   expect(screen.queryByRole("link", { name: /^Lots$/ })).toBeNull();
   expect(screen.getByRole("link", { name: /Vue d’ensemble/ }).getAttribute("href")).toBe("/admin#overview");
   expect(screen.queryByRole("link", { name: /Espace viewer/ })).toBeNull();
   expect(screen.queryByText("Menu")).toBeNull();
   const adminLinks = screen.getAllByRole("link");
-  expect(adminLinks).toHaveLength(6);
+  expect(adminLinks).toHaveLength(7);
   expect(screen.queryByRole("link", { name: /journal d’audit/i })).toBeNull();
   expect(adminLinks.every((link) => link.querySelector("img") !== null)).toBe(true);
 });
