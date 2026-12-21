@@ -7,3 +7,9 @@
 .skuup-public-privacy .skuup-reglement-list { display: grid; gap: .45rem; margin: .9rem 0 0 1.25rem; color: rgb(255 255 255 / .68); font-size: .88rem; line-height: 1.65; }
 .skuup-public-privacy .skuup-reglement-list li::marker { color: #d946ef; font-weight: 700; }
 .skuup-public-privacy .skuup-reglement-notice { margin: .8rem 0; border-left: 3px solid #d946ef; background: rgb(168 85 247 / .1); padding: .8rem 1rem; color: rgb(255 255 255 / .78); font-size: .86rem; line-height: 1.65; }
+
+.skuup-privacy-dialog { inline-size: min(60rem, 100%); overflow: hidden; }
+.skuup-public-privacy--dialog { min-block-size: 0; }
+.skuup-public-privacy--dialog > section { box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; padding-block: clamp(2.5rem, 7vh, 5rem); }
+.skuup-public-privacy--dialog .skuup-reglement-card { max-block-size: min(62vh, 42rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+@media (max-height: 700px) { .skuup-public-privacy--dialog > section { padding-block: 2rem; } .skuup-public-privacy--dialog .skuup-reglement-card { max-block-size: 55vh; } }

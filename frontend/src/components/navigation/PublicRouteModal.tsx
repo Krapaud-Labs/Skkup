@@ -31,8 +31,9 @@ export function PublicRouteModal({ title, children, size = "default", onClose, c
       if (!items.length) { event.preventDefault(); closeRef.current?.focus(); return; }
       const firstItem = items[0];
       const lastItem = items[items.length - 1];
-      if (event.shiftKey && (document.activeElement === firstItem || !dialogRef.current.contains(document.activeElement))) { event.preventDefault(); lastItem.focus(); }
-      else if (!event.shiftKey && (document.activeElement === lastItem || !dialogRef.current.contains(document.activeElement))) { event.preventDefault(); firstItem.focus(); }
+      const activeElement = document.activeElement;
+      if (event.shiftKey && (activeElement === firstItem || activeElement === closeRef.current || !dialogRef.current.contains(activeElement))) { event.preventDefault(); lastItem.focus(); }
+      else if (!event.shiftKey && (activeElement === lastItem || !dialogRef.current.contains(activeElement))) { event.preventDefault(); firstItem.focus(); }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => {
