@@ -7,7 +7,9 @@ const css = readFileSync(resolve(process.cwd(), "src/app/storefront.css"), "utf8
 describe("home page scroll snapping", () => {
   it("snaps the root viewport only when the homepage is rendered", () => {
     expect(css).toMatch(/html:has\(main\.skuup-homepage\)\s*\{[^}]*scroll-snap-type:\s*y mandatory;[^}]*scroll-behavior:\s*smooth;[^}]*scroll-padding-block:\s*0;/);
-    expect(css).toMatch(/\.skuup-vitrine\.skuup-homepage\s*\{[^}]*overflow-x:\s*clip;[^}]*overflow-y:\s*visible;/);
+    expect(css).toMatch(/\.skuup-vitrine:is\(\.skuup-homepage,\s*\.skuup-partners-public-page\)\s*\{[^}]*overflow-x:\s*clip;[^}]*overflow-y:\s*visible;/);
+    expect(css).not.toMatch(/html:has\(main\.skuup-partners-public-page\)\s*\{[^}]*scroll-snap-type:/);
+    expect(css).toMatch(/\.skuup-homepage,\s*\.skuup-partners-public-page\s*\{[^}]*--shell-background:/);
     expect(css).toMatch(/@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*?html:has\(main\.skuup-homepage\)\s*\{[^}]*scroll-behavior:\s*auto;/);
   });
 

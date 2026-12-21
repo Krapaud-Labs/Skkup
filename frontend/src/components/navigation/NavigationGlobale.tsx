@@ -29,6 +29,7 @@ export function NavigationGlobale() {
     "/extension",
     "/confidentialite",
     "/reglement",
+    "/partenaires",
   ].includes(pathname);
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export function NavigationGlobale() {
     pathname === "/extension" ||
     pathname === "/confidentialite"
     || pathname === "/reglement"
+    || pathname === "/partenaires"
   ) {
     return null;
   }
