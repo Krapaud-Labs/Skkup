@@ -19,4 +19,8 @@ export class UpdateSponsorDto {
   @IsOptional()
   @IsBoolean()
   actif?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  publie?: boolean;
 }

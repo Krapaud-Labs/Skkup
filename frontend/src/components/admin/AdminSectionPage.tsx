@@ -54,10 +54,11 @@ type Section =
   | "announcements"
   | "moderation"
   | "users"
+  | "partners"
   | "audit";
 const labels = {
-  fr: { overview: "Vue d’ensemble", raffles: "Pilotage des tirages", lots: "Lots et stock", shop: "Boutique", announcements: "Annonces", moderation: "Signalements et modération", users: "Utilisateurs", audit: "Journal d’audit", kicker: "Espace administration", description: "Pilotez cet espace avec les données réelles de la plateforme.", navigation: "Panneau d’administration", home: "Accueil Skkup", notification: "Notifications" },
-  en: { overview: "Overview", raffles: "Draw management", lots: "Prizes and stock", shop: "Shop", announcements: "Announcements", moderation: "Reports", users: "Users", audit: "Audit log", kicker: "Administration space", description: "Manage this space using the platform’s live data.", navigation: "Administration panel", home: "Skkup home", notification: "Notifications" },
+  fr: { overview: "Vue d’ensemble", raffles: "Pilotage des tirages", lots: "Lots et stock", shop: "Boutique", announcements: "Annonces", moderation: "Signalements et modération", users: "Utilisateurs", partners: "Partenaires", audit: "Journal d’audit", kicker: "Espace administration", description: "Pilotez cet espace avec les données réelles de la plateforme.", navigation: "Panneau d’administration", home: "Accueil Skkup", notification: "Notifications" },
+  en: { overview: "Overview", raffles: "Draw management", lots: "Prizes and stock", shop: "Shop", announcements: "Announcements", moderation: "Reports", users: "Users", partners: "Partners", audit: "Audit log", kicker: "Administration space", description: "Manage this space using the platform’s live data.", navigation: "Administration panel", home: "Skkup home", notification: "Notifications" },
 };
 export function Shell({
   section,

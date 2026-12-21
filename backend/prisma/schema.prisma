@@ -412,10 +412,12 @@ model Sponsor {
   nom       String
   logoUrl   String?
   actif     Boolean     @default(true)
+  publie    Boolean     @default(false)
   createdAt DateTime    @default(now())
   lots      RaffleLot[]
 
   @@index([actif])
+  @@index([publie, actif])
   @@map("sponsors")
 }
 

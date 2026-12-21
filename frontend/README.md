@@ -35,6 +35,15 @@ donc en français jusqu'à la mise en place d'une architecture URL localisée.
 La validation Search Console, les métriques de performance réelles et la
 soumission externe restent hors du contrôle du build.
 
+La vitrine expose `/partenaires` avec les seuls partenaires publiés par
+l’administration. Tant qu’aucun partenaire n’est publié, la page affiche un
+état vide et un lien de contact vers `contact@skkup.fr`. La navigation de
+l’accueil relie Tableau de bord, FAQ, Partenaires et Boutique avec des
+séparateurs violets. Dans `/admin/partners`, un administrateur peut créer un
+partenaire en brouillon, modifier son nom ou son URL de logo, puis le publier
+ou le retirer de la vitrine. La publication (`publie`) reste distincte de
+l’état métier `actif` utilisé pour les lots et sponsors.
+
 Le lien Contact du pied de page ouvre directement le client de messagerie avec
 `contact@skkup.fr` comme destinataire. Le site ne propose plus de page ni de
 formulaire Contact.

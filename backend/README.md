@@ -99,6 +99,14 @@ e-mail. Les deux envois sont best-effort et synchrones, sans reprise après
 échec. Cette règle remplace explicitement l'absence de récompense historique
 d'ADR-022.
 
+Les sponsors peuvent aussi servir de partenaires pour la vitrine. Le champ
+`Sponsor.publie`, distinct de `actif`, est faux par défaut; `POST
+/admin/sponsors` crée donc un brouillon par défaut. `PATCH
+/admin/sponsors/:id` permet à l’administration de modifier les champs et l’état
+de publication. `GET /admin/sponsors` reste réservé aux administrateurs et
+inclut les brouillons. `GET /public/partners` ne retourne que les sponsors
+explicitement publiés, avec leurs champs publics `id`, `nom` et `logoUrl`.
+
 `HostingerMailTransport` utilise le contrat officiel `POST
 /api/v1/mailboxes/{mailboxResourceId}/send`, avec jeton Bearer, délai maximal de
 8 secondes, redirections HTTP refusées et erreurs neutralisées. Il est inactif

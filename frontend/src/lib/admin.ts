@@ -18,6 +18,7 @@ export interface SponsorAdmin {
   nom: string;
   logoUrl: string | null;
   actif: boolean;
+  publie: boolean;
   _count: { lots: number };
 }
 
@@ -140,6 +141,15 @@ export function creerSponsor(nom: string, logoUrl?: string): Promise<SponsorAdmi
     body: JSON.stringify({ nom, ...(logoUrl ? { logoUrl } : {}) }),
   });
 }
+
+export function modifierSponsor(id: string, changes: Partial<Pick<SponsorAdmin, "nom" | "logoUrl" | "actif" | "publie">>): Promise<SponsorAdmin> {
+  return fetchAuthentifie<SponsorAdmin>(`/admin/sponsors/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
+}
+
 
 export function listerSignalements(): Promise<SignalementAdmin[]> {
   return fetchAuthentifie<SignalementAdmin[]>("/admin/fraud/flags");

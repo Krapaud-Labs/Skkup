@@ -12,11 +12,12 @@ const liens = [
   { href: "/admin/announcements", key: "announcements", icon: "megaphone" },
   { href: "/admin/moderation", key: "moderation", icon: "flag" },
   { href: "/admin/users", key: "users", icon: "userGroup" },
+  { href: "/admin/partners", key: "partners", icon: "giftVoucher" },
 ] as const;
 
 const labels = {
-  fr: { overview: "Vue d’ensemble", raffles: "Tirages", shop: "Boutique", announcements: "Annonces", moderation: "Signalements", users: "Utilisateurs", navigation: "Navigation administration" },
-  en: { overview: "Overview", raffles: "Draws", shop: "Shop", announcements: "Announcements", moderation: "Reports", users: "Users", navigation: "Administration navigation" },
+  fr: { overview: "Vue d’ensemble", raffles: "Tirages", shop: "Boutique", announcements: "Annonces", moderation: "Signalements", users: "Utilisateurs", partners: "Partenaires", navigation: "Navigation administration" },
+  en: { overview: "Overview", raffles: "Draws", shop: "Shop", announcements: "Announcements", moderation: "Reports", users: "Users", partners: "Partners", navigation: "Administration navigation" },
 } as const;
 
 /** Navigation dédiée à l’administration, séparée du parcours viewer. */

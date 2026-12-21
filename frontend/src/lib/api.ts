@@ -36,6 +36,16 @@ export interface ContenuPublic {
   [key: string]: unknown;
 }
 
+export interface PartenairePublic {
+  id: string;
+  nom: string;
+  logoUrl: string | null;
+}
+
+export function listerPartenairesPublics(): Promise<PartenairePublic[]> {
+  return requeteApi<PartenairePublic[]>("/public/partners", { cache: "no-store" });
+}
+
 export async function lireContenuPublic(type: string, slug: string, locale: "fr" | "en"): Promise<ContenuPublic | null> {
   try {
     const response = await fetch(`${URL_API}/content/${encodeURIComponent(type)}/${encodeURIComponent(slug)}?locale=${locale}`);
