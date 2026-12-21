@@ -12,7 +12,6 @@ test('vitrine expose les destinations principales sans dépendre du backend', as
     '/connexion',
     '/faq',
     '/partenaires',
-    '/dashboard/boutique',
     '/confidentialite',
     'mailto:contact@skkup.fr',
     '#fonctionnement',
@@ -22,10 +21,10 @@ test('vitrine expose les destinations principales sans dépendre du backend', as
   await expect(page.locator('#fonctionnement')).toBeVisible();
 
   const publicNavigation = page.locator('.skuup-public-nav');
-  await expect(publicNavigation.locator('a[href="/dashboard"]')).toHaveCount(1);
+  await expect(publicNavigation.locator('a[href="/connexion"]')).toHaveCount(2);
   await expect(publicNavigation.locator('a[href="/faq"]')).toHaveCount(1);
   await expect(publicNavigation.locator('a[href="/partenaires"]')).toHaveCount(1);
-  await expect(publicNavigation.locator('a[href="/dashboard/boutique"]')).toHaveCount(1);
+  await expect(publicNavigation.locator('a[href="/dashboard"], a[href="/dashboard/boutique"]')).toHaveCount(0);
   await expect(publicNavigation.locator(':scope > span[aria-hidden="true"]')).toHaveCount(3);
   await expect(page.locator('a[href="/#lots"]')).toHaveCount(0);
   await expect(page.locator('a[href="/tirages"]')).toHaveCount(0);
