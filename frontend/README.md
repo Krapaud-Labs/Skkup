@@ -1357,6 +1357,10 @@ reste disponible avec ses métadonnées dédiées. Dans la modale, le texte de l
 politique défile dans son propre cadre afin de rester parcourable lorsque la
 hauteur de fenêtre est réduite.
 
+La modale Règlement de la vitrine garde ses actions dans le pied de cadre et
+fait défiler le document à l’intérieur de sa zone. La barre de défilement
+reprend les tokens partagés Skkup, y compris à hauteur de fenêtre réduite.
+
 Les pages publiques FAQ, politique de confidentialité et règlement chargent
 le contenu publié correspondant dans la langue sélectionnée. Le contenu
 historique intégré reste disponible comme repli lorsqu'aucune version publiée

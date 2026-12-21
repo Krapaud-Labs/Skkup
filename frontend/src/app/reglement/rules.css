@@ -5,3 +5,29 @@
 .skuup-public-rules .skuup-reglement-list { display: grid; gap: .45rem; margin: .9rem 0 0 1.25rem; color: rgb(255 255 255 / .68); font-size: .88rem; line-height: 1.65; }
 .skuup-public-rules .skuup-reglement-list li::marker { color: #d946ef; font-weight: 700; }
 .skuup-public-rules .skuup-reglement-notice { margin: .8rem 0; border-left: 3px solid #d946ef; background: rgb(168 85 247 / .1); padding: .8rem 1rem; color: rgb(255 255 255 / .78); font-size: .86rem; line-height: 1.65; }
+
+.skuup-public-rules-backdrop .skuup-public-document-modal {
+  block-size: min(56rem, calc(100dvh - 2 * var(--dashboard-modal-viewport-inset)));
+  min-block-size: 0;
+}
+.skuup-public-rules-backdrop .skuup-violet-scrollbar {
+  scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);
+  scrollbar-width: thin;
+}
+.skuup-public-rules-backdrop .skuup-violet-scrollbar::-webkit-scrollbar {
+  inline-size: var(--dashboard-scrollbar-size);
+}
+.skuup-public-rules-backdrop .skuup-violet-scrollbar::-webkit-scrollbar-track {
+  background: var(--dashboard-scrollbar-track);
+  border-radius: var(--dashboard-radius-control);
+}
+.skuup-public-rules-backdrop .skuup-violet-scrollbar::-webkit-scrollbar-thumb {
+  border: 1px solid var(--dashboard-scrollbar-track);
+  border-radius: var(--dashboard-radius-control);
+  background: var(--dashboard-scrollbar-thumb);
+}
+@media (max-width: 700px) {
+  .skuup-public-rules-backdrop .skuup-public-document-modal {
+    block-size: min(56rem, calc(100dvh - 2 * var(--dashboard-modal-viewport-inset-compact)));
+  }
+}
