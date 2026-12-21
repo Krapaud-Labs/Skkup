@@ -108,6 +108,7 @@ export function HomepageWheelSnapController() {
 
     const onWheel = (event: WheelEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.shiftKey || event.deltaY === 0) return;
+      if (event.target instanceof Node && !root.contains(event.target)) return;
       const nextDirection = Math.sign(event.deltaY);
       if (canNestedScrollerMove(event.target, nextDirection, root)) return;
 

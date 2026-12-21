@@ -141,6 +141,22 @@ describe("HomepageWheelSnapController", () => {
     root.remove();
   });
 
+  it("leaves wheel events outside the homepage to modal and dialog scrollers", () => {
+    const { root, frames } = setupStops();
+    const modal = document.createElement("section");
+    const scroller = document.createElement("div");
+    modal.append(scroller);
+    document.body.append(modal);
+    const { unmount } = render(<HomepageWheelSnapController />);
+
+    expect(wheel(scroller, 120).defaultPrevented).toBe(false);
+    expect(frames).toHaveLength(0);
+
+    unmount();
+    modal.remove();
+    root.remove();
+  });
+
   it("limits a wheel burst to one section and does not start another transition automatically", () => {
     const { root, frames, getScrollY, flushFrame } = setupStops();
     const { unmount } = render(<HomepageWheelSnapController />);
