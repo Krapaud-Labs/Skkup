@@ -35,6 +35,7 @@ export function HistoriquePointsViewer() {
         CARTE_A_GRATTER: "Scratch card",
         AJUSTEMENT_ADMIN: "Admin adjustment",
         SHOP_PURCHASE: "Shop purchase",
+        REFERRAL_BONUS: "Referral bonus",
       }
     : libellesTypeTransaction;
   const [historique, setHistorique] = useState<HistoriquePoints | null>(null);

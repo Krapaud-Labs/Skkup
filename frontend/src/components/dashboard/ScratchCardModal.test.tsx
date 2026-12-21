@@ -137,7 +137,7 @@ describe("ScratchCardModal, fixture sans API", () => {
     />);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Gratter automatiquement" }).hasAttribute("disabled")).toBe(false));
-    expect(document.querySelector(".skuup-scratch-modal-card")?.getAttribute("style")).toContain("1448 / 1086");
+    expect(document.querySelector(".skuup-scratch-modal-card")?.getAttribute("style")).toContain("1664 / 945");
     const maskUrl = masqueGrattageCarteParPalier(3);
     expect(document.querySelector<HTMLImageElement>(".skuup-scratch-modal-mask-source")?.getAttribute("src")).toContain(maskUrl);
     expect(document.querySelector<HTMLElement>(".skuup-scratch-zone")?.style.maskImage).toContain(maskUrl);

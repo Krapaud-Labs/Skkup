@@ -1201,22 +1201,11 @@ seuls assets de carte autorisés dans la collection et son modal sont
 `scratch-ticket-classic.png` (paliers inférieurs à 14) et
 `scratch-ticket-premium.png` (paliers de 14 et plus). Chaque ticket possède
 son masque alpha natif, `scratch-ticket-classic-foil-mask.png` ou
-`scratch-ticket-premium-foil-mask.png`, de 1448 × 1086 pixels. Le même masque
+`scratch-ticket-premium-foil-mask.png`, de 1664 × 945 pixels. Le même masque
 sert au découpage CSS du voile et du gain ainsi qu'au décompte des pixels
 grattés dans le Canvas; la progression de 90 % porte sur la plaque dorée
 mesurée dans l'illustration. Le gain est positionné au centroïde du masque,
-sans fond CSS jaune sous le texte. Les centroïdes Classic et Premium sont
-respectivement (49,966 %, 62,385 %) et (50,035 %, 68,277 %) de l'image.
-`scratch-card-mask.test.ts` contrôle les limites alpha externes, sept profils
-intérieurs pour Classic et huit pour Premium, la surface du masque et le
-centroïde par rapport au gain. Les profils sont mesurés dans l'illustration à
-l'intérieur du filet décoratif; les reflets dorés du pourtour ne sont pas pris
-pour la zone à gratter. Les deux contours suivent le bord intérieur du filet
-avec un léger retrait pour préserver la bordure dorée. Classic mesure
-x=187..1260, y=544..811, aire 282545 px et centroïde
-(723,498; 677,496); Premium mesure x=145..1304, y=613..870, aire 288769 px
-et centroïde (724,509; 741,498), dans le repère natif 1448 × 1086. Les profils
-horizontaux du test valident les courbes asymétriques de chaque plaque. Le
+sans fond CSS jaune sous le texte. Les deux masques sont ajustés à la plaque de gain des nouvelles références; le gain est positionné au centroïde du masque (60,306 %, 50,952 %). `scratch-card-mask.test.ts` contrôle la taille native 1664 × 945, les limites alpha, l'aire et le centroïde par rapport à la position du gain. Le
 revêtement du Canvas est argent uni à reflets gris subtils, sans hachures, avec
 un libellé anthracite lisible. Les probabilités des gains Classic suivent le
 contrat produit: 30 % aucun gain, 15 % +5 points, 10 % +10 points, 5 % +15

@@ -184,6 +184,80 @@ test("annonce un gain Classic de ticket à gratter", async ({ page }) => {
   await expect(page.locator(".skuup-secondary-kpi-strip")).toContainText("2 cartes");
 });
 
+test("aligne le masque et le gain dans les plaques Classic et Premium", async ({ page }, testInfo) => {
+  for (const variant of [
+    { tier: 7, amount: 15, filename: "classic" },
+    { tier: 14, amount: 30, filename: "premium" },
+  ] as const) {
+    const selectedCard = {
+      ...card,
+      id: `qa-${variant.filename}-card`,
+      streakPalier: variant.tier,
+      gainMontant: variant.amount,
+    };
+    await openPage(page, "fr", [selectedCard], selectedCard);
+    await page.route(`**/me/scratch-cards/${selectedCard.id}/scratch`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          carte: {
+            ...selectedCard,
+            grattee: true,
+            gratteeAt: "2026-10-11T18:00:00.000Z",
+          },
+          ticketCree: false,
+        }),
+      }),
+    );
+
+    await page.getByRole("button", { name: "Gratter la carte" }).click();
+    const modal = page.getByRole("dialog", { name: "Gratte pour découvrir" });
+    const action = page.getByRole("button", { name: "Gratter automatiquement" });
+    await expect(modal).toBeVisible();
+    await expect(action).toBeEnabled();
+
+    const ticket = modal.locator(".skuup-scratch-modal-card");
+    const foil = modal.locator(".skuup-scratch-zone");
+    await expect(ticket).toHaveAttribute("style", new RegExp(`scratch-ticket-${variant.filename}\\.png`));
+    await expect(foil).toHaveAttribute("style", new RegExp(`scratch-ticket-${variant.filename}-foil-mask\\.png`));
+    await expect(ticket).toHaveCSS("aspect-ratio", "1664 / 945");
+    await page.screenshot({
+      path: testInfo.outputPath(`scratch-mask-${variant.filename}.png`),
+      fullPage: false,
+    });
+
+    await action.click();
+    const reward = modal.locator(".skuup-scratch-modal-reveal span");
+    await expect(reward).toHaveText(`+${variant.amount} points`);
+    const rewardPlacement = await modal.evaluate((dialog) => {
+      const ticket = dialog.querySelector(".skuup-scratch-modal-card");
+      const rewardText = dialog.querySelector(".skuup-scratch-modal-reveal span");
+      if (!ticket || !rewardText) throw new Error("Ticket ou gain révélé absent");
+      const ticketRect = ticket.getBoundingClientRect();
+      const rewardRect = rewardText.getBoundingClientRect();
+      const plaque = {
+        left: ticketRect.left + ticketRect.width * (656 / 1664),
+        right: ticketRect.left + ticketRect.width * (1351 / 1664),
+        top: ticketRect.top + ticketRect.height * (370 / 945),
+        bottom: ticketRect.top + ticketRect.height * (593 / 945),
+      };
+      return {
+        centerOffsetX: Math.abs(rewardRect.left + rewardRect.width / 2 - (plaque.left + plaque.right) / 2),
+        centerOffsetY: Math.abs(rewardRect.top + rewardRect.height / 2 - (plaque.top + plaque.bottom) / 2),
+        insidePlaque: rewardRect.left >= plaque.left && rewardRect.right <= plaque.right && rewardRect.top >= plaque.top && rewardRect.bottom <= plaque.bottom,
+      };
+    });
+    expect(rewardPlacement.centerOffsetX).toBeLessThanOrEqual(1);
+    expect(rewardPlacement.centerOffsetY).toBeLessThanOrEqual(1);
+    expect(rewardPlacement.insidePlaque).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`scratch-reveal-${variant.filename}.png`),
+      fullPage: false,
+    });
+  }
+});
+
 test("aligne la collection sur le détail desktop sans perdre son scroll avec 18 cartes", async ({ page }) => {
   const cards = Array.from({ length: 18 }, (_, index) => ({
     ...card,
