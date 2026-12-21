@@ -55,9 +55,10 @@ implique une gestion des relations sponsors côté back-office.
 - Le formulaire d'inscription accepte un code de parrainage facultatif. Chaque
   compte dispose d'un code unique consultable dans l'API authentifiée. Un code
   valide associe le nouveau compte à un seul parrain au moment de la création;
-  l'auto-parrainage et les codes invalides sont refusés. Une notification est
-  envoyée au filleul et au parrain, sans partager l'adresse du filleul avec le
-  parrain. Aucun bonus ni crédit de points n'est attribué. L'envoi est
+  l'auto-parrainage et les codes invalides sont refusés. L'inscription crédite
+  atomiquement 15 points au parrain et 15 au filleul, puis notifie chacun sans
+  partager l'adresse du filleul avec le parrain. L'association unique du
+  filleul empêche un second crédit lors d'une inscription rejouée. L'envoi est
   best-effort et synchrone, sans outbox ni reprise après échec.
 - Aucun compte d’une plateforme tierce ne peut servir à créer un compte,
   ouvrir une session ou récupérer une session Skkup.
@@ -71,7 +72,8 @@ La monnaie virtuelle du site (désignée "points" dans ce document, nom
 marketing final à définir avec le client, ex. "Points SKUP") s'obtient de
 deux façons : la visite quotidienne et le visionnage (section 3).
 
-- Une visite quotidienne crédite un montant de points fixe.
+- Une visite quotidienne crédite 5 points en bonus additionnel hors du barème
+  de la référence utilisateur, conservé par décision explicite.
 - Système de série (streak) : un jour manqué remet le streak à zéro.
 
 Le cahier accepté fixe la baseline métier du streak :
@@ -86,12 +88,12 @@ en plus du crédit fixe de points de visite déjà en vigueur. Les bonus de
 tickets sont attribués au jour de série correspondant :
 
 | Jour consécutif | Tickets Classic supplémentaires | Tickets Premium supplémentaires | Total attribué ce jour, ticket quotidien inclus |
-| --- | ---: | ---: | --- |
-| Chaque jour | 0 | 0 | 1 Classic |
-| 3 | 1 | 0 | 2 Classic |
-| 7 | 2 | 0 | 3 Classic |
-| 14 | 2 | 1 | 3 Classic et 1 Premium |
-| 30 | 2 | 2 | 3 Classic et 2 Premium |
+| --------------- | ------------------------------: | ------------------------------: | ----------------------------------------------- |
+| Chaque jour     |                               0 |                               0 | 1 Classic                                       |
+| 3               |                               1 |                               0 | 2 Classic                                       |
+| 7               |                               2 |                               0 | 3 Classic                                       |
+| 14              |                               2 |                               1 | 3 Classic et 1 Premium                          |
+| 30              |                               2 |                               2 | 3 Classic et 2 Premium                          |
 
 Les jours 14 et 30 désignent le 14e et le 30e jour consécutif de la série.
 Une journée manquée remet la série à zéro; les récompenses déjà acquises
@@ -99,28 +101,31 @@ restent au compte. Aucun bonus après le 30e jour n'est défini par la source.
 
 Résultats d'une carte Classic :
 
-| Résultat | Probabilité |
-| --- | ---: |
-| Aucun gain | 30 % |
-| +5 points | 15 % |
-| +10 points | 10 % |
-| +15 points | 5 % |
-| 1 carte Classic à gratter supplémentaire | 40 % |
+| Résultat                                 | Probabilité |
+| ---------------------------------------- | ----------: |
+| Aucun gain                               |        30 % |
+| +5 points                                |        15 % |
+| +10 points                               |        10 % |
+| +15 points                               |         5 % |
+| 1 carte Classic à gratter supplémentaire |        40 % |
 
 Résultats d'une carte Premium :
 
-| Résultat | Probabilité |
-| --- | ---: |
-| +30 points | 90 % |
-| +40 points | 5 % |
-| +50 points | 4 % |
-| Accès au concours | 1 % |
+| Résultat          | Probabilité |
+| ----------------- | ----------: |
+| +30 points        |        90 % |
+| +40 points        |         5 % |
+| +50 points        |         4 % |
+| Accès au concours |         1 % |
 
 Le prix produit du ticket d'accès au concours est de 2 500 points. Cette
 décision remplace l'interdiction précédente d'échanger des points contre ce
-ticket. Le grattage des cartes gratuites de série est permis par la décision
-produit du propriétaire; cela ne vaut pas avis juridique ni activation des
-inscriptions aux tirages ou des achats de tickets, qui restent séparés.
+ticket. Les règles de récompense constituent le barème cible. Le grattage, les
+achats de tickets et la participation aux tirages restent fermés par défaut
+derrière `SKKUP_LEGAL_RAFFLE_APPROVED=true` et ne peuvent être activés qu'après
+validation juridique écrite; l'absence de cette preuve maintient la porte
+fermée. Le bonus quotidien existant de 5 points est conservé comme bonus
+additionnel hors de ce barème.
 
 ## 3. Points de visionnage (watch time)
 
@@ -162,16 +167,16 @@ restent clôturables pour compatibilité, sans crédit de points.
 Barème de points par heure d'activité de visionnage validée (valeurs
 client) :
 
-| Durée d'activité | Points de base | Bonus | Total crédité |
-| --- | --- | --- | --- |
-| 1 heure | 10 pts | 0 pt | 10 pts |
-| 2 heures | 20 pts | 0 pt | 20 pts |
-| 3 heures | 30 pts | +5 pts | 35 pts |
-| 4 heures | 40 pts | +5 pts | 45 pts |
-| 5 heures | 50 pts | +5 pts | 55 pts |
-| 6 heures | 60 pts | +5 pts | 65 pts |
-| 7 heures | 70 pts | +5 pts | 75 pts |
-| 8 heures (plafond) | 80 pts | +10 pts | 90 pts |
+| Durée d'activité   | Points de base | Bonus   | Total crédité |
+| ------------------ | -------------- | ------- | ------------- |
+| 1 heure            | 10 pts         | 0 pt    | 10 pts        |
+| 2 heures           | 20 pts         | 0 pt    | 20 pts        |
+| 3 heures           | 30 pts         | +5 pts  | 35 pts        |
+| 4 heures           | 40 pts         | +5 pts  | 45 pts        |
+| 5 heures           | 50 pts         | +5 pts  | 55 pts        |
+| 6 heures           | 60 pts         | +5 pts  | 65 pts        |
+| 7 heures           | 70 pts         | +5 pts  | 75 pts        |
+| 8 heures (plafond) | 80 pts         | +10 pts | 90 pts        |
 
 Les montants du tableau sont les totaux cumulés crédités aux seuils indiqués.
 Au-delà de 8 heures de visionnage validé, aucun point de visionnage
@@ -179,11 +184,11 @@ supplémentaire n'est crédité ce jour-là.
 
 ### Parrainage
 
-Le programme de parrainage attribue 15 points à la personne qui parraine et
-15 points à la personne qui s'inscrit avec son lien reçu par courriel, après
-vérification de l'adresse e-mail du nouveau compte. La protection contre
-l'auto-parrainage, les comptes multiples et les attributions dupliquées doit
-être définie et validée avant l'activation de ce parcours.
+Le programme de parrainage attribue atomiquement 15 points à la personne qui
+parraine et 15 points à la personne qui s'inscrit avec son code reçu par
+courriel. L'inscription est unique; le code inconnu et l'auto-parrainage sont
+refusés avant création du compte. Les crédits sont écrits dans le ledger
+`REFERRAL_BONUS` pendant la transaction d'inscription.
 
 ## 4. Boutique de récompenses
 
@@ -194,12 +199,12 @@ configuré en points pour chaque article dans l’Admin; aucun taux monétaire
 de conversion n’est défini. Cette décision ouvre le travail d’implémentation
 mais ne vaut pas déclaration de disponibilité avant la livraison technique.
 
-| Type de récompense | Description | Coût |
-| --- | --- | --- |
-| Code réduction | Code promo numérique consultable par son acheteur dans Mes achats | Prix en points configuré par article |
-| Bon d'achat numérique | Bon numérique consultable par son acheteur dans Mes achats | Prix en points configuré par article |
-| Ticket de tirage | Participation au tirage ouvert associé à l’article | Prix en points configuré par article |
-| Produit physique | Gadget ou accessoire | Phase 2 uniquement |
+| Type de récompense    | Description                                                       | Coût                                 |
+| --------------------- | ----------------------------------------------------------------- | ------------------------------------ |
+| Code réduction        | Code promo numérique consultable par son acheteur dans Mes achats | Prix en points configuré par article |
+| Bon d'achat numérique | Bon numérique consultable par son acheteur dans Mes achats        | Prix en points configuré par article |
+| Ticket de tirage      | Participation au tirage ouvert associé à l’article                | Prix en points configuré par article |
+| Produit physique      | Gadget ou accessoire                                              | Phase 2 uniquement                   |
 
 Les points sont débités lors d’un achat validé. Un code ou bon est attribué
 à une seule commande et ne peut être consulté que par son acheteur dans
@@ -317,7 +322,6 @@ les endpoints `/admin/*` dans
 - Cash-out en argent réel.
 - Programme d'affiliation streamer.
 - Récompenses physiques (repoussées en Phase 2).
-- Les règles produit de streak et de cartes Classic/Premium sont définies à
-  la section 2 et dans ADR-022; le grattage gratuit des cartes de série suit
-  l'exception produit ADR-023. Les achats de tickets et inscriptions aux
-  tirages gardent leurs portes distinctes.
+- Les règles produit de streak, cartes Classic/Premium et parrainage sont
+  définies à la section 2 et dans ADR-025. Le gate juridique ADR-018 reste
+  une porte serveur séparée avant l'activation publique du hasard.
