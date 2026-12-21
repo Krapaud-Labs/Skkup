@@ -25,15 +25,14 @@ export function PartnersAdmin() {
   const [logoUrl, setLogoUrl] = useState("");
   const [saving, setSaving] = useState(false);
 
-  async function load() {
-    setLoading(true);
-    setError(null);
-    try { setItems(await listerSponsors()); }
-    catch { setError(t.loadError); }
-    finally { setLoading(false); }
-  }
-
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    let active = true;
+    void listerSponsors()
+      .then((loaded) => { if (active) setItems(loaded); })
+      .catch(() => { if (active) setError(t.loadError); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [t.loadError]);
 
   function openCreate() {
     setEditing(null); setName(""); setLogoUrl(""); setFormOpen(true); setNotice(null); setError(null);
