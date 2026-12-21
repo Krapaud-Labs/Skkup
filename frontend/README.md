@@ -1351,6 +1351,12 @@ alternatif et légende). Les enregistrements et changements de publication
 affichent un état d’exécution, désactivent les actions concurrentes et
 retournent un message de succès ou d’erreur.
 
+Depuis le pied de page de la vitrine, Confidentialité s’ouvre aussi dans le
+cadre modal partagé, sans remplacer l’accueil. La route directe `/confidentialite`
+reste disponible avec ses métadonnées dédiées. Dans la modale, le texte de la
+politique défile dans son propre cadre afin de rester parcourable lorsque la
+hauteur de fenêtre est réduite.
+
 Les pages publiques FAQ, politique de confidentialité et règlement chargent
 le contenu publié correspondant dans la langue sélectionnée. Le contenu
 historique intégré reste disponible comme repli lorsqu'aucune version publiée
