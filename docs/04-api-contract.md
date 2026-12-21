@@ -273,20 +273,30 @@ appareil déjà révoqué est sans effet (idempotent). Le jeton révoqué est
 immédiatement refusé par `ExtensionAuthGuard` sur toutes les routes
 qu'il ouvre.
 
-## Cartes à gratter (V1.0)
+## Cartes à gratter et tickets concours
 
-- `GET /me/scratch-cards` : liste des cartes non utilisées du compte courant; chaque carte expose `classe` (`CLASSIC` ou `PREMIUM`), `streakPalier`, `grattee` et ses dates. Un résultat réservé reste masqué dans la liste.
-- `POST /me/scratch-cards/:id/prepare` : réserve idempotemment un résultat selon la classe et la table de probabilités d'ADR-022; le résultat ne peut pas être recalculé au rechargement. `gainType` vaut `scratch_card` pour une carte Classic supplémentaire et `ticket` pour une participation à un tirage Premium.
-- `POST /me/scratch-cards/:id/scratch` : valide atomiquement le résultat préparé et crédite les points, crée une carte Classic supplémentaire pour le gain Classic à 40 %, ou attribue un ticket de tirage Premium. Les gains et événements temps réel sont déterminés côté serveur. Une nouvelle carte Classic gagnée suit les mêmes probabilités, reste non révélée, porte le même `streakPalier` Classic que sa carte source et ne peut être accordée qu'une fois par carte source. La réponse signale cette création par `carteAGratterCree`; `ticketCree` reste réservé au ticket de tirage.
-- Le check-in quotidien attribue un ticket Classic; les bonus des jours 3, 7, 14 et 30 de série suivent `docs/01-features.md`. Les jours 14 et 30 peuvent aussi attribuer des tickets Premium.
-- Contrat cible à activer après la validation juridique écrite prévue par ADR-018. Avant cette validation, le frontend et le backend doivent refuser les mutations de grattage, d'achat de ticket concours et de tirage; ce document ne constitue pas une preuve d'activation.
+- Gate public fail-closed: `SKKUP_LEGAL_RAFFLE_APPROVED` absent ou différent de `true` suspend la consultation des cartes non grattées, le grattage, les achats de ticket concours, l'inscription aux tirages, les tirages admin et le worker planifié. Le check-in continue d'ajouter ses 5 points, mais ne distribue pas de ticket lorsque le gate est fermé. Sa levée exige la validation juridique écrite définie par ADR-018.
+- `GET /me/scratch-cards` : quand le gate est ouvert, liste les cartes non utilisées du compte courant; chaque carte expose `classe` (`CLASSIC` ou `PREMIUM`), `streakPalier`, `grattee` et ses dates. Un résultat réservé reste masqué dans la liste.
+- `POST /me/scratch-cards/:id/prepare` : réserve idempotemment le résultat pour la classe et le barème de `docs/01-features.md`. Classic: perdu 30 %, +5 15 %, +10 10 %, +15 5 %, carte Classic 40 %. Premium: +30 90 %, +40 5 %, +50 4 %, accès concours 1 %.
+- `POST /me/scratch-cards/:id/scratch` : valide atomiquement le résultat préparé et crédite les points, crée une carte Classic supplémentaire pour le gain Classic à 40 %, ou attribue le ticket au premier tirage ouvert pour le gain Premium d'accès concours. Si aucun tirage n'est ouvert, le gain reste préparé et la carte n'est pas consommée; le serveur ne convertit pas l'accès concours en points.
+- Le check-in, une fois le gate ouvert, attribue un Classic quotidien et les quantités Classic/Premium de `docs/01-features.md`: jour 3, 2 Classic; jour 7, 3 Classic; jour 14, 3 Classic + 1 Premium; jour 30, 3 Classic + 2 Premium. Les lignes sont créées dans la transaction du check-in.
 
-Le parrainage crédite 15 points au parrain et 15 points au filleul uniquement
-après vérification de l'adresse e-mail du compte inscrit. Chaque relation ne
-peut produire ces crédits qu'une fois; les protections contre auto-parrainage
-et abus doivent être appliquées côté serveur.
+Le parrainage crédite dans la transaction d'inscription 15 points au parrain
+et 15 points au filleul. La relation unique du filleul et l'unicité de compte
+empêchent le rejeu de crédit; code inconnu et auto-parrainage sont refusés.
+Cette demande du propriétaire supersède la décision de non-récompense
+d'ADR-022.
 
-### Contrat de conception ADR-022 — à revoir avant implémentation
+### Limites du modèle courant et contrat ADR-022
+
+Le gate juridique s'applique maintenant côté serveur. Les tests de règles
+internes activent explicitement `SKKUP_LEGAL_RAFFLE_APPROVED=true`; l'absence
+de preuve runtime ne permet pas de déduire une activation de production. La
+table d'accès générique non expirant d'ADR-022 et la route
+`POST /me/contest-access/:id/redeem` ne sont pas implémentées. Le code courant
+associe encore un `RaffleTicket` au tirage ouvert lors du gain/achat; cette
+limite est à résoudre avant d'affirmer que le droit générique d'ADR-022 est
+livré.
 
 - Préserver les routes de préparation et de grattage existantes; leurs DTO
   exposent explicitement `classe`, `origine`, `streakPalier` et `prepared`,
@@ -301,13 +311,10 @@ et abus doivent être appliquées côté serveur.
   droit et crée atomiquement un `RaffleTicket` avec son `raffleId`. L'achat,
   le grattage, la consommation du droit et les tirages demeurent fermés par
   défaut jusqu'au gate de conception et à la validation juridique écrite.
-- Baseline referral réversible: un code fixé à l'inscription, une relation
-  par compte inscrit, aucun auto-parrainage ni attribution à un compte déjà
-  existant; les crédits +15/+15 sont atomiques et idempotents après
-  vérification e-mail. Réutiliser les contrôles anti-fraude existants, ajouter
-  limitation de débit et revue manuelle, sans collecte d'empreinte/appareil.
-  Garder ce parcours fermé tant que le flux e-mail et la politique anti-abus
-  ne sont pas opérationnels et validés.
+- La décision du propriétaire du 2026-12-21 remplace ADR-022 pour le bonus de
+  parrainage: +15 points chacun dans la transaction de création du filleul;
+  code unique, code inconnu et auto-parrainage refusés. La vérification
+  d'adresse reste distincte et ne retarde pas ce crédit.
 - Fuseau métier retenu comme baseline réversible: `Europe/Paris`; la clé du
   jour est la date locale, avec fenêtres minuit-à-minuit et gestion DST,
   indépendante du fuseau du processus. Aucun bonus rétroactif n'est accordé
@@ -343,8 +350,11 @@ d'achat numériques ou tickets liés à un tirage ouvert. Il n'existe ni achat d
 points en argent, ni cash-out, ni conversion points → valeur monétaire. Les
 prix et limites éventuelles sont configurés par article dans l'administration.
 Le prix produit du ticket d'accès au concours est fixé à 2 500 points par
-ADR-022. Son achat public reste bloqué jusqu'à la validation juridique écrite
-du mécanisme et du règlement.
+ADR-022 et imposé par le backend pour un article `RAFFLE_TICKET`. Son achat
+public reste bloqué jusqu'à la validation juridique écrite du mécanisme et du
+règlement. Le type actuel débite pour attribuer directement un ticket au
+tirage de l'article; le droit générique non expirant d'ADR-022 reste à
+implémenter.
 
 Routes Viewer authentifiées par session web et `ViewerGuard` :
 
@@ -352,7 +362,8 @@ Routes Viewer authentifiées par session web et `ViewerGuard` :
   disponibles. La réponse comprend `items`, `total`, `page`, `limit`, chaque
   article exposant `id`, `type`, `nom`, `description`, `imageUrl`, `costPoints`,
   `maxPerUser`, `raffleId`, `availableQuantity` et `remainingForUser`. Les
-  offres de ticket ne sont visibles que pendant la période ouverte du tirage.
+  offres de ticket ne sont visibles que pendant la période ouverte du tirage
+  et quand la porte juridique est ouverte.
   Aucun code clair, détail d'achat ou stock interne n'est renvoyé.
 - `POST /shop/purchase` avec `{ "itemId": string, "idempotencyKey": string }` :
   achète une unité au prix et au type relus en base. La réponse contient
@@ -466,7 +477,7 @@ gratter.
   du tirage associé. Le client doit afficher un état neutre si `imageUrl` est
   nul ou si la ressource média est indisponible, sans inventer d'image.
 - Voir les routes `GET|POST /admin/shop/items`, `PATCH|DELETE
-  /admin/shop/items/:id`, `POST /admin/shop/items/:id/codes` et
+/admin/shop/items/:id`, `POST /admin/shop/items/:id/codes` et
   `GET /admin/shop/purchases` dans la section Boutique.
 - `POST /admin/sponsors` : gestion des sponsors associés aux lots
 - `GET /admin/sponsors` : liste des sponsors et le nombre de lots associés
@@ -570,7 +581,8 @@ Sans configuration ou si l'API échoue, reset/vérification restent neutres et
 contact retourne une erreur générique; les tentatives de vérification non
 envoyées ne bloquent pas l'inscription. La confirmation reset change le mot
 de passe et révoque les sessions atomiquement. La confirmation e-mail renseigne
-`emailVerifiedAt`, mais ne crédite pas de referral. Aucun `EmailOutbox` n'est
+`emailVerifiedAt`; le crédit de parrainage a déjà été écrit atomiquement lors
+de l'inscription. Aucun `EmailOutbox` n'est
 implémenté; les mentions d'outbox ci-dessous désignent une évolution future.
 Le token Mail API `skkup-local-dev` a été créé pour la mailbox autorisée. La
 lecture seule `GET /api/v1/me` a répondu HTTP 403; le `resourceId` n’est donc
@@ -613,8 +625,10 @@ et aucun message réel n’a été envoyé.
   création du compte. La relation filleul-parrain est fixée à la création et
   ne peut pas être remplacée. Le backend envoie une notification au filleul et
   une au parrain, si Mail API est configurée. Le message au parrain ne révèle
-  pas l'adresse e-mail du filleul. Aucun bonus ni crédit n'est attribué.
-  Envoi best-effort synchrone, sans reprise/outbox après erreur.
+  pas l'adresse e-mail du filleul. La transaction d'inscription crédite +15
+  points à chaque partie avec deux écritures `REFERRAL_BONUS`; l'unicité de
+  l'inscription empêche le rejeu de crédit. Envoi best-effort synchrone, sans
+  reprise/outbox après erreur.
 - Le backend génère un lien vers
   `${FRONTEND_PUBLIC_URL}/verifier-email#token=<jeton>`. Le fragment est
   transmis au navigateur; le backend ne purge pas ce fragment côté client. Le
@@ -623,9 +637,8 @@ et aucun message réel n’a été envoyé.
   attestée par l'implémentation backend. La page envoie ensuite
   `POST /auth/email-verification/confirm` avec
   `{ token }`. En transaction, le serveur valide et consomme le jeton et
-  renseigne `emailVerifiedAt`. La relation de parrainage, si un code est fourni,
-  est créée dès l'inscription et n'attend pas la vérification d'adresse. Elle
-  ne crédite aucun point et ne crée aucune transaction de récompense.
+  renseigne `emailVerifiedAt`. La relation de parrainage et les points associés
+  sont créés dès l'inscription et n'attendent pas cette vérification.
 - `POST /contact` reçoit `{ name, email, subject, message }`. Le DTO limite le
   nom à 100 caractères, l'adresse e-mail à 254, le sujet à 120 et le message à
   5 000; les minima sont respectivement 2, 3 et 10 caractères pour le nom, le

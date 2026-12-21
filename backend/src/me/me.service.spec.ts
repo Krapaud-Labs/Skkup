@@ -42,6 +42,7 @@ function premierArgument<T>(mock: jest.Mock): T {
 
 // ─── Mise en place du module de test ─────────────────────────────────────────
 describe('MeService', () => {
+  const approvalBefore = process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
   let service: MeService;
 
   const utilisateurDeBase = {
@@ -61,7 +62,12 @@ describe('MeService', () => {
       count: jest.Mock;
       groupBy: jest.Mock;
     };
-    scratchCard: { create: jest.Mock; findMany: jest.Mock; count: jest.Mock; groupBy: jest.Mock };
+    scratchCard: {
+      create: jest.Mock;
+      findMany: jest.Mock;
+      count: jest.Mock;
+      groupBy: jest.Mock;
+    };
     raffleTicket: { findMany: jest.Mock; count: jest.Mock };
     watchSession: { aggregate: jest.Mock; findMany: jest.Mock };
     shopPurchase: { count: jest.Mock };
@@ -75,6 +81,7 @@ describe('MeService', () => {
   let realtime: Record<string, jest.Mock>;
 
   beforeEach(async () => {
+    process.env.SKKUP_LEGAL_RAFFLE_APPROVED = 'true';
     prisma = {
       user: {
         findUnique: jest.fn(),
@@ -133,6 +140,12 @@ describe('MeService', () => {
     }).compile();
 
     service = module.get(MeService);
+  });
+
+  afterAll(() => {
+    if (approvalBefore === undefined)
+      delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+    else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalBefore;
   });
 
   // ─── Profil ────────────────────────────────────────────────────────────────
@@ -197,14 +210,20 @@ describe('MeService', () => {
       _sum: { dureeValideeSecondes: true },
       _count: { _all: true },
     });
-    expect(prisma.raffleTicket.count).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+    expect(prisma.raffleTicket.count).toHaveBeenCalledWith({
+      where: { userId: 'user-1' },
+    });
     expect(prisma.scratchCard.groupBy).toHaveBeenCalledWith({
       by: ['grattee'],
       where: { userId: 'user-1' },
       _count: { _all: true },
     });
-    expect(prisma.shopPurchase.count).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
-    expect(prisma.user.count).toHaveBeenCalledWith({ where: { parrainId: 'user-1' } });
+    expect(prisma.shopPurchase.count).toHaveBeenCalledWith({
+      where: { userId: 'user-1' },
+    });
+    expect(prisma.user.count).toHaveBeenCalledWith({
+      where: { parrainId: 'user-1' },
+    });
   });
 
   it('retourne le résumé dashboard sans données hors utilisateur', async () => {
@@ -723,7 +742,7 @@ describe('MeService', () => {
     );
   });
 
-  it('démarre un streak à 1 pour une première visite sans débloquer de carte', async () => {
+  it('attribue le ticket Classic quotidien à la première visite', async () => {
     prisma.user.findUnique.mockResolvedValue({ ...utilisateurDeBase });
 
     const resultat = await service.checkinQuotidien('user-1');
@@ -731,9 +750,32 @@ describe('MeService', () => {
     expect(resultat.streakActuel).toBe(1);
     expect(resultat.pointsCredites).toBeGreaterThan(0);
     expect(prisma.pointsTransaction.create).toHaveBeenCalled();
-    expect(prisma.scratchCard.create).not.toHaveBeenCalled();
-    expect(resultat.carteDebloquee).toBeNull();
+    expect(prisma.scratchCard.create).toHaveBeenCalledWith({
+      data: { userId: 'user-1', streakPalier: 1 },
+    });
+    expect(resultat.carteDebloquee).toMatchObject({ streakPalier: 1 });
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('garde le bonus quotidien mais n’attribue aucune carte sans approbation juridique', async () => {
+    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+    prisma.user.findUnique.mockResolvedValue({ ...utilisateurDeBase });
+
+    const resultat = await service.checkinQuotidien('user-1');
+
+    expect(resultat.pointsCredites).toBe(5);
+    expect(resultat.cartesDebloquees).toEqual([]);
+    expect(prisma.scratchCard.create).not.toHaveBeenCalled();
+  });
+
+  it('refuse l’inscription directe à un tirage tant que le gate juridique est fermé', async () => {
+    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+
+    await expect(service.inscrireTirage('user-1', 'raffle-1')).rejects.toThrow(
+      'Les participations aux tirages sont suspendues.',
+    );
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('verrouille le compte avant de lire le check-in', async () => {
@@ -760,10 +802,13 @@ describe('MeService', () => {
       streakActuel: 1,
       streakMax: 1,
     });
-    expect(realtime.notifierCarteDebloquee).not.toHaveBeenCalled();
+    expect(realtime.notifierCarteDebloquee).toHaveBeenCalledWith('user-1', {
+      carteId: 'carte-1',
+      streakPalier: 1,
+    });
   });
 
-  it('ne débloque pas de carte hors palier (streak à 2)', async () => {
+  it('attribue un ticket Classic quotidien hors palier (streak à 2)', async () => {
     const hier = new Date();
     hier.setDate(hier.getDate() - 1);
     hier.setHours(12, 0, 0, 0);
@@ -778,8 +823,36 @@ describe('MeService', () => {
     const resultat = await service.checkinQuotidien('user-1');
 
     expect(resultat.streakActuel).toBe(2);
-    expect(prisma.scratchCard.create).not.toHaveBeenCalled();
-    expect(resultat.carteDebloquee).toBeNull();
+    expect(prisma.scratchCard.create).toHaveBeenCalledTimes(1);
+    expect(prisma.scratchCard.create).toHaveBeenCalledWith({
+      data: { userId: 'user-1', streakPalier: 2 },
+    });
+    expect(resultat.carteDebloquee).toMatchObject({ streakPalier: 2 });
+  });
+
+  it.each([
+    [3, [3, 3]],
+    [7, [7, 7, 7]],
+    [14, [13, 13, 13, 14]],
+    [30, [13, 13, 13, 30, 30]],
+  ])('attribue le quota journalier du palier %i', async (streak, paliers) => {
+    const hier = new Date();
+    hier.setDate(hier.getDate() - 1);
+    hier.setHours(12, 0, 0, 0);
+    prisma.user.findUnique.mockResolvedValue({
+      ...utilisateurDeBase,
+      streakActuel: streak - 1,
+      streakMax: streak - 1,
+      derniereVisiteAt: hier,
+    });
+
+    await service.checkinQuotidien('user-1');
+
+    expect(prisma.scratchCard.create).toHaveBeenCalledTimes(paliers.length);
+    const calls = prisma.scratchCard.create.mock.calls as unknown as Array<
+      [{ data: { streakPalier: number } }]
+    >;
+    expect(calls.map(([args]) => args.data.streakPalier)).toEqual(paliers);
   });
 
   it('incrémente le streak pour une visite consécutive (hier)', async () => {

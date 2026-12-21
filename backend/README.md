@@ -89,15 +89,15 @@ retourne une erreur générique si l’API refuse la demande.
 Le parrainage est facultatif à l'inscription via `codeParrainage`, un code
 unique de 12 caractères hexadécimaux. Chaque compte reçoit un code; la route
 authentifiée `GET /auth/referral-code` permet au titulaire de le retrouver.
-Un code inconnu ou un auto-parrainage est refusé avec un message générique avant
-la création du compte. L'association `parrainId` est inscrite lors de la
-création du filleul et un compte ne peut avoir qu'un seul parrain. L'inscription
-déclenche une notification transactionnelle adressée au filleul et au parrain;
-le message destiné au parrain ne contient que le pseudo du filleul, jamais son
-adresse e-mail. Aucun crédit, bonus ni transaction de points n'est associé.
-Les deux envois sont best-effort et synchrones; le lien en base évite une
-nouvelle association lors d'une inscription rejouée, mais aucun mécanisme de
-reprise des e-mails échoués n'est implémenté.
+Un code inconnu ou un auto-parrainage est refusé avant la création du compte.
+L'association `parrainId` et les crédits sont créés dans la même transaction:
+15 points au parrain et 15 au filleul, avec deux lignes de ledger
+`REFERRAL_BONUS`. L'inscription unique du filleul rend le crédit idempotent.
+L'inscription déclenche une notification au filleul et au parrain; le message
+destiné au parrain ne contient que le pseudo du filleul, jamais son adresse
+e-mail. Les deux envois sont best-effort et synchrones, sans reprise après
+échec. Cette règle remplace explicitement l'absence de récompense historique
+d'ADR-022.
 
 `HostingerMailTransport` utilise le contrat officiel `POST
 /api/v1/mailboxes/{mailboxResourceId}/send`, avec jeton Bearer, délai maximal de
@@ -127,7 +127,7 @@ est incluse dans le contenu et n’est pas utilisée en Reply-To, champ absent d
 contrat Mail API. La réponse Hostinger `204` signifie seulement « accepté pour
 distribution »; elle ne confirme pas la remise finale au destinataire. Le code
 courant ne contient pas d’outbox transactionnelle. Le parrainage est associé à
-l'inscription par code, sans bonus ni crédit de points. Les limites de débit
+l'inscription par code et crédite +15 points à chaque partie atomiquement. Les limites de débit
 utilisent le stockage mémoire NestJS par processus:
 les compteurs repartent à zéro au redémarrage et ne sont pas partagés entre
 instances. La valeur runtime de `TRUSTED_PROXY_HOPS` n’a pas été vérifiée.
@@ -201,6 +201,12 @@ transaction `SHOP_PURCHASE` négative dans la même transaction PostgreSQL que
 l'achat et l'attribution du code ou du ticket. La clé d'idempotence par compte
 évite les doubles débits; le stock, la limite par compte et la fenêtre du
 tirage sont revérifiés côté serveur.
+Le prix de l'article `RAFFLE_TICKET` est exactement 2 500 points et le backend
+le valide à la création, à la modification et avant débit. Les tickets
+concours ne sont pas visibles ou achetables tant que
+`SKKUP_LEGAL_RAFFLE_APPROVED` n'est pas explicitement `true`. L'article courant
+crée un ticket attaché au tirage, tandis que le droit générique non expirant
+décrit par ADR-022 reste à implémenter.
 Les endpoints de boutique personnelle `GET /shop/items`, `POST /shop/purchase`,
 `GET /me/shop/purchases` et `GET /me/shop/purchases/:id/code` utilisent
 `ShopAccessGuard`, qui relit le rôle en base et autorise uniquement `VIEWER` et
@@ -598,6 +604,14 @@ résumé; aucune ligne de ledger à zéro n'est créée et `soldePoints` ne chan
 
 ### Cartes à gratter en deux phases
 
+Le gate fail-closed `SKKUP_LEGAL_RAFFLE_APPROVED` reste fermé si la variable
+est absente ou différente de `true`. Il masque les cartes et tirages non
+terminés, désactive les opérations de grattage, d'achat/inscription de ticket
+et empêche le worker de tirer. Les check-ins et leur bonus de +5 points
+continuent sans attribuer de cartes. N'activer le gate qu'après validation
+juridique écrite. Le gate est réglé à `true` uniquement dans les suites de tests
+qui exercent les règles métier.
+
 `POST /me/scratch-cards/:id/prepare` réserve de façon idempotente le résultat
 aléatoire d'une carte sans créditer les points ni créer de ticket. Le résultat
 est transmis uniquement à l'appel de préparation; les lectures ordinaires de
@@ -610,8 +624,8 @@ du grattage, une nouvelle carte non préparée au même palier Classic. La répo
 retourne `carteAGratterCree: true` pour ce gain, tandis que `ticketCree` reste
 réservé aux participations aux tirages. La répartition Classic suit
 `docs/01-features.md`: 30 % sans gain, 15 % à +5 points, 10 % à +10 points,
-5 % à +15 points et 40 % pour une nouvelle carte Classic. Le tirage Premium
-garde son comportement actuel.
+5 % à +15 points et 40 % pour une nouvelle carte Classic. Premium suit 90 %
++30, 5 % +40, 4 % +50 et 1 % accès concours.
 
 `POST /me/scratch-cards/:id/scratch` valide atomiquement la carte préparée,
 crédite le gain, crée une carte Classic supplémentaire ou attribue le ticket
@@ -619,8 +633,9 @@ de tirage, puis marque la carte comme utilisée. Les clients
 qui appellent directement l'ancienne route sans préparation gardent le même
 comportement en une requête. Le seuil visuel de 90 % est appliqué par
 l'interface; les gains et leur attribution restent calculés et validés par
-l'API. Si le tirage réservé n'est plus ouvert au moment de la validation, la
-carte Premium est convertie en points selon son palier. Une carte Classic
+l'API. Si aucun tirage n'est ouvert, un résultat Premium « accès concours »
+reste en attente et la carte n'est pas consommée; il ne se transforme pas en
+points. Une carte Classic
 gagnée est créée dans la même transaction que la validation de sa carte source;
 une nouvelle tentative sur la carte déjà utilisée ne peut donc pas créer une
 seconde carte bonus.

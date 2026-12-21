@@ -18,6 +18,7 @@ import type {
 } from './dto/create-raffle.dto';
 import type { Prisma } from '../../generated/prisma/client';
 import { RealtimeService } from '../realtime/realtime.service';
+import { tiragesAutorisesParApprobationJuridique } from './raffle-legal-gate';
 
 // Taille de page de la liste publique des participants. Elle est bornée
 // pour qu'un tirage à fort volume ne transforme pas une requête GET de
@@ -39,6 +40,9 @@ export class RafflesService {
   ) {}
 
   async creer(dto: CreateRaffleDto, adminUserId: string) {
+    if (!tiragesAutorisesParApprobationJuridique()) {
+      throw new ConflictException('Les tirages sont suspendus.');
+    }
     const ouverture = new Date(dto.dateOuverture);
     const tirage = new Date(dto.dateTirage);
     if (tirage <= ouverture) {
@@ -78,7 +82,10 @@ export class RafflesService {
           timeStyle: 'short',
           timeZone: 'Europe/Paris',
         }).format(date);
-      const titreAnnonce = `Nouveau tirage : ${createdRaffle.titre}`.slice(0, 160);
+      const titreAnnonce = `Nouveau tirage : ${createdRaffle.titre}`.slice(
+        0,
+        160,
+      );
       const texteAnnonce =
         `Tirage « ${createdRaffle.titre} ». ` +
         `Ouverture prévue le ${formaterDate(createdRaffle.dateOuverture)}. ` +
@@ -179,6 +186,9 @@ export class RafflesService {
   }
 
   async tirer(id: string, adminUserId: string, dto: DrawRaffleDto) {
+    if (!tiragesAutorisesParApprobationJuridique()) {
+      throw new ConflictException('Les tirages sont suspendus.');
+    }
     const engagement = createHash('sha256')
       .update(dto.graineExploitant)
       .digest('hex');
@@ -205,6 +215,9 @@ export class RafflesService {
   }
 
   async modifier(id: string, dto: UpdateRaffleDto, adminUserId: string) {
+    if (!tiragesAutorisesParApprobationJuridique()) {
+      throw new ConflictException('Les tirages sont suspendus.');
+    }
     const current = await this.prisma.raffle.findUnique({
       where: { id },
       include: { lots: true },
@@ -284,17 +297,23 @@ export class RafflesService {
       },
     });
 
-    return raffles.map((raffle) => ({
-      id: raffle.id,
-      titre: raffle.titre,
-      description: raffle.description,
-      dateOuverture: raffle.dateOuverture,
-      dateTirage: raffle.dateTirage,
-      statut: raffle.statut,
-      resultatPublieAt: raffle.resultatPublieAt,
-      lots: raffle.lots,
-      ticketsDistribues: raffle._count.tickets,
-    }));
+    return raffles
+      .filter(
+        (raffle) =>
+          tiragesAutorisesParApprobationJuridique() ||
+          raffle.statut === RaffleStatus.TIRE,
+      )
+      .map((raffle) => ({
+        id: raffle.id,
+        titre: raffle.titre,
+        description: raffle.description,
+        dateOuverture: raffle.dateOuverture,
+        dateTirage: raffle.dateTirage,
+        statut: raffle.statut,
+        resultatPublieAt: raffle.resultatPublieAt,
+        lots: raffle.lots,
+        ticketsDistribues: raffle._count.tickets,
+      }));
   }
 
   async listerAdmin() {
@@ -347,6 +366,12 @@ export class RafflesService {
       },
     });
     if (!raffle) {
+      throw new NotFoundException('Tirage introuvable.');
+    }
+    if (
+      !tiragesAutorisesParApprobationJuridique() &&
+      raffle.statut !== RaffleStatus.TIRE
+    ) {
       throw new NotFoundException('Tirage introuvable.');
     }
 

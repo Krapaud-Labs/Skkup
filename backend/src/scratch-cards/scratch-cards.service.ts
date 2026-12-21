@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -11,20 +12,7 @@ import {
 } from '../../generated/prisma/enums';
 import { RealtimeService } from '../realtime/realtime.service';
 import { randomInt } from 'node:crypto';
-
-// Récompenses modérées, proportionnelles à la continuité du streak.
-// Les paliers ticket sont marqués directement sur la carte lors du check-in.
-const POINTS_GAIN_CARTE_PAR_PALIER: Record<number, number> = {
-  3: 10,
-  7: 15,
-  14: 25,
-  30: 40,
-};
-const POINTS_GAIN_CARTE_DEFAUT = 10;
-
-function pointsPourPalier(streakPalier: number): number {
-  return POINTS_GAIN_CARTE_PAR_PALIER[streakPalier] ?? POINTS_GAIN_CARTE_DEFAUT;
-}
+import { tiragesAutorisesParApprobationJuridique } from '../raffles/raffle-legal-gate';
 
 type TypeGain = 'points' | 'ticket' | 'scratch_card' | 'rien';
 
@@ -38,11 +26,12 @@ function typeGainTicketPourCarte(streakPalier: number): TypeGain {
   return estCarteClassic(streakPalier) ? 'scratch_card' : 'ticket';
 }
 
-function tirerGainPremium(): TypeGain {
+function tirerGainPremium(): { type: TypeGain; montant: number } {
   const tirage = randomInt(100);
-  if (tirage < 70) return 'points';
-  if (tirage < 95) return 'rien';
-  return 'ticket';
+  if (tirage < 90) return { type: 'points', montant: 30 };
+  if (tirage < 95) return { type: 'points', montant: 40 };
+  if (tirage < 99) return { type: 'points', montant: 50 };
+  return { type: 'ticket', montant: 1 };
 }
 
 function tirerGainClassic(): { type: TypeGain; montant: number } {
@@ -62,6 +51,7 @@ export class ScratchCardsService {
   ) {}
 
   async lister(userId: string) {
+    if (!tiragesAutorisesParApprobationJuridique()) return [];
     const cartes = await this.prisma.scratchCard.findMany({
       where: { userId, grattee: false },
       orderBy: { createdAt: 'asc' },
@@ -77,6 +67,11 @@ export class ScratchCardsService {
   }
 
   async preparer(userId: string, cardId: string) {
+    if (!tiragesAutorisesParApprobationJuridique()) {
+      throw new ServiceUnavailableException(
+        'Les cartes à gratter sont temporairement suspendues.',
+      );
+    }
     const carte = await this.prisma.scratchCard.findUnique({
       where: { id: cardId },
     });
@@ -105,34 +100,9 @@ export class ScratchCardsService {
         ? { type: typeGainTicketPourCarte(carte.streakPalier), montant: 1 }
         : classic
           ? tirerGainClassic()
-          : (() => {
-              const type = tirerGainPremium();
-              return {
-                type,
-                montant:
-                  type === 'points'
-                    ? pointsPourPalier(carte.streakPalier)
-                    : type === 'ticket'
-                      ? 1
-                      : 0,
-              };
-            })();
-    let typeGain = gainPrepare.type;
-    let gainMontantPrepare = gainPrepare.montant;
-    if (typeGain === 'ticket') {
-      const tirageOuvert = await this.prisma.raffle.findFirst({
-        where: {
-          statut: RaffleStatus.OUVERT,
-          dateTirage: { gt: new Date() },
-        },
-        select: { id: true },
-        orderBy: { dateTirage: 'asc' },
-      });
-      if (!tirageOuvert) {
-        typeGain = 'points';
-        gainMontantPrepare = pointsPourPalier(carte.streakPalier);
-      }
-    }
+          : tirerGainPremium();
+    const typeGain = gainPrepare.type;
+    const gainMontantPrepare = gainPrepare.montant;
 
     const gainTypePrepare = typeGain.toUpperCase();
     const marqueurPreparation = new Date();
@@ -198,17 +168,14 @@ export class ScratchCardsService {
     // A reserved ticket uses gainMontant=1 as its ticket marker. If the
     // raffle closes before finalization, its fallback value must come from
     // the card's streak tier rather than that marker.
-    const pointsGain =
-      typeGainReserve === 'ticket'
-        ? pointsPourPalier(carte.streakPalier)
-        : (carte.gainMontant ?? pointsPourPalier(carte.streakPalier));
+    const pointsGain = carte.gainMontant ?? 10;
 
     const resultat = await this.prisma.$transaction(async (tx) => {
       // Solde après crédit, conservé pour la notification temps réel
       // émise une fois la transaction committée.
       let soldePoints: number | null = null;
       let pointsCredites = 0;
-      let typeGain = typeGainReserve;
+      const typeGain = typeGainReserve;
       let raffleOuvert: { id: string } | null = null;
       if (typeGain === 'ticket') {
         raffleOuvert = await tx.raffle.findFirst({
@@ -219,9 +186,14 @@ export class ScratchCardsService {
           select: { id: true },
           orderBy: { dateTirage: 'asc' },
         });
-        // The raffle may have closed while the user was scratching. Preserve
-        // the value of the card by converting the reserved ticket to points.
-        if (!raffleOuvert) typeGain = 'points';
+        // A Premium contest-access result is not converted into points if a
+        // raffle closes. Leave the card unconsumed so it can be finalized once
+        // a new raffle opens.
+        if (!raffleOuvert) {
+          throw new ConflictException(
+            'Aucun tirage ouvert : ce ticket concours reste en attente.',
+          );
+        }
       }
 
       const misAJour = await tx.scratchCard.updateMany({

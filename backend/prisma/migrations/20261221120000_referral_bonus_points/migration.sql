@@ -1,0 +1,1 @@
+ALTER TYPE "PointsTransactionType" ADD VALUE 'REFERRAL_BONUS';

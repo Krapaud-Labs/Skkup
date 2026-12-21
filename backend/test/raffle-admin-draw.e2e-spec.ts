@@ -116,6 +116,7 @@ describe('admin raffle draw (HTTP + PostgreSQL integration)', () => {
   let jwt: JwtService;
 
   beforeAll(async () => {
+    process.env.SKKUP_LEGAL_RAFFLE_APPROVED = 'true';
     assertSafeE2eDatabase(process.env.DATABASE_URL);
     process.env.JWT_SECRET = JWT_SECRET;
 

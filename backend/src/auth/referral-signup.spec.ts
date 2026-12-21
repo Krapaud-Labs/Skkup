@@ -20,7 +20,18 @@ describe('parrainage à l’inscription', () => {
       email: 'parrain@example.test',
       pseudo: '<Parrain>',
     };
-    const prisma = {
+    type PrismaFixture = {
+      user: {
+        findUnique: jest.Mock;
+        create: jest.Mock;
+        update: jest.Mock;
+      };
+      pointsTransaction: { create: jest.Mock };
+      $transaction: jest.Mock;
+      authSession: { create: jest.Mock };
+      emailVerificationToken: { create: jest.Mock };
+    };
+    const prisma: PrismaFixture = {
       user: {
         findUnique: jest.fn().mockResolvedValue(codeExists ? parrain : null),
         create: jest.fn().mockResolvedValue({
@@ -29,7 +40,12 @@ describe('parrainage à l’inscription', () => {
           pseudo: '<Filleul>',
           codeParrainage: 'ABCDEF123456',
         }),
+        update: jest.fn().mockResolvedValue({ soldePoints: 15 }),
       },
+      pointsTransaction: { create: jest.fn().mockResolvedValue(undefined) },
+      $transaction: jest.fn((callback: (tx: PrismaFixture) => unknown) =>
+        callback(prisma),
+      ),
       authSession: { create: jest.fn().mockResolvedValue(undefined) },
       emailVerificationToken: {
         create: jest.fn().mockResolvedValue(undefined),
@@ -69,6 +85,22 @@ describe('parrainage à l’inscription', () => {
       parrainId: parrain.id,
       email: payload.email,
     });
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: parrain.id },
+      data: { soldePoints: { increment: 15 } },
+    });
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: 'filleul-id' },
+      data: { soldePoints: { increment: 15 } },
+    });
+    expect(prisma.pointsTransaction.create).toHaveBeenCalledTimes(2);
+    expect(prisma.pointsTransaction.create).toHaveBeenNthCalledWith(1, {
+      data: { userId: parrain.id, type: 'REFERRAL_BONUS', montant: 15 },
+    });
+    expect(prisma.pointsTransaction.create).toHaveBeenNthCalledWith(2, {
+      data: { userId: 'filleul-id', type: 'REFERRAL_BONUS', montant: 15 },
+    });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ codeParrainage: 'ABCDEF123456' });
     expect(result.emailVerificationSent).toBe(true);
     const messages = (
@@ -86,7 +118,7 @@ describe('parrainage à l’inscription', () => {
     expect(referralMessages[1].html).toContain('&lt;Filleul&gt;');
     expect(referralMessages[1].text).not.toContain('filleul@example.test');
     expect(
-      referralMessages.every((message) => /aucun bonus/i.test(message.text)),
+      referralMessages.every((message) => /15 points/i.test(message.text)),
     ).toBe(true);
   });
 
@@ -117,10 +149,11 @@ describe('parrainage à l’inscription', () => {
       }),
     );
     await expect(service.register(payload)).rejects.toThrow(ConflictException);
+    const messages = mail.send.mock.calls as unknown as Array<
+      [TransactionalMailMessage]
+    >;
     expect(
-      mail.send.mock.calls.filter(([message]) =>
-        (message as TransactionalMailMessage).subject.includes('parrainage'),
-      ),
+      messages.filter(([message]) => message.subject.includes('parrainage')),
     ).toHaveLength(2);
   });
 });

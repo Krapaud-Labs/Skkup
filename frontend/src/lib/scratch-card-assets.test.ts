@@ -4,6 +4,10 @@ import { describe, expect, test } from "vitest";
 import { dispositionIllustrationCarteParPalier, illustrationCarteParPalier, masqueGrattageCarteParPalier } from "@/lib/scratch-card-reward";
 
 describe("assets Classic/Premium des cartes à gratter", () => {
+  test("conserve le ratio et les dimensions natives des deux références", () => {
+    expect(dispositionIllustrationCarteParPalier(3)).toMatchObject({ largeur: 1664, hauteur: 945 });
+    expect(dispositionIllustrationCarteParPalier(14)).toMatchObject({ largeur: 1664, hauteur: 945 });
+  });
   test.each([
     [3, "classic"],
     [7, "classic"],
@@ -17,6 +21,6 @@ describe("assets Classic/Premium des cartes à gratter", () => {
     expect(illustrationCarteParPalier(palier)).toBe(chemin);
     expect(existsSync(resolve(process.cwd(), `public${chemin}`))).toBe(true);
     expect(existsSync(resolve(process.cwd(), `public${masqueGrattageCarteParPalier(palier)}`))).toBe(true);
-    expect(disposition).toMatchObject({ largeur: 1448, hauteur: 1086 });
+    expect(disposition).toMatchObject({ largeur: 1664, hauteur: 945 });
   });
 });

@@ -1,11 +1,12 @@
 import { Test } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { RafflesService } from './raffles.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RaffleStatus } from '../../generated/prisma/enums';
 
 // ─── Mise en place du module de test ─────────────────────────────────────────
 describe('RafflesService', () => {
+  const approvalBefore = process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
   let service: RafflesService;
   let prisma: {
     raffle: { findMany: jest.Mock; findUnique: jest.Mock };
@@ -36,6 +37,7 @@ describe('RafflesService', () => {
   };
 
   beforeEach(async () => {
+    process.env.SKKUP_LEGAL_RAFFLE_APPROVED = 'true';
     prisma = {
       raffle: { findMany: jest.fn(), findUnique: jest.fn() },
       raffleTicket: { findMany: jest.fn().mockResolvedValue([]) },
@@ -48,8 +50,46 @@ describe('RafflesService', () => {
     service = module.get(RafflesService);
   });
 
+  afterAll(() => {
+    if (approvalBefore === undefined)
+      delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+    else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalBefore;
+  });
+
+  it('refuse le tirage administrateur si le gate juridique est fermé', async () => {
+    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+
+    await expect(
+      service.tirer('raffle-1', 'admin-1', {
+        graineExploitant: 'seed',
+      } as never),
+    ).rejects.toThrow(new ConflictException('Les tirages sont suspendus.'));
+    expect(prisma.raffle.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('refuse la création admin d’un tirage avant validation juridique', async () => {
+    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+
+    await expect(service.creer({} as never, 'admin-1')).rejects.toThrow(
+      new ConflictException('Les tirages sont suspendus.'),
+    );
+    expect(prisma.raffle.findUnique).not.toHaveBeenCalled();
+  });
+
   // ─── GET /raffles ──────────────────────────────────────────────────────────
   describe('lister', () => {
+    it('masque les tirages non terminés si le gate juridique est fermé', async () => {
+      delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+      prisma.raffle.findMany.mockResolvedValue([
+        { ...raffleDeBase, statut: RaffleStatus.OUVERT },
+        { ...raffleDeBase, id: 'drawn', statut: RaffleStatus.TIRE },
+      ]);
+
+      const resultat = await service.lister();
+
+      expect(resultat.map(({ id }) => id)).toEqual(['drawn']);
+    });
+
     it('renvoie les tirages avec leurs lots et le nombre de tickets', async () => {
       prisma.raffle.findMany.mockResolvedValue([raffleDeBase]);
 

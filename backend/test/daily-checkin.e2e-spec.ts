@@ -19,7 +19,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { RealtimeService } from '../src/realtime/realtime.service';
 
 const JWT_SECRET = 'isolated-daily-checkin-e2e-only-secret';
-const STREAK_MILESTONES = [3, 7, 14, 30] as const;
+const STREAK_MILESTONES = [1, 2, 3, 7, 14, 30] as const;
 
 interface CheckinResponse {
   streakActuel: number;
@@ -27,6 +27,7 @@ interface CheckinResponse {
   soldePoints: number;
   pointsCredites: number;
   carteDebloquee: { id: string; streakPalier: number } | null;
+  cartesDebloquees: Array<{ id: string; streakPalier: number }>;
 }
 
 type CheckinRequest = ReturnType<ReturnType<typeof request>['post']>;
@@ -111,6 +112,7 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
   }
 
   beforeAll(async () => {
+    process.env.SKKUP_LEGAL_RAFFLE_APPROVED = 'true';
     assertSafeE2eDatabase(process.env.DATABASE_URL);
     process.env.JWT_SECRET = JWT_SECRET;
     await createHttpApplication();
@@ -194,19 +196,40 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
 
     for (const milestone of STREAK_MILESTONES) {
       await seedPreviousDayStreak(milestone - 1);
+      const cardCountBefore = await prisma.scratchCard.count({
+        where: { userId },
+      });
+      // Each milestone is an independent seeded scenario. Recreate only the
+      // app-local throttle storage so later scenarios don't hit the real
+      // five-attempts-per-minute limit; the database and HTTP route stay real.
+      await app.close();
+      await createHttpApplication();
 
       const response = await checkin(await bearerForViewer()).expect(201);
       const result = response.body as CheckinResponse;
       expect(result.streakActuel).toBe(milestone);
       expect(result.streakMax).toBeGreaterThanOrEqual(milestone);
-      expect(result.carteDebloquee?.streakPalier).toBe(milestone);
+      expect(result.cartesDebloquees).toHaveLength(
+        milestone === 1 || milestone === 2
+          ? 1
+          : milestone === 3
+            ? 2
+            : milestone === 7
+              ? 3
+              : milestone === 14
+                ? 4
+                : 5,
+      );
+      expect(result.carteDebloquee).toEqual(result.cartesDebloquees[0]);
+      result.cartesDebloquees.forEach(({ id }) => earnedCardIds.add(id));
 
-      const milestoneCards = await prisma.scratchCard.findMany({
-        where: { userId, streakPalier: milestone },
+      const currentDayCards = await prisma.scratchCard.findMany({
+        where: { userId, createdAt: { gte: new Date(Date.now() - 60_000) } },
         select: { id: true, streakPalier: true },
       });
-      expect(milestoneCards).toHaveLength(1);
-      earnedCardIds.add(milestoneCards[0].id);
+      expect(currentDayCards).toHaveLength(
+        cardCountBefore + result.cartesDebloquees.length,
+      );
       await assertBalanceMatchesLedger();
     }
 
@@ -222,6 +245,11 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
       prisma.pointsTransaction.count({ where: { userId } }),
       prisma.scratchCard.count({ where: { userId } }),
     ]);
+    // The production route allows five attempts per minute. Start a fresh
+    // in-memory throttler for the independent replay assertion; HTTP guards,
+    // PostgreSQL and persisted check-in data stay real.
+    await app.close();
+    await createHttpApplication();
     await checkin(await bearerForViewer()).expect(409);
     const afterReplay = await Promise.all([
       prisma.user.findUniqueOrThrow({
@@ -255,17 +283,35 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
     const afterGap = gapResponse.body as CheckinResponse;
     expect(afterGap.streakActuel).toBe(1);
     expect(afterGap.streakMax).toBe(30);
+    expect(afterGap.cartesDebloquees).toHaveLength(1);
+    afterGap.cartesDebloquees.forEach(({ id }) => earnedCardIds.add(id));
 
     const preservedCards = await prisma.scratchCard.findMany({
       where: { userId },
       select: { id: true, streakPalier: true },
     });
     expect(new Set(preservedCards.map(({ id }) => id))).toEqual(earnedCardIds);
-    for (const milestone of STREAK_MILESTONES) {
-      expect(
-        preservedCards.filter((card) => card.streakPalier === milestone),
-      ).toHaveLength(1);
-    }
+    expect(
+      preservedCards.filter((card) => card.streakPalier === 3),
+    ).toHaveLength(2);
+    expect(
+      preservedCards.filter((card) => card.streakPalier === 1),
+    ).toHaveLength(2);
+    expect(
+      preservedCards.filter((card) => card.streakPalier === 2),
+    ).toHaveLength(1);
+    expect(
+      preservedCards.filter((card) => card.streakPalier === 7),
+    ).toHaveLength(3);
+    expect(
+      preservedCards.filter((card) => card.streakPalier === 13),
+    ).toHaveLength(6);
+    expect(
+      preservedCards.filter((card) => card.streakPalier === 14),
+    ).toHaveLength(1);
+    expect(
+      preservedCards.filter((card) => card.streakPalier === 30),
+    ).toHaveLength(2);
     await assertBalanceMatchesLedger();
 
     const bearer = await bearerForViewer();

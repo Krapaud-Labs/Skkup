@@ -34,7 +34,7 @@ export interface StatistiquesCompte {
 }
 
 export type TypeTransactionPoints =
-  "VISITE_QUOTIDIENNE" | "WATCH_TIME" | "CARTE_A_GRATTER" | "AJUSTEMENT_ADMIN" | "SHOP_PURCHASE";
+  "VISITE_QUOTIDIENNE" | "WATCH_TIME" | "CARTE_A_GRATTER" | "AJUSTEMENT_ADMIN" | "SHOP_PURCHASE" | "REFERRAL_BONUS";
 
 export interface TransactionPoints {
   id: string;
@@ -310,6 +310,7 @@ export const libellesTypeTransaction: Record<TypeTransactionPoints, string> = {
   CARTE_A_GRATTER: "Carte à gratter",
   AJUSTEMENT_ADMIN: "Ajustement",
   SHOP_PURCHASE: "Achat boutique",
+  REFERRAL_BONUS: "Bonus de parrainage",
 };
 
 export const libellesStatutTirage: Record<StatutTirage, string> = {

@@ -53,6 +53,7 @@ enum PointsTransactionType {
   CARTE_A_GRATTER
   AJUSTEMENT_ADMIN
   SHOP_PURCHASE
+  REFERRAL_BONUS
 }
 
 enum ShopItemType {

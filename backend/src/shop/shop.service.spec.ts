@@ -15,6 +15,7 @@ import { ShopService } from './shop.service';
 import { chiffrerCode, dechiffrerCode } from './shop-code-crypto';
 
 describe('ShopService', () => {
+  const approvalBefore = process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
   const raffleEnCours = {
     id: 'raffle-1',
     statut: RaffleStatus.OUVERT,
@@ -67,6 +68,7 @@ describe('ShopService', () => {
   let tx: TransactionMocks;
 
   beforeEach(() => {
+    process.env.SKKUP_LEGAL_RAFFLE_APPROVED = 'true';
     jest.clearAllMocks();
     tx = {
       shopPurchase: {
@@ -116,6 +118,12 @@ describe('ShopService', () => {
       ),
     };
     service = new ShopService(prisma as unknown as PrismaService);
+  });
+
+  afterAll(() => {
+    if (approvalBefore === undefined)
+      delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+    else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalBefore;
   });
 
   it('débite le solde, réserve un code et écrit une transaction négative atomiquement', async () => {
@@ -229,6 +237,7 @@ describe('ShopService', () => {
     tx.shopItem.findUnique.mockResolvedValue({
       ...itemNumerique,
       type: ShopItemType.RAFFLE_TICKET,
+      costPoints: 2500,
       nom: 'Ticket hebdomadaire',
       raffleId: raffleEnCours.id,
       raffle: raffleEnCours,
@@ -254,6 +263,58 @@ describe('ShopService', () => {
     });
     expect(tx.shopDigitalCode.findMany).not.toHaveBeenCalled();
     expect(tx.pointsTransaction.create).toHaveBeenCalled();
+  });
+
+  it('refuse côté serveur un ticket de concours dont le tarif n’est pas 2 500 points', async () => {
+    tx.shopItem.findUnique.mockResolvedValue({
+      ...itemNumerique,
+      type: ShopItemType.RAFFLE_TICKET,
+      costPoints: 2499,
+      raffleId: raffleEnCours.id,
+      raffle: raffleEnCours,
+    });
+
+    await expect(
+      service.acheter('user-1', 'item-1', 'idempotency-key-001'),
+    ).rejects.toThrow('Le ticket de concours doit coûter 2 500 points.');
+
+    expect(tx.user.updateMany).not.toHaveBeenCalled();
+    expect(tx.raffleTicket.create).not.toHaveBeenCalled();
+  });
+
+  it('refuse la création admin d’un ticket de concours au mauvais tarif', async () => {
+    await expect(
+      service.creerArticle(
+        {
+          type: ShopItemType.RAFFLE_TICKET,
+          nom: 'Ticket concours',
+          description: '',
+          costPoints: 100,
+          raffleId: raffleEnCours.id,
+        },
+        'admin-1',
+      ),
+    ).rejects.toThrow('Le ticket de concours doit coûter 2 500 points.');
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(tx.raffle.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('refuse un achat de ticket de concours tant que le gate juridique est fermé', async () => {
+    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+    tx.shopItem.findUnique.mockResolvedValue({
+      ...itemNumerique,
+      type: ShopItemType.RAFFLE_TICKET,
+      raffleId: raffleEnCours.id,
+      raffle: raffleEnCours,
+    });
+
+    await expect(
+      service.acheter('user-1', 'item-1', 'idempotency-key-001'),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    expect(tx.user.updateMany).not.toHaveBeenCalled();
+    expect(tx.raffleTicket.create).not.toHaveBeenCalled();
   });
 
   it('refuse les tickets liés à un tirage clôturé sans débiter', async () => {

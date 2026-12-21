@@ -18,6 +18,7 @@ const randomIntSimule = randomInt as unknown as jest.MockedFunction<
 
 // ─── Mise en place du module de test ─────────────────────────────────────────
 describe('ScratchCardsService', () => {
+  const approvalBefore = process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
   let service: ScratchCardsService;
 
   const carteDeBase = {
@@ -61,6 +62,7 @@ describe('ScratchCardsService', () => {
   };
 
   beforeEach(async () => {
+    process.env.SKKUP_LEGAL_RAFFLE_APPROVED = 'true';
     carteCourante = { ...carteDeBase };
     prisma = {
       scratchCard: {
@@ -117,7 +119,22 @@ describe('ScratchCardsService', () => {
     jest.restoreAllMocks();
   });
 
+  afterAll(() => {
+    if (approvalBefore === undefined)
+      delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+    else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalBefore;
+  });
+
   // ─── Cas de test : contrôle d'accès ────────────────────────────────────────
+  it('refuse toute action de grattage tant que le gate juridique est fermé', async () => {
+    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+
+    await expect(service.preparer('user-1', 'carte-1')).rejects.toThrow(
+      'Les cartes à gratter sont temporairement suspendues.',
+    );
+    expect(prisma.scratchCard.findUnique).not.toHaveBeenCalled();
+  });
+
   it('refuse de gratter une carte introuvable', async () => {
     mockCarte(null);
 
@@ -188,6 +205,52 @@ describe('ScratchCardsService', () => {
       expect(resultat.carte.gainMontant).toBe(montantAttendu);
       expect(prisma.raffle.findFirst).not.toHaveBeenCalled();
       expect(prisma.scratchCard.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [0, 'points', 30],
+    [89, 'points', 30],
+    [90, 'points', 40],
+    [94, 'points', 40],
+    [95, 'points', 50],
+    [98, 'points', 50],
+    [99, 'ticket', 1],
+  ])(
+    'réserve pour Premium le tirage %i comme %s (%i)',
+    async (tirage, typeAttendu, montantAttendu) => {
+      mockCarte({ ...carteDeBase, streakPalier: 14 });
+      randomIntSimule.mockReturnValue(tirage);
+      if (tirage === 99) {
+        prisma.raffle.findFirst.mockResolvedValue({ id: 'raffle-open' });
+      }
+
+      const resultat = await service.preparer('user-1', 'carte-1');
+
+      expect(resultat.carte.gainType).toBe(typeAttendu);
+      expect(resultat.carte.gainMontant).toBe(montantAttendu);
+    },
+  );
+
+  it.each([
+    [30, 20],
+    [40, 92],
+    [50, 96],
+  ])(
+    'crédite le gain Premium de %i points au tirage %i',
+    async (montant, tirage) => {
+      mockCarte({ ...carteDeBase, streakPalier: 14 });
+      randomIntSimule.mockReturnValue(tirage);
+
+      await service.gratter('user-1', 'carte-1');
+
+      expect(prisma.pointsTransaction.create).toHaveBeenCalledWith({
+        data: { userId: 'user-1', type: 'CARTE_A_GRATTER', montant },
+      });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        data: { soldePoints: { increment: montant } },
+      });
     },
   );
 
@@ -323,17 +386,27 @@ describe('ScratchCardsService', () => {
     expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
   });
 
-  it('retombe sur des points pour un gain ticket Premium si aucun tirage est ouvert', async () => {
+  it('préserve l’accès concours Premium si aucun tirage est ouvert et garde la carte intacte', async () => {
     mockCarte({ ...carteDeBase, streakPalier: 14 });
     prisma.raffle.findFirst.mockResolvedValue(null);
     randomIntSimule.mockReturnValue(99);
 
-    const resultat = await service.gratter('user-1', 'carte-1');
+    const preparation = await service.preparer('user-1', 'carte-1');
 
+    expect(preparation.carte.gainType).toBe('ticket');
+    expect(preparation.carte.gainMontant).toBe(1);
+    await expect(service.gratter('user-1', 'carte-1')).rejects.toThrow(
+      'Aucun tirage ouvert : ce ticket concours reste en attente.',
+    );
     expect(prisma.raffleTicket.create).not.toHaveBeenCalled();
-    expect(resultat.ticketCree).toBe(false);
-    expect(prisma.pointsTransaction.create).toHaveBeenCalled();
-    expect(prisma.user.update).toHaveBeenCalled();
+    expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
+    expect(
+      (
+        prisma.scratchCard.updateMany.mock.calls as unknown as Array<
+          [{ data: { grattee?: boolean } }]
+        >
+      ).some(([args]) => args.data.grattee === true),
+    ).toBe(false);
   });
 
   // ─── Cas de test : liste des cartes disponibles ────────────────────────────
@@ -345,5 +418,13 @@ describe('ScratchCardsService', () => {
         where: { userId: 'user-1', grattee: false },
       }),
     );
+  });
+
+  it('ne présente aucune carte tant que le gate juridique est fermé', async () => {
+    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+
+    await expect(service.lister('user-1')).resolves.toEqual([]);
+
+    expect(prisma.scratchCard.findMany).not.toHaveBeenCalled();
   });
 });
