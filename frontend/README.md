@@ -47,6 +47,10 @@ La page Partenaires réutilise le header et le fond brique de l’accueil. Son
 contenu reprend le repère horizontal du hero, avec des marges adaptées à la
 hauteur disponible et un état vide plafonné à 42rem. Une longue liste conserve
 le défilement vertical de la page.
+Dans la navigation publique, les liens Tableau de bord et Boutique pointent
+vers `/connexion` pour les visiteurs et pendant la vérification initiale de la
+session; ils pointent vers `/dashboard` et `/dashboard/boutique` après
+confirmation d’un profil authentifié.
 
 Le lien Contact du pied de page ouvre directement le client de messagerie avec
 `contact@skkup.fr` comme destinataire. Le site ne propose plus de page ni de
