@@ -14,8 +14,19 @@ export class SponsorsService {
     });
   }
 
+  listerPublics() {
+    return this.prisma.sponsor.findMany({
+      where: { publie: true },
+      orderBy: { nom: 'asc' },
+      select: { id: true, nom: true, logoUrl: true },
+    });
+  }
+
   async creer(dto: CreateSponsorDto, actorId: string) {
-    const sponsor = await this.prisma.sponsor.create({ data: dto });
+    const sponsor = await this.prisma.sponsor.create({
+      data: { ...dto, publie: dto.publie ?? false },
+      include: { _count: { select: { lots: true } } },
+    });
     await this.audit(actorId, 'SPONSOR_CREATED', sponsor.id, { nom: dto.nom });
     return sponsor;
   }
@@ -26,6 +37,7 @@ export class SponsorsService {
     const updated = await this.prisma.sponsor.update({
       where: { id },
       data: dto,
+      include: { _count: { select: { lots: true } } },
     });
     await this.audit(actorId, 'SPONSOR_UPDATED', id, { changes: dto });
     return updated;

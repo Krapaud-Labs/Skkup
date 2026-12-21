@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsUrl, Length } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, IsUrl, Length } from 'class-validator';
 
 export class CreateSponsorDto {
   @IsString()
@@ -8,4 +8,8 @@ export class CreateSponsorDto {
   @IsOptional()
   @IsUrl({ protocols: ['https'], require_protocol: true })
   logoUrl?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  publie?: boolean;
 }

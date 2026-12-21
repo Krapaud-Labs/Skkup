@@ -1,0 +1,90 @@
+.skuup-premium-admin-shell .skuup-admin-partners-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, .8fr);
+  align-items: start;
+  gap: var(--dashboard-section-column-gap);
+  min-inline-size: 0;
+}
+
+.skuup-admin-partners-panel {
+  min-inline-size: 0;
+  padding: var(--dashboard-panel-content-inset);
+  border: 1px solid var(--dashboard-border-panel);
+  border-radius: var(--dashboard-radius-panel);
+  background: var(--dashboard-surface-panel);
+  box-shadow: var(--dashboard-shadow-panel);
+}
+
+.skuup-admin-partners-panel > h2,
+.skuup-admin-panel-heading h2 {
+  margin: 0;
+  color: var(--dashboard-ink);
+  font-size: var(--dashboard-type-section-title);
+}
+
+.skuup-admin-partners-intro {
+  margin: .75rem 0 1.25rem;
+  color: var(--dashboard-muted);
+}
+
+.skuup-admin-partners-empty {
+  display: grid;
+  min-block-size: 9rem;
+  place-items: center;
+  margin: 0;
+  padding: 1.25rem;
+  border: var(--dashboard-empty-border);
+  border-radius: var(--dashboard-control-radius);
+  background: var(--dashboard-empty-surface);
+  color: var(--dashboard-muted);
+  text-align: center;
+}
+
+.skuup-admin-partners-list {
+  display: grid;
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skuup-admin-partner-row {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--dashboard-border-raised);
+  border-radius: var(--dashboard-control-radius);
+  background: var(--dashboard-surface-raised);
+}
+
+.skuup-admin-partner-logo {
+  display: grid;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border-radius: .75rem;
+  background: var(--dashboard-surface-raised);
+  color: var(--dashboard-ink);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.skuup-admin-partner-logo img { inline-size: 100%; block-size: 100%; object-fit: contain; }
+.skuup-admin-partner-details { min-inline-size: 0; flex: 1 1 auto; }
+.skuup-admin-partner-details h3 { margin: 0; overflow-wrap: anywhere; color: var(--dashboard-ink); }
+.skuup-admin-partner-details p { margin: .25rem 0 0; color: var(--dashboard-muted); font-size: .9rem; }
+.skuup-admin-partner-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.skuup-admin-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.skuup-admin-partners-form { display: grid; gap: 1rem; margin-block-start: 1rem; }
+.skuup-admin-partners-form label { display: grid; gap: .45rem; color: var(--dashboard-ink); font-weight: 600; }
+.skuup-admin-partners-form input { min-inline-size: 0; inline-size: 100%; }
+
+@media (max-width: 900px) {
+  .skuup-premium-admin-shell .skuup-admin-partners-page { grid-template-columns: minmax(0, 1fr); }
+  .skuup-admin-partner-row { flex-wrap: wrap; }
+  .skuup-admin-partner-actions { inline-size: 100%; padding-inline-start: 4.25rem; }
+}

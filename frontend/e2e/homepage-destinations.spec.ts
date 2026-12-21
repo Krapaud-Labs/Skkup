@@ -11,6 +11,8 @@ test('vitrine expose les destinations principales sans dépendre du backend', as
     '/',
     '/connexion',
     '/faq',
+    '/partenaires',
+    '/dashboard/boutique',
     '/confidentialite',
     'mailto:contact@skkup.fr',
     '#fonctionnement',
@@ -19,7 +21,12 @@ test('vitrine expose les destinations principales sans dépendre du backend', as
   await expect(page.locator('#lots')).toBeVisible();
   await expect(page.locator('#fonctionnement')).toBeVisible();
 
-  await expect(page.locator('a[href="/dashboard"]')).toHaveCount(0);
+  const publicNavigation = page.locator('.skuup-public-nav');
+  await expect(publicNavigation.locator('a[href="/dashboard"]')).toHaveCount(1);
+  await expect(publicNavigation.locator('a[href="/faq"]')).toHaveCount(1);
+  await expect(publicNavigation.locator('a[href="/partenaires"]')).toHaveCount(1);
+  await expect(publicNavigation.locator('a[href="/dashboard/boutique"]')).toHaveCount(1);
+  await expect(publicNavigation.locator(':scope > span[aria-hidden="true"]')).toHaveCount(3);
   await expect(page.locator('a[href="/#lots"]')).toHaveCount(0);
   await expect(page.locator('a[href="/tirages"]')).toHaveCount(0);
   await expect(page.locator('a[href="/reglement"]')).toHaveCount(0);
@@ -28,7 +35,7 @@ test('vitrine expose les destinations principales sans dépendre du backend', as
   await rulesButton.click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: 'Fermer le règlement' }).click();
-  await page.getByRole('link', { name: 'FAQ' }).click();
+  await publicNavigation.getByRole('link', { name: 'FAQ' }).click();
   await expect(page).toHaveURL(/\/faq$/);
   await expect(page.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();
 });

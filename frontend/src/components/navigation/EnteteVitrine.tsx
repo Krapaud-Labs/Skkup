@@ -11,7 +11,7 @@ import { MenuCompteDashboard } from "@/components/dashboard/MenuCompteDashboard"
 interface EnteteVitrineProps {
   actionHref: string;
   actionLabel: string;
-  variant?: "default" | "home";
+  variant?: "default" | "home" | "public";
   accountPseudoSize?: "default" | "auth";
 }
 
@@ -25,6 +25,7 @@ export function EnteteVitrine({
   const [profil, setProfil] = useState<Profil | null>(null);
   const { langue } = useLanguage();
   const t = traductions[langue];
+  const afficherNavigation = variant === "home" || variant === "public";
 
   useEffect(() => {
     let annule = false;
@@ -41,7 +42,7 @@ export function EnteteVitrine({
   }, []);
 
   return (
-    <header className={`skuup-public-header${variant === "home" ? " skuup-public-header--home" : ""} mx-auto grid w-full grid-cols-[auto_1fr] flex-wrap items-center gap-4 px-6 py-5`}>
+    <header className={`skuup-public-header${variant === "home" ? " skuup-public-header--home" : ""}${afficherNavigation ? " skuup-public-header--with-nav" : ""} mx-auto grid w-full grid-cols-[auto_1fr] flex-wrap items-center gap-4 px-6 py-5`}>
       <Link href="/" className="skuup-logo" aria-label="Accueil Skkup">
         <Image
           src="/assets/brand/logos/skkup-wordmark-transparent.png"
@@ -51,6 +52,12 @@ export function EnteteVitrine({
           priority
         />
       </Link>
+      {afficherNavigation && <nav className="skuup-public-nav" aria-label={langue === "fr" ? "Navigation principale" : "Main navigation"}>
+        <Link href="/dashboard">{t.dashboard}</Link><span aria-hidden="true" />
+        <Link href="/faq">{t.faq}</Link><span aria-hidden="true" />
+        <Link href="/partenaires">{t.partners}</Link><span aria-hidden="true" />
+        <Link href="/dashboard/boutique">{t.shop}</Link>
+      </nav>}
       <div className="flex items-center justify-end gap-3">
         {profil ? <MenuCompteDashboard profil={profil} pseudoSize={accountPseudoSize} onLogout={() => setProfil(null)} /> : (
           <Link href={actionHref} className="skuup-button skuup-button-small">

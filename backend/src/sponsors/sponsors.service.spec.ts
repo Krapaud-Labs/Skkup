@@ -24,6 +24,28 @@ describe('SponsorsService', () => {
     ]);
   });
 
+  it('ne retourne publiquement que les partenaires publiés', async () => {
+    prisma.sponsor.findMany.mockResolvedValue([{ id: 's1', nom: 'Partenaire', logoUrl: null }]);
+    await expect(service.listerPublics()).resolves.toEqual([
+      { id: 's1', nom: 'Partenaire', logoUrl: null },
+    ]);
+    expect(prisma.sponsor.findMany).toHaveBeenCalledWith({
+      where: { publie: true },
+      orderBy: { nom: 'asc' },
+      select: { id: true, nom: true, logoUrl: true },
+    });
+  });
+
+  it('crée les nouveaux partenaires en brouillon par défaut', async () => {
+    prisma.sponsor.create.mockResolvedValue({ id: 's2', nom: 'Nouveau', publie: false });
+    prisma.contentAuditEvent.create.mockResolvedValue({ id: 'audit' });
+    await service.creer({ nom: 'Nouveau' }, 'admin');
+    expect(prisma.sponsor.create).toHaveBeenCalledWith({
+      data: { nom: 'Nouveau', publie: false },
+      include: { _count: { select: { lots: true } } },
+    });
+  });
+
   it('refuse la modification d un sponsor absent', async () => {
     prisma.sponsor.findUnique.mockResolvedValue(null);
     await expect(
