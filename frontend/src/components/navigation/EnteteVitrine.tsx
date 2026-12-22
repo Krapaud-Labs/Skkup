@@ -26,6 +26,8 @@ export function EnteteVitrine({
   const { langue } = useLanguage();
   const t = traductions[langue];
   const afficherNavigation = variant === "home" || variant === "public";
+  const dashboardHref = profil ? "/dashboard" : "/connexion";
+  const boutiqueHref = profil ? "/dashboard/boutique" : "/connexion";
 
   useEffect(() => {
     let annule = false;
@@ -53,10 +55,10 @@ export function EnteteVitrine({
         />
       </Link>
       {afficherNavigation && <nav className="skuup-public-nav" aria-label={langue === "fr" ? "Navigation principale" : "Main navigation"}>
-        <Link href="/dashboard">{t.dashboard}</Link><span aria-hidden="true" />
+        <Link href={dashboardHref}>{t.dashboard}</Link><span aria-hidden="true" />
         <Link href="/faq">{t.faq}</Link><span aria-hidden="true" />
         <Link href="/partenaires">{t.partners}</Link><span aria-hidden="true" />
-        <Link href="/dashboard/boutique">{t.shop}</Link>
+        <Link href={boutiqueHref}>{t.shop}</Link>
       </nav>}
       <div className="flex items-center justify-end gap-3">
         {profil ? <MenuCompteDashboard profil={profil} pseudoSize={accountPseudoSize} onLogout={() => setProfil(null)} /> : (
