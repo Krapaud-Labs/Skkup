@@ -35,7 +35,10 @@ donc en français jusqu'à la mise en place d'une architecture URL localisée.
 La validation Search Console, les métriques de performance réelles et la
 soumission externe restent hors du contrôle du build.
 
-La vitrine expose `/partenaires` avec les seuls partenaires publiés par
+La page admin Partenaires ouvre la création dans une modale du thème partagé.
+L’édition d’un partenaire existant reste inline. Sur la vitrine `/partenaires`,
+le message d’état vide est centré lorsque aucun partenaire n’est publié. La page
+publique expose uniquement les partenaires publiés par
 l’administration. Tant qu’aucun partenaire n’est publié, la page affiche un
 état vide et un lien de contact vers `contact@skkup.fr`. La navigation de
 l’accueil relie Tableau de bord, FAQ, Partenaires et Boutique avec des

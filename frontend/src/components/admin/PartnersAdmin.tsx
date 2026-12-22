@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Shell } from "@/components/admin/AdminSectionPage";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { useAdminDialog } from "@/components/admin/useAdminDialog";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { ErreurApi } from "@/lib/api";
 import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
@@ -22,9 +23,11 @@ export function PartnersAdmin() {
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<SponsorAdmin | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [saving, setSaving] = useState(false);
+  const formDialogRef = useAdminDialog<HTMLElement>(createOpen, () => { if (!saving) setCreateOpen(false); });
 
   useEffect(() => {
     let active = true;
@@ -36,7 +39,7 @@ export function PartnersAdmin() {
   }, [t.loadError]);
 
   function openCreate() {
-    setEditing(null); setName(""); setLogoUrl(""); setFormOpen(true); setNotice(null); setError(null);
+    setFormOpen(false); setEditing(null); setName(""); setLogoUrl(""); setCreateOpen(true); setNotice(null); setError(null);
   }
 
   function openEdit(item: SponsorAdmin) {
@@ -52,7 +55,7 @@ export function PartnersAdmin() {
         ? await modifierSponsor(editing.id, { nom: name.trim(), logoUrl: logoUrl.trim() || null })
         : await creerSponsor(name.trim(), logoUrl.trim() || undefined);
       setItems((current) => editing ? current.map((item) => item.id === saved.id ? saved : item) : [...current, saved].sort((a, b) => a.nom.localeCompare(b.nom)));
-      setEditing(null); setName(""); setLogoUrl(""); setFormOpen(false); setNotice(t.saved);
+      setEditing(null); setName(""); setLogoUrl(""); setFormOpen(false); setCreateOpen(false); setNotice(t.saved);
       publierNotificationDashboard(t.title, t.saved, "success");
     } catch (caught) {
       setError(caught instanceof ErreurApi ? caught.message : t.saveError);
@@ -92,13 +95,25 @@ export function PartnersAdmin() {
         </ul>}
       </section>
       {formOpen && <section className="skuup-admin-partners-panel skuup-admin-partners-form-panel" aria-labelledby="partners-admin-form-title">
-        <h2 id="partners-admin-form-title">{editing ? t.edit : t.add}</h2>
+        <h2 id="partners-admin-form-title">{t.edit}</h2>
         <form className="skuup-admin-partners-form" onSubmit={(event) => void save(event)}>
           <label><span>{t.name}</span><input required maxLength={160} value={name} onChange={(event) => setName(event.target.value)} /></label>
           <label><span>{t.logo}</span><input type="url" inputMode="url" placeholder="https://…" value={logoUrl} onChange={(event) => setLogoUrl(event.target.value)} /></label>
           <div className="skuup-admin-partner-actions"><button className="skuup-button skuup-button-outline" type="button" onClick={() => { setFormOpen(false); setEditing(null); }} disabled={saving}>{t.cancel}</button><button className="skuup-button skuup-button-primary" type="submit" disabled={saving}>{editing ? t.save : t.create}</button></div>
         </form>
       </section>}
+      {createOpen && <div className="skuup-admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setCreateOpen(false); }}>
+        <section ref={formDialogRef} tabIndex={-1} className="skuup-admin-modal skuup-admin-partner-dialog" role="dialog" aria-modal="true" aria-labelledby="partners-admin-form-title">
+        <button type="button" className="skuup-admin-modal-close" aria-label={t.cancel} onClick={() => { if (!saving) setCreateOpen(false); }} disabled={saving}>×</button>
+        <h2 className="skuup-admin-modal-title" id="partners-admin-form-title">{editing ? t.edit : t.add}</h2>
+        {error && <p className="skuup-admin-alert skuup-admin-alert-error" role="alert">{error}</p>}
+        <form className="skuup-admin-partners-form" onSubmit={(event) => void save(event)}>
+          <label><span>{t.name}</span><input required maxLength={160} value={name} onChange={(event) => setName(event.target.value)} /></label>
+          <label><span>{t.logo}</span><input type="url" inputMode="url" placeholder="https://…" value={logoUrl} onChange={(event) => setLogoUrl(event.target.value)} /></label>
+          <div className="skuup-admin-partner-actions"><button className="skuup-button skuup-button-outline" type="button" onClick={() => { setCreateOpen(false); setEditing(null); }} disabled={saving}>{t.cancel}</button><button className="skuup-button skuup-button-primary" type="submit" disabled={saving}>{editing ? t.save : t.create}</button></div>
+        </form>
+        </section>
+      </div>}
     </div>
   </Shell>;
 }
