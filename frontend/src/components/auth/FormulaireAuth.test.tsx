@@ -31,11 +31,13 @@ beforeEach(() => {
 
 async function accepterLeReglement(utilisateur: ReturnType<typeof userEvent.setup>) {
   await utilisateur.click(screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement du jeu." }));
+  await utilisateur.click(screen.getByRole("checkbox", { name: "J’atteste sur l’honneur avoir 18 ans révolus et résider en France ou dans les DOM-TOM." }));
   await utilisateur.click(screen.getByRole("button", { name: "J’accepte le règlement et je continue" }));
 }
 
 async function accepterLeReglementAnglais(utilisateur: ReturnType<typeof userEvent.setup>) {
   await utilisateur.click(await screen.findByRole("checkbox", { name: "I have read and accept the game rules." }));
+  await utilisateur.click(await screen.findByRole("checkbox", { name: "I solemnly attest that I am at least 18 years old and reside in France or a French overseas territory." }));
   await utilisateur.click(await screen.findByRole("button", { name: "I accept the rules and continue" }));
 }
 
@@ -189,6 +191,16 @@ describe("mode connexion", () => {
 });
 
 describe("règlement du modal d’inscription", () => {
+  test("exige séparément le règlement et l’attestation de majorité et résidence", async () => {
+    const utilisateur = userEvent.setup();
+    render(<FormulaireAuth mode="inscription" />);
+    const continuer = screen.getByRole("button", { name: "J’accepte le règlement et je continue" });
+    expect(continuer.hasAttribute("disabled")).toBe(true);
+    await utilisateur.click(screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement du jeu." }));
+    expect(continuer.hasAttribute("disabled")).toBe(true);
+    await utilisateur.click(screen.getByRole("checkbox", { name: "J’atteste sur l’honneur avoir 18 ans révolus et résider en France ou dans les DOM-TOM." }));
+    expect(continuer.hasAttribute("disabled")).toBe(false);
+  });
   test("limite le défilement au contenu entre l’en-tête et les contrôles fixes", () => {
     const previousOverflow = document.body.style.overflow;
     const { unmount } = render(<FormulaireAuth mode="inscription" />);
@@ -311,6 +323,8 @@ describe("mode inscription", () => {
     expect(screen.queryByLabelText("Adresse email")).toBeNull();
 
     await utilisateur.click(acceptation);
+    expect(continuer.hasAttribute("disabled")).toBe(true);
+    await utilisateur.click(screen.getByRole("checkbox", { name: "J’atteste sur l’honneur avoir 18 ans révolus et résider en France ou dans les DOM-TOM." }));
     expect(continuer.hasAttribute("disabled")).toBe(false);
     await utilisateur.click(continuer);
 
