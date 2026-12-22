@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Shell } from "@/components/admin/AdminSectionPage";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { ErreurApi } from "@/lib/api";
 import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
@@ -69,14 +70,14 @@ export function PartnersAdmin() {
     }
   }
 
-  return <Shell section="partners" showSectionHeader>
+  return <Shell section="partners">
     <div className="skuup-admin-partners-page">
+      <AdminPageHeader kicker={t.kicker} title={t.title} icon="giftVoucher" description={t.intro} aside={<button type="button" className="skuup-button skuup-button-primary" onClick={openCreate}>{t.add}</button>} />
       <section className="skuup-admin-partners-panel" aria-labelledby="partners-admin-list-title">
         <div className="skuup-admin-panel-heading">
-          <h2 id="partners-admin-list-title">{t.title}</h2>
-          <button type="button" className="skuup-button skuup-button-primary" onClick={openCreate}>{t.add}</button>
+          <h2 id="partners-admin-list-title">{t.status}</h2>
+          {!loading && <span className="skuup-admin-count">{items.length}</span>}
         </div>
-        <p className="skuup-admin-partners-intro">{t.intro}</p>
         {error && <p className="skuup-admin-alert skuup-admin-alert-error" role="alert">{error}</p>}
         {notice && <p className="skuup-admin-alert skuup-admin-alert-success" role="status">{notice}</p>}
         {loading ? <p className="skuup-admin-partners-empty" role="status">{t.loading}</p> : items.length === 0 ? <p className="skuup-admin-partners-empty">{t.empty}</p> : <ul className="skuup-admin-partners-list">
