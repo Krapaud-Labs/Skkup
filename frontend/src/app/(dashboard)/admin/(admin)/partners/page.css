@@ -1,8 +1,8 @@
 .skuup-premium-admin-shell .skuup-admin-partners-page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(18rem, .8fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--dashboard-section-column-gap);
+  gap: var(--dashboard-section-row-gap);
   min-inline-size: 0;
 }
 

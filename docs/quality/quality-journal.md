@@ -426,3 +426,10 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - Le règlement vitrine est rendu dans un portal directement sous `document.body`, avec la couche d’overlay publique, pour échapper aux contextes de positionnement et de découpage des ancêtres.
 - La FAQ modale garde titre, introduction et retour hors du conteneur défilant. Le défilement est réservé à la liste des questions, dans une frame bornée au viewport et ajustée aux écrans compacts.
 - Le test de structure du reset vérifie l’absence de carte imbriquée et la présence des champs. Vérification finale sur Docker local reconstruit au port 3000: Playwright desktop 1920×953 et mobile 390×844 pour reset, règlement sur `/inscription`, FAQ ouverte depuis la vitrine. Le reset n’a ni carte intérieure ni scroll superflu; la page ne défile pas sur desktop. Le règlement apparaît au premier plan. La FAQ conserve son en-tête et son retour fixes et réserve le scroll à sa liste. Les quatre captures synthétiques et les mesures sont conservées dans `.codex/work-items/2026-12-19-auth-modals-layering-scroll/proofs/`.
+
+### Addendum QJ-027 - structure Partenaires dashboard admin / 2026-12-22
+
+- La page admin Partenaires doublonnait le titre et l’introduction du `Shell`, plaçait le formulaire à côté de la liste dans une grille spécifique et ne reprenait pas l’en-tête de page partagé.
+- Elle utilise maintenant `AdminPageHeader`, une colonne avec les tokens d’espacement partagés et une section Publication avec son compteur. La création/édition et les actions métier restent inchangées. Le README frontend décrit cette structure.
+- Après reconstruction du seul conteneur frontend local, Playwright a vérifié la liste remplie à 1440×900 et 1920×953, la liste vide à 390×844 et l’ouverture/annulation du formulaire mobile. Aucun overflow horizontal, erreur JavaScript ou mutation. ESLint, TypeScript, le test AdminPageHeader (3/3), QA et l’audit indépendant passent. Aucune soumission métier n’a été effectuée.
+- Captures et rapports: `.codex/work-items/2026-12-22-admin-partners-theme/` (captures temporaires sous `/private/tmp`).
