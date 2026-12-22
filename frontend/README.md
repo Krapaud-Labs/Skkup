@@ -676,7 +676,9 @@ authentifiées utilisent `credentials: "include"` par l'intermédiaire de
 `fetchAuthentifie()`. La déconnexion passe par `POST /auth/logout`. Dans l’en-tête de la vitrine, une déconnexion réussie remplace immédiatement le menu de compte par le CTA visiteur, sans rechargement manuel. Si la fermeture de session échoue, l’en-tête reste connecté et le menu affiche une erreur. Si une page protégée reçoit une réponse `401`, elle redirige automatiquement vers la vitrine `/`; la page `/connexion` reste accessible explicitement pour ouvrir une session.
 L’inscription affiche d’abord le règlement dans un modal accessible et bloque
 l’accès aux champs tant que l’utilisateur n’a pas coché l’acceptation puis
-confirmé l’action. Le formulaire révèle ensuite les champs et transmet
+coché séparément l’attestation sur l’honneur d’avoir 18 ans révolus et de
+résider en France ou dans les DOM-TOM, puis confirmé l’action. Les deux cases
+sont obligatoires en français comme en anglais. Le formulaire révèle ensuite les champs et transmet
 `accepteReglement: true`; l’API refuse toute création sans cette acceptation.
 Après création réussie, l’inscription reste sur `/inscription` et ouvre une
 modale de vérification. La réponse `emailVerificationSent` distingue une
