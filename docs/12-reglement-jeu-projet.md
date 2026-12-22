@@ -27,14 +27,10 @@ tirage complètent le présent règlement sans en réduire les garanties.
 La participation est gratuite et sans obligation d'achat. Elle est ouverte aux
 personnes physiques :
 
-- âgées de **[âge minimum validé]** au moment de la participation ;
-- résidant **[territoire éligible à préciser]** ;
+- âgées de 18 ans révolus au moment de la participation ;
+- résidant en France métropolitaine ou dans un département ou territoire français d’outre-mer ;
 - titulaires d'un compte Skkup personnel et valide ;
 - ayant accepté le présent règlement et la politique de confidentialité.
-
-Si les mineurs sont admis, leur participation suppose l'autorisation préalable
-de leur représentant légal. L'Organisateur peut demander un justificatif
-d'autorisation avant la remise d'un lot.
 
 Sont exclus les membres du personnel de l'Organisateur directement impliqués
 dans le jeu, les prestataires participant à la conception ou au contrôle du

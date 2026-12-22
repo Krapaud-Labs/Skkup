@@ -31,13 +31,13 @@ beforeEach(() => {
 
 async function accepterLeReglement(utilisateur: ReturnType<typeof userEvent.setup>) {
   await utilisateur.click(screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement du jeu." }));
-  await utilisateur.click(screen.getByRole("checkbox", { name: "J’atteste sur l’honneur avoir 18 ans révolus et résider en France ou dans les DOM-TOM." }));
+  await utilisateur.click(screen.getByRole("checkbox", { name: "J’atteste sur l’honneur avoir 18 ans révolus et résider en France métropolitaine ou dans un département ou territoire français d’outre-mer." }));
   await utilisateur.click(screen.getByRole("button", { name: "J’accepte le règlement et je continue" }));
 }
 
 async function accepterLeReglementAnglais(utilisateur: ReturnType<typeof userEvent.setup>) {
   await utilisateur.click(await screen.findByRole("checkbox", { name: "I have read and accept the game rules." }));
-  await utilisateur.click(await screen.findByRole("checkbox", { name: "I solemnly attest that I am at least 18 years old and reside in France or a French overseas territory." }));
+  await utilisateur.click(await screen.findByRole("checkbox", { name: "I solemnly attest that I am at least 18 years old and reside in metropolitan France or a French overseas department or territory." }));
   await utilisateur.click(await screen.findByRole("button", { name: "I accept the rules and continue" }));
 }
 
@@ -198,7 +198,7 @@ describe("règlement du modal d’inscription", () => {
     expect(continuer.hasAttribute("disabled")).toBe(true);
     await utilisateur.click(screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement du jeu." }));
     expect(continuer.hasAttribute("disabled")).toBe(true);
-    await utilisateur.click(screen.getByRole("checkbox", { name: "J’atteste sur l’honneur avoir 18 ans révolus et résider en France ou dans les DOM-TOM." }));
+    await utilisateur.click(screen.getByRole("checkbox", { name: "J’atteste sur l’honneur avoir 18 ans révolus et résider en France métropolitaine ou dans un département ou territoire français d’outre-mer." }));
     expect(continuer.hasAttribute("disabled")).toBe(false);
   });
   test("limite le défilement au contenu entre l’en-tête et les contrôles fixes", () => {
@@ -324,7 +324,7 @@ describe("mode inscription", () => {
 
     await utilisateur.click(acceptation);
     expect(continuer.hasAttribute("disabled")).toBe(true);
-    await utilisateur.click(screen.getByRole("checkbox", { name: "J’atteste sur l’honneur avoir 18 ans révolus et résider en France ou dans les DOM-TOM." }));
+    await utilisateur.click(screen.getByRole("checkbox", { name: "J’atteste sur l’honneur avoir 18 ans révolus et résider en France métropolitaine ou dans un département ou territoire français d’outre-mer." }));
     expect(continuer.hasAttribute("disabled")).toBe(false);
     await utilisateur.click(continuer);
 
