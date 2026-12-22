@@ -680,8 +680,11 @@ authentifiées utilisent `credentials: "include"` par l'intermédiaire de
 L’inscription affiche d’abord le règlement dans un modal accessible et bloque
 l’accès aux champs tant que l’utilisateur n’a pas coché l’acceptation puis
 coché séparément l’attestation sur l’honneur d’avoir 18 ans révolus et de
-résider en France ou dans les DOM-TOM, puis confirmé l’action. Les deux cases
-sont obligatoires en français comme en anglais. Le formulaire révèle ensuite les champs et transmet
+résider en France métropolitaine ou dans un département ou territoire français
+d’outre-mer, puis confirmé l’action. L’article 2 des
+règlements français et anglais reprend ce même périmètre, utilisé aussi par
+l’article 6 pour les frais hors territoires éligibles. Les deux cases sont
+obligatoires en français comme en anglais. Le formulaire révèle ensuite les champs et transmet
 `accepteReglement: true`; l’API refuse toute création sans cette acceptation.
 Après création réussie, l’inscription reste sur `/inscription` et ouvre une
 modale de vérification. La réponse `emailVerificationSent` distingue une

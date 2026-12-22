@@ -433,3 +433,9 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - Elle utilise maintenant `AdminPageHeader`, une colonne avec les tokens d’espacement partagés et une section Publication avec son compteur. La création/édition et les actions métier restent inchangées. Le README frontend décrit cette structure.
 - Après reconstruction du seul conteneur frontend local, Playwright a vérifié la liste remplie à 1440×900 et 1920×953, la liste vide à 390×844 et l’ouverture/annulation du formulaire mobile. Aucun overflow horizontal, erreur JavaScript ou mutation. ESLint, TypeScript, le test AdminPageHeader (3/3), QA et l’audit indépendant passent. Aucune soumission métier n’a été effectuée.
 - Captures et rapports: `.codex/work-items/2026-12-22-admin-partners-theme/` (captures temporaires sous `/private/tmp`).
+
+### Addendum QJ-028 - cohérence du périmètre d’inscription / règlement / 2026-12-22
+
+- L’attestation d’inscription exigeait 18 ans révolus et une résidence en France ou dans les DOM-TOM, tandis que l’article 2 FR/EN du règlement fallback autorisait toute l’Union européenne. L’article 6 renvoyait également à « ce territoire » sans préciser son périmètre.
+- Les libellés de l’attestation FR/EN, les sources FR/EN du règlement, le test ciblé et le document projet canonique alignent maintenant l’article 2 sur la résidence en France métropolitaine ou dans un département ou territoire français d’outre-mer. L’article 6 reprend explicitement ces territoires pour ses dispositions sur les frais exceptionnels. Le README frontend consigne cette cohérence.
+- Les tests ciblés `FormulaireAuth.test.tsx` et `reglement.test.ts` passent (26/26), ESLint ciblé et `git diff --check` passent. Le point d’accès public du contenu géré n’était pas accessible depuis l’environnement de vérification; la valeur publiée en base de production reste donc à relire après livraison. Cette correction de cohérence éditoriale ne constitue pas un avis juridique.

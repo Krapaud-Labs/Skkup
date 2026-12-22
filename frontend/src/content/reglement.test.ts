@@ -16,6 +16,17 @@ describe("bilingual game rules", () => {
     expect(reglementMarkdownEn).not.toContain("## Article 1. Organiser");
   });
 
+  test("keeps the French and English residence eligibility aligned with registration", () => {
+    expect(reglementMarkdown).toContain("âgées de 18 ans minimum au moment de la participation");
+    expect(reglementMarkdownEn).toContain("are at least 18 years old when they participate");
+    expect(reglementMarkdown).toContain("résidant en France métropolitaine ou dans un département ou territoire français d’outre-mer");
+    expect(reglementMarkdownEn).toContain("reside in metropolitan France or a French overseas department or territory");
+    expect(reglementMarkdown).not.toContain("résidant de l’union européen uniquement");
+    expect(reglementMarkdownEn).not.toContain("reside in the European Union only");
+    expect(reglementMarkdown).toContain("applicables hors de France métropolitaine et des départements et territoires français d’outre-mer");
+    expect(reglementMarkdownEn).toContain("applicable outside metropolitan France and French overseas departments and territories");
+  });
+
   test("keeps the English document free of French article headings", () => {
     expect(reglementMarkdownEn).toContain("# Skkup game rules");
     expect(reglementMarkdownEn).not.toContain("# Règlement du jeu Skkup");

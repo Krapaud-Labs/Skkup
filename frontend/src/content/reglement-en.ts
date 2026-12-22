@@ -15,7 +15,7 @@ Each draw has a public page stating at least its opening period, closing date, d
 
 Participation is free and does not require a purchase. It is open to individuals who:
 - are at least 18 years old when they participate;
-- reside in the European Union only;
+- reside in metropolitan France or a French overseas department or territory;
 - hold a valid personal Skkup account;
 - have accepted these rules and the privacy policy.
 The Organiser’s staff directly involved in the game, service providers involved in its design or draw controls, and members of their household are excluded.
@@ -53,7 +53,7 @@ The winner’s username may be published, with their consent, alongside the resu
 
 Prizes are described on each draw page. Their value is indicative and corresponds to the estimated public price when published. They cannot be exchanged for money or replaced at the winner’s request.
 The partner supplier is directly responsible for delivering or shipping the prize, under its own terms and deadlines, within a maximum of 30 days after the winner’s information has been validated, unless the supplier expressly communicates a different deadline to the winner.
-Any exceptional costs, taxes or formalities applicable outside this territory must be excluded or described before participation.
+Any exceptional costs, taxes or formalities applicable outside metropolitan France and French overseas departments and territories must be excluded or described before participation.
 If an announced prize becomes unavailable for a reason beyond the Organiser’s control, it may be replaced by a prize of equivalent nature and value, provided the winner is informed.
 
 ## Article 7. Fraud and exclusions
