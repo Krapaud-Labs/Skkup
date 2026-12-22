@@ -68,7 +68,9 @@ for (const viewport of [
     await expect(page.locator('form')).toHaveCount(0);
 
     const acceptation = page.getByRole('checkbox', { name: /règlement|game rules/i });
+    const attestation = page.getByRole('checkbox', { name: /18 ans révolus|at least 18 years old/i });
     await expect(acceptation).toBeVisible();
+    await expect(attestation).toBeVisible();
     const continuer = page.getByRole('button', { name: /accepte.*continue|accept.*continue/i });
     await expect(continuer).toBeDisabled();
 
@@ -76,6 +78,12 @@ for (const viewport of [
     await expect(acceptation).toBeFocused();
     await acceptation.click();
     await expect(acceptation).toBeChecked();
+    await expect(attestation).not.toBeChecked();
+    await expect(continuer).toBeDisabled();
+    await attestation.focus();
+    await expect(attestation).toBeFocused();
+    await attestation.click();
+    await expect(attestation).toBeChecked();
     await expect(continuer).toBeEnabled();
     await continuer.click();
     await expect(modal).toBeHidden();
