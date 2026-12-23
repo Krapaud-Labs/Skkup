@@ -243,6 +243,9 @@ en raison des règles YouTube sur les récompenses de visionnage. » Elle masque
 la progression de points YouTube. L'extension ne décide pas du crédit: la règle
 de suspension doit être appliquée côté serveur, y compris au lecteur embarqué
 du site.
+Le message visible de la popup décrit désormais la suspension de façon
+générique, sans citer une plateforme; le suivi de présence et la règle serveur
+restent inchangés.
 
 La popup affiche le temps validé transmis par le backend après un heartbeat
 accepté. Le bloc « Progression de visionnage » reste masqué tant qu'aucune

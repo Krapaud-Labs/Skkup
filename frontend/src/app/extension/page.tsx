@@ -7,7 +7,7 @@ import { LocalizedExtensionSteps } from "@/components/i18n/LocalizedExtensionSte
 export const metadata: Metadata = {
   title: "Extension Chrome | Skkup",
   description:
-    "Associe l'extension Chrome Skkup à ton compte pour que ton temps de visionnage sur Twitch, YouTube et Kick soit comptabilisé.",
+    "Associe l’extension Chrome Skkup à ton compte pour comptabiliser ton temps de visionnage éligible sur les plateformes prises en charge.",
   alternates: { canonical: "/extension" },
   openGraph: { url: "/extension" },
 };
