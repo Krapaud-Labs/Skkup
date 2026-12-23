@@ -753,7 +753,7 @@ function SectionHistoriquePoints({
               className="skuup-viewer-v3-activity-item"
             >
               <span className="skuup-viewer-v3-activity-icon" aria-hidden="true">{transaction.type === "VISITE_QUOTIDIENNE" ? <CalendarStatIcon /> : <SkkupIcon name={iconeTransaction(transaction.type)} size={32} />}</span>
-              <span className="skuup-viewer-v3-activity-copy"><strong>{t.transactionLabels[transaction.type]}</strong><small>{formaterDateRelativeActivite(transaction.createdAt, langue)}{transaction.session && ` · ${t.sessionDetails(libellePlateforme(transaction.session.platform), formaterDureeValidee(transaction.session.dureeValideeSecondes, langue === "en"))}`}</small></span>
+              <span className="skuup-viewer-v3-activity-copy"><strong>{t.transactionLabels[transaction.type]}</strong><small>{formaterDateRelativeActivite(transaction.createdAt, langue)}{transaction.session && ` · ${t.sessionDetails(libellePlateforme(transaction.session.platform, langue === "en"), formaterDureeValidee(transaction.session.dureeValideeSecondes, langue === "en"))}`}</small></span>
               <span
                 className={`skuup-viewer-v3-activity-value ${transaction.montant >= 0 ? "text-accent-cta" : "text-red-300"}`}
                 role="group"
@@ -771,7 +771,7 @@ function SectionHistoriquePoints({
       <ul className="skuup-viewer-v3-activity-list skuup-viewer-dialog-list" aria-label={t.activity}>
         {activites.map((transaction) => <li key={transaction.id} className="skuup-viewer-v3-activity-item">
           <span className="skuup-viewer-v3-activity-icon" aria-hidden="true">{transaction.type === "VISITE_QUOTIDIENNE" ? <CalendarStatIcon /> : <SkkupIcon name={iconeTransaction(transaction.type)} size={32} />}</span>
-          <span className="skuup-viewer-v3-activity-copy"><strong>{t.transactionLabels[transaction.type]}</strong><small>{formaterDateRelativeActivite(transaction.createdAt, langue)}{transaction.session && ` · ${t.sessionDetails(libellePlateforme(transaction.session.platform), formaterDureeValidee(transaction.session.dureeValideeSecondes, langue === "en"))}`}</small></span>
+          <span className="skuup-viewer-v3-activity-copy"><strong>{t.transactionLabels[transaction.type]}</strong><small>{formaterDateRelativeActivite(transaction.createdAt, langue)}{transaction.session && ` · ${t.sessionDetails(libellePlateforme(transaction.session.platform, langue === "en"), formaterDureeValidee(transaction.session.dureeValideeSecondes, langue === "en"))}`}</small></span>
           <span className={`skuup-viewer-v3-activity-value ${transaction.montant >= 0 ? "text-accent-cta" : "text-red-300"}`} aria-label={transaction.montant === 0 ? t.noPointsActivityLabel : `${transaction.montant > 0 ? "+" : ""}${transaction.montant} points`}><SkkupIcon name="points" size={24} className="skuup-activity-coin" /><span>{transaction.montant === 0 ? t.noPointsActivity : `${transaction.montant > 0 ? "+" : ""}${transaction.montant}`}</span></span>
         </li>)}
       </ul>
@@ -780,10 +780,10 @@ function SectionHistoriquePoints({
   );
 }
 
-function libellePlateforme(platform: string): string {
+function libellePlateforme(platform: string, anglais: boolean): string {
   switch (platform.toUpperCase()) {
     case "TWITCH": return "Twitch";
-    case "YOUTUBE": return "YouTube";
+    case "YOUTUBE": return anglais ? "Unsupported platform" : "Plateforme non prise en charge";
     case "KICK": return "Kick";
     default: return platform;
   }

@@ -767,6 +767,13 @@ La page `/faq` peut recevoir son titre, son introduction et ses questions via
 `GET /content/FAQ/faq`. En cas d'erreur, de réponse vide ou d'entrée
 incomplète, elle conserve le contenu statique local. Le changement de langue
 annule l'application d'une réponse devenue obsolète.
+La FAQ fournit des réponses FR et EN locales sur le compte, les points,
+l'association de l'extension et les tirages. Les questions CMS complètes sont
+affichées en premier et fusionnées avec les questions locales manquantes; une
+entrée éditoriale partielle est ignorée. La question consacrée à YouTube
+explique la suspension des points au regard des règles YouTube API Services.
+Le règlement principal décrit de façon générique les plateformes non prises en
+charge; Twitch et Kick restent les plateformes éligibles listées.
 
 ## Tableau de bord et temps réel
 

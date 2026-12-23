@@ -111,7 +111,7 @@ const libelles: Record<Langue, Libelles> = {
     visionnageValide: (visionnage, restant) => `${visionnage} validées · ${restant} avant le prochain palier`,
     prochainCredit: (points) => `Prochain crédit estimé : +${points} points`,
     plafondAtteint: "Plafond de points du jour atteint.",
-    pointsYoutubeSuspendus: "La collecte de points sur YouTube est temporairement suspendue en raison des règles YouTube sur les récompenses de visionnage.",
+    pointsYoutubeSuspendus: "Les points ne sont pas collectés sur cette plateforme.",
     statuts: { inactif: "Aucun direct détecté", "non-apparie": "Compte non associé", "en-lecture": "Visionnage en cours", "en-pause": "Lecture en pause", "presence-requise": "Présence à confirmer", "progression-en-pause": "Progression en pause", erreur: "Suivi interrompu" },
   },
   en: {
@@ -130,7 +130,7 @@ const libelles: Record<Langue, Libelles> = {
     visionnageValide: (visionnage, restant) => `${visionnage} validated · ${restant} until the next milestone`,
     prochainCredit: (points) => `Next estimated credit: +${points} points`,
     plafondAtteint: "Daily points cap reached.",
-    pointsYoutubeSuspendus: "Points collection on YouTube is temporarily paused due to YouTube rules on viewing rewards.",
+    pointsYoutubeSuspendus: "Points are not collected on this platform.",
     statuts: { inactif: "No live stream detected", "non-apparie": "Account not paired", "en-lecture": "Watching in progress", "en-pause": "Playback paused", "presence-requise": "Presence check", "progression-en-pause": "Progress paused", erreur: "Tracking interrupted" },
   },
 };

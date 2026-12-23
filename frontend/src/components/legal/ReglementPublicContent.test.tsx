@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { ReglementPublicContent } from "./ReglementPublicContent";
+import { reglementMarkdown } from "@/content/reglement";
 
 const { lireContenuPublic, requeteApi, langueCourante } = vi.hoisted(() => ({ lireContenuPublic: vi.fn(), requeteApi: vi.fn(), langueCourante: { value: "fr" as "fr" | "en" } }));
 
@@ -15,6 +16,11 @@ beforeEach(() => {
   langueCourante.value = "fr";
   lireContenuPublic.mockResolvedValue(null);
   requeteApi.mockResolvedValue(null);
+});
+
+test("le règlement principal fallback formule génériquement les plateformes non prises en charge", () => {
+  expect(reglementMarkdown).toContain("Les plateformes non prises en charge ne génèrent pas de points.");
+  expect(reglementMarkdown).not.toMatch(/visionnage YouTube|YouTube.*points/i);
 });
 
 test("conserve un seul titre principal avec le règlement de secours", async () => {
@@ -44,8 +50,8 @@ test("utilise le règlement de secours si le contenu géré est vide", async () 
 });
 
 test.each([
-  ["fr", "En version 1.0, seuls les visionnages actifs reconnus sur Twitch, YouTube Gaming ou Kick via l'extension officielle Skkup dans Chrome de bureau peuvent générer des points de visionnage. Les applications natives, sur mobile ou ordinateur, les téléphones, tablettes, téléviseurs connectés et navigateurs sans l'extension ne sont pas éligibles. Les autres plateformes de streaming sont hors périmètre. Firefox et Opera ne sont pas pris en charge pour les points de visionnage en version 1.0; leur prise en charge est prévue en version 1.1."],
-  ["en", "In version 1.0, only active viewing recognised on Twitch, YouTube Gaming or Kick through the official Skkup extension in desktop Google Chrome can earn viewing points. Native apps on mobile or desktop, phones, tablets, connected TVs, and browsers without the extension are not eligible. Other streaming platforms are out of scope. Firefox and Opera are not supported for viewing points in version 1.0; support is planned for version 1.1."],
+  ["fr", "En version 1.0, seuls les visionnages actifs reconnus sur Twitch ou Kick via l'extension officielle Skkup dans Chrome de bureau peuvent générer des points de visionnage. Les applications natives, sur mobile ou ordinateur, les téléphones, tablettes, téléviseurs connectés et navigateurs sans l'extension ne sont pas éligibles. Les autres plateformes de streaming sont hors périmètre. Firefox et Opera ne sont pas pris en charge pour les points de visionnage en version 1.0; leur prise en charge est prévue en version 1.1."],
+  ["en", "In version 1.0, only active viewing recognised on Twitch or Kick through the official Skkup extension in desktop Google Chrome can earn viewing points. Native apps on mobile or desktop, phones, tablets, connected TVs, and browsers without the extension are not eligible. Other streaming platforms are out of scope. Firefox and Opera are not supported for viewing points in version 1.0; support is planned for version 1.1."],
 ] as const)("retire l'ancien article 1 et affiche la règle après l'article 3 en %s", async (langue, clause) => {
   langueCourante.value = langue;
   lireContenuPublic.mockResolvedValue({
@@ -74,8 +80,8 @@ test.each([
 });
 
 test.each([
-  ["fr", "En version 1.0, seuls les visionnages actifs reconnus sur Twitch, YouTube Gaming ou Kick via l'extension officielle Skkup dans Chrome de bureau peuvent générer des points de visionnage. Les applications natives, sur mobile ou ordinateur, les téléphones, tablettes, téléviseurs connectés et navigateurs sans l'extension ne sont pas éligibles. Les autres plateformes de streaming sont hors périmètre. Firefox et Opera ne sont pas pris en charge pour les points de visionnage en version 1.0; leur prise en charge est prévue en version 1.1."],
-  ["en", "In version 1.0, only active viewing recognised on Twitch, YouTube Gaming or Kick through the official Skkup extension in desktop Google Chrome can earn viewing points. Native apps on mobile or desktop, phones, tablets, connected TVs, and browsers without the extension are not eligible. Other streaming platforms are out of scope. Firefox and Opera are not supported for viewing points in version 1.0; support is planned for version 1.1."],
+  ["fr", "En version 1.0, seuls les visionnages actifs reconnus sur Twitch ou Kick via l'extension officielle Skkup dans Chrome de bureau peuvent générer des points de visionnage. Les applications natives, sur mobile ou ordinateur, les téléphones, tablettes, téléviseurs connectés et navigateurs sans l'extension ne sont pas éligibles. Les autres plateformes de streaming sont hors périmètre. Firefox et Opera ne sont pas pris en charge pour les points de visionnage en version 1.0; leur prise en charge est prévue en version 1.1."],
+  ["en", "In version 1.0, only active viewing recognised on Twitch or Kick through the official Skkup extension in desktop Google Chrome can earn viewing points. Native apps on mobile or desktop, phones, tablets, connected TVs, and browsers without the extension are not eligible. Other streaming platforms are out of scope. Firefox and Opera are not supported for viewing points in version 1.0; support is planned for version 1.1."],
 ] as const)("conserve la règle d'éligibilité dans le règlement de secours en %s", async (langue, clause) => {
   langueCourante.value = langue;
   lireContenuPublic.mockResolvedValue(null);
