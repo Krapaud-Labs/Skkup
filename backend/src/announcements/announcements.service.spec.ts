@@ -197,7 +197,7 @@ describe('AnnouncementsService', () => {
     });
     expect(tx.announcement.updateMany).toHaveBeenCalledWith({
       where: { id: 'a1', status: 'DRAFT' },
-      data: { status: 'PUBLISHED', actif: true },
+      data: { status: 'PUBLISHED', actif: true, archivedAt: null },
     });
     expect(tx.contentAuditEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -246,7 +246,11 @@ describe('AnnouncementsService', () => {
     });
     expect(tx.announcement.updateMany).toHaveBeenCalledWith({
       where: { id: 'a1', status: 'PUBLISHED' },
-      data: { status: 'ARCHIVED', actif: false },
+      data: expect.objectContaining({
+        status: 'ARCHIVED',
+        actif: false,
+        archivedAt: expect.any(Date),
+      }),
     });
     expect(tx.contentAuditEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -327,7 +331,11 @@ describe('AnnouncementsService', () => {
     ).resolves.toMatchObject({ status: 'PUBLISHED', actif: true });
     expect(tx.announcement.updateMany).toHaveBeenCalledWith({
       where: { id: 'a1', status: 'ARCHIVED' },
-      data: expect.objectContaining({ status: 'PUBLISHED', actif: true }),
+      data: expect.objectContaining({
+        status: 'PUBLISHED',
+        actif: true,
+        archivedAt: null,
+      }),
     });
     expect(tx.contentAuditEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({

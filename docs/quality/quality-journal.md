@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-19
+last_updated: 2026-12-23
 ---
 
 # Journal qualité, bugs et risques
@@ -453,3 +453,21 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - Les tests `FaqContent.test.tsx` et `ReglementPublicContent.test.tsx` couvrent respectivement la fusion CMS partielle et le texte fallback aligné sur Twitch/Kick; les assertions FR/EN excluent désormais YouTube Gaming comme source de points.
 - Le règlement FR principal indique génériquement que les plateformes non prises en charge ne génèrent pas de points; les plateformes éligibles citées restent Twitch et Kick. Un test direct du fallback vérifie l’absence d’une mention YouTube associée aux points.
 - Vérifications finales: tests FAQ et règlement ciblés 12/12 PASS; suite frontend complète 687 PASS, 14 skipped, 0 échec (107 fichiers); suite extension 99/99 PASS; `git diff --check` PASS.
+### QJ-031 — Baseline de conservation par finalité et garde-fou de purge / 2026-12-23
+
+- La politique FR/EN et la matrice ACT-03 distinguent les durées choisies par Skkup des obligations applicables aux catégories précises. Les dix ans sont limités aux documents comptables et justificatifs visés; les logs utilisent le repère CNIL de six à douze mois.
+- Le worker couvre les sessions d'auth, jetons temporaires, appairages, détails de visionnage, fraude close, tickets non gagnants et comptes inactifs. L'anonymisation détache les liens métier et programme l'expiration du ledger. Les résultats publics d'un tirage sont masqués après 365 jours à compter de `resultatPublieAt`; aucun pseudo n'est publié faute de consentement enregistré.
+- La remise des gagnants est maintenant explicitement confirmée par un admin après tirage; l'acteur et l'horodatage sont enregistrés. À 12 mois, le worker retire les liens personnels et supprime le ticket, en conservant uniquement les empreintes agrégées `RaffleDrawAudit`. Les achats boutique et codes numériques sont détachés puis purgés 12 mois après anonymisation du compte.
+- Les purges du worker sont maintenant en mode aperçu par défaut. Le Compose Dokploy transmet `MAINTENANCE_CLEANUP_DRY_RUN=true` par défaut; l'exécution avec écritures nécessite une configuration explicite `false`. Aucune purge ni modification de réglage de production n'a été exécutée.
+- Vérifications backend ciblées pour les gagnants/achats: maintenance 12/12, `raffles.service.spec.ts` 28/28, typecheck/ESLint ciblés PASS; `prisma validate` PASS. E2E Docker/PostgreSQL synthétique isolé `account-retention` 1/1 après application des 21 migrations; le scénario couvre confirmation de remise, échéance 12 mois, suppression du ticket, conservation de l'audit, purge commande/code, puis anonymisation du compte. Tous conteneurs, réseau et image de ce run ont été nettoyés. L'essai sandbox sans accès Docker a renvoyé permission denied; le rerun avec accès Docker a réussi.
+- Tests frontend ciblés: quatre fichiers passent 56/56 avec une configuration Vitest de secours temporaire; le lancement standard est resté bloqué après `RUN` et les options `poolOptions` sont inconnues de Vitest 4. Le typecheck frontend passe. Le lint complet `npm run lint` depuis `frontend/` passe avec 0 erreur et 7 avertissements préexistants, tous dans des fichiers hors du work item; le chargement de la configuration a pris environ 7 minutes sur ce poste.
+- Limites: la rotation effective des logs, le plan réel des sauvegardes et le contenu CMS public FR/EN ne sont pas vérifiés. La clôture de remise repose sur une confirmation explicite de l'admin; aucune preuve externe de transport/livraison n'est intégrée.
+- Recherche juridique au 2026-12-23: les spécialistes juriste et conformité n'ont trouvé aucune fonction de publication viewer dans le dépôt; annonces et partenaires sont administrés. Le régime LCEN/décret 2021-1362 est donc documenté comme conditionnel et n'est pas étendu automatiquement aux comptes, points ou historiques. Si Skkup ajoute du contenu publié par ses utilisateurs, la qualification et les durées de cinq ans/un an, ainsi que l'injonction de conservation de certaines données de trafic, devront être réévaluées. Cette analyse de dépôt n'est pas une validation juridique externe.
+- Preuves détaillées: `.codex/work-items/2026-12-23-data-retention-policy/reports/`.
+
+### Addendum QJ-032 — contenus administrés et empreintes de tirage / 2026-12-23
+
+- Les audits de contenu, versions remplacées et annonces archivées disposent maintenant d'une durée standard de 365 jours, avec gel explicite pour les audits/versions, protection de la version courante, délai réinitialisé à la restauration d'une annonce et purge bornée par 500 éléments. Les dates d'archivage historiques sont reprises uniquement depuis un événement d'audit correspondant; aucune date absente n'est inventée. Les sponsors désactivés et sans lot sont purgés après 365 jours; actifs, sponsors liés et dates legacy non prouvées restent protégés.
+- Le lien personnel entre l'audit d'un tirage et son administrateur est détaché après 365 jours. Le journal de preuve, les résultats et les empreintes cryptographiques restent disponibles.
+- Les chaînes et lots de tirage restent conservés lorsqu'ils sont utilisés ou nécessaires à une preuve; une purge différée attend un déclencheur de fin fiable pour les chaînes et ne supprime pas les lots encore reliés à un tirage ou gagnant.
+- Les six suites backend ciblées passent (91/91), les tests confidentialité frontend passent (3/3), le typecheck frontend passe, et les migrations cumulées PostgreSQL Docker passent sur une base synthétique (25 migrations, E2E 1/1). Aucun réglage de production ni purge réelle n'a été exécuté; CMS, rotation des logs, sauvegardes et restauration restent non vérifiés.

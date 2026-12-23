@@ -260,6 +260,7 @@ export interface TirageAdmin {
   dateTirage: string;
   statut: string;
   lots: Array<{ id: string; nom: string; valeurEstimee: string; quantite: number; fournisseur: string; sponsorId?: string | null; imageUrl?: string | null }>;
+  winners: Array<{ id: string; remiseClotureeAt: string | null; lot: { nom: string } }>;
   audits: Array<{ id: string; executedAt: string; resultHash: string; seedCommitment: string }>;
   _count: { tickets: number; winners: number };
 }
@@ -270,6 +271,12 @@ export function listerTiragesAdmin(): Promise<TirageAdmin[]> {
 
 export function historiqueTirage(id: string) {
   return fetchAuthentifie<Array<{ id: string; adminUserId: string; executedAt: string; resultHash: string; seedCommitment: string }>>(`/admin/raffles/${encodeURIComponent(id)}/history`);
+}
+
+export function cloturerRemiseGagnant(winnerId: string): Promise<{ id: string; remiseClotureeAt: string }> {
+  return fetchAuthentifie(`/admin/raffles/winners/${encodeURIComponent(winnerId)}/delivery-closure`, {
+    method: "PATCH",
+  });
 }
 
 export interface ResultatTirageAdmin {

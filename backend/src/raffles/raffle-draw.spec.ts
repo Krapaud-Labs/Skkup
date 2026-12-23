@@ -17,7 +17,7 @@ type PrismaSimule = {
 };
 
 function creerPrisma(options?: {
-  tickets?: Array<{ id: string; userId: string }>;
+  tickets?: Array<{ id: string; userId: string | null }>;
   lots?: Array<{ id: string; quantite: number }>;
   clotureEffective?: boolean;
 }): PrismaSimule {
@@ -137,6 +137,17 @@ describe('executerTirage', () => {
     expect(resultat).toBeNull();
     expect(prisma.raffleWinner.createMany).not.toHaveBeenCalled();
     expect(prisma.raffle.update).not.toHaveBeenCalled();
+  });
+
+  it('refuse un tirage qui contient un ticket sans compte rattaché', async () => {
+    const prisma = creerPrisma({
+      tickets: [{ id: 'ticket-anonyme', userId: null }],
+    });
+
+    await expect(
+      executerTirage(commeClient(prisma), 'raffle-1'),
+    ).rejects.toThrow('Un ticket du tirage ne possède plus de compte actif.');
+    expect(prisma.raffleWinner.createMany).not.toHaveBeenCalled();
   });
 
   it('associe chaque gagnant au propriétaire de son ticket, une seule fois', async () => {

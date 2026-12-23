@@ -78,6 +78,9 @@ export async function executerTirage(
         select: { id: true, userId: true },
         orderBy: { id: 'asc' },
       });
+      if (tickets.some((ticket) => ticket.userId === null)) {
+        throw new Error('Un ticket du tirage ne possède plus de compte actif.');
+      }
       const lots = await tx.raffleLot.findMany({
         where: { raffleId },
         select: { id: true, quantite: true },
@@ -98,8 +101,12 @@ export async function executerTirage(
       const empreinteParticipants = calculerEmpreinteParticipants(ticketIds);
       const gagnants = tirerGagnants(graineAleatoire, ticketIds, lots);
 
+      const ticketsAvecCompte = tickets as Array<{
+        id: string;
+        userId: string;
+      }>;
       const proprietaireParTicket = new Map(
-        tickets.map((ticket) => [ticket.id, ticket.userId]),
+        ticketsAvecCompte.map((ticket) => [ticket.id, ticket.userId]),
       );
       const gagnantsAvecUtilisateur = gagnants.map((gagnant) => ({
         ...gagnant,

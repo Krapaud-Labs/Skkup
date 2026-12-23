@@ -253,10 +253,10 @@ La CI démarre PostgreSQL et Redis éphémères, puis appelle
 `scripts/run-isolated-e2e-suite.sh` séparément pour chaque suite E2E protégée.
 Le helper applique les migrations avant chaque suite et exige son identifiant
 `E2E_SUITE` ainsi que son garde dédié, avec tous les autres gardes à `0`. Les
-sept suites exécutées sont `announcements-lifecycle`, `auth-lifecycle`,
+Les huit suites exécutées sont `announcements-lifecycle`, `auth-lifecycle`,
 `extension-pairing`, `daily-checkin`, `raffle-admin-draw`,
-`watch-session-heartbeat` et `scratch-card-no-win`. La CI n'utilise aucun secret
-de production.
+`watch-session-heartbeat`, `scratch-card-no-win` et `account-retention`. La CI
+n'utilise aucun secret de production.
 
 La suite `auth-lifecycle` inclut aussi le parcours admin synthétique de
 désactivation/réactivation: refus anonyme et Viewer, `actif`, `sessionVersion`,
@@ -326,11 +326,13 @@ bash backend/scripts/test-isolated-e2e-docker.sh raffle-admin-draw
 bash backend/scripts/test-isolated-e2e-docker.sh watch-session-heartbeat
 # Grattage sans gain et activité HTTP/DB
 bash backend/scripts/test-isolated-e2e-docker.sh scratch-card-no-win
+# Anonymisation de compte et hold de fraude en PostgreSQL synthétique
+bash backend/scripts/test-isolated-e2e-docker.sh account-retention
 ```
 
 Le runner n'accepte que les identifiants de suite `announcements-lifecycle`,
 `auth-lifecycle`, `extension-pairing`, `daily-checkin`, `raffle-admin-draw`,
-`watch-session-heartbeat` et `scratch-card-no-win`; il ne prend aucun chemin
+`watch-session-heartbeat`, `scratch-card-no-win` et `account-retention`; il ne prend aucun chemin
 de fichier fourni librement en argument. Il utilise un nom de projet unique
 et ne charge
 aucun fichier `.env`, n'expose aucun port, place les données PostgreSQL dans un
@@ -385,6 +387,11 @@ n'ajoute aucun comportement au schéma produit.
 Le scénario `scratch-card-no-win` requiert le seul garde
 `SCRATCH_CARD_NO_WIN_E2E_ALLOW_DATABASE=1`, fourni au conteneur jetable; il
 vérifie le grattage sans gain avec PostgreSQL et la transaction de montant zéro.
+Le scénario `account-retention` requiert le seul garde
+`ACCOUNT_RETENTION_E2E_ALLOW_DATABASE=1`; il vérifie en PostgreSQL synthétique
+la suppression/anonymisation d'un compte arrivé à échéance, le délai de
+conservation du ledger détaché et le maintien d'un compte avec un signal de
+fraude ouvert. Il ne consulte et ne modifie aucune donnée de production.
 
 Une carte à gratter révélant « rien » crée une activité `CARTE_A_GRATTER` de
 montant `0`. Cet enregistrement rend le résultat visible dans l'activité
@@ -496,6 +503,73 @@ effacé sans révoquer un autre appareil. Le changement de mot de passe et la
 désactivation admin conservent la révocation globale via `sessionVersion` et
 ferment toutes les sessions. Les lignes de session expirées ou révoquées sont
 supprimées après sept jours par la maintenance périodique.
+
+La maintenance périodique applique également les rétentions suivantes, par
+lots de 500 lignes au maximum : sessions de visionnage clôturées depuis plus
+de 90 jours, signalements de fraude clôturés depuis plus de 12 mois, et tickets
+non gagnants d'un tirage effectué depuis plus de trois mois. Une session liée
+à un signalement de fraude ouvert est exclue; son lien vers le ledger est
+retiré avant la suppression de la session. Les tickets gagnants et les preuves
+de tirage ne sont pas supprimés. Les frontières sont strictes : une ligne
+arrivée exactement au seuil n'est pas encore purgée.
+
+Les jetons de vérification d'adresse, de changement d'adresse et de
+récupération de mot de passe sont purgés 24 heures après expiration ou
+consommation. Les appareils d'extension expirés ou révoqués sont purgés après
+sept jours. Le nettoyage ne supprime pas les appareils encore valides.
+
+Les achats boutique d'un compte anonymisé sont détachés et conservés 12 mois
+via `ShopPurchase.retentionExpiresAt`. À échéance, la commande est supprimée,
+ce qui supprime aussi son code numérique associé. Les achats encore liés à un
+compte ne sont pas candidats à cette purge.
+
+Le mode de validation de la fonction de maintenance accepte `{ dryRun: true }`.
+Il utilise les mêmes critères et lots, retourne les nombres de candidats et
+n'appelle aucune opération d'écriture. Ce mode est destiné aux tests et aux
+validations locales. Le worker est en aperçu par défaut, y compris dans le
+Compose Dokploy. Les écritures ne sont activées qu'avec
+`MAINTENANCE_CLEANUP_DRY_RUN=false` dans l'environnement d'exploitation.
+Valeur absente ou toute valeur différente de la chaîne exacte `false` garde
+l'aperçu; `true` explicite confirme également l'aperçu.
+L'événement JSON de fin inclut
+`dryRun: true/false` et des compteurs agrégés, sans PII.
+Les compteurs de résultat sont agrégés et ne contiennent ni identifiant de
+compte, ni adresse, ni contenu de signalement.
+
+Le worker prépare un préavis par e-mail dès 23 mois d'inactivité volontaire
+connue. Une activité à la connexion ou à l'ouverture d'une session de
+visionnage met à jour cette date et annule le préavis. Le compte viewer est
+supprimé à partir de 24 mois d'inactivité, au moins 30 jours après l'envoi du
+préavis. Sans transport e-mail disponible, la maintenance compte les préavis
+restants et ne supprime aucun compte concerné.
+
+La suppression détache les références d'historique de visionnage, tickets,
+gagnants, achats, cartes et signalements, puis supprime le compte, ses sessions,
+appareils et jetons. Les transactions de points restent anonymisées pendant 12
+mois après la clôture du compte avant leur purge. Les commandes et codes
+numériques sont conservés 12 mois après anonymisation du compte. Les comptes
+avec fraude ouverte, ticket dans un tirage ouvert ou clôturé, gagnant dont la
+remise n'est pas clôturée depuis 12 mois, session active ou récente, sont
+exclus de la suppression du compte. L'admin peut clôturer la remise uniquement
+après un tirage effectué; cette action enregistre l'heure et l'identifiant de
+l'admin. Une notification (`notifieAt`) ne vaut jamais confirmation de remise.
+Douze mois après confirmation, la maintenance retire les liens personnels et
+le ticket, puis préserve seulement `RaffleDrawAudit` (empreintes cryptographiques
+agrégées; aucun identifiant brut de ticket/user dans un JSON d'audit). Les candidats sont
+traités par lots de 500. Un compte ayant davantage de gagnants échus reste
+inactif, et sa suppression attend la fin de leur anonymisation par les lots
+suivants.
+Les comptes liés comme auteur d'annonce, créateur ou éditeur de contenu,
+créateur de version, acteur d'audit ou administrateur d'un audit de tirage
+sont exclus par des filtres `none` avant sélection. Ces relations `Restrict`
+ne sont pas nullifiées et ne font pas échouer le lot pour un compte concerné;
+aucune preuve de contenu ou d'audit n'est purgée implicitement.
+
+Le worker Dokploy reçoit `HOSTINGER_MAIL_API_TOKEN` et
+`HOSTINGER_MAIL_MAILBOX_RESOURCE_ID` depuis l'environnement Dokploy pour
+envoyer le préavis. Les variables restent vides par défaut et ne sont pas
+stockées dans le dépôt. La maintenance ne journalise que des compteurs
+agrégés, sans adresse e-mail ni identifiant de compte.
 
 L'API exige `REDIS_URL` pour activer l'adaptateur Redis de Socket.IO. Celui-ci
 propage les déconnexions entre processus; les notifications personnelles
@@ -757,6 +831,41 @@ préparation locale/authentification. Ils ne sont pas lancés par ce seed et
 n'attestent rien tant qu'ils n'ont pas été exécutés sur la cible concernée.
 
 ### Données locales de densité
+
+Les `ContentAuditEvent` sont conservés 365 jours à compter de `createdAt`.
+Le worker les compte en aperçu par défaut, puis les supprime par lots de 500
+quand `MAINTENANCE_CLEANUP_DRY_RUN=false`. Un `legalHoldUntil` futur exclut
+l’événement de la purge; un hold nul ou échu permet sa suppression. La migration
+`20261223200000_content_audit_retention` ajoute le champ et l’index de sélection.
+Les versions remplacées de `ManagedContent` sont marquées `supersededAt` lors
+d’une modification. Elles sont purgées après 365 jours par lots, sous réserve
+de `legalHoldUntil`. La version courante est exclue; un contenu publié protège
+également sa version courante. L’archivage du contenu ne déclenche pas encore
+de minuterie dédiée : le modèle ne porte pas de date d’archivage fiable. Le
+worker relit la version courante des parents avant suppression et conserve
+toute version dont le numéro correspond encore au parent.
+
+Les journaux `RaffleDrawAudit` restent conservés pour vérifier les tirages.
+Après 365 jours, la maintenance retire le lien vers l'administrateur, mais
+conserve le tirage, la date d'exécution, `resultHash` et `seedCommitment`.
+Cette réduction est bornée à 500 audits par exécution et idempotente.
+
+Les annonces sont conservées pendant leur cycle actif, puis jusqu'à 365 jours
+après leur archivage. La restauration remet à zéro `archivedAt` afin de
+redémarrer le délai au prochain archivage. Après échéance, le worker supprime
+uniquement les enregistrements toujours `ARCHIVED`, par lots de 500; les
+événements d'audit suivent leur propre rétention de 365 jours. La migration
+reprend la date du dernier événement `ANNOUNCEMENT_ARCHIVED` pour les archives
+historiques. Les anciennes archives sans événement vérifiable gardent
+`archivedAt` à `null` et ne sont pas purgées tant qu'une date fiable n'est pas
+établie.
+
+Les sponsors sont conservés tant qu'ils sont actifs ou liés à un lot. Une
+désactivation réelle enregistre `deactivatedAt`; après 365 jours, le worker
+peut supprimer par lots les sponsors encore inactifs sans lot associé. Les
+dates historiques sont reprises depuis le dernier événement `SPONSOR_UPDATED`
+dont les changements attestent `actif: false`; les sponsors sans cette preuve
+restent conservés.
 
 Les commandes suivantes ajoutent 50 comptes de démonstration et un volume
 d'activités, de sessions, de cartes et de tickets pour tester les tableaux

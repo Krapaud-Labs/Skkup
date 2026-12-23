@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { RafflesController } from './raffles.controller';
 import { RafflesService } from './raffles.service';
 import { PostAuthThrottlerGuard } from '../common/throttler.guards';
+import { AdminRafflesController } from './admin-raffles.controller';
 
 // ─── Mise en place du module de test ─────────────────────────────────────────
 describe('RafflesController', () => {
@@ -63,5 +64,20 @@ describe('RafflesController', () => {
       undefined,
       undefined,
     );
+  });
+});
+
+describe('AdminRafflesController', () => {
+  it('PATCH admin delivery closure transmits winner and actor IDs', async () => {
+    const cloturerRemise = jest.fn().mockResolvedValue({ id: 'winner-1' });
+    const controller = new AdminRafflesController({
+      cloturerRemise,
+    } as never);
+
+    await controller.cloturerRemise('winner-1', {
+      user: { userId: 'admin-1' },
+    } as never);
+
+    expect(cloturerRemise).toHaveBeenCalledWith('winner-1', 'admin-1');
   });
 });

@@ -98,11 +98,30 @@ case "${E2E_SUITE:-}" in
       exit 64
     fi
     ;;
+  test/account-retention.e2e-spec.ts)
+    if [ "${ACCOUNT_RETENTION_E2E_ALLOW_DATABASE:-}" != "1" ] ||
+      [ "${ANNOUNCEMENT_E2E_ALLOW_DATABASE:-0}" != "0" ] ||
+      [ "${AUTH_E2E_ALLOW_DATABASE:-0}" != "0" ] ||
+      [ "${EXTENSION_E2E_ALLOW_DATABASE:-0}" != "0" ] ||
+      [ "${DAILY_CHECKIN_E2E_ALLOW_DATABASE:-0}" != "0" ] ||
+      [ "${RAFFLE_DRAW_E2E_ALLOW_DATABASE:-0}" != "0" ] ||
+      [ "${WATCH_SESSION_HEARTBEAT_E2E_ALLOW_DATABASE:-0}" != "0" ] ||
+      [ "${SCRATCH_CARD_NO_WIN_E2E_ALLOW_DATABASE:-0}" != "0" ]; then
+      printf '%s\n' 'Database guard mismatch for account retention E2E.' >&2
+      exit 64
+    fi
+    ;;
   *)
     printf 'Unsupported isolated E2E suite: %s\n' "${E2E_SUITE:-<empty>}" >&2
     exit 64
     ;;
 esac
+
+if [ "${E2E_SUITE}" != "test/account-retention.e2e-spec.ts" ] &&
+  [ "${ACCOUNT_RETENTION_E2E_ALLOW_DATABASE:-0}" != "0" ]; then
+  printf '%s\n' 'Account retention database guard must remain disabled for unrelated E2E suites.' >&2
+  exit 64
+fi
 
 npx prisma migrate deploy
 exec npm run test:e2e -- --runInBand "$E2E_SUITE"

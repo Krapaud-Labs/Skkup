@@ -27,12 +27,48 @@ import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 const CLE_ANNONCES_LUES = "skkup-dashboard-read-announcements-v1";
 const TAILLE_LOT_ANNONCES_LUES = 1000;
+const DUREE_ANNONCES_LUES_MS = 365 * 24 * 60 * 60 * 1000;
 const cleAnnoncesLuesPourProfil = (profilId: string) =>
   `${CLE_ANNONCES_LUES}:${encodeURIComponent(profilId)}`;
 
-function idsAnnoncesValides(value: unknown): Set<string> {
-  if (!Array.isArray(value)) return new Set();
-  return new Set(value.filter((id): id is string => typeof id === "string"));
+type StockageAnnoncesLues = { version: 2; datesLecture: Record<string, number> };
+
+function lireAnnoncesLues(value: unknown, maintenant = Date.now()): Set<string> {
+  if (Array.isArray(value)) {
+    return new Set(
+      value.filter((id): id is string => typeof id === "string" && id.length <= 64),
+    );
+  }
+  if (!value || typeof value !== "object") return new Set();
+  const stockage = value as Partial<StockageAnnoncesLues>;
+  if (stockage.version !== 2 || !stockage.datesLecture || typeof stockage.datesLecture !== "object") {
+    return new Set();
+  }
+  return new Set(
+    Object.entries(stockage.datesLecture)
+      .filter(([id, date]) => id.length <= 64 && Number.isFinite(date) && maintenant - date < DUREE_ANNONCES_LUES_MS && maintenant >= date)
+      .map(([id]) => id),
+  );
+}
+
+function serialiserAnnoncesLues(
+  value: unknown,
+  ids: Set<string>,
+  maintenant = Date.now(),
+): StockageAnnoncesLues {
+  const source = value && typeof value === "object" && !Array.isArray(value)
+    ? value as Partial<StockageAnnoncesLues>
+    : null;
+  const precedentes = source?.version === 2 && source.datesLecture ? source.datesLecture : {};
+  const datesLecture: Record<string, number> = {};
+  for (const id of ids) {
+    if (!id || id.length > 64) continue;
+    const date = precedentes[id];
+    datesLecture[id] = Number.isFinite(date) && maintenant - date < DUREE_ANNONCES_LUES_MS && maintenant >= date
+      ? date
+      : maintenant;
+  }
+  return { version: 2, datesLecture };
 }
 
 async function calculerTotalAnnoncesNonLues(
@@ -179,14 +215,13 @@ export function TopbarDashboard({
       return;
     }
 
-    let annoncesLuesDepuisStockage = new Set<string>();
+    let stockageBrut: unknown = [];
     try {
-      annoncesLuesDepuisStockage = idsAnnoncesValides(
-        JSON.parse(window.localStorage.getItem(cleAnnoncesLues) ?? "[]"),
-      );
+      stockageBrut = JSON.parse(window.localStorage.getItem(cleAnnoncesLues) ?? "[]");
     } catch {
-      annoncesLuesDepuisStockage = new Set();
+      stockageBrut = [];
     }
+    const annoncesLuesDepuisStockage = lireAnnoncesLues(stockageBrut);
     const temporisateur = window.setTimeout(() => {
       setAnnoncesLues(annoncesLuesDepuisStockage);
       setAnnoncesLuesHydrateesPour(cleAnnoncesLues);
@@ -199,7 +234,10 @@ export function TopbarDashboard({
     try {
       window.localStorage.setItem(
         cleAnnoncesLues,
-        JSON.stringify([...annoncesLues]),
+        JSON.stringify(serialiserAnnoncesLues(
+          JSON.parse(window.localStorage.getItem(cleAnnoncesLues) ?? "[]"),
+          annoncesLues,
+        )),
       );
     } catch {
       // La lecture reste mémorisée en mémoire si le stockage local échoue.

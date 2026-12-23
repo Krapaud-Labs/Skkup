@@ -32,4 +32,20 @@ describe("bilingual game rules", () => {
     expect(reglementMarkdownEn).not.toContain("# Règlement du jeu Skkup");
     expect(reglementMarkdownEn).toContain("appropriate human review");
   });
+
+  test("separates the 24-month account data period from five-year rules availability", () => {
+    expect(reglementMarkdown).toContain("après 24 mois sans activité connue");
+    expect(reglementMarkdown).toContain("pendant 5 ans après le dernier tirage");
+    expect(reglementMarkdownEn).toContain("after 24 months without known activity");
+    expect(reglementMarkdownEn).toContain("for five years after the last draw");
+    expect(reglementMarkdown).not.toContain("trois ans après la dernière connexion");
+    expect(reglementMarkdownEn).not.toContain("within three years of the last login");
+  });
+
+  test("does not publish a winner username without separate optional consent", () => {
+    expect(reglementMarkdown).toContain("Aucun pseudo de gagnant n'est publié par défaut");
+    expect(reglementMarkdown).toContain("un consentement distinct, explicite et facultatif");
+    expect(reglementMarkdownEn).toContain("No winner username is published by default");
+    expect(reglementMarkdownEn).toContain("separate, explicit and optional consent");
+  });
 });

@@ -159,6 +159,13 @@ export class WatchSessionsService {
     source: WatchSessionSource,
   ) {
     return this.prisma.$transaction(async (tx) => {
+      const activite = await tx.user.updateMany({
+        where: { id: userId, actif: true },
+        data: { derniereVisiteAt: new Date(), retentionNoticeSentAt: null },
+      });
+      if (activite.count !== 1) {
+        throw new ForbiddenException('Session utilisateur indisponible.');
+      }
       // Le verrou transactionnel est partagé avec `heartbeat` : deux
       // appareils ne peuvent ni ouvrir ni créditer des sessions du même
       // compte en parallèle. Il est pris sur l'identifiant utilisateur,

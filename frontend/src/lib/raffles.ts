@@ -29,7 +29,7 @@ export interface ResultatTirage {
     lotId: string;
     lotNom: string;
     ticketId: string;
-    pseudo: string;
+    pseudo: string | null;
   }>;
 }
 

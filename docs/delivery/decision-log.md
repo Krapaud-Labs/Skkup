@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-21
+last_updated: 2026-12-23
 ---
 
 # Journal des décisions
@@ -26,6 +26,7 @@ last_updated: 2026-12-21
 | ADR-022 | 2026-12-07 | codes de parrainage optionnels à l'inscription, sans récompense                                                | décision explicite du propriétaire: notification email au filleul et au parrain à l'inscription du filleul; pas de bonus/crédit                                                                                                                 | code unique par compte; association unique au signup, auto-parrainage et code inconnu refusés; messages best-effort, sans partage de l'email du filleul et sans outbox/reprise. Cette décision remplace toute baseline historique de récompense de parrainage.                                                                                                                                                    | Mickael MUR                                             | nouvelle décision explicite du propriétaire           |
 | ADR-023 | 2026-12-10 | suspension precautionnaire des points YouTube                                                                  | décision explicite du propriétaire après revue des politiques officielles sur les récompenses de visionnage                                                                                                                                     | aucun crédit de visionnage YouTube sur le site ou l’extension; lecture et détection conservées; avertissement dans l’extension. Mesure préventive issue des politiques officielles, sans avis direct de YouTube, avis juridique ni validation globale. Reprise soumise à une nouvelle décision et revue conformité.                                                                                               | Mickael MUR                                             | avant rétablissement des points YouTube               |
 | ADR-025 | 2026-12-21 | barème cartes à gratter et récompense de parrainage                                                            | demande explicite du propriétaire fondée sur `Systeme_de_points_.png`; supersède ADR-022 uniquement pour le bonus de parrainage et les gains Classic/Premium                                                                                    | +15 points chacun dans la transaction d'inscription via code, une attribution par filleul; Classic 30/15/10/5/40, Premium +30 90 %, +40 5 %, +50 4 %, accès concours 1 %; prix API `RAFFLE_TICKET` fixé à 2 500. Le bonus quotidien existant +5 reste additionnel. La porte juridique ADR-018 demeure fermée par défaut; l'absence de validation empêche les tickets, le grattage, les achats et tirages publics. | Mickael MUR                                             | revue et validation juridique écrite avant activation |
+| ADR-026 | 2026-12-23 | baseline de conservation par finalité                                                                      | Instruction explicite du propriétaire: appliquer les durées légalement imposées lorsqu'elles existent; choisir autrement des délais standards selon la finalité et la minimisation, sans demander un arbitrage sur chaque catégorie. Le repère CNIL de deux ans pour certains comptes commerciaux n'est pas directement obligatoire pour le service gratuit Skkup. | Baseline Skkup: compte 24 mois d'inactivité avec avertissement préalable; OAuth, codes temporaires d'appairage et jetons vérification/changement email/reset: 24 h après expiration, consommation ou révocation; sessions web d'auth et credentials persistants d'appairage expirés/révoqués: 7 jours; détails de visionnage 90 jours; ledger 12 mois après clôture; tickets non gagnants 3 mois après tirage; dossiers gagnants et fraude clôturés 12 mois; logs sécurité 12 mois glissants; résultat public 12 mois après publication, avec pseudo uniquement sur consentement jusqu'à échéance, puis retrait du lien identifiant et conservation de la preuve minimale du tirage. Le schéma actuel n'a pas de champ de consentement et `RaffleWinner.userId`/`RaffleTicket.userId` sont requis: consentement et retrait du lien ne peuvent être appliqués sans migration. Dix ans uniquement pour documents comptables et justificatifs visés par le Code de commerce L123-22. Les tickets, points et comptes n'héritent pas de cette durée. Sauvegardes et rotation Dokploy restent non vérifiées; aucun changement payant, purge ou restauration de production n'est autorisé par cette décision. Suppression de comptes, ledger, gagnants, achats et audits différée jusqu'à une procédure d'anonymisation et de liens testée, car le schéma comporte des cascades et références restrictives. Cette baseline ne constitue pas un avis juridique ni une validation CNIL. | Mickael MUR                                             | au prochain changement du traitement, du règlement ou des obligations applicables |
 
 ADR-013 remplace uniquement le calendrier de revue juridique indiqué dans
 ADR-002. L'hypothèse produit d'un âge cible de 18 ans demeure distincte et
@@ -41,6 +42,18 @@ initial sans revue juridique, aucun tirage ou parcours de carte à gratter ne
 sera activé publiquement avant une revue juridique ciblée du mécanisme et de
 son règlement. Cette condition ne vaut ni avis obtenu ni validation acquise;
 les autres éléments MVP suivent leurs propres portes de readiness.
+
+## Complément ADR-026 — périmètre LCEN (2026-12-23)
+
+Le dépôt décrit un service de comptes, récompenses et tirages, sans fonction de
+publication de contenu par les viewers; les annonces et partenaires sont
+administrés. Sur ces seuls éléments, la baseline n'applique pas les durées
+LCEN spécifiques à toutes les données d'un compte Skkup. Si les fonctions
+évoluent vers l'hébergement d'informations fournies par les membres, il faut
+réévaluer avant livraison les catégories et délais des articles 2, 3 et 6 du
+décret n° 2021-1362, ainsi que l'injonction du décret n° 2026-920. Le périmètre
+doit être apprécié d'après les fonctions réellement fournies. Cette note
+documente une analyse prudente, pas une validation juridique externe.
 
 ## ADR-009 - Baseline produit initiale (2026-10-08)
 

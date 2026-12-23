@@ -8,10 +8,12 @@ describe('ContentService', () => {
       findFirst: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
+      updateMany: jest.fn(),
       update: jest.fn(),
     },
     contentVersion: {
       create: jest.fn(),
+      updateMany: jest.fn(),
       update: jest.fn(),
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -38,6 +40,30 @@ describe('ContentService', () => {
     await expect(
       service.modifier('missing', { data: {} }, 'admin'),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('marque la version précédente comme remplacée avant de créer la suivante', async () => {
+    prisma.managedContent.findUnique.mockResolvedValue({
+      id: 'content-1',
+      version: 1,
+    });
+    prisma.managedContent.update.mockResolvedValue({
+      id: 'content-1',
+      version: 2,
+    });
+    prisma.$transaction.mockImplementation(
+      (operation: (tx: typeof prisma) => unknown) => operation(prisma),
+    );
+    await service.modifier(
+      'content-1',
+      { data: { title: 'Nouveau' } },
+      'admin',
+    );
+    expect(prisma.contentVersion.updateMany).toHaveBeenCalledWith({
+      where: { contentId: 'content-1', version: 1, supersededAt: null },
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      data: { supersededAt: expect.any(Date) },
+    });
   });
 
   it('expose uniquement une version publiée côté public', async () => {

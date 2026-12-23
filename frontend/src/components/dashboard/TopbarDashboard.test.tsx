@@ -295,6 +295,30 @@ test("retire le badge quand l’annonce ouverte est marquée lue localement", as
   ).toContain("announcement-1");
 });
 
+test("expire les annonces lues après douze mois", async () => {
+  const ancien = Date.now() - 366 * 24 * 60 * 60 * 1000;
+  stockageLocal.set(
+    "skkup-dashboard-read-announcements-v1:user-1",
+    JSON.stringify({
+      version: 2,
+      datesLecture: { "announcement-1": ancien },
+    }),
+  );
+  recupererAnnoncesViewer.mockResolvedValue({ items: [], nextCursor: null });
+
+  render(<TopbarDashboard profil={profil} />);
+
+  await waitFor(() =>
+    expect(compterAnnoncesNonLuesViewer).toHaveBeenCalledWith([]),
+  );
+  await waitFor(() => {
+    const stockage = JSON.parse(
+      stockageLocal.get("skkup-dashboard-read-announcements-v1:user-1") ?? "{}",
+    );
+    expect(stockage).toEqual({ version: 2, datesLecture: {} });
+  });
+});
+
 test("ferme le popover au clic extérieur", async () => {
   recupererAnnoncesViewer.mockResolvedValue({ items: [], nextCursor: null });
   render(<TopbarDashboard profil={profil} />);

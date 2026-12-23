@@ -87,6 +87,10 @@ export class ContentService {
     return this.prisma.$transaction(async (tx) => {
       const version = current.version + 1;
       const data = dto.data as Prisma.InputJsonValue;
+      await tx.contentVersion.updateMany({
+        where: { contentId: id, version: current.version, supersededAt: null },
+        data: { supersededAt: new Date() },
+      });
       const content = await tx.managedContent.update({
         where: { id },
         data: {

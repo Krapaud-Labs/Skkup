@@ -34,6 +34,14 @@ export class AdminRafflesController {
     return this.rafflesService.historiqueAdmin(id);
   }
 
+  @Patch('winners/:winnerId/delivery-closure')
+  cloturerRemise(@Param('winnerId') winnerId: string, @Req() request: Request) {
+    return this.rafflesService.cloturerRemise(
+      winnerId,
+      (request.user as { userId: string }).userId,
+    );
+  }
+
   @Post()
   @Throttle({ default: { limit: 10, ttl: 60 * 60_000 } })
   creer(@Body() dto: CreateRaffleDto, @Req() request: Request) {

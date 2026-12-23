@@ -25,7 +25,9 @@ describe('SponsorsService', () => {
   });
 
   it('ne retourne publiquement que les partenaires publiés', async () => {
-    prisma.sponsor.findMany.mockResolvedValue([{ id: 's1', nom: 'Partenaire', logoUrl: null }]);
+    prisma.sponsor.findMany.mockResolvedValue([
+      { id: 's1', nom: 'Partenaire', logoUrl: null },
+    ]);
     await expect(service.listerPublics()).resolves.toEqual([
       { id: 's1', nom: 'Partenaire', logoUrl: null },
     ]);
@@ -37,7 +39,11 @@ describe('SponsorsService', () => {
   });
 
   it('crée les nouveaux partenaires en brouillon par défaut', async () => {
-    prisma.sponsor.create.mockResolvedValue({ id: 's2', nom: 'Nouveau', publie: false });
+    prisma.sponsor.create.mockResolvedValue({
+      id: 's2',
+      nom: 'Nouveau',
+      publie: false,
+    });
     prisma.contentAuditEvent.create.mockResolvedValue({ id: 'audit' });
     await service.creer({ nom: 'Nouveau' }, 'admin');
     expect(prisma.sponsor.create).toHaveBeenCalledWith({
@@ -51,5 +57,49 @@ describe('SponsorsService', () => {
     await expect(
       service.modifier('absent', { actif: false }, 'admin'),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('date la désactivation et efface cette date à la réactivation', async () => {
+    prisma.sponsor.findUnique.mockResolvedValue({ id: 's1', actif: true });
+    prisma.sponsor.update.mockResolvedValue({ id: 's1', actif: false });
+    prisma.contentAuditEvent.create.mockResolvedValue({ id: 'audit' });
+    await service.modifier('s1', { actif: false }, 'admin');
+    const calls = prisma.sponsor.update.mock.calls as unknown as Array<
+      [{ data: Record<string, unknown> }, unknown]
+    >;
+    const data = calls[0][0].data;
+    expect(data.actif).toBe(false);
+    expect(data.deactivatedAt).toBeInstanceOf(Date);
+
+    prisma.sponsor.findUnique.mockResolvedValue({ id: 's1', actif: false });
+    await service.modifier('s1', { actif: true }, 'admin');
+    expect(calls[1][0].data).toMatchObject({
+      actif: true,
+      deactivatedAt: null,
+    });
+  });
+
+  it('conserve la date de désactivation si le sponsor reste inactif', async () => {
+    const deactivatedAt = new Date('2026-01-01T00:00:00.000Z');
+    prisma.sponsor.findUnique.mockResolvedValue({
+      id: 's1',
+      actif: false,
+      deactivatedAt,
+    });
+    prisma.sponsor.update.mockResolvedValue({
+      id: 's1',
+      actif: false,
+      deactivatedAt,
+    });
+    prisma.contentAuditEvent.create.mockResolvedValue({ id: 'audit' });
+    await service.modifier('s1', { actif: false, nom: 'Renommé' }, 'admin');
+    const calls = prisma.sponsor.update.mock.calls as unknown as Array<
+      [{ data: Record<string, unknown> }, unknown]
+    >;
+    expect(calls[0][0].data).toMatchObject({
+      actif: false,
+      nom: 'Renommé',
+    });
+    expect(calls[0][0].data.deactivatedAt).toBeUndefined();
   });
 });
