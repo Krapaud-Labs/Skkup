@@ -89,7 +89,7 @@ async function installerSessionDeTest(page: import('@playwright/test').Page, rol
     else if (apiPathname === '/raffles') body = [];
     else if (apiPathname === '/admin/raffles') body = includeAdminRaffle ? [{
       id: 'raffle-modal-qa', titre: 'Tirage QA', description: 'Entrée synthétique', dateOuverture: '2026-10-01T10:00:00.000Z', dateTirage: '2030-10-20T18:00:00.000Z', statut: 'OUVERT',
-      lots: [{ id: 'prize-modal-qa', nom: 'Lot QA', valeurEstimee: '50 €', quantite: 1, fournisseur: 'Fixture', imageUrl: null }], audits: [], _count: { tickets: 12, winners: 0 },
+      lots: [{ id: 'prize-modal-qa', nom: 'Lot QA', valeurEstimee: '50 €', quantite: 1, fournisseur: 'Fixture', imageUrl: null }], winners: [], audits: [], _count: { tickets: 12, winners: 0 },
     }] : [];
     else if (apiPathname.startsWith('/admin/raffles/')) body = [];
     else if (apiPathname === '/admin/fraud/flags' || apiPathname === '/admin/sponsors' || apiPathname === '/admin/announcements') body = [];

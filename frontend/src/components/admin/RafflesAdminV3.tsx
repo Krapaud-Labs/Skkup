@@ -207,7 +207,7 @@ export function RafflesAdminV3() {
     try {
       const closure = await cloturerRemiseGagnant(winnerId);
       setItems((all) => all.map((item) => item.id === selected.id
-        ? { ...item, winners: item.winners.map((winner) => winner.id === winnerId ? { ...winner, remiseClotureeAt: closure.remiseClotureeAt } : winner) }
+        ? { ...item, winners: (item.winners ?? []).map((winner) => winner.id === winnerId ? { ...winner, remiseClotureeAt: closure.remiseClotureeAt } : winner) }
         : item));
       publierNotificationDashboard(t.title, langue === "en" ? "Prize delivery closure recorded." : "Clôture de remise enregistrée.");
       setDeliveryTarget(null);
@@ -541,7 +541,7 @@ export function RafflesAdminV3() {
                         <small>{t.publishedWinners}</small>
                       </div>
                     </section>
-                    {selected.winners.length > 0 && <section className="skuup-premium-panel skuup-raffle-delivery-panel" aria-label={langue === "en" ? "Prize delivery" : "Remise des lots"}>
+                    {(selected.winners ?? []).length > 0 && <section className="skuup-premium-panel skuup-raffle-delivery-panel" aria-label={langue === "en" ? "Prize delivery" : "Remise des lots"}>
                       <div className="skuup-raffle-section-heading">
                         <div>
                           <p className="skuup-kicker">{langue === "en" ? "Winner follow-up" : "Suivi des gagnants"}</p>
@@ -549,7 +549,7 @@ export function RafflesAdminV3() {
                         </div>
                       </div>
                       <ul className="skuup-raffle-delivery-list">
-                        {selected.winners.map((winner, index) => <li key={winner.id}>
+                        {(selected.winners ?? []).map((winner, index) => <li key={winner.id}>
                           <span>{langue === "en" ? `Winner ${index + 1} · ${winner.lot.nom}` : `Gagnant ${index + 1} · ${winner.lot.nom}`}</span>
                           {winner.remiseClotureeAt ? <time dateTime={winner.remiseClotureeAt}>{langue === "en" ? "Delivered on " : "Remis le "}{formatDate(winner.remiseClotureeAt, langue)}</time> : <button className="skuup-button skuup-button-outline" type="button" disabled={selected.statut !== "TIRE" || closingWinnerId !== null} onClick={() => setDeliveryTarget({ id: winner.id, lotNom: winner.lot.nom })}>{langue === "en" ? "Confirm delivery" : "Confirmer la remise"}</button>}
                         </li>)}
