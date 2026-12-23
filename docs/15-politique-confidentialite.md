@@ -6,7 +6,7 @@ last_updated: 2026-12-23
 
 ## Statut
 
-La page publique est disponible à l’adresse [`/confidentialite`](https://skkup.fr/confidentialite). Elle est accessible en français et en anglais avec le sélecteur de langue de la vitrine. Le contenu effectivement rendu est défini par `frontend/src/components/legal/ConfidentialiteContent.tsx`. Aucune validation juridique externe n’est déclarée acquise. Par décision du propriétaire du 3 novembre 2026, le MVP démarrera sans revue par avocat ou juriste; une vérification du règlement pourra être envisagée si le site prend de l’ampleur. Cette décision de calendrier ne valide pas la politique.
+La page publique est disponible à l’adresse [`/confidentialite`](https://skkup.fr/confidentialite). Elle est accessible en français et en anglais avec le sélecteur de langue de la vitrine. Le dépôt `dev` au commit `0da297337255de095cce21b9e6cf59f04e0d883f` contient la baseline ADR-026 dans le fallback `frontend/src/components/legal/ConfidentialiteContent.tsx`. Le contenu CMS publié, lorsqu'il existe, le remplace. Au contrôle du 23 décembre 2026, l'API CMS renvoie HTTP 200 avec un corps vide en français et en anglais; aucun contenu légal publié n'est donc fourni par le CMS. Après autorisation, la stack Dokploy de test nommée `production` a été mise à jour sur ce commit; la page publique répond HTTP 200 et affiche le fallback ADR-026, dont la date du 23 décembre 2026 et les durées `24 mois`, `90 jours` et `365 jours` ont été retrouvées dans le HTML. Le fichier distant `docker-compose.dokploy.yml` modifié a été préservé à l'identique. Aucune validation juridique externe n’est déclarée acquise. Par décision du propriétaire du 3 novembre 2026, le MVP démarrera sans revue par avocat ou juriste; une vérification du règlement pourra être envisagée si le site prend de l’ampleur. Cette décision de calendrier ne valide pas la politique.
 
 Dernière mise à jour produit : 23 décembre 2026.
 
@@ -14,7 +14,7 @@ Dernière mise à jour produit : 23 décembre 2026.
 
 La politique couvre le site, le compte utilisateur, l’extension Skkup, les sessions de visionnage, les points, les tickets, les tirages, la sécurité, le support et la remise des lots. Elle décrit notamment :
 
-- le responsable du traitement et le contact `skkup.pro@gmail.com` ;
+- le responsable du traitement et le contact `contact@skkup.fr` ;
 - les catégories de données collectées, avec minimisation ;
 - les finalités et bases juridiques annoncées ;
 - les destinataires et principes de conservation ;
@@ -48,7 +48,7 @@ l'échéance.
 | Identité d'administration liée à la preuve d'un tirage | Retirée après 365 jours; l'audit et ses empreintes de vérification restent conservés |
 | Documents comptables et justificatifs visés | 10 ans selon l'obligation applicable au document, pas à tout le ledger ou aux tickets |
 | Langue et annonces lues dans le navigateur | Préférence de langue jusqu'à effacement du stockage; identifiants d'annonces lues jusqu'à 12 mois |
-| Sauvegardes VPS | Deux sauvegardes Hostinger ont été observées; la documentation indique un rythme hebdomadaire par défaut et deux points hebdomadaires conservés, mais le réglage de ce VPS et la restauration ne sont pas vérifiés |
+| Sauvegardes VPS | Hostinger confirme le rythme hebdomadaire et deux points disponibles; la restauration du 20 décembre a réussi le 23 décembre. Une tâche planifiée de sauvegarde PostgreSQL distincte n'apparaît pas dans Dokploy |
 
 La maintenance enregistre l'activité volontaire connue à la connexion et à
 l'ouverture d'une session de visionnage. Elle n'envoie le préavis qu'après un
@@ -86,11 +86,18 @@ ils ne fixent pas une durée générique d'un an pour tous les historiques Skkup
 Ces sources et conditions ne constituent pas une validation juridique externe.
 
 Le worker de maintenance reste en mode aperçu par défaut, y compris dans le
-Compose Dokploy. Les écritures de purge nécessitent le réglage explicite
-`MAINTENANCE_CLEANUP_DRY_RUN=false`; aucun réglage de production n'a été changé.
-La présence du code ne prouve pas son exécution sur la production. Le contenu
-CMS publié prime sur le texte de repli et n'a pas été modifié. Les sauvegardes
-et la rotation effective des logs dans Hostinger/Dokploy restent à vérifier.
+Compose Dokploy. La variable ciblée `MAINTENANCE_CLEANUP_DRY_RUN` est absente du
+conteneur worker; le code traite son absence comme aperçu. Aucune purge n'a été
+exécutée. Après accord explicite du propriétaire, le VPS de test portant le nom
+de stack `production` a été restauré depuis le point Hostinger du 20 décembre,
+puis le commit `0da2973` de `dev` a été déployé sur la stack Dokploy. Les builds
+frontend/backend ont réussi, la migration a quitté avec le code 0, et les cinq
+conteneurs applicatifs et de données sont `running/healthy`. La page publique
+répond HTTP 200. Hostinger confirme une sauvegarde hebdomadaire; Docker utilise
+la rotation `json-file` avec `max-size=10m` et `max-file=3`. Aucune tâche de
+sauvegarde PostgreSQL planifiée n'apparaît dans Dokploy. Le Compose personnalisé
+a été gardé intact; les variables Compose amont de cette version n'ont pas été
+appliquées séparément.
 
 ## Références officielles sur les durées
 
@@ -106,11 +113,13 @@ et la rotation effective des logs dans Hostinger/Dokploy restent à vérifier.
 ## Source du contenu publié
 
 Le contenu CMS public livré par l'API prime sur le texte de repli de
-`frontend/src/components/legal/ConfidentialiteContent.tsx`. La présente mise à
-jour documente la baseline et le point d'intégration; elle ne modifie pas le
-contenu CMS de production et ne prouve pas que les durées ci-dessus y sont
-publiées. Une relecture du contenu publié en français et en anglais reste
-nécessaire avant de déclarer la notice utilisateur à jour.
+`frontend/src/components/legal/ConfidentialiteContent.tsx`. Les GET publics du
+23 décembre renvoient un corps vide pour les locales `fr` et `en`, ce qui
+confirme l'absence de version CMS publiée à ces clés. Le frontend actuellement
+servi par le VPS restauré est antérieur à la PR #702 et affiche encore l'ancien
+fallback générique. Le fallback `dev` contient les durées ADR-026, mais elles
+ne sont pas encore visibles sur la page publique servie par ce VPS. Une
+validation du contenu public après déploiement reste nécessaire.
 
 ## Références d'intégration
 
