@@ -47,7 +47,7 @@ Skkup reserves the right to cancel a draw in the event of force majeure or an in
 
 The result is published on Skkup after the draw closes. The winner is also contacted at the email address linked to their account within 24 hours.
 The winner must reply within 48 hours of the message being sent and provide only the information needed to deliver the prize. If they do not reply, if the address is invalid or if they are found ineligible, the prize will be entered again in the next draw.
-The winner’s username may be published, with their consent, alongside the result and only as communicated to the participant. No civil name, postal address or email address is made public.
+No winner username is published by default. If username publication is offered, it requires separate, explicit and optional consent collected before publication. No civil name, postal address or email address is made public.
 
 ## Article 6. Prizes and delivery
 
@@ -71,7 +71,7 @@ This data is collected and processed for the following purposes:
 - notifying winners and delivering prizes;
 - improving the services offered by Skkup.
 The legal basis is performance of the contract (the terms accepted when registering).
-Data is retained for the life of the user account and deleted within three years of the last login.
+Account data is deleted or anonymised after 24 months without known activity, after prior notice to the user. Data strictly required by a legal obligation, prize delivery or an open dispute may be kept separately with restricted access until its applicable deadline. This period applies to personal account data and does not change the availability of these rules for five years after the last draw, as stated in Article 11.
 Under the General Data Protection Regulation (GDPR), each participant has the following rights:
 - the right of access;
 - the right to rectification;

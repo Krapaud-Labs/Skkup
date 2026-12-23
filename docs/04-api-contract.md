@@ -421,6 +421,11 @@ de leur ticket, jamais par leur email ou leur identifiant utilisateur.
 `GET /raffles/:id/result` et `GET /raffles/:id/participants` répondent
 `404` tant que le tirage n'est pas en statut `TIRE`, pour que ni la graine
 aléatoire ni la composition du chapeau ne fuitent avant la sélection.
+Le matériel d'audit et les identifiants de tickets ne sont exposés que durant
+les 12 mois suivant `resultatPublieAt`. Si cette date manque, ou si cette
+fenêtre est échue, le résultat conserve les détails non personnels du tirage
+mais masque la graine, les identifiants des tickets, les gagnants et la liste
+des participants; l'endpoint de participants retourne alors une liste vide.
 
 Vérifier un tirage soi-même : récupérer la graine sur
 `GET /raffles/:id/result`, la liste complète des tickets sur

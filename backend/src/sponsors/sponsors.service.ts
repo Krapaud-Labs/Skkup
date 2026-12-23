@@ -36,7 +36,14 @@ export class SponsorsService {
     if (!sponsor) throw new NotFoundException('Sponsor introuvable.');
     const updated = await this.prisma.sponsor.update({
       where: { id },
-      data: dto,
+      data: {
+        ...dto,
+        ...(dto.actif === undefined
+          ? {}
+          : dto.actif === sponsor.actif
+            ? {}
+            : { deactivatedAt: dto.actif ? null : new Date() }),
+      },
       include: { _count: { select: { lots: true } } },
     });
     await this.audit(actorId, 'SPONSOR_UPDATED', id, { changes: dto });

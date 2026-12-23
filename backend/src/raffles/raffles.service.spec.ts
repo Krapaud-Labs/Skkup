@@ -11,6 +11,8 @@ describe('RafflesService', () => {
   let prisma: {
     raffle: { findMany: jest.Mock; findUnique: jest.Mock };
     raffleTicket: { findMany: jest.Mock };
+    raffleWinner: { findUnique: jest.Mock; updateMany: jest.Mock };
+    $transaction: jest.Mock;
   };
 
   const raffleDeBase = {
@@ -41,6 +43,10 @@ describe('RafflesService', () => {
     prisma = {
       raffle: { findMany: jest.fn(), findUnique: jest.fn() },
       raffleTicket: { findMany: jest.fn().mockResolvedValue([]) },
+      raffleWinner: { findUnique: jest.fn(), updateMany: jest.fn() },
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+        callback(prisma),
+      ),
     };
 
     const module = await Test.createTestingModule({
@@ -54,6 +60,46 @@ describe('RafflesService', () => {
     if (approvalBefore === undefined)
       delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
     else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalBefore;
+  });
+
+  describe('cloturerRemise', () => {
+    it('enregistre explicitement une remise après le tirage', async () => {
+      prisma.raffleWinner.findUnique.mockResolvedValue({
+        id: 'winner-1',
+        remiseClotureeAt: null,
+        raffle: { statut: RaffleStatus.TIRE },
+      });
+      prisma.raffleWinner.updateMany.mockResolvedValue({ count: 1 });
+
+      const resultat = await service.cloturerRemise('winner-1', 'admin-1');
+
+      expect(resultat.id).toBe('winner-1');
+      expect(resultat.remiseClotureeAt).toBeInstanceOf(Date);
+      expect(prisma.raffleWinner.updateMany).toHaveBeenCalledWith({
+        where: { id: 'winner-1', remiseClotureeAt: null },
+        data: {
+          remiseClotureeAt: resultat.remiseClotureeAt,
+          remiseClotureeParId: 'admin-1',
+        },
+      });
+    });
+
+    it('refuse la clôture avant que le tirage soit effectué', async () => {
+      prisma.raffleWinner.findUnique.mockResolvedValue({
+        id: 'winner-1',
+        remiseClotureeAt: null,
+        raffle: { statut: RaffleStatus.OUVERT },
+      });
+
+      await expect(
+        service.cloturerRemise('winner-1', 'admin-1'),
+      ).rejects.toThrow(
+        new ConflictException(
+          'Delivery can only be closed after the raffle is drawn.',
+        ),
+      );
+      expect(prisma.raffleWinner.updateMany).not.toHaveBeenCalled();
+    });
   });
 
   it('refuse le tirage administrateur si le gate juridique est fermé', async () => {
@@ -166,7 +212,6 @@ describe('RafflesService', () => {
           id: 'winner-1',
           ticketId: 'ticket-7',
           lot: { id: 'lot-a', nom: 'Casque gamer' },
-          user: { pseudo: 'ViewerPro' },
         },
       ],
     };
@@ -182,18 +227,19 @@ describe('RafflesService', () => {
           lotId: 'lot-a',
           lotNom: 'Casque gamer',
           ticketId: 'ticket-7',
-          pseudo: 'ViewerPro',
+          pseudo: null,
         },
       ]);
     });
 
-    it("n'expose que le pseudo des gagnants", async () => {
+    it("ne publie pas l'identité des gagnants sans consentement enregistré", async () => {
       prisma.raffle.findUnique.mockResolvedValue(raffleTire);
 
       const resultat = await service.resultat('raffle-1');
 
       expect(resultat.gagnants[0]).not.toHaveProperty('userId');
       expect(resultat.gagnants[0]).not.toHaveProperty('email');
+      expect(resultat.gagnants[0].pseudo).toBeNull();
     });
 
     it('refuse de publier le résultat tant que le tirage est ouvert', async () => {
@@ -234,12 +280,47 @@ describe('RafflesService', () => {
       expect(resultat.empreinteParticipants).toBe('b'.repeat(64));
       expect(resultat.nombreParticipants).toBe(42);
     });
+
+    it('masque graine, empreinte et gagnants après 366 jours', async () => {
+      prisma.raffle.findUnique.mockResolvedValue({
+        ...raffleTire,
+        resultatPublieAt: new Date(Date.now() - 366 * 24 * 60 * 60 * 1000),
+      });
+      const resultat = await service.resultat('raffle-1');
+      expect(resultat).not.toHaveProperty('graineAleatoire');
+      expect(resultat.empreinteParticipants).toBeNull();
+      expect(resultat.nombreParticipants).toBeNull();
+      expect(resultat.gagnants).toEqual([]);
+    });
+
+    it('conserve le matériel avant 12 mois sans publier de pseudo', async () => {
+      prisma.raffle.findUnique.mockResolvedValue({
+        ...raffleTire,
+        resultatPublieAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+      });
+      const resultat = await service.resultat('raffle-1');
+      expect(resultat.graineAleatoire).toBe('a'.repeat(64));
+      expect(resultat.empreinteParticipants).toBe('b'.repeat(64));
+      expect(resultat.gagnants[0].pseudo).toBeNull();
+    });
+
+    it('masque le matériel de tirage si la date de publication manque', async () => {
+      prisma.raffle.findUnique.mockResolvedValue({
+        ...raffleTire,
+        resultatPublieAt: null,
+      });
+      const resultat = await service.resultat('raffle-1');
+      expect(resultat).not.toHaveProperty('graineAleatoire');
+      expect(resultat.empreinteParticipants).toBeNull();
+      expect(resultat.gagnants).toEqual([]);
+    });
   });
 
   // ─── GET /raffles/:id/participants ─────────────────────────────────────────
   describe('participants', () => {
     const raffleTire = {
       statut: RaffleStatus.TIRE,
+      resultatPublieAt: new Date('2026-08-12T18:00:05.000Z'),
       empreinteParticipants: 'b'.repeat(64),
       nombreParticipants: 3,
     };
@@ -272,6 +353,20 @@ describe('RafflesService', () => {
       expect(prisma.raffleTicket.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ select: { id: true } }),
       );
+    });
+
+    it('masque la liste sans date fiable ou après 12 mois', async () => {
+      prisma.raffle.findUnique.mockResolvedValue({
+        ...raffleTire,
+        resultatPublieAt: null,
+      });
+      expect((await service.participants('raffle-1')).participants).toEqual([]);
+      expect(prisma.raffleTicket.findMany).not.toHaveBeenCalled();
+      prisma.raffle.findUnique.mockResolvedValue({
+        ...raffleTire,
+        resultatPublieAt: new Date(Date.now() - 366 * 24 * 60 * 60 * 1000),
+      });
+      expect((await service.participants('raffle-1')).participants).toEqual([]);
     });
 
     it('refuse de publier la liste avant le tirage', async () => {

@@ -16,6 +16,7 @@ import { nettoyerEtatsTemporaires } from './maintenance/maintenance-cleanup';
 import { requireRedisUrl } from './common/redis-config';
 import { erreurWorker } from './common/worker-error';
 import { tiragesAutorisesParApprobationJuridique } from './raffles/raffle-legal-gate';
+import { HostingerMailTransport } from './mail/hostinger-mail.transport';
 
 const NOM_FILE_TIRAGES = 'raffles';
 const JOB_TIRAGES_DUS = 'tirages-dus';
@@ -37,6 +38,11 @@ const connexionRedis = new IORedis(redisUrl, { maxRetriesPerRequest: null });
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });
+const mailRetention =
+  process.env.HOSTINGER_MAIL_API_TOKEN?.trim() &&
+  process.env.HOSTINGER_MAIL_MAILBOX_RESOURCE_ID?.trim()
+    ? new HostingerMailTransport()
+    : null;
 
 const fileTirages = new Queue(NOM_FILE_TIRAGES, {
   connection: connexionRedis,
@@ -95,7 +101,14 @@ const workerMaintenance = new Worker(
   async () => {
     const debut = Date.now();
     try {
-      const resultat = await nettoyerEtatsTemporaires(prisma);
+      // La rétention peut supprimer ou anonymiser des données. Le worker
+      // reste donc en aperçu tant que l'exploitation n'a pas activé
+      // explicitement les purges avec MAINTENANCE_CLEANUP_DRY_RUN=false.
+      const dryRun = process.env.MAINTENANCE_CLEANUP_DRY_RUN !== 'false';
+      const resultat = await nettoyerEtatsTemporaires(prisma, new Date(), {
+        dryRun,
+        mail: mailRetention,
+      });
       console.log(
         JSON.stringify({
           event: 'maintenance.cleanup.completed',

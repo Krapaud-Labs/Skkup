@@ -2002,6 +2002,35 @@ body:has(.skuup-premium-admin-shell) {
   place-items: center;
 }
 
+.skuup-premium-admin-shell .skuup-raffle-delivery-list {
+  display: grid;
+  min-width: 0;
+  gap: .65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skuup-premium-admin-shell .skuup-raffle-delivery-list > li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  border-top: 1px solid var(--dashboard-border-panel);
+  padding-top: .65rem;
+}
+
+.skuup-premium-admin-shell .skuup-raffle-delivery-list > li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.skuup-premium-admin-shell .skuup-raffle-delivery-list time {
+  color: var(--dashboard-text-muted);
+  font-size: .9rem;
+}
+
 .skuup-premium-admin-shell .skuup-raffle-admin-bottom {
   display: grid;
   min-width: 0;

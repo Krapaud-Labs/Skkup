@@ -46,7 +46,7 @@ describe('WatchSessionsService', () => {
     };
     pointsTransaction: { findMany: jest.Mock; create: jest.Mock };
     fraudFlag: { createMany: jest.Mock };
-    user: { update: jest.Mock };
+    user: { update: jest.Mock; updateMany: jest.Mock };
     $queryRaw: jest.Mock;
     $transaction: jest.Mock;
   };
@@ -78,7 +78,10 @@ describe('WatchSessionsService', () => {
         create: jest.fn(),
       },
       fraudFlag: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
-      user: { update: jest.fn().mockResolvedValue({ soldePoints: 100 }) },
+      user: {
+        update: jest.fn().mockResolvedValue({ soldePoints: 100 }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       $queryRaw: jest.fn().mockResolvedValue([{ pg_advisory_xact_lock: '' }]),
       $transaction: jest.fn((cb: (tx: typeof prisma) => unknown) => cb(prisma)),
     };

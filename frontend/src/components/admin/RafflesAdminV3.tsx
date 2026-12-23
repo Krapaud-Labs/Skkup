@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Image from "next/image";
 import {
   executerTirage,
+  cloturerRemiseGagnant,
   creerTirage,
   modifierTirage,
   historiqueTirage,
@@ -77,7 +78,10 @@ export function RafflesAdminV3() {
   const [entropy, setEntropy] = useState("");
   const [drawTarget, setDrawTarget] = useState<{ id: string; title: string; seed: string; entropy: string } | null>(null);
   const [drawing, setDrawing] = useState(false);
+  const [closingWinnerId, setClosingWinnerId] = useState<string | null>(null);
+  const [deliveryTarget, setDeliveryTarget] = useState<{ id: string; lotNom: string } | null>(null);
   const drawDialogRef = useAdminDialog<HTMLElement>(Boolean(drawTarget), () => !drawing && setDrawTarget(null));
+  const deliveryDialogRef = useAdminDialog<HTMLElement>(Boolean(deliveryTarget), () => !closingWinnerId && setDeliveryTarget(null));
   const selected =
     items.find((item) => item.id === selectedId) ?? items[0] ?? null;
   const visible = useMemo(
@@ -193,6 +197,25 @@ export function RafflesAdminV3() {
     } finally {
       setDrawing(false);
       setDrawTarget(null);
+    }
+  }
+
+  async function confirmWinnerDelivery() {
+    if (!selected || selected.statut !== "TIRE" || closingWinnerId || !deliveryTarget) return;
+    const winnerId = deliveryTarget.id;
+    setClosingWinnerId(winnerId);
+    try {
+      const closure = await cloturerRemiseGagnant(winnerId);
+      setItems((all) => all.map((item) => item.id === selected.id
+        ? { ...item, winners: (item.winners ?? []).map((winner) => winner.id === winnerId ? { ...winner, remiseClotureeAt: closure.remiseClotureeAt } : winner) }
+        : item));
+      publierNotificationDashboard(t.title, langue === "en" ? "Prize delivery closure recorded." : "Clôture de remise enregistrée.");
+      setDeliveryTarget(null);
+    } catch (exception: unknown) {
+      const message = exception instanceof ErreurApi ? exception.message : (langue === "en" ? "Unable to record delivery closure." : "Impossible d’enregistrer la clôture de remise.");
+      publierNotificationDashboard(t.title, message, "error");
+    } finally {
+      setClosingWinnerId(null);
     }
   }
 
@@ -373,6 +396,17 @@ export function RafflesAdminV3() {
                 </div>
               </section>
             </div>}
+            {deliveryTarget && <div className="skuup-admin-modal-backdrop skuup-raffle-execution-confirm-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !closingWinnerId) setDeliveryTarget(null); }}>
+              <section ref={deliveryDialogRef} tabIndex={-1} className="skuup-admin-modal skuup-admin-confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="raffle-delivery-confirm-title" aria-describedby="raffle-delivery-confirm-description">
+                <p className="skuup-kicker">{langue === "en" ? "Winner follow-up" : "Suivi des gagnants"}</p>
+                <h2 className="skuup-admin-modal-title" id="raffle-delivery-confirm-title">{langue === "en" ? "Confirm prize delivery" : "Confirmer la remise du lot"}</h2>
+                <p id="raffle-delivery-confirm-description">{langue === "en" ? `Confirm that “${deliveryTarget.lotNom}” was effectively delivered. This starts its 12-month retention period.` : `Confirme que le lot « ${deliveryTarget.lotNom} » a bien été remis. Cette confirmation démarre sa durée de conservation de 12 mois.`}</p>
+                <div className="skuup-admin-confirmation-actions">
+                  <button type="button" className="skuup-button skuup-button-outline" onClick={() => setDeliveryTarget(null)} disabled={closingWinnerId !== null}>{langue === "en" ? "Cancel" : "Annuler"}</button>
+                  <button type="button" className="skuup-button skuup-button-primary" onClick={() => void confirmWinnerDelivery()} disabled={closingWinnerId !== null}>{closingWinnerId ? "…" : (langue === "en" ? "Confirm delivery" : "Confirmer la remise")}</button>
+                </div>
+              </section>
+            </div>}
             {selected && detailOpen && (
               <div className="skuup-admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailOpen(false); }}>
               <div ref={detailDialogRef} tabIndex={-1} className="skuup-admin-modal skuup-raffle-admin-main skuup-raffle-admin-modal" role="dialog" aria-modal="true" aria-label={`${t.manageKicker}: ${selected.titre}`}>
@@ -507,6 +541,21 @@ export function RafflesAdminV3() {
                         <small>{t.publishedWinners}</small>
                       </div>
                     </section>
+                    {(selected.winners ?? []).length > 0 && <section className="skuup-premium-panel skuup-raffle-delivery-panel" aria-label={langue === "en" ? "Prize delivery" : "Remise des lots"}>
+                      <div className="skuup-raffle-section-heading">
+                        <div>
+                          <p className="skuup-kicker">{langue === "en" ? "Winner follow-up" : "Suivi des gagnants"}</p>
+                          <h2>{langue === "en" ? "Prize delivery" : "Remise des lots"}</h2>
+                        </div>
+                      </div>
+                      <ul className="skuup-raffle-delivery-list">
+                        {(selected.winners ?? []).map((winner, index) => <li key={winner.id}>
+                          <span>{langue === "en" ? `Winner ${index + 1} · ${winner.lot.nom}` : `Gagnant ${index + 1} · ${winner.lot.nom}`}</span>
+                          {winner.remiseClotureeAt ? <time dateTime={winner.remiseClotureeAt}>{langue === "en" ? "Delivered on " : "Remis le "}{formatDate(winner.remiseClotureeAt, langue)}</time> : <button className="skuup-button skuup-button-outline" type="button" disabled={selected.statut !== "TIRE" || closingWinnerId !== null} onClick={() => setDeliveryTarget({ id: winner.id, lotNom: winner.lot.nom })}>{langue === "en" ? "Confirm delivery" : "Confirmer la remise"}</button>}
+                        </li>)}
+                      </ul>
+                      {selected.statut !== "TIRE" && <p>{langue === "en" ? "Delivery can only be closed after the draw." : "La remise ne peut être clôturée qu’après le tirage."}</p>}
+                    </section>}
                     <div className="skuup-raffle-admin-bottom">
                       <section className="skuup-premium-panel">
                         <div className="skuup-raffle-section-heading">

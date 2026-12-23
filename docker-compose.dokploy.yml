@@ -45,6 +45,7 @@ services:
       FRONTEND_PUBLIC_URL: "${FRONTEND_PUBLIC_URL:-https://skkup.fr}"
       HOSTINGER_MAIL_API_TOKEN: "${HOSTINGER_MAIL_API_TOKEN:-}"
       HOSTINGER_MAIL_MAILBOX_RESOURCE_ID: "${HOSTINGER_MAIL_MAILBOX_RESOURCE_ID:-}"
+      MAINTENANCE_CLEANUP_DRY_RUN: "${MAINTENANCE_CLEANUP_DRY_RUN:-true}"
       SKKUP_LEGAL_RAFFLE_APPROVED: "${SKKUP_LEGAL_RAFFLE_APPROVED:-false}"
       COOKIE_SECURE: "true"
       # Un seul proxy Dokploy est autorisé à fournir l'adresse du client.
@@ -82,6 +83,8 @@ services:
     environment:
       DATABASE_URL: "${DATABASE_URL:?obligatoire}"
       REDIS_URL: "${REDIS_URL:?obligatoire}"
+      HOSTINGER_MAIL_API_TOKEN: "${HOSTINGER_MAIL_API_TOKEN:-}"
+      HOSTINGER_MAIL_MAILBOX_RESOURCE_ID: "${HOSTINGER_MAIL_MAILBOX_RESOURCE_ID:-}"
     depends_on:
       migrate:
         condition: service_completed_successfully

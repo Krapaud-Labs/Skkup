@@ -330,6 +330,8 @@ export class AnnouncementsService {
         data: {
           status: nextStatus,
           actif: nextStatus === AnnouncementStatus.PUBLISHED,
+          archivedAt:
+            nextStatus === AnnouncementStatus.ARCHIVED ? new Date() : null,
         },
       });
       if (updated.count !== 1) {
@@ -430,7 +432,7 @@ export class AnnouncementsService {
 
       const updated = await tx.announcement.updateMany({
         where: { id, status: AnnouncementStatus.ARCHIVED },
-        data: target,
+        data: { ...target, archivedAt: null },
       });
       if (updated.count !== 1) {
         throw new ConflictException('Announcement changed concurrently.');

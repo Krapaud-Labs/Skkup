@@ -51,8 +51,8 @@ export interface PagePurchases {
 
 /** Métadonnées uniquement. Ce modèle n'a volontairement aucun champ de code. */
 export interface AdminShopPurchase extends ShopPurchase {
-  userId: string;
-  pseudo: string;
+  userId: string | null;
+  pseudo: string | null;
 }
 
 export interface AdminShopPurchasePage {

@@ -583,12 +583,23 @@ export class AuthService {
     if (!utilisateur) {
       throw new UnauthorizedException('Identifiants invalides.');
     }
+    if (utilisateur.actif === false) {
+      throw new UnauthorizedException('Identifiants invalides.');
+    }
 
     const motDePasseValide = await bcrypt.compare(
       dto.motDePasse,
       utilisateur.passwordHash,
     );
     if (!motDePasseValide) {
+      throw new UnauthorizedException('Identifiants invalides.');
+    }
+
+    const activite = await this.prisma.user.updateMany({
+      where: { id: utilisateur.id, actif: true },
+      data: { derniereVisiteAt: new Date(), retentionNoticeSentAt: null },
+    });
+    if (activite.count !== 1) {
       throw new UnauthorizedException('Identifiants invalides.');
     }
 

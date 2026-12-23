@@ -99,24 +99,25 @@ enum ManagedContentStatus {
 
 // ─── Comptes utilisateurs ────────────────────────────────────────────────────
 model User {
-  id               String    @id @default(cuid())
-  codeParrainage   String    @unique @default(dbgenerated("upper(substr(md5(gen_random_uuid()::text), 1, 12))"))
-  filleuls         User[]    @relation("Parrainage")
-  parrainId        String?
-  parrain          User?     @relation("Parrainage", fields: [parrainId], references: [id], onDelete: SetNull)
-  email            String    @unique
-  passwordHash     String
+  id                    String    @id @default(cuid())
+  codeParrainage        String    @unique @default(dbgenerated("upper(substr(md5(gen_random_uuid()::text), 1, 12))"))
+  filleuls              User[]    @relation("Parrainage")
+  parrainId             String?
+  parrain               User?     @relation("Parrainage", fields: [parrainId], references: [id], onDelete: SetNull)
+  email                 String    @unique
+  passwordHash          String
   // Version incrémentée lors d'un changement de mot de passe pour invalider
   // immédiatement les sessions et appareils déjà émis.
-  sessionVersion   Int       @default(0)
-  pseudo           String
-  role             Role      @default(VIEWER)
-  actif            Boolean   @default(true)
-  streakActuel     Int       @default(0)
-  streakMax        Int       @default(0)
-  derniereVisiteAt DateTime?
-  soldePoints      Int       @default(0)
-  createdAt        DateTime  @default(now())
+  sessionVersion        Int       @default(0)
+  pseudo                String
+  role                  Role      @default(VIEWER)
+  actif                 Boolean   @default(true)
+  streakActuel          Int       @default(0)
+  streakMax             Int       @default(0)
+  derniereVisiteAt      DateTime?
+  retentionNoticeSentAt DateTime?
+  soldePoints           Int       @default(0)
+  createdAt             DateTime  @default(now())
 
   linkedPlatformAccounts  LinkedPlatformAccount[]
   extensionPairingTokens  ExtensionPairingToken[]
@@ -125,6 +126,7 @@ model User {
   pointsTransactions      PointsTransaction[]
   raffleTickets           RaffleTicket[]
   raffleWinners           RaffleWinner[]
+  raffleDeliveryClosures  RaffleWinner[] @relation("RaffleDeliveryClosureActor")
   raffleDrawAudits        RaffleDrawAudit[]
   scratchCards            ScratchCard[]
   announcementsCreated    Announcement[]
@@ -141,6 +143,7 @@ model User {
   emailVerifiedAt         DateTime?
 
   @@index([parrainId])
+  @@index([role, retentionNoticeSentAt, derniereVisiteAt])
   @@map("users")
 }
 
@@ -290,7 +293,7 @@ model ExtensionPairing {
 // ─── Visionnage et points ────────────────────────────────────────────────────
 model WatchSession {
   id                   String             @id @default(cuid())
-  userId               String
+  userId               String?
   platform             Platform
   streamExternalId     String
   source               WatchSessionSource
@@ -305,7 +308,7 @@ model WatchSession {
   dernierIntervalleSecondes        Int?
   intervallesIdentiquesConsecutifs Int  @default(0)
 
-  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   pointsTransactions PointsTransaction[]
   fraudFlags         FraudFlag[]
 
@@ -340,15 +343,16 @@ model Stream {
 }
 
 model PointsTransaction {
-  id             String                @id @default(cuid())
-  userId         String
-  type           PointsTransactionType
-  montant        Int
-  watchSessionId String?
-  shopPurchaseId String?               @unique
-  createdAt      DateTime              @default(now())
+  id                 String                @id @default(cuid())
+  userId             String?
+  type               PointsTransactionType
+  montant            Int
+  watchSessionId     String?
+  shopPurchaseId     String?               @unique
+  createdAt          DateTime              @default(now())
+  retentionExpiresAt DateTime?
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   watchSession WatchSession? @relation(fields: [watchSessionId], references: [id])
   shopPurchase ShopPurchase? @relation(fields: [shopPurchaseId], references: [id], onDelete: SetNull)
 
@@ -413,6 +417,7 @@ model Sponsor {
   logoUrl   String?
   actif     Boolean     @default(true)
   publie    Boolean     @default(false)
+  deactivatedAt DateTime?
   createdAt DateTime    @default(now())
   lots      RaffleLot[]
 
@@ -446,7 +451,7 @@ model ShopItem {
 
 model ShopPurchase {
   id             String             @id @default(cuid())
-  userId         String
+  userId         String?
   shopItemId     String
   idempotencyKey String
   itemType       ShopItemType
@@ -454,8 +459,9 @@ model ShopPurchase {
   costPoints     Int
   status         ShopPurchaseStatus
   createdAt      DateTime           @default(now())
+  retentionExpiresAt DateTime?
 
-  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
   shopItem          ShopItem           @relation(fields: [shopItemId], references: [id], onDelete: Restrict)
   digitalCode       ShopDigitalCode?
   raffleTicket      RaffleTicket?
@@ -464,6 +470,7 @@ model ShopPurchase {
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
   @@index([shopItemId, createdAt])
+  @@index([retentionExpiresAt])
   @@map("shop_purchases")
 }
 
@@ -488,12 +495,12 @@ model ShopDigitalCode {
 model RaffleTicket {
   id             String   @id @default(cuid())
   raffleId       String
-  userId         String
+  userId         String?
   shopPurchaseId String?  @unique
   createdAt      DateTime @default(now())
 
   raffle       Raffle        @relation(fields: [raffleId], references: [id], onDelete: Cascade)
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   winner       RaffleWinner?
   shopPurchase ShopPurchase? @relation(fields: [shopPurchaseId], references: [id], onDelete: SetNull)
 
@@ -506,29 +513,34 @@ model RaffleWinner {
   id        String    @id @default(cuid())
   raffleId  String
   lotId     String
-  ticketId  String    @unique
-  userId    String
+  ticketId  String?   @unique
+  userId    String?
   notifieAt DateTime?
+  remiseClotureeAt DateTime?
+  remiseClotureeParId String?
 
   raffle Raffle       @relation(fields: [raffleId], references: [id], onDelete: Cascade)
   lot    RaffleLot    @relation(fields: [lotId], references: [id])
-  ticket RaffleTicket @relation(fields: [ticketId], references: [id])
-  user   User         @relation(fields: [userId], references: [id])
+  ticket RaffleTicket? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  user   User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  remiseClotureePar User? @relation("RaffleDeliveryClosureActor", fields: [remiseClotureeParId], references: [id], onDelete: SetNull)
 
   @@index([raffleId])
+  @@index([userId, remiseClotureeAt])
+  @@index([remiseClotureeAt])
   @@map("raffle_winners")
 }
 
 model RaffleDrawAudit {
   id             String   @id @default(cuid())
   raffleId       String
-  adminUserId    String
+  adminUserId    String?
   executedAt     DateTime @default(now())
   resultHash     String
   seedCommitment String
 
   raffle Raffle @relation(fields: [raffleId], references: [id], onDelete: Restrict)
-  admin  User   @relation(fields: [adminUserId], references: [id], onDelete: Restrict)
+  admin  User?  @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
 
   @@index([raffleId])
   @@index([adminUserId])
@@ -538,7 +550,7 @@ model RaffleDrawAudit {
 // ─── Cartes à gratter et annonces admin ──────────────────────────────────────
 model ScratchCard {
   id            String    @id @default(cuid())
-  userId        String
+  userId        String?
   streakPalier  Int
   grattee       Boolean   @default(false)
   gainType      String?
@@ -547,7 +559,7 @@ model ScratchCard {
   createdAt     DateTime  @default(now())
   gratteeAt     DateTime?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@map("scratch_cards")
@@ -563,6 +575,7 @@ model Announcement {
   finAt       DateTime?
   createdById String
   createdAt   DateTime           @default(now())
+  archivedAt  DateTime?
 
   createdBy User @relation(fields: [createdById], references: [id])
 
@@ -571,7 +584,7 @@ model Announcement {
 
 model FraudFlag {
   id             String          @id @default(cuid())
-  userId         String
+  userId         String?
   watchSessionId String?
   type           String
   details        String
@@ -579,11 +592,11 @@ model FraudFlag {
   createdAt      DateTime        @default(now())
   examineeAt     DateTime?
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   watchSession WatchSession? @relation(fields: [watchSessionId], references: [id], onDelete: SetNull)
 
-  @@index([userId, statut])
   @@unique([watchSessionId, type], map: "fraud_flags_watchSessionId_type_key")
+  @@index([userId, statut])
   @@map("fraud_flags")
 }
 
@@ -618,12 +631,15 @@ model ContentVersion {
   status      ManagedContentStatus
   createdById String
   createdAt   DateTime             @default(now())
+  supersededAt DateTime?
+  legalHoldUntil DateTime?
 
   content   ManagedContent @relation(fields: [contentId], references: [id], onDelete: Cascade)
   createdBy User           @relation(fields: [createdById], references: [id], onDelete: Restrict)
 
   @@unique([contentId, version])
   @@index([contentId, createdAt])
+  @@index([supersededAt, legalHoldUntil])
   @@map("content_versions")
 }
 
@@ -635,10 +651,12 @@ model ContentAuditEvent {
   entityId   String
   metadata   Json     @default("{}")
   createdAt  DateTime @default(now())
+  legalHoldUntil DateTime?
 
   actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
 
   @@index([entityType, entityId, createdAt])
   @@index([actorId, createdAt])
+  @@index([createdAt, legalHoldUntil])
   @@map("content_audit_events")
 }

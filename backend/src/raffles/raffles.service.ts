@@ -25,6 +25,7 @@ import { tiragesAutorisesParApprobationJuridique } from './raffle-legal-gate';
 // quelques octets en réponse de plusieurs mégaoctets (amplification).
 const TAILLE_PAGE_PARTICIPANTS_PAR_DEFAUT = 500;
 const TAILLE_PAGE_PARTICIPANTS_MAX = 2000;
+const DUREE_PUBLICATION_RESULTAT_MS = 365 * 24 * 60 * 60 * 1000;
 
 // Ces endpoints sont publics (les tirages et leurs résultats sont
 // affichés sur le site sans compte). On n'expose donc jamais d'identité
@@ -321,9 +322,48 @@ export class RafflesService {
       orderBy: { dateTirage: 'desc' },
       include: {
         lots: true,
+        winners: {
+          orderBy: { id: 'asc' },
+          select: {
+            id: true,
+            remiseClotureeAt: true,
+            lot: { select: { nom: true } },
+          },
+        },
         audits: { orderBy: { executedAt: 'desc' }, take: 20 },
         _count: { select: { tickets: true, winners: true } },
       },
+    });
+  }
+
+  async cloturerRemise(gagnantId: string, adminUserId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const gagnant = await tx.raffleWinner.findUnique({
+        where: { id: gagnantId },
+        select: {
+          id: true,
+          remiseClotureeAt: true,
+          raffle: { select: { statut: true } },
+        },
+      });
+      if (!gagnant) throw new NotFoundException('Winner not found.');
+      if (gagnant.raffle.statut !== RaffleStatus.TIRE) {
+        throw new ConflictException(
+          'Delivery can only be closed after the raffle is drawn.',
+        );
+      }
+      if (gagnant.remiseClotureeAt) {
+        throw new ConflictException('Winner delivery is already closed.');
+      }
+      const remiseClotureeAt = new Date();
+      const changed = await tx.raffleWinner.updateMany({
+        where: { id: gagnantId, remiseClotureeAt: null },
+        data: { remiseClotureeAt, remiseClotureeParId: adminUserId },
+      });
+      if (changed.count !== 1) {
+        throw new ConflictException('Winner delivery is already closed.');
+      }
+      return { id: gagnantId, remiseClotureeAt };
     });
   }
 
@@ -397,7 +437,6 @@ export class RafflesService {
           orderBy: { id: 'asc' },
           include: {
             lot: { select: { id: true, nom: true } },
-            user: { select: { pseudo: true } },
           },
         },
       },
@@ -413,25 +452,42 @@ export class RafflesService {
       );
     }
 
+    const publicationEncoreActive =
+      raffle.resultatPublieAt !== null &&
+      raffle.resultatPublieAt !== undefined &&
+      raffle.resultatPublieAt.getTime() >
+        Date.now() - DUREE_PUBLICATION_RESULTAT_MS;
+
     return {
       id: raffle.id,
       titre: raffle.titre,
       statut: raffle.statut,
       dateTirage: raffle.dateTirage,
       resultatPublieAt: raffle.resultatPublieAt,
-      graineAleatoire: raffle.graineAleatoire,
+      ...(publicationEncoreActive
+        ? { graineAleatoire: raffle.graineAleatoire }
+        : {}),
       // Matériel d'audit : la graine ne suffit pas à rejouer le tirage,
       // il faut aussi la liste exacte des participants. On publie son
       // empreinte et son volume ici, la liste elle-même est paginée sur
       // `GET /raffles/:id/participants`.
-      empreinteParticipants: raffle.empreinteParticipants,
-      nombreParticipants: raffle.nombreParticipants,
-      gagnants: raffle.winners.map((winner) => ({
-        lotId: winner.lot.id,
-        lotNom: winner.lot.nom,
-        ticketId: winner.ticketId,
-        pseudo: winner.user.pseudo,
-      })),
+      ...(publicationEncoreActive
+        ? {
+            empreinteParticipants: raffle.empreinteParticipants,
+            nombreParticipants: raffle.nombreParticipants,
+            gagnants: raffle.winners.map((winner) => ({
+              lotId: winner.lot.id,
+              lotNom: winner.lot.nom,
+              ticketId: winner.ticketId,
+              // Aucun consentement de publication n'est enregistré par le schéma.
+              pseudo: null,
+            })),
+          }
+        : {
+            empreinteParticipants: null,
+            nombreParticipants: null,
+            gagnants: [],
+          }),
     };
   }
 
@@ -451,6 +507,7 @@ export class RafflesService {
       where: { id },
       select: {
         statut: true,
+        resultatPublieAt: true,
         empreinteParticipants: true,
         nombreParticipants: true,
       },
@@ -462,6 +519,21 @@ export class RafflesService {
       throw new NotFoundException(
         "La liste des participants n'est publiée qu'après le tirage.",
       );
+    }
+
+    if (
+      !raffle.resultatPublieAt ||
+      raffle.resultatPublieAt.getTime() <=
+        Date.now() - DUREE_PUBLICATION_RESULTAT_MS
+    ) {
+      return {
+        id,
+        empreinteParticipants: null,
+        nombreParticipants: null,
+        page: 0,
+        taillePage: 0,
+        participants: [],
+      };
     }
 
     const tailleDemandee = taille ?? TAILLE_PAGE_PARTICIPANTS_PAR_DEFAUT;

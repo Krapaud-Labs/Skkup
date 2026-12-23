@@ -32,6 +32,7 @@ const raffle = {
   dateTirage: "2026-10-02T18:00:00.000Z",
   statut: "OUVERT",
   lots: [{ id: "lot-qa-1", nom: "Carte QA", valeurEstimee: "25 €", quantite: 1, fournisseur: "Fixture", imageUrl: null }],
+  winners: [],
   audits: [],
   _count: { tickets: 2, winners: 0 },
 };

@@ -16,10 +16,10 @@ const raffleRouteStyles = readFileSync(
 );
 
 const state = vi.hoisted(() => ({ langue: "fr" as "fr" | "en", ErreurApi: class extends Error { statut: number; constructor(message: string, statut: number) { super(message); this.statut = statut; } } }));
-const api = vi.hoisted(() => ({ lister: vi.fn(), history: vi.fn(), draw: vi.fn(), update: vi.fn() }));
+const api = vi.hoisted(() => ({ lister: vi.fn(), history: vi.fn(), draw: vi.fn(), update: vi.fn(), closeDelivery: vi.fn() }));
 const notification = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/admin", () => ({ listerTiragesAdmin: api.lister, historiqueTirage: api.history, executerTirage: api.draw, modifierTirage: api.update }));
+vi.mock("@/lib/admin", () => ({ listerTiragesAdmin: api.lister, historiqueTirage: api.history, executerTirage: api.draw, modifierTirage: api.update, cloturerRemiseGagnant: api.closeDelivery }));
 vi.mock("@/lib/api", () => ({ ErreurApi: state.ErreurApi }));
 vi.mock("@/lib/dashboard-notifications", () => ({ publierNotificationDashboard: notification }));
 vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: state.langue }) }));
@@ -30,7 +30,7 @@ import { RafflesAdminV3 } from "./RafflesAdminV3";
 
 const raffle = {
   id: "raffle-1", titre: "Soirée finale", description: "Tirage partenaire", dateOuverture: "2026-01-01T10:00:00.000Z", dateTirage: "2026-01-02T20:00:00.000Z", statut: "OUVERT",
-  lots: [{ id: "lot-1", nom: "Console", valeurEstimee: "499 €", quantite: 1, fournisseur: "Sponsor", imageUrl: null }], audits: [], _count: { tickets: 12, winners: 0 },
+  lots: [{ id: "lot-1", nom: "Console", valeurEstimee: "499 €", quantite: 1, fournisseur: "Sponsor", imageUrl: null }], winners: [], audits: [], _count: { tickets: 12, winners: 0 },
 };
 
 test("borne le tableau desktop à huit lignes tout en gardant son scroll interne", () => {
@@ -61,7 +61,23 @@ beforeEach(() => {
   api.lister.mockResolvedValue([raffle]);
   api.history.mockResolvedValue([]);
   api.draw.mockResolvedValue({ resultHash: "hash-real" });
+  api.closeDelivery.mockResolvedValue({ id: "winner-1", remiseClotureeAt: "2026-12-23T12:00:00.000Z" });
   api.update.mockImplementation(async (_id: string, value: { lots?: Array<Record<string, unknown>> }) => ({ ...raffle, ...value, lots: value.lots?.map((lot, index) => ({ id: `updated-${index}`, ...lot })) ?? raffle.lots }));
+});
+
+test("l’admin peut confirmer la remise d’un gagnant après le tirage", async () => {
+  const user = userEvent.setup();
+  api.lister.mockResolvedValue([{ ...raffle, statut: "TIRE", _count: { tickets: 12, winners: 1 }, winners: [{ id: "winner-1", lot: { nom: "Console" }, remiseClotureeAt: null }] }]);
+  render(<RafflesAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
+  await user.click(screen.getByRole("button", { name: "Confirmer la remise" }));
+  expect(screen.getByRole("dialog", { name: "Confirmer la remise du lot" })).toBeTruthy();
+  expect(api.closeDelivery).not.toHaveBeenCalled();
+  await user.click(within(screen.getByRole("dialog", { name: "Confirmer la remise du lot" })).getByRole("button", { name: /^Confirmer la remise$/ }));
+
+  await waitFor(() => expect(api.closeDelivery).toHaveBeenCalledWith("winner-1"));
+  expect(await screen.findByText(/Remis le/)).toBeTruthy();
 });
 
 test("le détail Tirages conserve ses cartes responsives et empile les faits à 320 px", async () => {

@@ -21,6 +21,7 @@ describe('AuthService', () => {
     pseudo: string;
     passwordHash?: string;
     codeParrainage?: string;
+    actif?: boolean;
   }
 
   let prisma: {
@@ -32,6 +33,7 @@ describe('AuthService', () => {
         [{ data: { passwordHash: string; codeParrainage?: string } }]
       >;
       update: jest.Mock;
+      updateMany: jest.Mock;
     };
   };
 
@@ -48,6 +50,7 @@ describe('AuthService', () => {
           [{ data: { passwordHash: string } }]
         >(),
         update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
 
@@ -208,6 +211,19 @@ describe('AuthService', () => {
     });
 
     expect(resultat).toEqual({ accessToken: 'jeton-signe', pseudo: 'Testeur' });
+    expect(prisma.user.updateMany).toHaveBeenCalledTimes(1);
+    const activityCalls = prisma.user.updateMany.mock.calls as unknown as Array<
+      [
+        {
+          where: { id: string; actif: boolean };
+          data: { derniereVisiteAt: Date; retentionNoticeSentAt: null };
+        },
+      ]
+    >;
+    const activityCall = activityCalls[0][0];
+    expect(activityCall.where).toEqual({ id: 'user-4', actif: true });
+    expect(activityCall.data.derniereVisiteAt).toBeInstanceOf(Date);
+    expect(activityCall.data.retentionNoticeSentAt).toBeNull();
   });
 
   it('révoque uniquement le sid courant et notifie ses sockets', async () => {
