@@ -51,6 +51,7 @@ export function FormulaireAuth({ mode, accountDeleted = false }: FormulaireAuthP
   const { langue } = useLanguage();
   const t = textes[langue][mode];
   const estAnglais = langue === "en";
+  const classeFormulaire = mode === "inscription" ? "mt-5 flex flex-col gap-5" : "flex flex-col gap-5";
 
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
@@ -222,7 +223,7 @@ export function FormulaireAuth({ mode, accountDeleted = false }: FormulaireAuthP
         </div>
       )}
 
-      {(mode === "connexion" || reglementAccepte) && <form className="flex flex-col gap-5" onSubmit={soumettre}>
+      {(mode === "connexion" || reglementAccepte) && <form className={classeFormulaire} onSubmit={soumettre}>
         {mode === "inscription" && (
           <div className="flex flex-col gap-2">
             <label className={classeLabel} htmlFor="pseudo">
