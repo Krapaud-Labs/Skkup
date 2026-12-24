@@ -684,10 +684,15 @@ préserve le contraste des formulaires.
 Chaque page conserve un seul titre principal dans son introduction. Les titres
 de l’introduction et du formulaire n’affichent pas d’icône de compte. Le bloc
 introduction + formulaire est centré dans l’espace disponible sous l’en-tête,
-horizontalement et verticalement quand le contenu tient dans le viewport; si le
-formulaire est plus haut, la page s’étend et reste défilable. Tous les textes de
-l’introduction et les champs du formulaire restent alignés à gauche. Les
-illustrations points et ticket des bénéfices restent visibles.
+horizontalement et verticalement quand le contenu tient dans le viewport. Sur
+`/inscription`, la page reste limitée à la hauteur du viewport: si la fenêtre
+est trop basse pour afficher tout le formulaire, seul le bloc formulaire défile
+à l’intérieur. La phrase promotionnelle sur les streams n’est pas affichée sur
+le formulaire d’inscription. Ses cinq indicateurs de mot de passe restent
+présents dans une grille de trois colonnes et deux rangées, avec des libellés
+qui peuvent se replier sur mobile. Tous les textes de l’introduction et les
+champs du formulaire restent alignés à gauche. Les illustrations points et
+ticket des bénéfices restent visibles.
 
 La session n'est pas stockée par le frontend. `POST /auth/login` et
 `POST /auth/register` ne renvoient pas le jeton de session, qui est posé dans

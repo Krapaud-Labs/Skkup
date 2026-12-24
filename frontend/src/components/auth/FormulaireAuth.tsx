@@ -152,7 +152,7 @@ export function FormulaireAuth({ mode, accountDeleted = false }: FormulaireAuthP
       <h2 className="text-3xl font-extrabold text-foreground">
         {t.titre}
       </h2>
-      <p className="mt-2 text-sm text-foreground-muted">{t.sousTitre}</p>
+      {mode === "connexion" && <p className="mt-2 text-sm text-foreground-muted">{t.sousTitre}</p>}
       {mode === "connexion" && accountDeleted && (
         <p className="skuup-account-deletion-success" role="status" aria-live="polite">
           {estAnglais ? "Your Skkup account was deleted and your session was closed." : "Ton compte Skkup a été supprimé et ta session a été fermée."}
@@ -280,7 +280,7 @@ export function FormulaireAuth({ mode, accountDeleted = false }: FormulaireAuthP
             />
           {mode === "inscription" && (
             <div id="motDePasseContraintes" className="space-y-1 text-xs text-foreground-muted" aria-live="polite">
-              <ul className="grid gap-1 sm:grid-cols-2">
+              <ul className="skuup-auth-password-rules grid grid-cols-3 gap-x-3 gap-y-1">
                 {textes[langue].passwordRules.map((regle, index) => {
                   const valide = reglesMotDePasse[index];
                   return <li key={regle} className={`flex items-center gap-1.5 ${valide ? "text-emerald-300" : "text-foreground-muted"}`}><SkkupIcon name={valide ? "check" : "statusPending"} size={14} /> {regle}</li>;
