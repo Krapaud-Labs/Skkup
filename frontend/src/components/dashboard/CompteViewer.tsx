@@ -375,7 +375,7 @@ export function CompteViewer() {
           <div className="skuup-account-primary-column">
             <CarteGlow className="skuup-dashboard-panel skuup-account-information" aria-labelledby="account-information-title">
               <div className="skuup-account-card-heading">
-                <span className="skuup-account-avatar"><SkkupIcon name="userAvatar" size={42} /></span>
+                <span className="skuup-account-avatar"><SkkupIcon name="userAvatar" size={42} loading="eager" /></span>
                 <div>
                   <p className="skuup-kicker">{anglais ? "Your profile" : "Ton profil"}</p>
                   <h2 id="account-information-title">{profil.pseudo}</h2>
@@ -383,9 +383,9 @@ export function CompteViewer() {
                 </div>
               </div>
               <dl className="skuup-account-facts">
-                <div><SkkupIcon name="envelope" size={24} /><span><dt>{anglais ? "Email address" : "Adresse e-mail"}</dt><dd>{profil.email}</dd></span></div>
+                <div><SkkupIcon name="envelope" size={24} loading="eager" /><span><dt>{anglais ? "Email address" : "Adresse e-mail"}</dt><dd>{profil.email}</dd></span></div>
                 <div><SkkupIcon name="points" size={24} /><span><dt>{anglais ? "Current points balance" : "Solde actuel de points"}</dt><dd>{nombre(profil.soldePoints)} pts</dd></span></div>
-                <div><SkkupIcon name="calendar" size={24} /><span><dt>{anglais ? "Member since" : "Membre depuis"}</dt><dd>{formaterDate(profil.createdAt)}</dd></span></div>
+                <div><SkkupIcon name="calendar" size={24} loading="eager" /><span><dt>{anglais ? "Member since" : "Membre depuis"}</dt><dd>{formaterDate(profil.createdAt)}</dd></span></div>
                 <div><SkkupIcon name="trendingUp" size={24} /><span><dt>{anglais ? "Current streak" : "Série actuelle"}</dt><dd>{nombre(profil.streakActuel)} {anglais ? "days" : "jours"}</dd></span></div>
               </dl>
               {profil.pendingEmail && (
@@ -410,7 +410,7 @@ export function CompteViewer() {
               )}
               <div className="skuup-account-information-actions">
                 <button className="skuup-button skuup-button-primary" type="button" onClick={() => choisirModeEdition("email")}>
-                  <SkkupIcon name="edit" size={18} />{anglais ? "Edit account information" : "Modifier mes informations"}
+                  <SkkupIcon name="edit" size={18} loading="eager" />{anglais ? "Edit account information" : "Modifier mes informations"}
                 </button>
               </div>
               <section className="skuup-account-danger-zone" aria-labelledby="delete-account-title">

@@ -143,6 +143,7 @@ for (const viewport of [
           return {
             source: element.currentSrc,
             srcAttribute: element.getAttribute("src"),
+            loading: element.loading,
             complete: element.complete,
             naturalWidth: element.naturalWidth,
             display: style.display,
@@ -156,6 +157,17 @@ for (const viewport of [
               ?? null,
           };
         }),
+        priorityAccountImages: [...document.querySelectorAll<HTMLImageElement>(".skuup-secondary-account img")]
+          .map((image) => ({
+            source: decodeURIComponent(image.getAttribute("src") ?? ""),
+            loading: image.loading,
+          }))
+          .map(({ source, loading }) => ({
+            name: ["user-avatar.png", "envelope.png", "calendar.png", "edit.png"]
+              .find((name) => source.includes(name)),
+            loading,
+          }))
+          .filter((image): image is { name: string; loading: "eager" | "lazy" } => image.name !== undefined),
         accountScroll: [".skuup-premium-dashboard-content", ".skuup-account-layout", ".skuup-account-stat-list"]
           .map((selector) => {
             const element = document.querySelector<HTMLElement>(selector);
@@ -168,6 +180,11 @@ for (const viewport of [
     expect(measurements.document.height).toBeLessThanOrEqual(measurements.document.clientHeight);
     expect(measurements.accountImages.length).toBeGreaterThan(0);
     expect(measurements.accountImages.every((image) => image.complete && image.naturalWidth > 0), JSON.stringify(measurements.accountImages)).toBe(true);
+    expect(measurements.priorityAccountImages.map((image) => image.name).sort()).toEqual([
+      "calendar.png", "edit.png", "envelope.png", "user-avatar.png",
+    ]);
+    expect(measurements.priorityAccountImages.every((image) => image.loading === "eager"), JSON.stringify(measurements.priorityAccountImages)).toBe(true);
+    expect(measurements.accountImages.some((image) => image.loading === "lazy")).toBe(true);
     expect(measurements.accountScroll.filter((item) => item?.selector !== ".skuup-account-stat-list").every((item) => item !== null && item.scrollHeight <= item.clientHeight)).toBe(true);
     expect(measurements.accountScroll.find((item) => item?.selector === ".skuup-account-stat-list")?.overflowY).toBe("auto");
     expect(

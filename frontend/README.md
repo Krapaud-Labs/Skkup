@@ -789,6 +789,14 @@ charge; Twitch et Kick restent les plateformes éligibles listées.
 
 ## Tableau de bord et temps réel
 
+La page Viewer « Mon compte » conserve son contenu dans les panneaux et tokens
+dashboard partagés. Son avatar et les icônes de profil visibles au premier
+écran sont chargés en priorité :
+ils sont visibles dès l’ouverture dans le scroller interne du dashboard, où le
+chargement différé ne sélectionnait pas toujours leur source. Le test
+`e2e/dashboard-account-visual.spec.ts` vérifie le chargement effectif de toutes
+les images de la page, sans en exclure, aux viewports 1920×1080 et 1920×953.
+
 Le cockpit principal admin possède une feuille `src/app/(dashboard)/admin/(admin)/(home)/page.css`
 limitée à sa racine. Elle rapproche la composition de la référence avec des
 KPI horizontaux à 1280 px, un en-tête ouvert, des tableaux bord à bord et un
