@@ -159,6 +159,11 @@ export function annulerChangementEmail(): Promise<void> {
   return fetchAuthentifie<void>("/auth/email-change/cancel", { method: "DELETE" });
 }
 
+/** Supprime le compte viewer connecté et efface sa session côté serveur. */
+export function supprimerCompte(): Promise<void> {
+  return fetchAuthentifie<void>("/auth/account", { method: "DELETE" });
+}
+
 /**
  * Efface le cookie de session côté serveur : un cookie `httpOnly` ne peut
  * pas être supprimé par le script de la page. L'appel réussit toujours,

@@ -1,5 +1,6 @@
 import { RaffleStatus, type PrismaClient } from '../../generated/prisma/client';
 import type { TransactionalMailPort } from '../mail/transactional-mail.port';
+import { ajouterMoisCalendairesUTC } from '../common/date-retention';
 
 /**
  * Les états OAuth et les codes d'appariement ne servent plus après leur
@@ -18,9 +19,9 @@ export const RETENTION_TICKETS_NON_GAGNANTS_MS = 90 * 24 * 60 * 60 * 1000;
 export const LIMITE_PURGE_DONNEES_METIER = 500;
 export const DELAI_INACTIVITE_COMPTE_MOIS = 24;
 export const DELAI_PREAVIS_INACTIVITE_JOURS = 30;
-export const RETENTION_LEDGER_APRES_CLOTURE_MS = 365 * 24 * 60 * 60 * 1000;
+export const RETENTION_LEDGER_APRES_CLOTURE_MOIS = 12;
 export const RETENTION_GAGNANT_APRES_REMISE_MS = 365 * 24 * 60 * 60 * 1000;
-export const RETENTION_ACHAT_APRES_CLOTURE_MS = 365 * 24 * 60 * 60 * 1000;
+export const RETENTION_ACHAT_APRES_CLOTURE_MOIS = 12;
 export const RETENTION_CONTENT_AUDIT_MS = 365 * 24 * 60 * 60 * 1000;
 export const RETENTION_CONTENT_VERSION_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -107,7 +108,10 @@ export async function nettoyerEtatsTemporaires(
     maintenant.getTime() - RETENTION_GAGNANT_APRES_REMISE_MS,
   );
   const echeanceAchats = new Date(
-    maintenant.getTime() - RETENTION_ACHAT_APRES_CLOTURE_MS,
+    ajouterMoisCalendairesUTC(
+      maintenant,
+      -RETENTION_ACHAT_APRES_CLOTURE_MOIS,
+    ).getTime(),
   );
   const retentionFraude = new Date(
     maintenant.getTime() - RETENTION_SIGNAUX_FRAUDE_MS,
@@ -581,8 +585,9 @@ export async function nettoyerEtatsTemporaires(
       // If a batch contains more than 500 winners, leave the account inactive
       // and process the next winner batch on the next maintenance run.
       if (gagnantsRestants === 0) {
-        const echeanceLedger = new Date(
-          maintenant.getTime() + RETENTION_LEDGER_APRES_CLOTURE_MS,
+        const echeanceLedger = ajouterMoisCalendairesUTC(
+          maintenant,
+          RETENTION_LEDGER_APRES_CLOTURE_MOIS,
         );
         const ledger = await tx.pointsTransaction.updateMany({
           where: { userId: { in: comptesEchusIds } },
@@ -601,8 +606,9 @@ export async function nettoyerEtatsTemporaires(
           where: { userId: { in: comptesEchusIds } },
           data: {
             userId: null,
-            retentionExpiresAt: new Date(
-              maintenant.getTime() + RETENTION_ACHAT_APRES_CLOTURE_MS,
+            retentionExpiresAt: ajouterMoisCalendairesUTC(
+              maintenant,
+              RETENTION_ACHAT_APRES_CLOTURE_MOIS,
             ),
           },
         });

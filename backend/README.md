@@ -504,6 +504,28 @@ désactivation admin conservent la révocation globale via `sessionVersion` et
 ferment toutes les sessions. Les lignes de session expirées ou révoquées sont
 supprimées après sept jours par la maintenance périodique.
 
+`DELETE /auth/account` est réservé aux viewers authentifiés et limité à trois
+tentatives par heure. La transaction refuse la suppression lorsqu'un
+signalement de fraude est ouvert, qu'un ticket appartient à un tirage ouvert ou
+clôturé sans résultat, qu'une remise de lot reste en attente, ou que le compte
+porte une référence d'administration restreinte. En cas de succès, les sessions
+et appareils sont supprimés avec le compte, les sessions de visionnage actives
+sont invalidées puis détachées; leur fenêtre de 90 jours part du dernier
+`dernierHeartbeatAt` et peut déjà être échue à la suppression. Les liens vers
+l'historique, les tickets tirés, les gagnants
+dont la remise est clôturée, les achats, les transactions de points et les
+signalements clos sont détachés et leur champ libre `details` est remplacé par
+une formulation neutre avant conservation temporaire. Les cartes à gratter sont
+supprimées. Le ledger de points et les achats
+anonymisés reçoivent une échéance de douze mois calendaires depuis leur
+détachement; les codes numériques suivent
+la suppression de leur achat à cette échéance. L'identité et les informations
+d'authentification du compte sont supprimées. Les preuves de tirage et les
+dossiers de sécurité suivent leur durée propre. La révocation temps réel coupe
+les autres connexions; le cookie courant est effacé uniquement après la
+transaction réussie. Une réponse de conflit laisse le compte actif pour
+permettre la clôture du dossier concerné.
+
 La maintenance périodique applique également les rétentions suivantes, par
 lots de 500 lignes au maximum : sessions de visionnage clôturées depuis plus
 de 90 jours, signalements de fraude clôturés depuis plus de 12 mois, et tickets

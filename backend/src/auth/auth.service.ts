@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -19,6 +20,7 @@ import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { SessionRevocationService } from './session-revocation.service';
 import { erreurInterne } from '../common/erreur-interne';
+import { ajouterMoisCalendairesUTC } from '../common/date-retention';
 import { RealtimeService } from '../realtime/realtime.service';
 import { DUREE_SESSION_SECONDES, jourConnexion } from './cookie-session';
 import { TRANSACTIONAL_MAIL } from '../mail/transactional-mail.port';
@@ -29,6 +31,7 @@ const NOMBRE_TOURS_HASH = 12;
 const DUREE_VERIFICATION_MS = 24 * 60 * 60 * 1000;
 const DUREE_RESET_MS = 60 * 60 * 1000;
 const DUREE_CHANGEMENT_EMAIL_MS = 24 * 60 * 60 * 1000;
+const RETENTION_APRES_SUPPRESSION_MOIS = 12;
 
 function empreinteJeton(token: string): string {
   return createHash('sha256').update(token).digest('hex');
@@ -691,6 +694,164 @@ export class AuthService {
     });
     if (resultat.count > 0) {
       this.sessionRevocation.revoquerSession(userId, sessionId);
+    }
+  }
+
+  /**
+   * Supprime les accès et les liens personnels d'un viewer.
+   * Les preuves métier échues sont détachées, jamais effacées en cascade.
+   */
+  async supprimerCompteViewer(userId: string): Promise<void> {
+    const maintenant = new Date();
+    const echeanceRetention = ajouterMoisCalendairesUTC(
+      maintenant,
+      RETENTION_APRES_SUPPRESSION_MOIS,
+    );
+
+    await this.prisma.$transaction(
+      async (tx) => {
+        const compte = await tx.user.findUnique({
+          where: { id: userId },
+          select: { id: true, role: true, actif: true },
+        });
+        if (!compte) throw new UnauthorizedException('Session invalide.');
+        if (compte.role !== 'VIEWER') {
+          throw new ForbiddenException(
+            'La suppression libre est réservée aux comptes viewer.',
+          );
+        }
+        if (!compte.actif) throw new UnauthorizedException('Session invalide.');
+
+        // Verrouille le compte avant l'examen des liens afin qu'une opération
+        // de suppression ne concurrence pas une autre clôture du compte.
+        const verrou = await tx.user.updateMany({
+          where: { id: userId, role: 'VIEWER', actif: true },
+          data: { actif: false },
+        });
+        if (verrou.count !== 1) {
+          throw new ConflictException(
+            'Le compte a changé pendant la demande. Réessaie.',
+          );
+        }
+
+        const [fraudeOuverte, ticketEnCours, remiseEnCours, contenuAdmin] =
+          await Promise.all([
+            tx.fraudFlag.findFirst({
+              where: { userId, statut: 'OUVERTE' },
+              select: { id: true },
+            }),
+            tx.raffleTicket.findFirst({
+              where: {
+                userId,
+                raffle: { statut: { in: ['OUVERT', 'CLOTURE'] } },
+              },
+              select: { id: true },
+            }),
+            tx.raffleWinner.findFirst({
+              where: { userId, remiseClotureeAt: null },
+              select: { id: true },
+            }),
+            tx.announcement.findFirst({
+              where: { createdById: userId },
+              select: { id: true },
+            }),
+          ]);
+
+        const [
+          contenuCree,
+          contenuModifie,
+          versionContenu,
+          audit,
+          tirageAdmin,
+          remiseAdmin,
+        ] = await Promise.all([
+          tx.managedContent.findFirst({
+            where: { createdById: userId },
+            select: { id: true },
+          }),
+          tx.managedContent.findFirst({
+            where: { updatedById: userId },
+            select: { id: true },
+          }),
+          tx.contentVersion.findFirst({
+            where: { createdById: userId },
+            select: { id: true },
+          }),
+          tx.contentAuditEvent.findFirst({
+            where: { actorId: userId },
+            select: { id: true },
+          }),
+          tx.raffleDrawAudit.findFirst({
+            where: { adminUserId: userId },
+            select: { id: true },
+          }),
+          tx.raffleWinner.findFirst({
+            where: { remiseClotureeParId: userId },
+            select: { id: true },
+          }),
+        ]);
+
+        if (fraudeOuverte || ticketEnCours || remiseEnCours) {
+          throw new ConflictException(
+            'La suppression attend la clôture du signalement, du tirage ou de la remise de lot en cours.',
+          );
+        }
+        if (
+          contenuAdmin ||
+          contenuCree ||
+          contenuModifie ||
+          versionContenu ||
+          audit ||
+          tirageAdmin ||
+          remiseAdmin
+        ) {
+          throw new ConflictException(
+            'Ce compte est rattaché à des actions d’administration et doit être traité par un administrateur.',
+          );
+        }
+
+        await tx.watchSession.updateMany({
+          where: { userId, statut: 'EN_COURS' },
+          data: { statut: 'INVALIDEE', dernierHeartbeatAt: maintenant },
+        });
+        await tx.watchSession.updateMany({
+          where: { userId },
+          data: { userId: null },
+        });
+        await tx.pointsTransaction.updateMany({
+          where: { userId },
+          data: { userId: null, retentionExpiresAt: echeanceRetention },
+        });
+        await tx.shopPurchase.updateMany({
+          where: { userId },
+          data: { userId: null, retentionExpiresAt: echeanceRetention },
+        });
+        await tx.raffleTicket.updateMany({
+          where: { userId },
+          data: { userId: null },
+        });
+        await tx.raffleWinner.updateMany({
+          where: { userId },
+          data: { userId: null },
+        });
+        await tx.scratchCard.deleteMany({ where: { userId } });
+        await tx.fraudFlag.updateMany({
+          where: { userId },
+          data: {
+            userId: null,
+            details: 'Détail neutralisé après suppression du compte.',
+          },
+        });
+        await tx.user.delete({ where: { id: userId } });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+
+    this.sessionRevocation.revoquer(userId);
+    try {
+      await this.realtime?.notifierNombreUtilisateurs();
+    } catch {
+      this.logger.warn('La notification du nombre de comptes a échoué.');
     }
   }
 

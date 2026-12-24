@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CarteGlow } from "@/components/ui/CarteGlow";
 import { SkkupIcon, type SkkupIconName } from "@/components/ui/SkkupIcon";
 import { ChangerMotDePasse } from "@/components/auth/ChangerMotDePasse";
@@ -12,6 +13,7 @@ import {
   demanderChangementEmail,
   recupererCodeParrainage,
   renvoyerConfirmationChangementEmail,
+  supprimerCompte,
 } from "@/lib/auth";
 import {
   recupererProfil,
@@ -36,7 +38,10 @@ const STATISTIQUES: Array<{ key: keyof StatistiquesCompte; icon: SkkupIconName; 
   { key: "referrals", icon: "users", labelFr: "Filleuls inscrits", labelEn: "Referrals" },
 ];
 
+const DUREE_MAINTIEN_SUPPRESSION_MS = 3000;
+
 export function CompteViewer() {
+  const router = useRouter();
   const { langue } = useLanguage();
   const anglais = langue === "en";
   const [profil, setProfil] = useState<Profil | null>(null);
@@ -55,7 +60,16 @@ export function CompteViewer() {
   const [motDePasseEmail, setMotDePasseEmail] = useState("");
   const [envoiEmail, setEnvoiEmail] = useState(false);
   const [actionEmail, setActionEmail] = useState<"resend" | "cancel" | null>(null);
+  const [dialogueSuppression, setDialogueSuppression] = useState(false);
+  const [suppressionEnCours, setSuppressionEnCours] = useState(false);
+  const [erreurSuppression, setErreurSuppression] = useState<string | null>(null);
+  const [progressionMaintien, setProgressionMaintien] = useState(0);
+  const [secondesRestantes, setSecondesRestantes] = useState(3);
   const expirationNotification = useRef<number | null>(null);
+  const minuterieMaintien = useRef<number | null>(null);
+  const debutMaintien = useRef<number | null>(null);
+  const sourceMaintien = useRef<"pointer" | "keyboard" | null>(null);
+  const requeteSuppressionEnvoyee = useRef(false);
 
   const notifier = useCallback((message: string, estErreur = false) => {
     if (expirationNotification.current !== null) window.clearTimeout(expirationNotification.current);
@@ -96,7 +110,110 @@ export function CompteViewer() {
 
   useEffect(() => () => {
     if (expirationNotification.current !== null) window.clearTimeout(expirationNotification.current);
+    if (minuterieMaintien.current !== null) window.clearInterval(minuterieMaintien.current);
   }, []);
+
+  useEffect(() => {
+    const annulerSiMasquee = () => {
+      if (document.visibilityState === "hidden") annulerMaintienSuppression();
+    };
+    window.addEventListener("blur", annulerMaintienSuppression);
+    document.addEventListener("visibilitychange", annulerSiMasquee);
+    return () => {
+      window.removeEventListener("blur", annulerMaintienSuppression);
+      document.removeEventListener("visibilitychange", annulerSiMasquee);
+    };
+  }, []);
+
+  function annulerMaintienSuppression() {
+    if (minuterieMaintien.current !== null) {
+      window.clearInterval(minuterieMaintien.current);
+      minuterieMaintien.current = null;
+    }
+    debutMaintien.current = null;
+    sourceMaintien.current = null;
+    setProgressionMaintien(0);
+    setSecondesRestantes(3);
+  }
+
+  function terminerMinuterieMaintien() {
+    if (minuterieMaintien.current !== null) {
+      window.clearInterval(minuterieMaintien.current);
+      minuterieMaintien.current = null;
+    }
+    debutMaintien.current = null;
+    sourceMaintien.current = null;
+  }
+
+  async function envoyerSuppressionCompte() {
+    if (requeteSuppressionEnvoyee.current) return;
+    requeteSuppressionEnvoyee.current = true;
+    setSuppressionEnCours(true);
+    setErreurSuppression(null);
+    try {
+      await supprimerCompte();
+      setDialogueSuppression(false);
+      router.replace("/connexion?accountDeleted=1");
+      router.refresh();
+    } catch (exception: unknown) {
+      requeteSuppressionEnvoyee.current = false;
+      setProgressionMaintien(0);
+      setSecondesRestantes(3);
+      const message = exception instanceof ErreurApi
+        ? exception.statut === 0 || exception.statut >= 500
+          ? anglais
+            ? "We could not confirm whether your account deletion completed. Check your account status before trying again."
+            : "La suppression n’a pas pu être confirmée. Vérifie l’état de ton compte avant de réessayer."
+          : exception.message
+        : anglais
+          ? "We could not confirm whether your account deletion completed. Check your account status before trying again."
+          : "La suppression n’a pas pu être confirmée. Vérifie l’état de ton compte avant de réessayer.";
+      setErreurSuppression(message);
+    } finally {
+      setSuppressionEnCours(false);
+    }
+  }
+
+  function commencerMaintienSuppression(source: "pointer" | "keyboard") {
+    if (suppressionEnCours || requeteSuppressionEnvoyee.current || minuterieMaintien.current !== null) return;
+    const debut = performance.now();
+    debutMaintien.current = debut;
+    sourceMaintien.current = source;
+    setProgressionMaintien(0);
+    setSecondesRestantes(3);
+    minuterieMaintien.current = window.setInterval(() => {
+      const ecoule = Math.min(performance.now() - debut, DUREE_MAINTIEN_SUPPRESSION_MS);
+      setProgressionMaintien(ecoule / DUREE_MAINTIEN_SUPPRESSION_MS);
+      setSecondesRestantes(Math.ceil((DUREE_MAINTIEN_SUPPRESSION_MS - ecoule) / 1000));
+      if (ecoule >= DUREE_MAINTIEN_SUPPRESSION_MS) {
+        terminerMinuterieMaintien();
+        setProgressionMaintien(1);
+        setSecondesRestantes(0);
+        void envoyerSuppressionCompte();
+      }
+    }, 50);
+  }
+
+  function terminerMaintienSuppression(source: "pointer" | "keyboard") {
+    if (sourceMaintien.current !== source || debutMaintien.current === null) return;
+    const maintienComplet = performance.now() - debutMaintien.current >= DUREE_MAINTIEN_SUPPRESSION_MS;
+    terminerMinuterieMaintien();
+    if (maintienComplet) {
+      setProgressionMaintien(1);
+      setSecondesRestantes(0);
+      void envoyerSuppressionCompte();
+    } else {
+      setProgressionMaintien(0);
+      setSecondesRestantes(3);
+    }
+  }
+
+  function fermerDialogueSuppression() {
+    if (suppressionEnCours) return;
+    annulerMaintienSuppression();
+    setErreurSuppression(null);
+    setDialogueSuppression(false);
+  }
 
   async function copierCodeParrainage() {
     if (!codeParrainage) return;
@@ -256,7 +373,7 @@ export function CompteViewer() {
       {profil && (
         <main className="skuup-account-layout">
           <div className="skuup-account-primary-column">
-            <CarteGlow className="skuup-account-information" aria-labelledby="account-information-title">
+            <CarteGlow className="skuup-dashboard-panel skuup-account-information" aria-labelledby="account-information-title">
               <div className="skuup-account-card-heading">
                 <span className="skuup-account-avatar"><SkkupIcon name="userAvatar" size={42} /></span>
                 <div>
@@ -296,9 +413,22 @@ export function CompteViewer() {
                   <SkkupIcon name="edit" size={18} />{anglais ? "Edit account information" : "Modifier mes informations"}
                 </button>
               </div>
+              <section className="skuup-account-danger-zone" aria-labelledby="delete-account-title">
+                <div>
+                  <h3 id="delete-account-title">{anglais ? "Delete your account" : "Supprimer ton compte"}</h3>
+                  <p>{anglais ? "This action is permanent and removes your access to Skkup." : "Cette action est définitive et supprime ton accès à Skkup."}</p>
+                </div>
+                <button
+                  className="skuup-button skuup-account-delete-open"
+                  type="button"
+                  onClick={() => { setErreurSuppression(null); setDialogueSuppression(true); }}
+                >
+                  {anglais ? "Review deletion" : "Voir les conséquences"}
+                </button>
+              </section>
             </CarteGlow>
 
-            <CarteGlow className="skuup-account-referral" aria-labelledby="referral-code-title">
+            <CarteGlow className="skuup-dashboard-panel skuup-account-referral" aria-labelledby="referral-code-title">
               <div className="skuup-account-section-heading">
                 <SkkupIcon name="userGroup" size={24} />
                 <div>
@@ -333,7 +463,7 @@ export function CompteViewer() {
             </CarteGlow>
           </div>
 
-          <CarteGlow className="skuup-account-statistics" aria-labelledby="account-statistics-title">
+          <CarteGlow className="skuup-dashboard-panel skuup-account-statistics" aria-labelledby="account-statistics-title">
             <header className="skuup-account-statistics-heading">
               <div>
                 <p className="skuup-kicker">{anglais ? "Your journey" : "Ton parcours"}</p>
@@ -417,6 +547,107 @@ export function CompteViewer() {
               <ChangerMotDePasse embedded />
             </div>
           )}
+        </ViewerDialog>
+      )}
+      {dialogueSuppression && (
+        <ViewerDialog
+          title={anglais ? "Delete your Skkup account" : "Supprimer ton compte Skkup"}
+          closeLabel={anglais ? "Close" : "Fermer"}
+          onClose={fermerDialogueSuppression}
+          className="skuup-account-delete-dialog"
+        >
+          <div className="skuup-account-delete-content">
+            <p className="skuup-account-delete-lead">
+              {anglais
+                ? "This is permanent. You will lose access to your account, profile, points balance, unused raffle tickets, scratch cards and referral code. Linked platform accounts, extension credentials and active sessions will be revoked."
+                : "Cette action est définitive. Tu perdras l’accès à ton compte, ton profil, ton solde de points, tes tickets de tirage non utilisés, tes cartes à gratter et ton code de parrainage. Les plateformes liées, les accès de l’extension et les sessions actives seront révoqués."}
+            </p>
+            <ul className="skuup-account-delete-effects">
+              <li>
+                {anglais
+                  ? "Point transactions and shop purchases will be detached from your identity, kept for up to 12 months under the retention policy, then deleted. Digital codes are deleted with the purchase."
+                  : "Les transactions de points et achats boutique seront dissociés de ton identité, conservés jusqu’à 12 mois selon la politique de conservation, puis supprimés. Les codes numériques seront supprimés avec l’achat."}
+              </li>
+              <li>
+                {anglais
+                  ? "Your viewing history will be detached from your account and retained under the policy until 90 days after the last activity signal, then deleted."
+                  : "Ton historique de visionnage sera dissocié de ton compte et conservé selon la politique jusqu’à l’échéance de 90 jours après le dernier signal d’activité, puis supprimé."}
+              </li>
+              <li>
+                {anglais
+                  ? "Raffle participation and winner records may remain without your account link to preserve draw evidence. For closed fraud reports, only anonymized type, status and details may be retained for up to 12 months."
+                  : "Les participations et résultats de tirage pourront être conservés sans lien avec ton compte afin de préserver les preuves du tirage. Pour les signalements de fraude clôturés, seuls le type, le statut et les détails anonymisés peuvent être conservés jusqu’à 12 mois."}
+              </li>
+              <li>
+                {anglais
+                  ? "Deletion is refused while an open fraud case, an undrawn raffle ticket, an unclosed prize delivery or an administrative action reference still needs your account. Nothing is deleted when the request is refused."
+                  : "La suppression est refusée si un signalement de fraude est ouvert, si un ticket concerne un tirage non réalisé, si une remise de lot reste à clôturer ou si une action d’administration référence encore ton compte. Rien n’est supprimé si la demande est refusée."}
+              </li>
+            </ul>
+            {erreurSuppression && <p className="skuup-account-delete-error" role="alert">{erreurSuppression}</p>}
+            <p className="skuup-account-delete-hold-help" id="delete-account-hold-help" aria-live="polite" aria-atomic="true">
+              {anglais
+                ? suppressionEnCours
+                  ? "Deleting your account…"
+                  : secondesRestantes < 3
+                    ? `Keep holding… ${secondesRestantes} ${secondesRestantes === 1 ? "second" : "seconds"} remaining.`
+                    : "Press and hold the button for 3 seconds. Releasing it cancels the action."
+                : suppressionEnCours
+                  ? "Suppression de ton compte…"
+                  : secondesRestantes < 3
+                    ? `Maintiens le bouton… encore ${secondesRestantes} ${secondesRestantes > 1 ? "secondes" : "seconde"}.`
+                    : "Maintiens le bouton 3 secondes. Relâcher annule la suppression."}
+            </p>
+            <div
+              className="skuup-account-delete-progress"
+              role="progressbar"
+              aria-label={anglais ? "Account deletion hold progress" : "Progression du maintien avant suppression"}
+              aria-valuemin={0}
+              aria-valuemax={DUREE_MAINTIEN_SUPPRESSION_MS}
+              aria-valuenow={Math.round(progressionMaintien * DUREE_MAINTIEN_SUPPRESSION_MS)}
+              aria-valuetext={anglais ? `${secondesRestantes} seconds remaining` : `${secondesRestantes} secondes restantes`}
+            >
+              <span style={{ inlineSize: `${progressionMaintien * 100}%` }} />
+            </div>
+            <div className="skuup-account-delete-actions">
+              <button
+                className="skuup-button skuup-button-outline"
+                type="button"
+                disabled={suppressionEnCours}
+                onClick={fermerDialogueSuppression}
+              >
+                {anglais ? "Cancel" : "Annuler"}
+              </button>
+              <button
+                className="skuup-button skuup-account-delete-hold"
+                type="button"
+                aria-label={anglais ? "Press and hold to permanently delete your account" : "Maintenir pour supprimer définitivement ton compte"}
+                aria-describedby="delete-account-hold-help"
+                disabled={suppressionEnCours}
+                onPointerDown={(event) => { if (event.button === 0) commencerMaintienSuppression("pointer"); }}
+                onPointerUp={() => terminerMaintienSuppression("pointer")}
+                onPointerLeave={() => { if (sourceMaintien.current === "pointer") annulerMaintienSuppression(); }}
+                onPointerCancel={annulerMaintienSuppression}
+                onKeyDown={(event) => {
+                  if ((event.key === " " || event.key === "Enter") && !event.repeat) {
+                    event.preventDefault();
+                    commencerMaintienSuppression("keyboard");
+                  }
+                }}
+                onKeyUp={(event) => {
+                  if (event.key === " " || event.key === "Enter") {
+                    event.preventDefault();
+                    terminerMaintienSuppression("keyboard");
+                  }
+                }}
+                onBlur={annulerMaintienSuppression}
+                onClick={(event) => event.preventDefault()}
+              >
+                <span aria-hidden="true">{suppressionEnCours ? "…" : "!"}</span>
+                {anglais ? "Hold 3 seconds to delete" : "Maintenir 3 secondes pour supprimer"}
+              </button>
+            </div>
+          </div>
         </ViewerDialog>
       )}
     </div>

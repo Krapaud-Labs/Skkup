@@ -199,6 +199,18 @@ export class AuthController {
     response.clearCookie(nomCookieSession(), optionsCookieSession());
   }
 
+  @Delete('account')
+  @UseGuards(JwtAuthGuard, PostAuthThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: 60 * 60_000 } })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async supprimerCompte(
+    @Req() req: RequeteAuthentifiee,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.authService.supprimerCompteViewer(req.user.userId);
+    response.clearCookie(nomCookieSession(), optionsCookieSession());
+  }
+
   /**
    * Un cookie `httpOnly` ne peut pas être effacé par le JavaScript du
    * frontend : la déconnexion passe obligatoirement par le serveur.

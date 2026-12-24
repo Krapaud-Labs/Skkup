@@ -6,6 +6,10 @@ const compteCss = readFileSync(
   resolve(process.cwd(), "src/app/(dashboard)/dashboard/(viewer)/compte/page.css"),
   "utf8",
 );
+const compteComponent = readFileSync(
+  resolve(process.cwd(), "src/components/dashboard/CompteViewer.tsx"),
+  "utf8",
+);
 
 describe("refonte Viewer Mon compte", () => {
   it("place les informations à gauche des statistiques de durée de vie sur desktop", () => {
@@ -35,5 +39,14 @@ describe("refonte Viewer Mon compte", () => {
   it("respecte la préférence de réduction d’animations", () => {
     expect(compteCss).toContain("@media (prefers-reduced-motion: reduce)");
     expect(compteCss).toContain("animation: none;");
+  });
+
+  it("réutilise les panneaux et tokens partagés Viewer/Admin", () => {
+    expect(compteComponent.match(/className="skuup-dashboard-panel skuup-account-/g)).toHaveLength(3);
+    expect(compteCss).toContain("--account-ink: var(--dashboard-ink);");
+    expect(compteCss).toContain("--account-muted: var(--dashboard-muted);");
+    expect(compteCss).toContain("--account-border: var(--dashboard-border-raised);");
+    expect(compteCss).toContain("--account-inset: var(--dashboard-surface-raised);");
+    expect(compteCss).not.toContain("max-inline-size: 22rem;");
   });
 });
