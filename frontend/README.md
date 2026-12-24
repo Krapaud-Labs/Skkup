@@ -2376,7 +2376,15 @@ de traitement et d’ignorance restent dans ce panneau.
 
 ## Pages publiques, règlement et identité visuelle
 
-Les cartes de la deuxième section centrent leurs métriques et n’ajoutent aucun cercle bleu autour des icônes. Les pages Connexion et Inscription conservent leur composition, avec une échelle adaptée au grand écran.
+Les cartes de la deuxième section centrent leurs métriques et n’ajoutent aucun
+cercle bleu autour des icônes. Les pages Connexion et Inscription conservent
+leur composition, avec une échelle adaptée au grand écran. Sur Inscription,
+l’introduction reprend son échelle `1.35` sur les grandes largeurs, y compris
+les fenêtres desktop plus basses. Le conteneur de page garde le viewport fixe
+et le formulaire défile dans sa carte si son contenu dépasse l’espace restant.
+Le champ facultatif de parrainage suit la même structure label/champ et le même
+écart vertical de 2 unités que les autres champs. Les cinq vérifications du mot
+de passe restent en grille de trois colonnes et deux rangées.
 
 La vitrine affiche le règlement dans un document continu en modal. Le panneau d’acceptation à l’inscription réutilise le document sans fond interne, avec alignement à gauche et barre de défilement violette. L’affichage du règlement du dashboard reste séparé.
 
