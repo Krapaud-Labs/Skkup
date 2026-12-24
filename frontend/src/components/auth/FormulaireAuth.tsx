@@ -217,7 +217,7 @@ export function FormulaireAuth({ mode, accountDeleted = false }: FormulaireAuthP
       )}
 
       {mode === "inscription" && reglementAccepte && (
-        <div className="mt-4">
+        <div className="mt-4 flex flex-col gap-2">
           <label htmlFor="codeParrainage" className={classeLabel}>{textes[langue].referralCode}</label>
           <input id="codeParrainage" name="codeParrainage" autoComplete="off" maxLength={12} value={codeParrainage} onChange={(evenement) => setCodeParrainage(evenement.target.value.replace(/[^a-fA-F0-9]/g, "").slice(0, 12))} className={classeChamp} />
         </div>
