@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import nextConfig from "../../../next.config";
 import { SkkupIcon, type SkkupVisualName } from "./SkkupIcon";
@@ -105,6 +105,33 @@ describe("registre PNG des pictogrammes Skkup", () => {
 
     expect(image?.getAttribute("loading")).toBe("eager");
     expect(image?.getAttribute("src")).toContain(encodeURIComponent("/assets/dashboard/icons/flag.png?v="));
+  });
+
+  it("serves compact account icons directly without the Next image optimizer", () => {
+    const accountIcons = [
+      ["userAvatar", "account-user-avatar.png"],
+      ["envelope", "account-envelope.png"],
+      ["calendar", "account-calendar.png"],
+      ["edit", "account-edit.png"],
+      ["analytics", "account-activity.png"],
+    ] as const;
+
+    for (const [name, filename] of accountIcons) {
+      const assetPath = resolve(process.cwd(), "public/assets/dashboard/icons/rendered", filename);
+      const asset = readFileSync(assetPath);
+      const relativePath = `/assets/dashboard/icons/rendered/${filename}`;
+      const source = `${relativePath}?v=${createHash("sha256").update(asset).digest("hex").slice(0, 8)}`;
+      const { container } = render(<SkkupIcon name={name} srcOverride={source} unoptimized loading="eager" />);
+      const image = container.querySelector<HTMLImageElement>("img.skuup-generated-icon");
+
+      expect(existsSync(assetPath), filename).toBe(true);
+      expect(asset.readUInt32BE(16), filename).toBe(128);
+      expect(asset.readUInt32BE(20), filename).toBe(128);
+      expect(statSync(assetPath).size, filename).toBeLessThan(32 * 1024);
+      expect(image?.getAttribute("src"), filename).toBe(source);
+      expect(image?.getAttribute("loading"), filename).toBe("eager");
+      expect(new URL(image?.getAttribute("src") ?? "", "http://localhost").pathname, filename).toBe(relativePath);
+    }
   });
 
   it("ne conserve que la pièce dans l'ancien dossier et retire les PNG remplacés", () => {

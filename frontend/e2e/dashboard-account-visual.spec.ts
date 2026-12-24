@@ -72,6 +72,18 @@ for (const viewport of [
   { width: 1920, height: 953, name: "1920x953" },
 ]) {
   test(`Mon compte garde sa structure dashboard à ${viewport.name}`, async ({ page }, testInfo) => {
+    const imageResponses: Array<{ url: string; status: number }> = [];
+    const failedImageRequests: Array<{ url: string; failure: string | null }> = [];
+    page.on("response", (response) => {
+      if (response.url().includes("/_next/image") || response.url().includes("/assets/dashboard/icons/rendered/account-")) {
+        imageResponses.push({ url: response.url(), status: response.status() });
+      }
+    });
+    page.on("requestfailed", (request) => {
+      if (request.url().includes("/_next/image") || request.url().includes("/assets/dashboard/icons/rendered/account-")) {
+        failedImageRequests.push({ url: request.url(), failure: request.failure()?.errorText ?? null });
+      }
+    });
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await openAccount(page);
     const info = page.locator(".skuup-account-information");
@@ -163,7 +175,13 @@ for (const viewport of [
             loading: image.loading,
           }))
           .map(({ source, loading }) => ({
-            name: ["user-avatar.png", "envelope.png", "calendar.png", "edit.png"]
+            name: [
+              "account-user-avatar.png",
+              "account-envelope.png",
+              "account-calendar.png",
+              "account-edit.png",
+              "account-activity.png",
+            ]
               .find((name) => source.includes(name)),
             loading,
           }))
@@ -181,16 +199,30 @@ for (const viewport of [
     expect(measurements.accountImages.length).toBeGreaterThan(0);
     expect(measurements.accountImages.every((image) => image.complete && image.naturalWidth > 0), JSON.stringify(measurements.accountImages)).toBe(true);
     expect(measurements.priorityAccountImages.map((image) => image.name).sort()).toEqual([
-      "calendar.png", "edit.png", "envelope.png", "user-avatar.png",
+      "account-activity.png", "account-calendar.png", "account-edit.png", "account-envelope.png", "account-user-avatar.png",
     ]);
     expect(measurements.priorityAccountImages.every((image) => image.loading === "eager"), JSON.stringify(measurements.priorityAccountImages)).toBe(true);
+    expect(measurements.priorityAccountImages.every((image) => image.name !== undefined), JSON.stringify(measurements.priorityAccountImages)).toBe(true);
     expect(measurements.accountImages.some((image) => image.loading === "lazy")).toBe(true);
+    const directCompactImageResponses = imageResponses.filter(({ url }) => url.includes("/assets/dashboard/icons/rendered/account-"));
+    expect(directCompactImageResponses).toHaveLength(5);
+    expect(directCompactImageResponses.every(({ status }) => status === 200), JSON.stringify(directCompactImageResponses)).toBe(true);
+    const optimizedImageSources = imageResponses
+      .filter(({ url }) => url.includes("/_next/image"))
+      .map(({ url }) => decodeURIComponent(new URL(url).searchParams.get("url") ?? ""));
+    expect(optimizedImageSources.some((source) => source.includes("/icons/rendered/account-"))).toBe(false);
+    const failedOptimizedImageSources = failedImageRequests
+      .filter(({ url }) => url.includes("/_next/image"))
+      .map(({ url }) => decodeURIComponent(new URL(url).searchParams.get("url") ?? ""));
+    expect(failedOptimizedImageSources.some((source) => source.includes("/icons/rendered/account-"))).toBe(false);
+    expect(failedImageRequests.filter(({ url }) => url.includes("/assets/dashboard/icons/rendered/account-"))).toEqual([]);
     expect(measurements.accountScroll.filter((item) => item?.selector !== ".skuup-account-stat-list").every((item) => item !== null && item.scrollHeight <= item.clientHeight)).toBe(true);
     expect(measurements.accountScroll.find((item) => item?.selector === ".skuup-account-stat-list")?.overflowY).toBe("auto");
     expect(
       measurements.panelsUseSharedTokens.every((panel) => panel.sharedPanelClass && panel.borderRadius === panel.sharedBorderRadius && panel.padding === panel.sharedPadding && panel.background === panel.sharedBackground),
       JSON.stringify(measurements.panelsUseSharedTokens),
     ).toBe(true);
+    testInfo.attach("image-network.json", { body: JSON.stringify({ imageResponses, failedImageRequests }, null, 2), contentType: "application/json" });
     await page.screenshot({ path: testInfo.outputPath(`account-${viewport.name}.png`), fullPage: true });
     testInfo.attach("layout-measurements.json", { body: JSON.stringify(measurements, null, 2), contentType: "application/json" });
   });

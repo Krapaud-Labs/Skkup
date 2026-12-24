@@ -182,6 +182,8 @@ export function SkkupIcon({
   sizes,
   loading = "lazy",
   className = "",
+  srcOverride,
+  unoptimized,
   ...props
 }: {
   name: SkkupVisualName;
@@ -189,7 +191,12 @@ export function SkkupIcon({
   sizes?: string;
   loading?: "eager" | "lazy";
   className?: string;
+  srcOverride?: string;
+  unoptimized?: boolean;
 } & Omit<HTMLAttributes<HTMLSpanElement>, "width" | "height">) {
+  const source = srcOverride ?? visualSources[name].replace("#v=", "?v=");
+  const skipOptimization = unoptimized ?? (name === "bell" || name === "notificationBell" || name === "chevronDown");
+
   if (name === "gift") {
     return (
       <span
@@ -199,12 +206,13 @@ export function SkkupIcon({
         aria-hidden="true"
       >
         <Image
-          src={visualSources[name].replace("#v=", "?v=")}
+          src={source}
           alt=""
           width={size}
           height={size}
           sizes={sizes ?? `${size}px`}
           loading={loading}
+          unoptimized={skipOptimization}
           className="skuup-generated-icon"
           aria-hidden="true"
         />
@@ -215,13 +223,13 @@ export function SkkupIcon({
   return (
     <Image
       {...props}
-      src={visualSources[name].replace("#v=", "?v=")}
+      src={source}
       alt=""
       width={size}
       height={size}
       sizes={sizes ?? `${size}px`}
       loading={loading}
-      unoptimized={name === "bell" || name === "notificationBell" || name === "chevronDown"}
+      unoptimized={skipOptimization}
       className={`skuup-generated-icon ${className}`.trim()}
       aria-hidden="true"
     />
