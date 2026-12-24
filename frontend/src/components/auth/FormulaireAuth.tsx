@@ -26,6 +26,7 @@ export type ModeAuth = "connexion" | "inscription";
 
 interface FormulaireAuthProps {
   mode: ModeAuth;
+  accountDeleted?: boolean;
 }
 
 // ─── Textes par mode ─────────────────────────────────────────────────────────
@@ -45,7 +46,7 @@ const classeLabel = "block text-sm font-medium text-foreground-muted";
 
 // ─── Composant ───────────────────────────────────────────────────────────────
 
-export function FormulaireAuth({ mode }: FormulaireAuthProps) {
+export function FormulaireAuth({ mode, accountDeleted = false }: FormulaireAuthProps) {
   const router = useRouter();
   const { langue } = useLanguage();
   const t = textes[langue][mode];
@@ -79,6 +80,7 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previousOverflow; };
   }, [mode, reglementAccepte]);
+
 
   useEffect(() => {
     if (mode !== "connexion") return;
@@ -150,6 +152,11 @@ export function FormulaireAuth({ mode }: FormulaireAuthProps) {
         {t.titre}
       </h2>
       <p className="mt-2 text-sm text-foreground-muted">{t.sousTitre}</p>
+      {mode === "connexion" && accountDeleted && (
+        <p className="skuup-account-deletion-success" role="status" aria-live="polite">
+          {estAnglais ? "Your Skkup account was deleted and your session was closed." : "Ton compte Skkup a été supprimé et ta session a été fermée."}
+        </p>
+      )}
 
       {mode === "inscription" && inscriptionTerminee ? (
         <div className="mt-6 grid gap-4">

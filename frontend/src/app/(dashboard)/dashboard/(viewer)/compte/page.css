@@ -10,10 +10,10 @@
 }
 
 .skuup-secondary-account {
-  --account-ink: #f8f4ff;
-  --account-muted: #c8bfd9;
-  --account-border: rgb(190 127 255 / 28%);
-  --account-inset: linear-gradient(145deg, rgb(42 31 70 / 76%), rgb(25 18 48 / 82%));
+  --account-ink: var(--dashboard-ink);
+  --account-muted: var(--dashboard-muted);
+  --account-border: var(--dashboard-border-raised);
+  --account-inset: var(--dashboard-surface-raised);
   display: flex;
   min-inline-size: 0;
   min-block-size: 0;
@@ -57,7 +57,7 @@
 
 .skuup-secondary-account .skuup-account-primary-column {
   display: grid;
-  grid-template-rows: minmax(0, 1.2fr) minmax(0, .8fr);
+  grid-template-rows: max-content minmax(0, 1fr);
   gap: var(--dashboard-section-row-gap);
   min-inline-size: 0;
   min-block-size: 0;
@@ -72,13 +72,11 @@
   min-block-size: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: clamp(.85rem, 1.3vw, 1.3rem);
 }
 
 .skuup-secondary-account .skuup-account-information {
   display: flex;
   flex-direction: column;
-  gap: clamp(.65rem, 1.2vh, 1rem);
 }
 
 .skuup-secondary-account .skuup-account-card-heading,
@@ -105,7 +103,7 @@
 .skuup-secondary-account .skuup-account-card-heading .skuup-kicker,
 .skuup-secondary-account .skuup-account-section-heading .skuup-kicker,
 .skuup-secondary-account .skuup-account-statistics-heading .skuup-kicker {
-  color: #d8a8ff;
+  color: var(--dashboard-kicker-color);
   font-size: .72rem;
   font-weight: 800;
   letter-spacing: .12em;
@@ -113,7 +111,7 @@
 }
 .skuup-secondary-account .skuup-account-card-heading h2 {
   overflow-wrap: anywhere;
-  font-size: clamp(1.25rem, 1.8vw, 1.8rem);
+  font-size: var(--dashboard-type-section-title);
   font-weight: 800;
   line-height: 1.1;
 }
@@ -176,8 +174,14 @@
 .skuup-secondary-account .skuup-account-information-actions { display: flex; justify-content: flex-end; margin-block-start: auto; }
 .skuup-secondary-account .skuup-account-information-actions .skuup-button { display: inline-flex; min-block-size: 2.6rem; align-items: center; gap: .5rem; padding: .5rem 1rem; }
 .skuup-secondary-account .skuup-account-information-actions img { inline-size: 1.1rem; block-size: 1.1rem; }
+.skuup-secondary-account .skuup-account-danger-zone { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; margin-block-start: .2rem; border: 1px solid rgb(255 79 138 / 36%); border-radius: .8rem; background: rgb(79 20 48 / 22%); padding: .8rem .9rem; }
+.skuup-secondary-account .skuup-account-danger-zone h3 { color: var(--account-ink); font-size: .88rem; font-weight: 800; }
+.skuup-secondary-account .skuup-account-danger-zone p { margin-block-start: .2rem; color: var(--account-muted); font-size: .76rem; line-height: 1.4; }
+.skuup-secondary-account .skuup-account-delete-open { min-block-size: 2.35rem; border: 1px solid rgb(255 79 138 / 65%); background: rgb(128 31 69 / 46%); color: var(--account-ink); padding: .45rem .8rem; font-size: .78rem; }
+.skuup-secondary-account .skuup-account-delete-open:hover:not(:disabled) { border-color: var(--accent-danger, #ff4f8a); background: rgb(166 42 88 / 55%); }
+.skuup-secondary-account .skuup-account-delete-open:focus-visible { outline: 2px solid #ffc0d4; outline-offset: 3px; }
 
-.skuup-secondary-account .skuup-account-referral { display: flex; flex-direction: column; gap: .7rem; }
+.skuup-secondary-account .skuup-account-referral { display: flex; flex-direction: column; }
 .skuup-secondary-account .skuup-account-section-heading > img { inline-size: 1.5rem; block-size: 1.5rem; flex: 0 0 auto; }
 .skuup-secondary-account .skuup-account-section-heading h2 { font-size: var(--dashboard-type-section-title); font-weight: 800; line-height: var(--dashboard-section-title-line-height); }
 .skuup-secondary-account .skuup-viewer-referral-description { color: var(--account-muted); font-size: .84rem; line-height: 1.4; }
@@ -191,9 +195,9 @@
 .skuup-secondary-account .skuup-account-extension-link:focus-visible,
 .skuup-secondary-account .skuup-account-text-button:focus-visible { outline: 2px solid #e6c6ff; outline-offset: 3px; }
 
-.skuup-secondary-account .skuup-account-statistics { display: flex; flex-direction: column; gap: .8rem; }
+.skuup-secondary-account .skuup-account-statistics { display: flex; flex-direction: column; }
 .skuup-secondary-account .skuup-account-statistics-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-.skuup-secondary-account .skuup-account-statistics-heading h2 { max-inline-size: 22rem; font-size: clamp(1.1rem, 1.5vw, 1.45rem); font-weight: 800; line-height: 1.15; }
+.skuup-secondary-account .skuup-account-statistics-heading h2 { min-inline-size: 0; font-size: var(--dashboard-type-section-title); font-weight: 800; line-height: var(--dashboard-section-title-line-height); }
 .skuup-secondary-account .skuup-account-statistics-badge { display: grid; inline-size: 2.7rem; block-size: 2.7rem; flex: 0 0 auto; place-items: center; border: 1px solid var(--account-border); border-radius: .8rem; background: var(--account-inset); }
 .skuup-secondary-account .skuup-account-statistics-badge img { inline-size: 1.4rem; block-size: 1.4rem; }
 .skuup-secondary-account .skuup-account-stat-list { display: grid; grid-template-rows: repeat(7, minmax(3.25rem, 1fr)); gap: .45rem; min-inline-size: 0; min-block-size: 0; flex: 1 1 auto; overflow: auto; list-style: none; margin: 0; padding: 0 .2rem .1rem 0; }
@@ -231,6 +235,21 @@
 .skuup-account-password-modal label { gap: .35rem; font-size: .86rem; }
 .skuup-account-password-modal input { min-block-size: 2.7rem; padding: .5rem .7rem; font-size: .9rem; }
 .skuup-account-password-modal form > button { min-block-size: 2.65rem; }
+.skuup-viewer-dialog.skuup-account-delete-dialog { inline-size: min(45rem, 100%); }
+.skuup-account-delete-content { display: grid; gap: .9rem; }
+.skuup-account-delete-lead { color: var(--account-ink); font-size: .94rem; font-weight: 700; line-height: 1.5; }
+.skuup-account-delete-effects { display: grid; gap: .55rem; margin: 0; padding-inline-start: 1.25rem; color: var(--account-muted); font-size: .84rem; line-height: 1.45; }
+.skuup-account-delete-effects li::marker { color: #ff83aa; }
+.skuup-account-delete-hold-help { color: var(--account-muted); font-size: .78rem; line-height: 1.4; }
+.skuup-account-delete-error { border-inline-start: 3px solid var(--accent-danger, #ff4f8a); border-radius: .35rem; background: rgb(111 25 61 / 28%); padding: .65rem .75rem; color: #ffe4ed; font-size: .82rem; line-height: 1.4; }
+.skuup-account-delete-progress { overflow: hidden; block-size: .45rem; border: 1px solid rgb(255 131 170 / 48%); border-radius: 999px; background: rgb(255 255 255 / 8%); }
+.skuup-account-delete-progress > span { display: block; block-size: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff4f8a, #ffb264); transition: inline-size 50ms linear; }
+.skuup-account-delete-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-block-start: .2rem; }
+.skuup-account-delete-actions .skuup-button { min-block-size: 2.75rem; }
+.skuup-account-delete-hold { position: relative; overflow: hidden; border: 1px solid rgb(255 106 151 / 72%); background: linear-gradient(135deg, #a52e5e, #74204c); color: #fff7fa; touch-action: none; user-select: none; -webkit-user-select: none; }
+.skuup-account-delete-hold > span { margin-inline-end: .4rem; font-weight: 900; }
+.skuup-account-delete-hold:hover:not(:disabled) { border-color: #ffc0d4; background: linear-gradient(135deg, #bd376d, #882554); }
+.skuup-account-delete-hold:focus-visible { outline: 2px solid #ffc0d4; outline-offset: 3px; }
 
 @keyframes skuup-account-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) {
@@ -269,6 +288,10 @@
   .skuup-viewer-dialog.skuup-account-edit-dialog { max-block-size: calc(100dvh - 1rem); }
   .skuup-account-dialog-actions { flex-direction: column-reverse; }
   .skuup-account-dialog-actions .skuup-button { inline-size: 100%; }
+  .skuup-secondary-account .skuup-account-danger-zone { align-items: stretch; }
+  .skuup-secondary-account .skuup-account-delete-open { inline-size: 100%; }
+  .skuup-account-delete-actions { flex-direction: column-reverse; }
+  .skuup-account-delete-actions .skuup-button { inline-size: 100%; }
 }
 
 @media (max-width: 360px) {

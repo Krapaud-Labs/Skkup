@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { ErreurApi } from "@/lib/api";
 import { CompteViewer } from "./CompteViewer";
 
 const {
@@ -9,6 +10,9 @@ const {
   demanderChangementEmail,
   renvoyerConfirmationChangementEmail,
   annulerChangementEmail,
+  supprimerCompte,
+  remplacerRoute,
+  rafraichirRoute,
 } = vi.hoisted(() => ({
   recupererCodeParrainage: vi.fn(),
   recupererProfil: vi.fn(),
@@ -16,10 +20,16 @@ const {
   demanderChangementEmail: vi.fn(),
   renvoyerConfirmationChangementEmail: vi.fn(),
   annulerChangementEmail: vi.fn(),
+  supprimerCompte: vi.fn(),
+  remplacerRoute: vi.fn(),
+  rafraichirRoute: vi.fn(),
 }));
+let visibilityStateDescriptor: PropertyDescriptor | undefined;
+let visibilityStateWasOwnProperty = false;
 
-vi.mock("@/lib/auth", () => ({ recupererCodeParrainage, demanderChangementEmail, renvoyerConfirmationChangementEmail, annulerChangementEmail }));
+vi.mock("@/lib/auth", () => ({ recupererCodeParrainage, demanderChangementEmail, renvoyerConfirmationChangementEmail, annulerChangementEmail, supprimerCompte }));
 vi.mock("@/lib/dashboard", () => ({ recupererProfil, recupererStatistiquesCompte }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: remplacerRoute, refresh: rafraichirRoute }) }));
 vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: "fr" }) }));
 vi.mock("@/components/ui/CarteGlow", () => ({
   CarteGlow: ({ children, className }: { children: React.ReactNode; className?: string }) => <section className={className}>{children}</section>,
@@ -57,9 +67,103 @@ beforeEach(() => {
   demanderChangementEmail.mockResolvedValue(undefined);
   renvoyerConfirmationChangementEmail.mockResolvedValue(undefined);
   annulerChangementEmail.mockResolvedValue(undefined);
+  supprimerCompte.mockResolvedValue(undefined);
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  if (visibilityStateDescriptor) {
+    Object.defineProperty(document, "visibilityState", visibilityStateDescriptor);
+  } else if (!visibilityStateWasOwnProperty) {
+    Reflect.deleteProperty(document, "visibilityState");
+  }
+  visibilityStateDescriptor = undefined;
+  visibilityStateWasOwnProperty = false;
+  vi.unstubAllGlobals();
+});
+
+async function ouvrirSuppressionCompte() {
+  render(<CompteViewer />);
+  const declencheur = await screen.findByRole("button", { name: "Voir les conséquences" });
+  declencheur.focus();
+  fireEvent.click(declencheur);
+  const dialogue = await screen.findByRole("dialog", { name: "Supprimer ton compte Skkup" });
+  return {
+    declencheur,
+    dialogue,
+    boutonMaintien: within(dialogue).getByRole("button", { name: "Maintenir pour supprimer définitivement ton compte" }),
+    progression: within(dialogue).getByRole("progressbar", { name: "Progression du maintien avant suppression" }),
+  };
+}
+
+async function avancerTemps(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await Promise.resolve();
+  });
+}
+
+test("annule la suppression au relâchement, à la perte de focus et quand l'onglet est masqué", async () => {
+  const { boutonMaintien, progression } = await ouvrirSuppressionCompte();
+  vi.useFakeTimers();
+
+  fireEvent.pointerDown(boutonMaintien, { button: 0 });
+  await avancerTemps(2_900);
+  fireEvent.pointerUp(boutonMaintien);
+  expect(supprimerCompte).not.toHaveBeenCalled();
+  expect(progression.getAttribute("aria-valuenow")).toBe("0");
+
+  fireEvent.pointerDown(boutonMaintien, { button: 0 });
+  await avancerTemps(1_000);
+  fireEvent(window, new Event("blur"));
+  await avancerTemps(3_100);
+  expect(supprimerCompte).not.toHaveBeenCalled();
+  expect(progression.getAttribute("aria-valuenow")).toBe("0");
+
+  fireEvent.pointerDown(boutonMaintien, { button: 0 });
+  await avancerTemps(1_000);
+  visibilityStateWasOwnProperty = Object.prototype.hasOwnProperty.call(document, "visibilityState");
+  visibilityStateDescriptor = Object.getOwnPropertyDescriptor(document, "visibilityState");
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+  fireEvent(document, new Event("visibilitychange"));
+  await avancerTemps(3_100);
+  expect(supprimerCompte).not.toHaveBeenCalled();
+});
+
+test("attend trois secondes avant la suppression puis redirige et restaure le focus", async () => {
+  const { declencheur, boutonMaintien } = await ouvrirSuppressionCompte();
+  vi.useFakeTimers();
+
+  fireEvent.pointerDown(boutonMaintien, { button: 0 });
+  await avancerTemps(2_999);
+  expect(supprimerCompte).not.toHaveBeenCalled();
+  await avancerTemps(1);
+
+  expect(supprimerCompte).toHaveBeenCalledOnce();
+  expect(remplacerRoute).toHaveBeenCalledWith("/connexion?accountDeleted=1");
+  expect(rafraichirRoute).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("dialog", { name: "Supprimer ton compte Skkup" })).toBeNull();
+  expect(document.activeElement).toBe(declencheur);
+});
+
+test("annule un maintien clavier interrompu et garde la modale ouverte si l'API refuse la suppression", async () => {
+  const { dialogue, boutonMaintien, declencheur } = await ouvrirSuppressionCompte();
+  vi.useFakeTimers();
+  fireEvent.keyDown(boutonMaintien, { key: " " });
+  await avancerTemps(2_900);
+  fireEvent.keyUp(boutonMaintien, { key: " " });
+  expect(supprimerCompte).not.toHaveBeenCalled();
+
+  supprimerCompte.mockRejectedValueOnce(new ErreurApi("Une demande est encore en cours.", 409));
+  fireEvent.keyDown(boutonMaintien, { key: "Enter" });
+  await avancerTemps(3_000);
+  expect(supprimerCompte).toHaveBeenCalledOnce();
+  expect(within(dialogue).getByRole("alert").textContent).toContain("Une demande est encore en cours.");
+  expect(remplacerRoute).not.toHaveBeenCalled();
+
+  fireEvent.click(within(dialogue).getByRole("button", { name: "Annuler" }));
+  expect(screen.getByRole("button", { name: "Voir les conséquences" })).toBe(declencheur);
+});
 
 test("affiche le compte à gauche et les statistiques cumulées à droite", async () => {
   render(<CompteViewer />);
