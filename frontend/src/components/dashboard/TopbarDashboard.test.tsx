@@ -319,6 +319,81 @@ test("expire les annonces lues après douze mois", async () => {
   });
 });
 
+test("conserve une lecture locale séparée par profil", async () => {
+  recupererAnnoncesViewer.mockResolvedValue({
+    items: [{ id: "announcement-1", titre: "Maintenance", texte: "Retour à 18 h" }],
+    nextCursor: null,
+  });
+  const { rerender } = render(<TopbarDashboard profil={profil} />);
+  fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Maintenance,/ }));
+  await waitFor(() => expect(stockageLocal.get("skkup-dashboard-read-announcements-v1:user-1")).toContain("announcement-1"));
+  fireEvent.click(screen.getByRole("button", { name: "Fermer l’annonce" }));
+
+  const autreProfil = { ...profil, id: "user-2", pseudo: "Grace" };
+  rerender(<TopbarDashboard profil={autreProfil} />);
+  await waitFor(() => expect(stockageLocal.has("skkup-dashboard-read-announcements-v1:user-2")).toBe(true));
+  fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
+  const announcement = await screen.findByRole("button", { name: /^Maintenance,/ });
+  expect(announcement.getAttribute("aria-label")).toBe("Maintenance, annonce non lue");
+  expect(announcement.classList.contains("is-unread")).toBe(true);
+});
+
+test("ignore une réponse de liste devenue obsolète après changement de profil", async () => {
+  let resolveAncienne!: (value: { items: { id: string; titre: string; texte: string }[]; nextCursor: string | null }) => void;
+  const ancienneRequete = new Promise<{ items: { id: string; titre: string; texte: string }[]; nextCursor: string | null }>((resolve) => { resolveAncienne = resolve; });
+  recupererAnnoncesViewer
+    .mockReturnValueOnce(ancienneRequete)
+    .mockResolvedValueOnce({ items: [{ id: "new", titre: "Nouvelle", texte: "Profil 2" }], nextCursor: null });
+  const { rerender } = render(<TopbarDashboard profil={profil} />);
+  await waitFor(() => expect(recupererAnnoncesViewer).toHaveBeenCalledTimes(1));
+  rerender(<TopbarDashboard profil={{ ...profil, id: "user-2" }} />);
+  await waitFor(() => expect(recupererAnnoncesViewer).toHaveBeenCalledTimes(2));
+  resolveAncienne({ items: [{ id: "old", titre: "Ancienne", texte: "Profil 1" }], nextCursor: null });
+  fireEvent.click(await screen.findByRole("button", { name: /^Notifications/ }));
+  expect(await screen.findByRole("button", { name: /^Nouvelle,/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Ancienne,/ })).toBeNull();
+});
+
+test("localise les états vide et pagination en anglais", async () => {
+  recupererAnnoncesViewer.mockResolvedValue({ items: [], nextCursor: "next-page" });
+  const { rerender } = render(<TopbarDashboard profil={profil} />);
+  await waitFor(() => expect(recupererAnnoncesViewer).toHaveBeenCalledTimes(1));
+  langueCourante.value = "en";
+  rerender(<TopbarDashboard profil={profil} />);
+  fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
+  expect((await screen.findByRole("status")).textContent).toContain("No announcements available.");
+  expect(screen.getByRole("button", { name: "Load more" })).toBeTruthy();
+});
+
+test("localise le chargement initial en anglais", async () => {
+  let resolve!: (value: { items: { id: string; titre: string; texte: string }[]; nextCursor: string | null }) => void;
+  recupererAnnoncesViewer.mockReturnValue(new Promise((complete) => { resolve = complete; }));
+  langueCourante.value = "en";
+  render(<TopbarDashboard profil={profil} />);
+  fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
+  expect(await screen.findByRole("status")).toHaveProperty("textContent", "Loading announcements…");
+  resolve({ items: [], nextCursor: null });
+});
+
+test("localise et désactive la pagination pendant le chargement en anglais", async () => {
+  let resolve!: (value: { items: { id: string; titre: string; texte: string }[]; nextCursor: string | null }) => void;
+  const resultatSuivant = new Promise<{ items: { id: string; titre: string; texte: string }[]; nextCursor: string | null }>((complete) => { resolve = complete; });
+  recupererAnnoncesViewer
+    .mockResolvedValueOnce({ items: [{ id: "a1", titre: "First", texte: "Body" }], nextCursor: "cursor 2" })
+    .mockResolvedValueOnce({ items: [{ id: "a1", titre: "First", texte: "Body" }], nextCursor: "cursor 2" })
+    .mockReturnValueOnce(resultatSuivant);
+  langueCourante.value = "en";
+  render(<TopbarDashboard profil={profil} />);
+  await waitFor(() => expect(recupererAnnoncesViewer).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
+  await screen.findByRole("button", { name: /^First,/ });
+  fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+  const loadingMore = await screen.findByRole("button", { name: "Loading…" });
+  expect((loadingMore as HTMLButtonElement).disabled).toBe(true);
+  resolve({ items: [], nextCursor: null });
+});
+
 test("ferme le popover au clic extérieur", async () => {
   recupererAnnoncesViewer.mockResolvedValue({ items: [], nextCursor: null });
   render(<TopbarDashboard profil={profil} />);
@@ -520,6 +595,63 @@ test("charge et ajoute la page suivante dans la liste défilante", async () => {
   ).not.toBeNull();
   expect(recupererAnnoncesViewer).toHaveBeenNthCalledWith(2, "cursor 2");
   expect(screen.queryByRole("button", { name: "Charger plus" })).toBeNull();
+});
+
+test("relance la première page après l’échec d’un rafraîchissement avec une liste conservée", async () => {
+  recupererAnnoncesViewer
+    .mockResolvedValueOnce({ items: [{ id: "a1", titre: "Annonce conservée", texte: "Texte" }], nextCursor: null })
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ items: [{ id: "a2", titre: "Annonce actualisée", texte: "Nouvelle" }], nextCursor: null });
+  render(<TopbarDashboard profil={profil} />);
+  await waitFor(() => expect(recupererAnnoncesViewer).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
+  await screen.findByRole("button", { name: /^Annonce conservée,/ });
+  await screen.findByRole("button", { name: "Réessayer" });
+  expect(recupererAnnoncesViewer).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+  expect(await screen.findByRole("button", { name: /^Annonce actualisée,/ })).toBeTruthy();
+  expect(recupererAnnoncesViewer).toHaveBeenCalledTimes(3);
+});
+
+test("relance le curseur qui a échoué lors du chargement d’une page suivante", async () => {
+  recupererAnnoncesViewer
+    .mockResolvedValueOnce({ items: [{ id: "a1", titre: "Annonce 1", texte: "Texte" }], nextCursor: "cursor 2" })
+    .mockResolvedValueOnce({ items: [{ id: "a1", titre: "Annonce 1", texte: "Texte" }], nextCursor: "cursor 2" })
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ items: [{ id: "a2", titre: "Annonce 2", texte: "Texte 2" }], nextCursor: null });
+  render(<TopbarDashboard profil={profil} />);
+  await waitFor(() => expect(recupererAnnoncesViewer).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
+  await screen.findByRole("button", { name: /^Annonce 1,/ });
+  fireEvent.click(screen.getByRole("button", { name: "Charger plus" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Réessayer" }));
+  expect(await screen.findByRole("button", { name: /^Annonce 2,/ })).toBeTruthy();
+  expect(recupererAnnoncesViewer).toHaveBeenNthCalledWith(4, "cursor 2");
+});
+
+test("positionne aussi le menu admin en portal fixe et le borne à la hauteur du viewport", async () => {
+  const innerWidth = window.innerWidth;
+  const innerHeight = window.innerHeight;
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: 320 });
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: 400 });
+  const rectOriginal = HTMLElement.prototype.getBoundingClientRect;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.classList.contains("skuup-viewer-icon-button")) return { x: 270, y: 30, left: 270, top: 30, right: 314, bottom: 74, width: 44, height: 44, toJSON: () => ({}) } as DOMRect;
+    if (this.id === "viewer-notifications") return { x: 0, y: 0, left: 0, top: 0, right: 296, bottom: 280, width: 296, height: 280, toJSON: () => ({}) } as DOMRect;
+    return rectOriginal.call(this);
+  });
+  recupererAnnoncesViewer.mockResolvedValue({ items: [], nextCursor: null });
+  render(<TopbarDashboard profil={{ ...profil, role: "ADMIN" }} admin />);
+  fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+  const popover = await screen.findByRole("region", { name: "Notifications" });
+  await waitFor(() => expect(popover.style.visibility).toBe("visible"));
+  expect(popover.parentElement).toBe(document.body);
+  expect(popover.style.position).toBe("fixed");
+  expect(popover.style.left).toBe("12px");
+  expect(popover.style.maxHeight).toBe("280px");
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: innerWidth });
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: innerHeight });
+  vi.restoreAllMocks();
 });
 
 test("la cible CSS conserve une fermeture de modal de 44×44 CSS px", () => {

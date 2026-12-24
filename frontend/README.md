@@ -1594,7 +1594,18 @@ annonces publiées. Les ouvertures du menu ne marquent pas les annonces comme
 lues; l’ouverture d’une annonce le fait localement. L’état ne se synchronise
 pas entre navigateurs ou appareils. Les anciennes clés locales des notifications
 temps réel ne sont ni lues ni supprimées. Les notifications de points, de série, de
-carte et d'extension n'alimentent plus le menu ni le badge. Les confirmations
+carte et d'extension n'alimentent plus le menu ni le badge. Les entrées d'annonce
+affichent le titre, un extrait du texte et un statut
+« À lire » ou « Lue »; l'API Viewer ne fournissant pas de date de création, le
+menu n'affiche pas de date inventée. Le popover est rendu en portal fixed pour
+les topbars Viewer et Admin, reste ancré à la cloche et limite sa hauteur au
+viewport. Le contenu de la liste défile à l'intérieur du popover. Les états de
+chargement, liste vide, chargement suivant et reprise sont localisés en français
+et en anglais. Une erreur de première page relance cette première page, même si
+des éléments précédemment chargés restent visibles; une erreur de pagination
+relance le curseur qui a échoué. Le composant historique `CentreNotifications`,
+qui n'était branché à aucune page, a été supprimé pour garder un seul contrat
+de rendu et de lecture. Les confirmations
 d'action Viewer, dont le pointage quotidien, l'ouverture d'une carte ou
 l'inscription à un tirage, restent des toasts accessibles temporaires sans
 créer de nouvelle annonce. L'événement temps réel `points:updated` produit
@@ -1687,6 +1698,19 @@ La configuration Playwright laisse jusqu'à 30 secondes aux assertions de visibi
 Le scénario `extension-keyboard-a11y.spec.ts` attend la réponse HTTP 200 de
 `/auth/session` avant de focaliser le bouton d’appariement. Le contrôle visible
 du bouton seul ne prouve pas que React a hydraté ses gestionnaires clavier.
+
+`e2e/dashboard-notifications-popover.spec.ts` exerce le menu d'annonces avec
+des réponses API et une session entièrement mockées dans Playwright, sans
+`storageState`, compte ni données réelles. Il couvre les topbars Viewer et
+Admin en desktop et viewport mobile court, le placement fixed, les états lus,
+le focus/Échap, la pagination et les reprises après erreur. Pour l'exécuter
+seul avec un serveur Next isolé et une API locale interceptée :
+
+```bash
+env -u QA_EMAIL -u QA_PASSWORD -u QA_STORAGE_STATE \
+  NEXT_PUBLIC_API_URL=http://127.0.0.1:3001 QA_PORT=3100 \
+  npx playwright test e2e/dashboard-notifications-popover.spec.ts --project=desktop
+```
 
 Le contrôle `npm run test:e2e` lance un smoke test Chromium sur ordinateur et mobile. La matrice live DASH-V3 couvre les 14 routes déclarées aux largeurs 320, 768 et 1280 px, ainsi qu'un contrôle paysage avec zoom 200 %. Elle vérifie l'absence de débordement horizontal, la présence d'un titre accessible, les noms des contrôles, leur focus, les labels de champs, les alternatives des images, le respect de `prefers-reduced-motion` et, sur les contrôles tactiles explicites, une zone minimale de 44×44 px. Les preuves live authentifiées nécessitent `QA_BASE_URL` et soit `QA_EMAIL`/`QA_PASSWORD`, soit `QA_STORAGE_STATE` pointant vers une session QA existante. Avec un storage state, aucun login ni secret n'est généré et la session est réutilisée telle quelle. Pour la stack Docker locale, `docker-compose.override.yml` peut publier les routes HTTPS sur `https://localhost` et `/api`; définir `QA_LOCAL_HTTPS=1` pour accepter le certificat local dans Playwright. La CI lance aussi ce smoke test sans cible QA externe, sur un port isolé, afin de toujours tester le frontend issu du commit contrôlé et d'éviter les collisions avec un déploiement déjà présent sur le runner.
 

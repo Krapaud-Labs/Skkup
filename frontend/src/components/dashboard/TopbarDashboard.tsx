@@ -159,7 +159,7 @@ export function TopbarDashboard({
   const [chargement, setChargement] = useState(false);
   const [chargementSuivant, setChargementSuivant] = useState(false);
   const [curseurSuivant, setCurseurSuivant] = useState<string | null>(null);
-  const [erreur, setErreur] = useState(false);
+  const [erreurEtape, setErreurEtape] = useState<"annonces" | "page-suivante" | null>(null);
   const [annonceSelectionnee, setAnnonceSelectionnee] =
     useState<AnnonceViewer | null>(null);
   const dialogueAnnonce = useRef<HTMLDivElement>(null);
@@ -298,7 +298,7 @@ export function TopbarDashboard({
       setActualisationCompteurAnnonces((courant) => courant + 1);
     const idRequete = ++requeteAnnonces.current;
     setChargement(true);
-    setErreur(false);
+    setErreurEtape(null);
     try {
       const resultat = await recupererAnnoncesViewer();
       if (idRequete === requeteAnnonces.current) {
@@ -308,7 +308,7 @@ export function TopbarDashboard({
       }
     } catch {
       if (idRequete === requeteAnnonces.current) {
-        setErreur(true);
+        setErreurEtape("annonces");
         publierNotificationDashboard(
           langueCourante.current === "en" ? "Announcements" : "Annonces",
           langueCourante.current === "en" ? "Unable to load announcements." : "Impossible de charger les annonces.",
@@ -342,16 +342,17 @@ export function TopbarDashboard({
   }, [annoncesLuesHydratees, chargerAnnonces, profil?.id]);
 
   useLayoutEffect(() => {
-    if (!ouvert || admin) return;
+    if (!ouvert) return;
     const positionner = () => {
       const bouton = boutonNotifications.current;
       const popover = popoverNotifications.current;
       if (!bouton || !popover) return;
-      const marge = 12;
+      const rem = Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+      const marge = rem * 0.75;
       const ancre = bouton.getBoundingClientRect();
       const dimensions = popover.getBoundingClientRect();
       const largeur = Math.min(dimensions.width, window.innerWidth - marge * 2);
-      const hauteurMax = Math.max(120, window.innerHeight - marge * 2);
+      const hauteurMax = Math.max(0, Math.min(window.innerHeight * 0.7, 34 * rem, window.innerHeight - marge * 2));
       const gauche = Math.min(
         window.innerWidth - marge - largeur,
         Math.max(marge, ancre.right - largeur),
@@ -390,12 +391,11 @@ export function TopbarDashboard({
       observer?.disconnect();
     };
   }, [
-    admin,
     annonces,
     chargement,
     chargementSuivant,
     curseurSuivant,
-    erreur,
+    erreurEtape,
     ouvert,
   ]);
 
@@ -417,7 +417,7 @@ export function TopbarDashboard({
     const curseur = curseurSuivant;
     const idRequete = requeteAnnonces.current;
     setChargementSuivant(true);
-    setErreur(false);
+    setErreurEtape(null);
     try {
       const resultat = await recupererAnnoncesViewer(curseur);
       if (idRequete === requeteAnnonces.current) {
@@ -432,7 +432,7 @@ export function TopbarDashboard({
       }
     } catch {
       if (idRequete === requeteAnnonces.current) {
-        setErreur(true);
+        setErreurEtape("page-suivante");
         publierNotificationDashboard(
           langue === "en" ? "Announcements" : "Annonces",
           langue === "en" ? "Unable to load more announcements." : "Impossible de charger les annonces suivantes.",
@@ -515,9 +515,9 @@ export function TopbarDashboard({
   function rendreAnnonces() {
     return (
       <>
-        {chargement || (!erreur && profil?.id && !annoncesChargees) ? (
-          <p role="status">Chargement des annonces…</p>
-        ) : erreur && annoncesActuelles.length === 0 ? (
+        {chargement || (!erreurEtape && profil?.id && !annoncesChargees) ? (
+          <p role="status">{langue === "en" ? "Loading announcements…" : "Chargement des annonces…"}</p>
+        ) : erreurEtape === "annonces" && annoncesActuelles.length === 0 ? (
           <button type="button" className="skuup-viewer-notification-item" onClick={() => void chargerAnnonces()}>
             {langue === "en" ? "Retry" : "Réessayer"}
           </button>
@@ -537,18 +537,29 @@ export function TopbarDashboard({
               <button
                 key={annonce.id}
                 type="button"
-                className="skuup-viewer-notification-item"
+                className={`skuup-viewer-notification-item ${nonLue ? "is-unread" : "is-read"}`}
                 aria-label={`${annonce.titre}, ${etatLecture}`}
                 onClick={() => ouvrirAnnonce(annonce)}
               >
-                {annonce.titre}
+                <span className="skuup-viewer-notification-item-heading">
+                  <strong>{annonce.titre}</strong>
+                  <span className="skuup-viewer-notification-read-state">
+                    {langue === "en" ? (nonLue ? "Unread" : "Read") : (nonLue ? "À lire" : "Lue")}
+                  </span>
+                </span>
+                <span className="skuup-viewer-notification-preview">{annonce.texte}</span>
               </button>
             );
           })
         ) : (
-          <p>Aucune annonce disponible.</p>
+          <p role="status">{langue === "en" ? "No announcements available." : "Aucune annonce disponible."}</p>
         )}
-        {erreur && annoncesActuelles.length > 0 && (
+        {erreurEtape === "annonces" && annoncesActuelles.length > 0 && (
+          <button type="button" className="skuup-viewer-notification-item" onClick={() => void chargerAnnonces()}>
+            {langue === "en" ? "Retry" : "Réessayer"}
+          </button>
+        )}
+        {erreurEtape === "page-suivante" && (
           <button type="button" className="skuup-viewer-notification-item" onClick={() => void chargerPageSuivante()}>
             {langue === "en" ? "Retry" : "Réessayer"}
           </button>
@@ -560,7 +571,9 @@ export function TopbarDashboard({
             onClick={chargerPageSuivante}
             disabled={chargementSuivant}
           >
-            {chargementSuivant ? "Chargement…" : "Charger plus"}
+            {chargementSuivant
+              ? langue === "en" ? "Loading…" : "Chargement…"
+              : langue === "en" ? "Load more" : "Charger plus"}
           </button>
         )}
       </>
@@ -635,7 +648,6 @@ export function TopbarDashboard({
             )}
           </button>
           {ouvert &&
-            !admin &&
             typeof document !== "undefined" &&
             createPortal(
               <section
@@ -664,23 +676,6 @@ export function TopbarDashboard({
               </section>,
               document.body,
             )}
-          {ouvert && admin && (
-            <section
-              ref={popoverNotifications}
-              id="viewer-notifications"
-              className="skuup-viewer-notification-popover"
-              aria-label={notificationLabel}
-              tabIndex={-1}
-            >
-              <strong>{notificationLabel}</strong>
-              <div
-                className="skuup-viewer-notification-list"
-                aria-live="polite"
-              >
-                {rendreAnnonces()}
-              </div>
-            </section>
-          )}
         </div>
         <MenuCompteDashboard profil={profil} />
       </div>
