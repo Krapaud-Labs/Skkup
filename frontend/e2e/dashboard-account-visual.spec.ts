@@ -80,7 +80,25 @@ for (const viewport of [
     await expect(info).toBeVisible();
     await expect(referral).toBeVisible();
     await expect(statistics).toBeVisible();
-    await page.waitForTimeout(1_200);
+    await expect.poll(async () => page.locator(".skuup-secondary-account img").evaluateAll((images) => images
+      .filter((image) => {
+        const element = image as HTMLImageElement;
+        return !element.getAttribute("src") || !element.complete || element.naturalWidth === 0;
+      })
+      .map((image) => {
+        const element = image as HTMLImageElement;
+        return {
+          source: element.currentSrc,
+          srcAttribute: element.getAttribute("src"),
+          complete: element.complete,
+          naturalWidth: element.naturalWidth,
+          owner: element.closest(".skuup-account-stat-list li")?.textContent?.trim()
+            ?? element.closest(".skuup-account-facts > div")?.textContent?.trim()
+            ?? element.closest(".skuup-account-avatar")?.className
+            ?? element.parentElement?.className
+            ?? null,
+        };
+      })), { timeout: 10_000, message: `Toutes les images attendues de Mon compte doivent finir leur chargement à ${viewport.name}` }).toEqual([]);
     const measurements = await page.evaluate(() => {
       const rect = (selector: string) => {
         const element = document.querySelector<HTMLElement>(selector);
@@ -124,12 +142,18 @@ for (const viewport of [
           const box = element.getBoundingClientRect();
           return {
             source: element.currentSrc,
+            srcAttribute: element.getAttribute("src"),
             complete: element.complete,
             naturalWidth: element.naturalWidth,
             display: style.display,
             opacity: style.opacity,
             width: box.width,
             height: box.height,
+            owner: element.closest(".skuup-account-stat-list li")?.textContent?.trim()
+              ?? element.closest(".skuup-account-facts > div")?.textContent?.trim()
+              ?? element.closest(".skuup-account-avatar")?.className
+              ?? element.parentElement?.className
+              ?? null,
           };
         }),
         accountScroll: [".skuup-premium-dashboard-content", ".skuup-account-layout", ".skuup-account-stat-list"]
