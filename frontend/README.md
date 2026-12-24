@@ -674,6 +674,10 @@ Voir `docs/06-frontend-design-system.md` pour la spécification complète.
 Les pages `/connexion` et `/inscription` partagent le composant
 `src/components/auth/FormulaireAuth.tsx` et s'appuient sur
 `src/lib/auth.ts`.
+Sur `/inscription`, le champ facultatif de parrainage précède le formulaire
+avec un espacement de 20 px avant le champ Pseudo, aligné sur l’intervalle entre
+les autres groupes de champs. La page `/connexion` ne reçoit pas cet espacement
+supplémentaire.
 Leurs styles restent isolés dans `src/app/auth/auth-pages.css`. Les deux pages
 réutilisent le fond brique existant de la vitrine avec un voile sombre qui
 préserve le contraste des formulaires.
