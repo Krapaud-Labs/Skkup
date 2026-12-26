@@ -88,8 +88,11 @@ route interceptée Next.js; Précédent/Suivant ferme ou rouvre sa modale. La FA
 et les autres modales publiques utilisent uniquement leurs routes interceptées
 explicites; le slot `@modal/default.tsx` couvre les chemins non-interceptés sans
 catch-all susceptible de capturer des routes API ou des métadonnées.
-conserve son canonical, OpenGraph et ses données structurées sur l’accès direct;
-la récupération de mot de passe reste `noindex` et conserve sa réponse neutre
+Depuis la modale Confidentialité, « Lire le règlement du jeu » utilise une
+navigation de document vers `/reglement`. Cette page complète ferme ainsi la
+modale même si aucune route interceptée n’existe pour le règlement.
+La FAQ conserve son canonical, OpenGraph et ses données structurées sur l’accès
+direct; la récupération de mot de passe reste `noindex` et conserve sa réponse neutre
 quel que soit le compte.
 Le dialogue bloque le défilement de fond, garde le focus au clavier et se ferme
 avec Échap, le bouton fermer ou un clic sur le fond.
