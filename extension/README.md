@@ -71,6 +71,15 @@ npm run typecheck
 npm test
 ```
 
+## Sécurité des dépendances de développement
+
+Le lockfile de l’extension conserve les versions validées de Vite, Vitest,
+TypeScript ESLint et de leurs dépendances transitives. Après une mise à jour,
+recréer l’environnement avec `npm ci`, vérifier les avis avec `npm audit`,
+puis relancer lint, typecheck, tests et build avant toute livraison. Les mises
+à jour automatiques restent limitées aux versions compatibles; n’utiliser
+`npm audit fix --force` qu’après une revue et des tests de migration explicites.
+
 ## Langue de la popup
 
 La popup choisit automatiquement la première langue prise en charge dans
