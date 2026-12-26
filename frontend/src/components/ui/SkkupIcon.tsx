@@ -88,6 +88,7 @@ export type SkkupIllustrationName =
 export type SkkupVisualName = SkkupIconName | SkkupIllustrationName;
 
 const compactBellSource = "/assets/dashboard/icons/rendered/notification-bell.png#v=a808f501";
+const compactCardStackSource = "/assets/dashboard/icons/card-stack-128.webp#v=8eb7e741";
 
 const iconSources: Record<SkkupIconName, string> = {
   analytics: "/assets/dashboard/icons/activity.png#v=3de7aa17",
@@ -110,7 +111,7 @@ const iconSources: Record<SkkupIconName, string> = {
   chevronDown: "/assets/dashboard/icons/rendered/chevron-down.png#v=5232f67f",
   timer: "/assets/dashboard/icons/clock.png#v=3d445f80",
   bell: compactBellSource,
-  scratchCard: "/assets/dashboard/icons/card-stack.png#v=5f7c0916",
+  scratchCard: compactCardStackSource,
   ticket: "/assets/dashboard/icons/raffle-ticket.png#v=5d2f9ea9",
   close: "/assets/dashboard/icons/close.png#v=2e212c96",
   statusPending: "/assets/dashboard/icons/clock.png#v=3d445f80",
@@ -141,7 +142,7 @@ const iconSources: Record<SkkupIconName, string> = {
   userNew: "/assets/dashboard/icons/user-new.png#v=35f2045c",
   activity: "/assets/dashboard/icons/activity.png#v=3de7aa17",
   ban: "/assets/dashboard/icons/ban.png#v=2818baea",
-  cardStack: "/assets/dashboard/icons/card-stack.png#v=5f7c0916",
+  cardStack: compactCardStackSource,
   checkStatus: "/assets/dashboard/icons/check-status.png#v=68a29392",
   checkIcon: "/assets/dashboard/icons/check.png#v=1b812eed",
   chevronLeft: "/assets/dashboard/icons/chevron-left.png#v=16a89312",
@@ -195,7 +196,7 @@ export function SkkupIcon({
   unoptimized?: boolean;
 } & Omit<HTMLAttributes<HTMLSpanElement>, "width" | "height">) {
   const source = srcOverride ?? visualSources[name].replace("#v=", "?v=");
-  const skipOptimization = unoptimized ?? (name === "bell" || name === "notificationBell" || name === "chevronDown" || name === "points" || name === "calendar");
+  const skipOptimization = unoptimized ?? (name === "bell" || name === "notificationBell" || name === "chevronDown" || name === "points" || name === "calendar" || name === "scratchCard" || name === "cardStack");
 
   if (name === "gift") {
     return (

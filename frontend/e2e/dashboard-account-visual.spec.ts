@@ -279,6 +279,10 @@ for (const viewport of [
     expect(measurements.document.height).toBeLessThanOrEqual(measurements.document.clientHeight);
     expect(measurements.accountImages.length).toBeGreaterThan(0);
     expect(measurements.accountImages.every((image) => image.complete && image.naturalWidth > 0), JSON.stringify(measurements.accountImages)).toBe(true);
+    expect(
+      measurements.accountImages.filter((image) => image.source.includes("/assets/dashboard/icons/card-stack-128.webp")),
+      JSON.stringify(measurements.accountImages),
+    ).toHaveLength(1);
     expect(measurements.priorityAccountImages.map((image) => image.name).sort()).toEqual([
       "account-activity.png", "account-calendar.png", "account-edit.png", "account-envelope.png", "account-user-avatar.png",
     ]);
@@ -290,6 +294,9 @@ for (const viewport of [
     const directCompactImageResponses = imageResponses.filter(({ url }) => url.includes("/assets/dashboard/icons/rendered/account-"));
     expect(directCompactImageResponses).toHaveLength(5);
     expect(directCompactImageResponses.every(({ status }) => status === 200), JSON.stringify(directCompactImageResponses)).toBe(true);
+    const directCardStackImageResponses = imageResponses.filter(({ url }) => url.includes("/assets/dashboard/icons/card-stack-128.webp"));
+    expect(directCardStackImageResponses).toHaveLength(1);
+    expect(directCardStackImageResponses[0]).toMatchObject({ status: 200, contentType: expect.stringContaining("image/webp") });
     const optimizedImageSources = imageResponses
       .filter(({ url }) => url.includes("/_next/image"))
       .map(({ url }) => decodeURIComponent(new URL(url).searchParams.get("url") ?? ""));
