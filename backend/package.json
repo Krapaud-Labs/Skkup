@@ -91,8 +91,11 @@
     "proxy-addr": "2.0.8",
     "qs": "6.16.1",
     "ws": "8.23.2",
-    "mysql2": "3.24.4",
-    "js-yaml": "4.3.2"
+    "mysql2": "3.25.0",
+    "js-yaml": "4.3.2",
+    "@nestjs/cli": {
+      "glob": "13.0.7"
+    }
   },
   "jest": {
     "moduleFileExtensions": [
