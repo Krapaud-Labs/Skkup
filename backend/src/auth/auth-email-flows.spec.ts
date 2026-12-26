@@ -411,7 +411,7 @@ describe('AuthService e-mail token flows', () => {
     >;
     expect(sentMessages[0][0]).toMatchObject({
       to: 'alice@example.com',
-      subject: 'Bienvenue sur SKKUP – Ton aventure commence ici !',
+      subject: 'Bienvenue sur SKKUP : ton aventure commence ici !',
     });
     expect(tx.emailVerificationToken.updateMany).toHaveBeenCalledTimes(2);
     expect(tx.user.update).toHaveBeenCalledTimes(1);

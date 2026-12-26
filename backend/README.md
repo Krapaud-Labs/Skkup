@@ -142,7 +142,9 @@ d'ADR-022.
 Après consommation réussie d’un jeton de vérification, le backend envoie une
 seule fois un e-mail de bienvenue HTML et texte avec le pseudo du compte. Le
 message reprend le contenu et l’ordre du PDF de bienvenue, le logo public
-Skkup et le lien officiel Chrome Web Store. L’envoi intervient après la
+Skkup utilisé par l’en-tête du site et le lien officiel Chrome Web Store. Son
+objet n’emploie pas de tiret et n’est pas répété dans le corps du message.
+L’envoi intervient après la
 transaction qui marque l’adresse vérifiée; un jeton expiré, invalide ou déjà
 consommé ne déclenche aucun message. Un échec du transport est journalisé sans
 donnée personnelle et ne remet pas en cause la validation. Si le transport est

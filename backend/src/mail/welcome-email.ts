@@ -25,9 +25,7 @@ export function creerEmailBienvenue(
 ): TransactionalMailMessage {
   const pseudoSecurise = pseudo.trim() || 'membre';
   const pseudoHtml = echapperHtml(pseudoSecurise);
-  const text = `Bienvenue sur SKKUP – Ton aventure commence ici !
-
-Bonjour ${pseudoSecurise},
+  const text = `Bonjour ${pseudoSecurise},
 Ton inscription est confirmée !
 
 Toute l’équipe SKKUP est ravie de t’accueillir au sein de sa communauté et de partager avec toi une nouvelle façon de profiter du streaming.
@@ -58,7 +56,6 @@ Regarder, c’est déjà gagné.
 <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;background:#ffffff;">
 <tr><td align="left" style="padding:18px 32px 8px;"><a href="https://skkup.fr"><img src="${LOGO_URL}" width="123" height="45" alt="Logo SKKUP" style="display:block;width:123px;max-width:100%;height:auto;border:0;"></a></td></tr>
 <tr><td style="padding:12px 32px 28px;font-size:14px;line-height:1.65;">
-<h1 style="margin:0 0 69px;text-align:left;color:#292333;font-size:20px;line-height:1.25;">Bienvenue sur SKKUP – Ton aventure commence ici !</h1>
 <p style="margin:0 0 8px;">Bonjour ${pseudoHtml},</p><h2 style="margin:0 0 12px;color:#6428a8;font-size:20px;">Ton inscription est confirmée !</h2>
 <p style="margin:0 0 20px;">Toute l’équipe SKKUP est ravie de t’accueillir au sein de sa communauté et de partager avec toi une nouvelle façon de profiter du streaming.</p>
 <p style="margin:0 0 8px;color:#6428a8;"><strong>Ton temps de visionnage est désormais récompensé.</strong></p><p style="margin:0 0 12px;">Pour commencer à cumuler tes premiers points, quelques étapes suffisent :</p>
@@ -73,7 +70,7 @@ Regarder, c’est déjà gagné.
 </td></tr><tr><td align="center" style="padding:14px 24px;color:#6d6675;font-size:13px;text-align:center;">100 % gratuit &bull; Sans achat &bull; Simple et transparent</td></tr></table></td></tr></table></body></html>`;
   return {
     to,
-    subject: 'Bienvenue sur SKKUP – Ton aventure commence ici !',
+    subject: 'Bienvenue sur SKKUP : ton aventure commence ici !',
     text,
     html,
   };

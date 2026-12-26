@@ -496,3 +496,8 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - QA ciblée: ESLint, TypeScript, deux suites Jest/13 tests et `git diff --check` PASS. Le transport absent est journalisé sans donnée personnelle et couvert par test. Les tests injectent un transport simulé; aucun e-mail réel n’est envoyé.
 - Limite: l’image est servie par URL publique et peut être bloquée par le client mail. Hostinger n’atteste que l’acceptation, sans preuve de remise; aucun mécanisme durable de reprise n’est inclus.
 - Statut: `complete`; PR #722 fusionnée vers `dev` après réussite de tous les jobs requis de la CI #52004039699 et synchronisation locale vérifiée.
+
+#### Addendum — objet et corps du courriel de bienvenue / 2026-12-26
+
+- À la demande du client, l’objet utilise une ponctuation sans tiret et le titre n’est pas répété au début du corps HTML ou texte. Le logo reste le même fichier public que celui des en-têtes vitrine et navigation.
+- ESLint ciblé, Prettier, TypeScript, 13 tests Jest, rendu Playwright desktop/mobile et relecture indépendante: PASS. Aucune CI distante n’est encore revendiquée; attendre la PR vers `dev`.

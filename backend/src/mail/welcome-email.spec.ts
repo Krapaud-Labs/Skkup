@@ -1,21 +1,26 @@
 import { creerEmailBienvenue } from './welcome-email';
 
 describe('e-mail de bienvenue', () => {
-  it('rend le pseudo échappé et le même contenu fonctionnel en texte et HTML', () => {
+  it('garde le même logo que le site et ne répète pas l’objet dans le corps', () => {
     const message = creerEmailBienvenue('alice@example.com', '<Alice & Bob>');
 
-    expect(message.text).toContain('Bonjour <Alice & Bob>,');
-    expect(message.text).toContain(
-      'Bienvenue sur SKKUP – Ton aventure commence ici !',
+    expect(message.subject).toBe(
+      'Bienvenue sur SKKUP : ton aventure commence ici !',
     );
+    expect(message.subject).not.toContain('—');
+    expect(message.text).toContain('Bonjour <Alice & Bob>,');
+    expect(message.text).not.toContain('Bienvenue sur SKKUP');
+    expect(message.text).not.toContain('—');
     expect(message.html).toContain('Bonjour &lt;Alice &amp; Bob&gt;,');
+    expect(message.html).not.toContain('Bienvenue sur SKKUP');
+    expect(message.html).not.toContain('—');
+    expect(message.html).toContain(
+      'https://skkup.fr/assets/brand/logos/skkup-wordmark-transparent.png',
+    );
     expect(message.html).toContain('<meta charset="UTF-8">');
     expect(message.html).toContain('alt="Logo SKKUP"');
     expect(message.html).toContain('align="left"');
-    expect(message.html).toContain('text-align:left;color:#292333');
     expect(message.html).toContain('width="123" height="45"');
-    expect(message.html).toContain('font-size:20px;line-height:1.25;');
-    expect(message.html).toContain('margin:0 0 69px');
     expect(message.html).toContain('font-size:14px;line-height:1.65;');
     expect(message.html).toContain('valign="top" width="24"');
     expect(message.html).toContain(
