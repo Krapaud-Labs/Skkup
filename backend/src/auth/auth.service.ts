@@ -25,6 +25,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { DUREE_SESSION_SECONDES, jourConnexion } from './cookie-session';
 import { TRANSACTIONAL_MAIL } from '../mail/transactional-mail.port';
 import type { TransactionalMailPort } from '../mail/transactional-mail.port';
+import { creerEmailBienvenue } from '../mail/welcome-email';
 import { PointsTransactionType } from '../../generated/prisma/enums';
 
 const NOMBRE_TOURS_HASH = 12;
@@ -561,13 +562,26 @@ export class AuthService {
         data: { consumedAt: maintenant },
       });
       if (prise.count !== 1) return false;
-      await tx.user.update({
+      const utilisateur = await tx.user.update({
         where: { id: candidat.userId },
         data: { emailVerifiedAt: maintenant },
+        select: { email: true, pseudo: true },
       });
-      return true;
+      return utilisateur;
     });
     if (!consume) throw new BadRequestException('Lien invalide ou expiré.');
+    if (this.mail) {
+      try {
+        await this.mail.send(
+          creerEmailBienvenue(consume.email, consume.pseudo),
+        );
+        this.logger.log('transactional_mail welcome accepted');
+      } catch {
+        this.logger.warn('transactional_mail welcome failed');
+      }
+    } else {
+      this.logger.warn('transactional_mail welcome transport_unavailable');
+    }
   }
 
   async renvoyerVerificationEmail(userId: string): Promise<boolean> {
