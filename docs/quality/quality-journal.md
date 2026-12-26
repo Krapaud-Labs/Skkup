@@ -453,6 +453,7 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - Les tests `FaqContent.test.tsx` et `ReglementPublicContent.test.tsx` couvrent respectivement la fusion CMS partielle et le texte fallback aligné sur Twitch/Kick; les assertions FR/EN excluent désormais YouTube Gaming comme source de points.
 - Le règlement FR principal indique génériquement que les plateformes non prises en charge ne génèrent pas de points; les plateformes éligibles citées restent Twitch et Kick. Un test direct du fallback vérifie l’absence d’une mention YouTube associée aux points.
 - Vérifications finales: tests FAQ et règlement ciblés 12/12 PASS; suite frontend complète 687 PASS, 14 skipped, 0 échec (107 fichiers); suite extension 99/99 PASS; `git diff --check` PASS.
+
 ### QJ-031 — Baseline de conservation par finalité et garde-fou de purge / 2026-12-23
 
 - La politique FR/EN et la matrice ACT-03 distinguent les durées choisies par Skkup des obligations applicables aux catégories précises. Les dix ans sont limités aux documents comptables et justificatifs visés; les logs utilisent le repère CNIL de six à douze mois.
@@ -487,3 +488,11 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - Le test exige maintenant la source `/assets/icons/ui/points-128.webp` et accepte PNG ou WebP pour les autres icônes de cette vitrine, sans élargir le contrôle à des sources non image. Le README frontend décrit cette règle de test.
 - Vérification locale du test ciblé 1/1, ESLint ciblé, typecheck frontend et `git diff --check`: PASS. La CI #1846 de la PR #710 est verte (10/10); elle ne contient pas encore ce changement de test. La CI de la branche icônes devra vérifier ce correctif avant intégration.
 - Statut: `in-progress`, en attente de revue indépendante et de la CI complète de la PR #713.
+
+### QJ-035 — e-mail de bienvenue après confirmation d’adresse / 2026-12-26
+
+- À la confirmation d’adresse, le backend envoie le contenu HTML et texte du PDF de bienvenue après la consommation atomique du jeton. Un rejeu n’expédie pas un second message; un échec du transport ne révoque pas la validation.
+- Le rendu utilise le logo Skkup et le lien Chrome Web Store existants. La revue Frontend compare le PDF et les rendus Playwright 640 px et 390 px: alignements et tailles desktop conformes après normalisation, mobile lisible sans débordement. Le mail ne contient que Twitch ou Kick, conformément au contenu fourni.
+- QA ciblée: ESLint, TypeScript, deux suites Jest/13 tests et `git diff --check` PASS. Le transport absent est journalisé sans donnée personnelle et couvert par test. Les tests injectent un transport simulé; aucun e-mail réel n’est envoyé.
+- Limite: l’image est servie par URL publique et peut être bloquée par le client mail. Hostinger n’atteste que l’acceptation, sans preuve de remise; aucun mécanisme durable de reprise n’est inclus.
+- Statut: `in-progress`, jusqu’à revue Auditeur, PR, CI verte et fusion vers `dev`.

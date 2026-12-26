@@ -366,4 +366,170 @@ describe('AuthService e-mail token flows', () => {
       service.confirmerReinitialisationMotDePasse(token, 'ValidPassword123!'),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
+
+  it('envoie le bienvenue seulement après la consommation réussie du jeton', async () => {
+    const tx = {
+      emailVerificationToken: {
+        updateMany: jest
+          .fn()
+          .mockResolvedValueOnce({ count: 1 })
+          .mockResolvedValueOnce({ count: 0 }),
+      },
+      user: {
+        update: jest.fn().mockResolvedValue({
+          email: 'alice@example.com',
+          pseudo: 'Alice',
+        }),
+      },
+    };
+    const prisma = {
+      emailVerificationToken: {
+        findUnique: jest.fn().mockResolvedValue({ userId: 'user-1' }),
+      },
+      $transaction: jest.fn(
+        (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+      ),
+    };
+    const mail = { send: jest.fn().mockResolvedValue(undefined) };
+    const service = new AuthService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      undefined,
+      mail,
+    );
+
+    await expect(
+      service.confirmerAdresseEmail('valid-token'),
+    ).resolves.toBeUndefined();
+    await expect(
+      service.confirmerAdresseEmail('valid-token'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(mail.send).toHaveBeenCalledTimes(1);
+    const sentMessages = mail.send.mock.calls as unknown as Array<
+      [TransactionalMailMessage]
+    >;
+    expect(sentMessages[0][0]).toMatchObject({
+      to: 'alice@example.com',
+      subject: 'Bienvenue sur SKKUP – Ton aventure commence ici !',
+    });
+    expect(tx.emailVerificationToken.updateMany).toHaveBeenCalledTimes(2);
+    expect(tx.user.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('ne produit aucun bienvenue si le jeton n’a pas été consommé', async () => {
+    const tx = {
+      emailVerificationToken: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      user: { update: jest.fn() },
+    };
+    const prisma = {
+      emailVerificationToken: {
+        findUnique: jest.fn().mockResolvedValue({ userId: 'user-1' }),
+      },
+      $transaction: jest.fn(
+        (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+      ),
+    };
+    const mail = { send: jest.fn() };
+    const service = new AuthService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      undefined,
+      mail,
+    );
+
+    await expect(
+      service.confirmerAdresseEmail('used-token'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(mail.send).not.toHaveBeenCalled();
+    expect(tx.user.update).not.toHaveBeenCalled();
+  });
+
+  it('conserve la validation si le transport du bienvenue échoue', async () => {
+    const tx = {
+      emailVerificationToken: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user: {
+        update: jest.fn().mockResolvedValue({
+          email: 'alice@example.com',
+          pseudo: 'Alice',
+        }),
+      },
+    };
+    const prisma = {
+      emailVerificationToken: {
+        findUnique: jest.fn().mockResolvedValue({ userId: 'user-1' }),
+      },
+      $transaction: jest.fn(
+        (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+      ),
+    };
+    const mail = {
+      send: jest.fn().mockRejectedValue(new Error('private provider response')),
+    };
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const service = new AuthService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      undefined,
+      mail,
+    );
+
+    await expect(
+      service.confirmerAdresseEmail('valid-token'),
+    ).resolves.toBeUndefined();
+    expect(tx.emailVerificationToken.updateMany).toHaveBeenCalledTimes(1);
+    expect(tx.user.update).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith('transactional_mail welcome failed');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(
+      'private provider response',
+    );
+    warn.mockRestore();
+  });
+
+  it('valide le compte sans transport et journalise uniquement un message générique', async () => {
+    const tx = {
+      emailVerificationToken: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user: {
+        update: jest.fn().mockResolvedValue({
+          email: 'alice@example.com',
+          pseudo: 'Alice',
+        }),
+      },
+    };
+    const prisma = {
+      emailVerificationToken: {
+        findUnique: jest.fn().mockResolvedValue({ userId: 'user-1' }),
+      },
+      $transaction: jest.fn(
+        (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+      ),
+    };
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const service = new AuthService(prisma as never, {} as never, {} as never);
+
+    await expect(
+      service.confirmerAdresseEmail('valid-token'),
+    ).resolves.toBeUndefined();
+    expect(tx.emailVerificationToken.updateMany).toHaveBeenCalledTimes(1);
+    expect(tx.user.update).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      'transactional_mail welcome transport_unavailable',
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('alice@example.com');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('Alice');
+    warn.mockRestore();
+  });
 });

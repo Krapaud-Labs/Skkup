@@ -139,6 +139,18 @@ e-mail. Les deux envois sont best-effort et synchrones, sans reprise après
 échec. Cette règle remplace explicitement l'absence de récompense historique
 d'ADR-022.
 
+Après consommation réussie d’un jeton de vérification, le backend envoie une
+seule fois un e-mail de bienvenue HTML et texte avec le pseudo du compte. Le
+message reprend le contenu et l’ordre du PDF de bienvenue, le logo public
+Skkup et le lien officiel Chrome Web Store. L’envoi intervient après la
+transaction qui marque l’adresse vérifiée; un jeton expiré, invalide ou déjà
+consommé ne déclenche aucun message. Un échec du transport est journalisé sans
+donnée personnelle et ne remet pas en cause la validation. Si le transport est
+absent, le backend journalise `transactional_mail welcome transport_unavailable`,
+sans donnée personnelle, et conserve également la validation. L’envoi reste
+best-effort et sans reprise durable: l’acceptation Hostinger ne garantit pas
+la remise finale, et une panne peut laisser le membre sans ce message.
+
 Les sponsors peuvent aussi servir de partenaires pour la vitrine. Le champ
 `Sponsor.publie`, distinct de `actif`, est faux par défaut; `POST
 /admin/sponsors` crée donc un brouillon par défaut. `PATCH
