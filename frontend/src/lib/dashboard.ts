@@ -16,6 +16,7 @@ export interface Profil {
   streakActuel: number;
   streakMax: number;
   derniereVisiteAt: string | null;
+  timeZone?: string | null;
   createdAt: string;
   pendingEmail?: string | null;
   role?: "VIEWER" | "ADMIN";
@@ -260,9 +261,24 @@ export function enregistrerVisiteQuotidienne(): Promise<{
   streakMax: number;
   soldePoints: number;
   pointsCredites: number;
-  carteDebloquee: CarteAGratter | null;
+  cartesDebloquees: Array<Pick<CarteAGratter, "id" | "streakPalier">>;
 }> {
-  return fetchAuthentifie("/me/daily-checkin", { method: "POST" });
+  let timeZone = "Europe/Paris";
+  try {
+    const zoneDetectee = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zoneDetectee) {
+      new Intl.DateTimeFormat("en-US", { timeZone: zoneDetectee });
+      timeZone = zoneDetectee;
+    }
+  } catch {
+    // Europe/Paris est le repli déterministe si aucune zone IANA valide n'est disponible.
+  }
+
+  return fetchAuthentifie("/me/daily-checkin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ timeZone }),
+  });
 }
 
 export function recupererAnnoncesViewer(

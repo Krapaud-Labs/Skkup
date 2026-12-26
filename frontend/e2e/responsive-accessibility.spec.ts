@@ -35,6 +35,7 @@ async function installerSessionDeTest(page: import('@playwright/test').Page, rol
       soldePoints: 420,
       streakActuel: 7,
       streakMax: 14,
+      timeZone: 'Europe/Paris',
       derniereVisiteAt: '2020-01-01T09:00:00.000Z',
     };
     let body: unknown = [];
@@ -94,7 +95,13 @@ async function installerSessionDeTest(page: import('@playwright/test').Page, rol
     else if (apiPathname.startsWith('/admin/raffles/')) body = [];
     else if (apiPathname === '/admin/fraud/flags' || apiPathname === '/admin/sponsors' || apiPathname === '/admin/announcements') body = [];
     else if (apiPathname === '/me/scratch-cards') body = [];
-    else if (apiPathname === '/me/daily-checkin') body = { pointsCredites: 25, soldePoints: 445, streakActuel: 8, streakMax: 14, carteDebloquee: null };
+    else if (apiPathname === '/me/daily-checkin') body = {
+      pointsCredites: 0,
+      soldePoints: 420,
+      streakActuel: 8,
+      streakMax: 14,
+      cartesDebloquees: [{ id: 'scratch-e2e', streakPalier: 8 }],
+    };
     else if (apiPathname === '/announcements/active') body = includeAnnouncements ? [{ id: 'announcement-e2e', titre: 'Maintenance', texte: 'Une maintenance est prévue.', debutAt: null, finAt: null }] : [];
     else {
       await route.continue();
@@ -620,6 +627,6 @@ test('/dashboard validates the daily visit automatically on connection', async (
   await installerSessionDeTest(page, 'VIEWER');
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('button', { name: /Valider ma visite/ })).toHaveCount(0);
-  await expect(page.locator('.skuup-viewer-notification-toast')).toContainText('Visite confirmée : +25 points.');
+  await expect(page.locator('.skuup-viewer-notification-toast')).toContainText('Visite confirmée : 1 carte à gratter classique.');
   await expect(page.locator('.skuup-viewer-header-stats')).toHaveCount(0);
 });

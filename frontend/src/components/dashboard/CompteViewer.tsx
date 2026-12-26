@@ -445,8 +445,8 @@ export function CompteViewer() {
               </div>
               <p className="skuup-viewer-referral-description">
                 {anglais
-                  ? "Share this optional code with someone creating a Skkup account. No bonus or points are awarded."
-                  : "Partage ce code facultatif avec une personne qui crée un compte Skkup. Aucun bonus ni point n’est attribué."}
+                  ? "When someone signs up for Skkup using the referral link they received by email, both you and that person receive 15 points."
+                  : "Quand une personne s’inscrit sur Skkup avec le lien de parrainage reçu par e-mail, tu reçois 15 points et elle reçoit aussi 15 points."}
               </p>
               <div className="skuup-viewer-referral-actions">
                 <code className="skuup-viewer-referral-code" aria-live="polite">

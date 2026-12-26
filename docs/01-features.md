@@ -68,36 +68,35 @@ implique une gestion des relations sponsors côté back-office.
 
 ## 2. Points quotidiens (visite du site)
 
-La monnaie virtuelle du site (désignée "points" dans ce document, nom
-marketing final à définir avec le client, ex. "Points SKUP") s'obtient de
-deux façons : la visite quotidienne et le visionnage (section 3).
+Les points sont gagnés par le visionnage (section 3), le grattage des cartes et
+les règles de parrainage. Une visite quotidienne n'ajoute pas directement de
+points : elle attribue une carte à gratter Classic lorsque le garde-fou
+juridique l'autorise. Un jour manqué remet le streak à zéro.
 
-- Une visite quotidienne crédite 5 points en bonus additionnel hors du barème
-  de la référence utilisateur, conservé par décision explicite.
-- Système de série (streak) : un jour manqué remet le streak à zéro.
+Chaque première connexion validée de la journée attribue une carte à gratter
+Classic. Les paliers de série ajoutent leurs cartes à la récompense
+quotidienne :
 
-Le cahier accepté fixe la baseline métier du streak :
+| Palier                                      | Classic supplémentaires | Premium supplémentaires | Total ce jour, carte quotidienne incluse |
+| ------------------------------------------- | ----------------------: | ----------------------: | ---------------------------------------- |
+| Chaque jour                                 |                       0 |                       0 | 1 Classic                                |
+| 3 jours consécutifs                         |                       1 |                       0 | 2 Classic                                |
+| 7 jours consécutifs                         |                       2 |                       0 | 3 Classic                                |
+| 14 jours consécutifs                        |                       2 |                       1 | 3 Classic et 1 Premium                   |
+| Dernier jour du mois (28, 29, 30 ou 31)     |                       2 |                       2 | 3 Classic et 2 Premium                   |
 
-- les paliers sont 1, 3, 7, 14 et 30 jours ;
-- le bonus de chaque palier est attribué une seule fois ;
-- un jour manqué remet le compteur à zéro ;
-- les récompenses déjà obtenues restent acquises.
+Cette règle remplace les anciennes règles de bonus quotidien et de palier 30
+consignées dans ADR-025; la décision actuelle est ADR-027.
 
-Chaque première connexion de la journée attribue un ticket à gratter Classic,
-en plus du crédit fixe de points de visite déjà en vigueur. Les bonus de
-tickets sont attribués au jour de série correspondant :
-
-| Jour consécutif | Tickets Classic supplémentaires | Tickets Premium supplémentaires | Total attribué ce jour, ticket quotidien inclus |
-| --------------- | ------------------------------: | ------------------------------: | ----------------------------------------------- |
-| Chaque jour     |                               0 |                               0 | 1 Classic                                       |
-| 3               |                               1 |                               0 | 2 Classic                                       |
-| 7               |                               2 |                               0 | 3 Classic                                       |
-| 14              |                               2 |                               1 | 3 Classic et 1 Premium                          |
-| 30              |                               2 |                               2 | 3 Classic et 2 Premium                          |
-
-Les jours 14 et 30 désignent le 14e et le 30e jour consécutif de la série.
-Une journée manquée remet la série à zéro; les récompenses déjà acquises
-restent au compte. Aucun bonus après le 30e jour n'est défini par la source.
+Le palier mensuel est accordé uniquement si chaque jour du mois a été validé
+sans interruption. Il remplace le jalon autonome du 30e jour consécutif. Le
+14e jour conserve son palier de série. Une journée manquée remet la série à
+zéro; les cartes déjà obtenues restent au compte. Les tickets à gratter
+Classic/Premium sont distincts des tickets de loterie (`RAFFLE_TICKET`).
+Le fuseau IANA détecté au premier check-in est mémorisé pour le compte et
+réutilisé sur les autres appareils; si le client ne transmet pas de fuseau
+valide, `Europe/Paris` sert de valeur de repli. Les comparaisons portent sur
+les jours de ce calendrier local, y compris les changements d'heure.
 
 Résultats d'une carte Classic :
 
@@ -124,8 +123,9 @@ ticket. Les règles de récompense constituent le barème cible. Le grattage, le
 achats de tickets et la participation aux tirages restent fermés par défaut
 derrière `SKKUP_LEGAL_RAFFLE_APPROVED=true` et ne peuvent être activés qu'après
 validation juridique écrite; l'absence de cette preuve maintient la porte
-fermée. Le bonus quotidien existant de 5 points est conservé comme bonus
-additionnel hors de ce barème.
+fermée. Quand le garde-fou est fermé, le check-in et le streak restent
+enregistrés, mais aucune carte publique ni aucun bonus de points de visite
+n'est attribué.
 
 ## 3. Points de visionnage (watch time)
 

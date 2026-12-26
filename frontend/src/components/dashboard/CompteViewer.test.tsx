@@ -24,13 +24,14 @@ const {
   remplacerRoute: vi.fn(),
   rafraichirRoute: vi.fn(),
 }));
+const langueMock = vi.hoisted(() => ({ value: "fr" }));
 let visibilityStateDescriptor: PropertyDescriptor | undefined;
 let visibilityStateWasOwnProperty = false;
 
 vi.mock("@/lib/auth", () => ({ recupererCodeParrainage, demanderChangementEmail, renvoyerConfirmationChangementEmail, annulerChangementEmail, supprimerCompte }));
 vi.mock("@/lib/dashboard", () => ({ recupererProfil, recupererStatistiquesCompte }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: remplacerRoute, refresh: rafraichirRoute }) }));
-vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: "fr" }) }));
+vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: langueMock.value }) }));
 vi.mock("@/components/ui/CarteGlow", () => ({
   CarteGlow: ({ children, className }: { children: React.ReactNode; className?: string }) => <section className={className}>{children}</section>,
 }));
@@ -61,6 +62,7 @@ const stats = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  langueMock.value = "fr";
   recupererProfil.mockResolvedValue(profil);
   recupererCodeParrainage.mockResolvedValue({ codeParrainage: "ABCDEF123456" });
   recupererStatistiquesCompte.mockResolvedValue(stats);
@@ -266,6 +268,23 @@ test("copie le code de parrainage et confirme l'action par une notification acce
   fireEvent.click(screen.getByRole("button", { name: "Copier le code" }));
   await waitFor(() => expect(writeText).toHaveBeenCalledWith("ABCDEF123456"));
   expect((await screen.findByText("Code de parrainage copié.")).getAttribute("role")).toBe("status");
+});
+
+test("explique les 15 points de parrainage pour le parrain et le filleul en français", async () => {
+  render(<CompteViewer />);
+
+  expect(await screen.findByText(
+    "Quand une personne s’inscrit sur Skkup avec le lien de parrainage reçu par e-mail, tu reçois 15 points et elle reçoit aussi 15 points.",
+  )).toBeTruthy();
+});
+
+test("explains the 15 point referral reward for both people in English", async () => {
+  langueMock.value = "en";
+  render(<CompteViewer />);
+
+  expect(await screen.findByText(
+    "When someone signs up for Skkup using the referral link they received by email, both you and that person receive 15 points.",
+  )).toBeTruthy();
 });
 
 test("garde la carte de statistiques et propose une reprise en cas d'échec", async () => {

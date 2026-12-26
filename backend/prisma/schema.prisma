@@ -115,6 +115,7 @@ model User {
   streakActuel          Int       @default(0)
   streakMax             Int       @default(0)
   derniereVisiteAt      DateTime?
+  timeZone              String?
   retentionNoticeSentAt DateTime?
   soldePoints           Int       @default(0)
   createdAt             DateTime  @default(now())

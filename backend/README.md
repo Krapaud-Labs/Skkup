@@ -416,7 +416,9 @@ intervalle et la vérification qu'un seul crédit est inscrit. Il ne prouve pas
 à lui seul tous les critères US-004.
 Le scénario `daily-checkin` relit aussi `GET /me/points/history` après les
 check-ins et compare les identifiants et montants exposés par HTTP au ledger
-PostgreSQL synthétique.
+PostgreSQL synthétique. Le check-in ne crédite plus de points : son montant
+`pointsCredites` vaut `0` et la récompense est une carte à gratter classique
+quand le gate juridique est ouvert.
 Le scénario `raffle-admin-draw` inclut un scénario déterministe et test-only
 qui retarde l'insertion d'un ticket dans la base jetable afin d'exercer la
 course entre inscription et clôture du tirage. L'inscription verrouille la
@@ -679,7 +681,8 @@ Les changements de lots et de statut utilisateur sont enregistrés dans
 
 ## Profil Viewer et changement d’adresse e-mail
 
-`GET /me` expose le profil du compte connecté et son éventuelle `pendingEmail`.
+`GET /me` expose le profil du compte connecté, son éventuelle `pendingEmail`
+et `timeZone` (fuseau IANA mémorisé au premier check-in, `null` avant).
 Cette adresse reste en attente jusqu’à la confirmation du lien envoyé; le
 champ ne peut concerner que l’utilisateur authentifié. `GET /me/account-summary`
 retourne les statistiques cumulées de durée validée, sessions validées
@@ -751,10 +754,31 @@ résumé; aucune ligne de ledger à zéro n'est créée et `soldePoints` ne chan
 Le gate fail-closed `SKKUP_LEGAL_RAFFLE_APPROVED` reste fermé si la variable
 est absente ou différente de `true`. Il masque les cartes et tirages non
 terminés, désactive les opérations de grattage, d'achat/inscription de ticket
-et empêche le worker de tirer. Les check-ins et leur bonus de +5 points
-continuent sans attribuer de cartes. N'activer le gate qu'après validation
-juridique écrite. Le gate est réglé à `true` uniquement dans les suites de tests
-qui exercent les règles métier.
+et empêche le worker de tirer. Les check-ins continuent de mettre à jour le
+streak, mais ne créditent ni points ni cartes lorsque le gate est fermé. Quand
+il est ouvert, chaque check-in donne une carte à gratter classique. Les jours
+3 et 7 ajoutent respectivement une et deux cartes classiques; le jour 14 ajoute
+deux classiques et une premium. Le bonus mensuel remplace l'ancien palier
+autonome du 30e jour : au dernier jour civil du mois, il donne deux cartes
+classiques et deux premium supplémentaires si le streak couvre sans interruption
+tous les jours de ce mois. Le total du dernier jour est donc trois classiques
+et deux premium, carte quotidienne incluse. Cela couvre les fins de mois de 28,
+29, 30 ou 31 jours. Au premier check-in, le backend mémorise le fuseau IANA
+envoyé par le navigateur du compte. Les check-ins suivants utilisent ce fuseau
+mémorisé même si un autre appareil transmet une zone différente. Si la valeur
+est absente ou invalide, le compte reçoit `Europe/Paris`. La comparaison du
+jour précédent et la fin du mois utilisent les dates civiles de cette zone,
+sans supposer que deux minuits sont séparés de 24 heures; les changements
+d'heure sont donc pris en compte.
+
+Les cartes de streak premium sont enregistrées comme cartes à gratter premium,
+sans gain `TICKET` préassigné. Leur résultat est déterminé par les probabilités
+du tableau premium au grattage. Elles ne créent pas de `RaffleTicket` lors de
+l'attribution; un ticket de concours n'existe que si le résultat du grattage
+l'accorde. Les `ScratchCard` et `RaffleTicket` restent des modèles et des
+récompenses distincts. N'activer le gate qu'après validation juridique écrite.
+Le gate est réglé à `true` uniquement dans les suites de tests qui exercent les
+règles métier.
 
 `POST /me/scratch-cards/:id/prepare` réserve de façon idempotente le résultat
 aléatoire d'une carte sans créditer les points ni créer de ticket. Le résultat

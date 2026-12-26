@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   Param,
@@ -14,6 +15,7 @@ import { PostAuthThrottlerGuard } from '../common/throttler.guards';
 import { MeService } from './me.service';
 import { HistoriquePointsDto } from './dto/historique-points.dto';
 import { MesTicketsTirageDto } from './dto/mes-tickets-tirage.dto';
+import { DailyCheckinDto } from './dto/daily-checkin.dto';
 
 interface RequeteAuthentifiee extends Request {
   user: { userId: string; email: string };
@@ -89,7 +91,10 @@ export class MeController {
 
   @Post('daily-checkin')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  checkinQuotidien(@Req() req: RequeteAuthentifiee) {
-    return this.meService.checkinQuotidien(req.user.userId);
+  checkinQuotidien(
+    @Req() req: RequeteAuthentifiee,
+    @Body() body?: DailyCheckinDto,
+  ) {
+    return this.meService.checkinQuotidien(req.user.userId, body?.timeZone);
   }
 }

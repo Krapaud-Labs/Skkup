@@ -352,7 +352,9 @@ La page `/dashboard/compte` affiche le code de parrainage personnel du compte
 connecté via `GET /auth/referral-code` et permet de le copier. À l’inscription,
 un nouveau membre peut saisir facultativement le code d’un parrain; l’interface
 limite la saisie aux 12 caractères hexadécimaux du code et l’envoie en
-majuscules. Le parrainage n’accorde aucun point ni bonus. Le code est récupéré
+majuscules. Le lien de parrainage reçu par e-mail crédite 15 points au parrain
+et 15 points à la personne qui s’inscrit avec ce lien. Ces récompenses sont des
+points, pas des tickets. Le code est récupéré
 depuis l’API à l’ouverture de Mon compte et n’est pas stocké localement. Les
 retours d’échec de chargement ou de copie apparaissent dans une notification
 temporaire. Ces fonctions nécessitent une session authentifiée pour afficher
@@ -777,7 +779,9 @@ confirmation avant d'appeler l'API.
 Le formulaire d'inscription accepte un code de parrainage facultatif. Le compte
 parrain reçoit un code unique consultable dans Mon compte; lorsqu'un filleul
 s'inscrit avec ce code, le système attribue le parrainage et envoie un courriel
-distinct au filleul et au parrain. Aucun point ni bonus n'est accordé. Les
+distinct au filleul et au parrain. Le parrain et le filleul reçoivent chacun
+15 points, conformément au lien de parrainage reçu par e-mail. Ces récompenses
+sont des points, pas des tickets. Les
 notifications sont envoyées au mieux, sans file de reprise ni nouvelle
 tentative automatique.
 
@@ -1103,11 +1107,23 @@ la barre haute. Le padding supérieur du contenu reste nul; les règles
 d'espacement Admin ne changent pas. La réduction de marge sous la barre haute
 s'applique aussi à la page d'accueil `/dashboard`.
 À la connexion quotidienne, le dashboard enregistre automatiquement la visite
-La session web est réévaluée côté serveur au changement de journée : un ancien
-cookie est refusé et l'utilisateur est redirigé vers `/connexion` avant de
-pouvoir obtenir le bonus du jour. La session de l'extension est indépendante.
-via `POST /me/daily-checkin`; aucun bouton de validation manuelle n'est exposé.
-Le backend reste idempotent et refuse un second crédit le même jour. Le
+via `POST /me/daily-checkin` en transmettant `timeZone`, le fuseau IANA local
+détecté par le navigateur au premier check-in; aucun bouton de validation
+manuelle n'est exposé. Le backend fixe ce fuseau pour le compte afin que les
+connexions depuis d'autres appareils ne déplacent pas le jour de check-in.
+Si le navigateur ne fournit pas de fuseau IANA valide, le frontend transmet
+`Europe/Paris` comme repli déterministe, identique au repli backend des anciens
+clients. Le préflight du dashboard compare la dernière visite et la date
+courante dans ce fuseau de compte; avant sa première initialisation, il utilise
+le fuseau navigateur. Après la réussite du POST, le dashboard recharge
+explicitement l'inventaire des cartes afin d'inclure celles qui viennent d'être
+attribuées, même si le GET initial s'est terminé plus tôt.
+Le check-in attribue la carte à gratter classique quotidienne et les cartes à
+gratter supplémentaires prévues par la série. La session web est réévaluée
+côté serveur au changement de journée : un ancien cookie est refusé et
+l'utilisateur est redirigé vers `/connexion` avant de pouvoir recevoir ces
+récompenses. La session de l'extension est indépendante. Le backend reste
+idempotent et refuse une seconde récompense le même jour. Le
 dashboard expose aussi l'ouverture réelle des cartes à gratter, avec retour de
 gain et mise à jour du solde. Le grattage des cartes gratuites de série est
 actif conformément à la décision produit ADR-023. Les tirages suivent ADR-024,

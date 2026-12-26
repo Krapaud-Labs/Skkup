@@ -57,6 +57,54 @@ const VISUEL_TICKET_KPI = "/assets/dashboard/icons/raffle-ticket.png?v=5d2f9ea9"
 type ErreursSections = { historique?: string; tickets?: string; cartes?: string };
 type ActiviteRecente = ResumeDashboard["transactionsRecentes"][number];
 
+function resumeCartesDebloquees(
+  cartes: Array<Pick<CarteAGratter, "id" | "streakPalier">>,
+  anglais: boolean,
+): string | null {
+  const classiques = cartes.filter((carte) => carte.streakPalier < 14).length;
+  const premium = cartes.length - classiques;
+  const groupes = [
+    classiques > 0
+      ? anglais
+        ? `${classiques} classic scratch card${classiques === 1 ? "" : "s"}`
+        : `${classiques} carte${classiques === 1 ? "" : "s"} à gratter classique${classiques === 1 ? "" : "s"}`
+      : null,
+    premium > 0
+      ? anglais
+        ? `${premium} premium scratch card${premium === 1 ? "" : "s"}`
+        : `${premium} carte${premium === 1 ? "" : "s"} à gratter premium${premium === 1 ? "" : "s"}`
+      : null,
+  ].filter((groupe): groupe is string => groupe !== null);
+
+  if (groupes.length === 0) return null;
+
+  return groupes.join(anglais ? " and " : " et ");
+}
+
+function dateDansFuseau(date: Date, timeZone: string): string {
+  const morceaux = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const valeur = (type: Intl.DateTimeFormatPartTypes) => morceaux.find((morceau) => morceau.type === type)?.value ?? "";
+  return `${valeur("year")}-${valeur("month")}-${valeur("day")}`;
+}
+
+function fuseauHorairePourProfil(timeZoneCompte: string | null): string {
+  for (const candidat of [timeZoneCompte, Intl.DateTimeFormat().resolvedOptions().timeZone, "Europe/Paris"]) {
+    if (!candidat) continue;
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: candidat });
+      return candidat;
+    } catch {
+      // Essaie ensuite le fuseau navigateur puis le repli produit.
+    }
+  }
+  return "Europe/Paris";
+}
+
 function visuelTicketParPalier(palier: number): string {
   return palier >= 14 ? VISUEL_TICKET_PREMIUM : VISUEL_TICKET_CLASSIQUE;
 }
@@ -173,11 +221,36 @@ export function TableauDeBord() {
     setActionEnCours("checkin");
     try {
       const resultat = await enregistrerVisiteQuotidienne();
+      try {
+        const cartesActualisees = await recupererCartesAGratter();
+        setCartes(cartesActualisees);
+        setErreursSections((actuel) => ({ ...actuel, cartes: undefined }));
+      } catch {
+        const message = langueCourante.current === "en"
+          ? "Your card inventory is temporarily unavailable."
+          : "L’inventaire des cartes est temporairement indisponible.";
+        setErreursSections((actuel) => ({ ...actuel, cartes: message }));
+        publierNotificationDashboard(
+          langueCourante.current === "en" ? "Card inventory" : "Inventaire des cartes",
+          message,
+          "error",
+        );
+      }
       const profilActualise = await recupererProfil();
       setProfil({ ...profilActualise, soldePoints: resultat.soldePoints, streakActuel: resultat.streakActuel, streakMax: resultat.streakMax });
       const resumeActualise = await recupererResumeDashboard();
       setActivitesRecentes(resumeActualise.transactionsRecentes);
-      publierNotificationDashboard(langueCourante.current === "en" ? "Visit confirmed" : "Visite confirmée", langueCourante.current === "en" ? `Daily visit confirmed: +${resultat.pointsCredites} points.` : `Visite confirmée : +${resultat.pointsCredites} points.`);
+      const resumeCartes = resumeCartesDebloquees(resultat.cartesDebloquees, langueCourante.current === "en");
+      publierNotificationDashboard(
+        langueCourante.current === "en" ? "Visit confirmed" : "Visite confirmée",
+        resumeCartes === null
+          ? langueCourante.current === "en"
+            ? "Daily visit confirmed. Your check-in is recorded, but scratch cards are temporarily suspended."
+            : "Visite confirmée. Ton check-in est enregistré, mais les cartes à gratter sont temporairement suspendues."
+          : langueCourante.current === "en"
+            ? `Daily visit confirmed: ${resumeCartes}.`
+            : `Visite confirmée : ${resumeCartes}.`,
+      );
     } catch (exception) {
       publierNotificationDashboard(langueCourante.current === "en" ? "Daily visit" : "Visite quotidienne", exception instanceof ErreurApi && exception.statut === 409 ? langueCourante.current === "en" ? "Today's visit is already confirmed." : "La visite du jour est déjà confirmée." : langueCourante.current === "en" ? "The daily visit is temporarily unavailable." : "La visite quotidienne est temporairement indisponible.", exception instanceof ErreurApi && exception.statut === 409 ? "success" : "error");
     } finally {
@@ -260,8 +333,10 @@ export function TableauDeBord() {
       .then((profilRecu) => {
         if (annule) return;
         setProfil(profilRecu);
+        const timeZoneCompte = fuseauHorairePourProfil(profilRecu.timeZone ?? null);
         const visiteDuJour = profilRecu.derniereVisiteAt
-          && new Date(profilRecu.derniereVisiteAt).toDateString() === new Date().toDateString();
+          && dateDansFuseau(new Date(profilRecu.derniereVisiteAt), timeZoneCompte)
+            === dateDansFuseau(new Date(), timeZoneCompte);
         if (!visiteDuJour && !visiteAutomatiqueLancee.current) {
           visiteAutomatiqueLancee.current = true;
           void enregistrerVisite();
