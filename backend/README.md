@@ -63,6 +63,12 @@ application.
 
 ## Tests et contrôles
 
+Les quotas avant et après authentification sont testés ensemble dans
+`src/common/throttler.guards.spec.ts`: réponses 401/403 répétées puis 429,
+et quota post-authentification isolé par utilisateur et adresse IP. Jest ne
+découvre que les fichiers correspondant à `.*\.spec\.ts$`; garder les tests
+de garde dans ce fichier évite les copies suivies qui ne seraient pas exécutées.
+
 ```bash
 npm test -- --runInBand
 npm run test:e2e -- --runInBand
