@@ -19,6 +19,12 @@ utilisée doit figurer dans `CORS_ORIGINS`.
 Le frontend utilise une pile de polices système afin que le build et le rendu
 initial ne dépendent pas d'un téléchargement depuis Google Fonts.
 
+Les versions exactes de `next` et `eslint-config-next` sont maintenues alignées
+sur 16.5.3; `sharp` est verrouillé à 0.35.5 dans la dépendance de développement
+et dans `overrides`. Le `package-lock.json` fait foi pour l’installation
+reproductible. Pour vérifier les avis publiés sur le graphe frontend courant,
+exécuter `npm audit` depuis ce dossier.
+
 ## Référencement naturel
 
 Les routes publiques déclarent leurs métadonnées et leur URL canonique. Les
@@ -79,8 +85,14 @@ accessible: l’URL reste `/connexion`, et la page de récupération n’est pas
 rendue en parallèle. La route `/mot-de-passe-oublie` reste accessible
 directement et après rechargement comme une page complète. La FAQ reste une
 route interceptée Next.js; Précédent/Suivant ferme ou rouvre sa modale. La FAQ
-conserve son canonical, OpenGraph et ses données structurées sur l’accès direct;
-la récupération de mot de passe reste `noindex` et conserve sa réponse neutre
+et les autres modales publiques utilisent uniquement leurs routes interceptées
+explicites; le slot `@modal/default.tsx` couvre les chemins non-interceptés sans
+catch-all susceptible de capturer des routes API ou des métadonnées.
+Depuis la modale Confidentialité, « Lire le règlement du jeu » utilise une
+navigation de document vers `/reglement`. Cette page complète ferme ainsi la
+modale même si aucune route interceptée n’existe pour le règlement.
+La FAQ conserve son canonical, OpenGraph et ses données structurées sur l’accès
+direct; la récupération de mot de passe reste `noindex` et conserve sa réponse neutre
 quel que soit le compte.
 Le dialogue bloque le défilement de fond, garde le focus au clavier et se ferme
 avec Échap, le bouton fermer ou un clic sur le fond.
