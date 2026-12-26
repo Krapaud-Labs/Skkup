@@ -495,4 +495,4 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - Le rendu utilise le logo Skkup et le lien Chrome Web Store existants. La revue Frontend compare le PDF et les rendus Playwright 640 px et 390 px: alignements et tailles desktop conformes après normalisation, mobile lisible sans débordement. Le mail ne contient que Twitch ou Kick, conformément au contenu fourni.
 - QA ciblée: ESLint, TypeScript, deux suites Jest/13 tests et `git diff --check` PASS. Le transport absent est journalisé sans donnée personnelle et couvert par test. Les tests injectent un transport simulé; aucun e-mail réel n’est envoyé.
 - Limite: l’image est servie par URL publique et peut être bloquée par le client mail. Hostinger n’atteste que l’acceptation, sans preuve de remise; aucun mécanisme durable de reprise n’est inclus.
-- Statut: `in-progress`, jusqu’à revue Auditeur, PR, CI verte et fusion vers `dev`.
+- Statut: `complete`; PR #722 fusionnée vers `dev` après réussite de tous les jobs requis de la CI #52004039699 et synchronisation locale vérifiée.
