@@ -143,7 +143,9 @@ Seuls les numéros de version au format `MAJOR.MINOR.PATCH` sont acceptés. Les
 versions distante et locale sont validées avant l’écriture des outputs GitHub;
 la version distante passe ensuite au script par variable d’environnement et
 n’est jamais interpolée dans sa source shell. Le workflow épingle l’action de
-création de Pull Request sur son commit officiel vérifié.
+création de Pull Request sur son commit officiel vérifié. Les autres actions
+utilisées par les workflows sont également référencées par SHA immuable; les
+commentaires indiquent la version publiée correspondante.
 
 ### Contributions
 
