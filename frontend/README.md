@@ -812,7 +812,8 @@ différées avant d’exiger leur chargement effectif. Le test restaure les
 positions de défilement initiales avant de mesurer le layout, aux viewports
 1920×1080 et 1920×953. Il distingue ainsi le chargement lazy normal d’une
 image cassée ou d’une erreur réseau, sans rendre les icônes de la page toutes
-prioritaires.
+prioritaires. En cas d’échec, le test ajoute l’état de décodage, la réponse HTTP/MIME
+et la géométrie de l’image et de ses conteneurs défilants au diagnostic.
 
 Le cockpit principal admin possède une feuille `src/app/(dashboard)/admin/(admin)/(home)/page.css`
 limitée à sa racine. Elle rapproche la composition de la référence avec des
