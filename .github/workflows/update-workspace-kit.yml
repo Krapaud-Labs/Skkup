@@ -23,20 +23,41 @@ jobs:
 
       - name: Detect latest kit version
         id: version
+        shell: bash
         run: |
+          set -euo pipefail
           latest="$(curl -fsSL https://raw.githubusercontent.com/Krapaud-Labs/AGENTIC-Starter-Kits/main/VERSION)"
-          current="$(sed -n 's/^kit_version = "\(.*\)"/\1/p' .workspace.toml)"
-          echo "current=$current" >> "$GITHUB_OUTPUT"
-          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          current="$(sed -n 's/^kit_version = \"\(.*\)\"/\1/p' .workspace.toml)"
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if [[ ! "$latest" =~ $semver ]]; then
+            echo "La version distante du kit doit respecter MAJOR.MINOR.PATCH." >&2
+            exit 1
+          fi
+          if [[ ! "$current" =~ $semver ]]; then
+            echo "La version locale du kit doit respecter MAJOR.MINOR.PATCH." >&2
+            exit 1
+          fi
+          printf 'current=%s\n' "$current" >> "$GITHUB_OUTPUT"
+          printf 'latest=%s\n' "$latest" >> "$GITHUB_OUTPUT"
           if [ "$current" = "$latest" ]; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+            printf 'changed=false\n' >> "$GITHUB_OUTPUT"
           else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
+            printf 'changed=true\n' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Update workspace manifest
         if: steps.version.outputs.changed == 'true'
-        run: sed -i.bak "s/^kit_version = .*/kit_version = \"${{ steps.version.outputs.latest }}\"/" .workspace.toml && rm -f .workspace.toml.bak
+        env:
+          LATEST_VERSION: ${{ steps.version.outputs.latest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$LATEST_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "La version distante du kit doit respecter MAJOR.MINOR.PATCH." >&2
+            exit 1
+          fi
+          sed -i.bak "s/^kit_version = .*/kit_version = \"${LATEST_VERSION}\"/" .workspace.toml
+          rm -f .workspace.toml.bak
 
       - name: Select integration branch
         if: steps.version.outputs.changed == 'true'
@@ -53,7 +74,7 @@ jobs:
 
       - name: Open update pull request
         if: steps.version.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7.0.11
         with:
           branch: chore/update-workspace-kit
           base: ${{ steps.integration.outputs.branch }}
