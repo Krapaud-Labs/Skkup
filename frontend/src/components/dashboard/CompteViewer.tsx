@@ -390,10 +390,10 @@ export function CompteViewer() {
                 </div>
               </div>
               <dl className="skuup-account-facts">
-                <div><SkkupIcon name="envelope" size={24} loading="eager" unoptimized srcOverride={ACCOUNT_ICON_SOURCES.email} /><span><dt>{anglais ? "Email address" : "Adresse e-mail"}</dt><dd>{profil.email}</dd></span></div>
-                <div><SkkupIcon name="points" size={24} /><span><dt>{anglais ? "Current points balance" : "Solde actuel de points"}</dt><dd>{nombre(profil.soldePoints)} pts</dd></span></div>
-                <div><SkkupIcon name="calendar" size={24} loading="eager" unoptimized srcOverride={ACCOUNT_ICON_SOURCES.calendar} /><span><dt>{anglais ? "Member since" : "Membre depuis"}</dt><dd>{formaterDate(profil.createdAt)}</dd></span></div>
-                <div><SkkupIcon name="trendingUp" size={24} /><span><dt>{anglais ? "Current streak" : "Série actuelle"}</dt><dd>{nombre(profil.streakActuel)} {anglais ? "days" : "jours"}</dd></span></div>
+                <div><dt><SkkupIcon name="envelope" size={24} loading="eager" unoptimized srcOverride={ACCOUNT_ICON_SOURCES.email} />{anglais ? "Email address" : "Adresse e-mail"}</dt><dd>{profil.email}</dd></div>
+                <div><dt><SkkupIcon name="points" size={24} />{anglais ? "Current points balance" : "Solde actuel de points"}</dt><dd>{nombre(profil.soldePoints)} pts</dd></div>
+                <div><dt><SkkupIcon name="calendar" size={24} loading="eager" unoptimized srcOverride={ACCOUNT_ICON_SOURCES.calendar} />{anglais ? "Member since" : "Membre depuis"}</dt><dd>{formaterDate(profil.createdAt)}</dd></div>
+                <div><dt><SkkupIcon name="trendingUp" size={24} loading="eager" />{anglais ? "Current streak" : "Série actuelle"}</dt><dd>{nombre(profil.streakActuel)} {anglais ? "days" : "jours"}</dd></div>
               </dl>
               {profil.pendingEmail && (
                 <section className="skuup-account-pending-email" aria-labelledby="pending-email-title">

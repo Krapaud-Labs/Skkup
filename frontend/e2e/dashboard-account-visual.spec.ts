@@ -72,15 +72,18 @@ for (const viewport of [
   { width: 1920, height: 953, name: "1920x953" },
 ]) {
   test(`Mon compte garde sa structure dashboard à ${viewport.name}`, async ({ page }, testInfo) => {
-    const imageResponses: Array<{ url: string; status: number }> = [];
+    const imageResponses: Array<{ url: string; status: number; contentType: string | null }> = [];
+    const imageResponseHeaderTasks: Promise<void>[] = [];
     const failedImageRequests: Array<{ url: string; failure: string | null }> = [];
     page.on("response", (response) => {
-      if (response.url().includes("/_next/image") || response.url().includes("/assets/dashboard/icons/rendered/account-")) {
-        imageResponses.push({ url: response.url(), status: response.status() });
+      if (response.url().includes("/_next/image") || response.url().includes("/assets/")) {
+        imageResponseHeaderTasks.push(response.allHeaders().then((headers) => {
+          imageResponses.push({ url: response.url(), status: response.status(), contentType: headers["content-type"] ?? null });
+        }));
       }
     });
     page.on("requestfailed", (request) => {
-      if (request.url().includes("/_next/image") || request.url().includes("/assets/dashboard/icons/rendered/account-")) {
+      if (request.url().includes("/_next/image") || request.url().includes("/assets/")) {
         failedImageRequests.push({ url: request.url(), failure: request.failure()?.errorText ?? null });
       }
     });
@@ -106,16 +109,78 @@ for (const viewport of [
     for (let index = 0; index < await accountImages.count(); index += 1) {
       const image = accountImages.nth(index);
       await image.scrollIntoViewIfNeeded();
-      await expect.poll(
-        () => image.evaluate((element) => {
+      try {
+        await expect.poll(
+          () => image.evaluate((element) => {
+            const imageElement = element as HTMLImageElement;
+            return Boolean(imageElement.getAttribute("src")) && imageElement.complete && imageElement.naturalWidth > 0;
+          }),
+          {
+            timeout: 10_000,
+            message: `Image ${index} de Mon compte non chargée après défilement à ${viewport.name}`,
+          },
+        ).toBe(true);
+      } catch (error) {
+        await Promise.all(imageResponseHeaderTasks);
+        const diagnostic = await image.evaluate(async (element) => {
           const imageElement = element as HTMLImageElement;
-          return Boolean(imageElement.getAttribute("src")) && imageElement.complete && imageElement.naturalWidth > 0;
-        }),
-        {
-          timeout: 10_000,
-          message: `Image ${index} de Mon compte non chargée après défilement à ${viewport.name}; réponses=${JSON.stringify(imageResponses)} échecs=${JSON.stringify(failedImageRequests)}`,
-        },
-      ).toBe(true);
+          const imageRect = imageElement.getBoundingClientRect();
+          const scrollAncestors: Array<{
+            className: string;
+            scrollTop: number;
+            clientHeight: number;
+            scrollHeight: number;
+            overflowY: string;
+            rect: { x: number; y: number; width: number; height: number; top: number; bottom: number };
+          }> = [];
+          for (let ancestor = imageElement.parentElement; ancestor; ancestor = ancestor.parentElement) {
+            const style = getComputedStyle(ancestor);
+            if (/(auto|scroll|overlay)/.test(style.overflowY)) {
+              scrollAncestors.push({
+                className: typeof ancestor.className === "string" ? ancestor.className : ancestor.tagName.toLowerCase(),
+                scrollTop: ancestor.scrollTop,
+                clientHeight: ancestor.clientHeight,
+                scrollHeight: ancestor.scrollHeight,
+                overflowY: style.overflowY,
+                rect: (() => {
+                  const box = ancestor.getBoundingClientRect();
+                  return { x: box.x, y: box.y, width: box.width, height: box.height, top: box.top, bottom: box.bottom };
+                })(),
+              });
+            }
+          }
+          const decodeResult = await Promise.race([
+            imageElement.decode().then(() => ({ status: "resolved" as const })).catch((decodeError: unknown) => ({
+              status: "rejected" as const,
+              error: decodeError instanceof Error ? `${decodeError.name}: ${decodeError.message}` : String(decodeError),
+            })),
+            new Promise<{ status: "timeout" }>((resolve) => window.setTimeout(() => resolve({ status: "timeout" }), 1_000)),
+          ]);
+          return {
+            alt: imageElement.alt,
+            src: imageElement.getAttribute("src"),
+            currentSrc: imageElement.currentSrc,
+            loading: imageElement.loading,
+            complete: imageElement.complete,
+            naturalWidth: imageElement.naturalWidth,
+            naturalHeight: imageElement.naturalHeight,
+            rect: { x: imageRect.x, y: imageRect.y, width: imageRect.width, height: imageRect.height, top: imageRect.top, bottom: imageRect.bottom },
+            scrollAncestors,
+            decode: decodeResult,
+          };
+        });
+        const relatedUrls = new Set([diagnostic.src, diagnostic.currentSrc]
+          .filter((url): url is string => Boolean(url))
+          .map((url) => new URL(url, page.url()).href));
+        const relatedResponses = imageResponses.filter(({ url }) => relatedUrls.has(url));
+        const relatedFailures = failedImageRequests.filter(({ url }) => relatedUrls.has(url));
+        throw new Error(
+          `Image ${index} de Mon compte non chargée après défilement à ${viewport.name}; ` +
+          `état=${JSON.stringify(diagnostic)} réponses=${JSON.stringify(relatedResponses)} ` +
+          `échecs=${JSON.stringify(relatedFailures)} assertion=${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      await Promise.all(imageResponseHeaderTasks);
     }
     await scrollContainers.evaluateAll((elements, scrollTops: number[]) => {
       elements.forEach((element, index) => {
@@ -198,6 +263,9 @@ for (const viewport of [
             loading,
           }))
           .filter((image): image is { name: string; loading: "eager" | "lazy" } => image.name !== undefined),
+        currentStreakIcons: [...document.querySelectorAll<HTMLImageElement>(".skuup-secondary-account img")]
+          .filter((image) => decodeURIComponent(image.getAttribute("src") ?? "").includes("trending-up.png"))
+          .map((image) => ({ loading: image.loading, inFacts: Boolean(image.closest(".skuup-account-facts")), owner: image.closest(".skuup-account-facts > div")?.textContent?.trim() ?? image.closest(".skuup-account-stat-list li")?.textContent?.trim() ?? null })),
         accountScroll: [".skuup-premium-dashboard-content", ".skuup-account-layout", ".skuup-account-stat-list"]
           .map((selector) => {
             const element = document.querySelector<HTMLElement>(selector);
@@ -214,6 +282,7 @@ for (const viewport of [
       "account-activity.png", "account-calendar.png", "account-edit.png", "account-envelope.png", "account-user-avatar.png",
     ]);
     expect(measurements.priorityAccountImages.every((image) => image.loading === "eager"), JSON.stringify(measurements.priorityAccountImages)).toBe(true);
+    expect(measurements.currentStreakIcons.find((image) => image.inFacts)?.loading, JSON.stringify(measurements.currentStreakIcons)).toBe("eager");
     expect(measurements.priorityAccountImages.every((image) => image.name !== undefined), JSON.stringify(measurements.priorityAccountImages)).toBe(true);
     expect(measurements.accountImages.some((image) => image.loading === "lazy")).toBe(true);
     const directCompactImageResponses = imageResponses.filter(({ url }) => url.includes("/assets/dashboard/icons/rendered/account-"));

@@ -812,7 +812,8 @@ différées avant d’exiger leur chargement effectif. Le test restaure les
 positions de défilement initiales avant de mesurer le layout, aux viewports
 1920×1080 et 1920×953. Il distingue ainsi le chargement lazy normal d’une
 image cassée ou d’une erreur réseau, sans rendre les icônes de la page toutes
-prioritaires.
+prioritaires. En cas d’échec, le test ajoute l’état de décodage, la réponse HTTP/MIME
+et la géométrie de l’image et de ses conteneurs défilants au diagnostic.
 
 Le cockpit principal admin possède une feuille `src/app/(dashboard)/admin/(admin)/(home)/page.css`
 limitée à sa racine. Elle rapproche la composition de la référence avec des
@@ -2379,6 +2380,8 @@ la modale redondante ont été supprimés à la demande du propriétaire; les bo
 de traitement et d’ignorance restent dans ce panneau.
 
 ## Pages publiques, règlement et identité visuelle
+
+Les informations du profil utilisent des groupes `dt`/`dd` valides dans la liste de définitions. Les icônes avatar, e-mail, date, série actuelle, édition et en-tête des statistiques sont chargées immédiatement pour rester visibles dans le conteneur de défilement interne. La liste des annonces admin réserve `role="list"` aux annonces; les états chargement, erreur et vide restent des annonces de statut indépendantes. La matrice des routes admin accorde 120 s à sa première navigation vers `/admin/announcements` en CI, après deux dépassements du délai de 60 s observés dans les deux tentatives du run #1843.
 
 Les cartes de la deuxième section centrent leurs métriques et n’ajoutent aucun
 cercle bleu autour des icônes. Les pages Connexion et Inscription conservent

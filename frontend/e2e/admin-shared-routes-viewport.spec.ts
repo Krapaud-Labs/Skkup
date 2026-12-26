@@ -72,6 +72,10 @@ const summary = {
 };
 
 test("les routes Admin conservées restent rendues sans overflow aux viewports ciblés", async ({ page }) => {
+  // The first CI navigation to this route exceeded the global 60-second
+  // timeout on both attempts of run #1843 while the same route matrix passed
+  // locally. Give only this check a larger budget and keep its assertions.
+  test.setTimeout(120_000);
   const apiRequests: string[] = [];
   const blockedRequests: string[] = [];
   const frontendPort = process.env.QA_PORT ?? "3000";
