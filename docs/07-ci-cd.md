@@ -19,11 +19,14 @@ Aucun merge sur `dev` ou `main` sans passage vert de la CI. Le pipeline est déf
 
 ## Étapes du pipeline
 
-La CI utilise Node.js 26, branche `Current` au moment de sa sélection, ainsi
-que les versions majeures actuelles `actions/checkout@v6` et
-`actions/setup-node@v6`. `check-latest` force la récupération du dernier
-correctif disponible de Node.js 26. Les Dockerfiles utilisent la même version
-majeure afin d'éviter un écart entre la CI et les images livrées.
+La CI utilise Node.js 26, branche `Current` au moment de sa sélection. Les
+actions `actions/checkout` et `actions/setup-node` sont épinglées à des SHA
+immuables correspondant à la version publiée indiquée en commentaire dans le
+workflow. `actions/upload-artifact` est également épinglée à son commit officiel
+v4.6.2; l’action `peter-evans/create-pull-request` du workflow de maintenance
+est épinglée à son commit officiel v7.0.11. `check-latest` force la récupération
+du dernier correctif disponible de Node.js 26. Les Dockerfiles utilisent la
+même version majeure afin d'éviter un écart entre la CI et les images livrées.
 
 Trois projets Node ont chacun leur job : `frontend/`, `backend/` et
 `extension/`. L'extension n'est pas conteneurisée (elle s'exécute dans le
