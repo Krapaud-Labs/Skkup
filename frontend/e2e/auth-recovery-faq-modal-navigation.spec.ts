@@ -113,6 +113,26 @@ test('FAQ se ferme vers l’accueil et suit Précédent/Suivant', async ({ page 
   await expect(faqTrigger).toBeFocused();
 });
 
+test('confidentialité ouvre sa modale interceptée et garde sa page directe', async ({ page }) => {
+  await prepareRoute(page, '/', 'fr');
+  const privacyTrigger = page.locator('footer').getByRole('link', { name: 'Confidentialité' });
+  await privacyTrigger.click();
+  await expect(page).toHaveURL(/\/confidentialite$/);
+  await expect(page.getByRole('dialog', { name: 'Politique de confidentialité' })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(privacyTrigger).toBeFocused();
+  await page.goForward();
+  await expect(page.getByRole('dialog', { name: 'Politique de confidentialité' })).toBeVisible();
+
+  await page.goto('/confidentialite', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('main')).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Politique de confidentialité' })).toBeVisible();
+});
+
 test('les URL FAQ et récupération gardent leurs pages complètes en accès direct et au rechargement', async ({ page }) => {
   await page.goto('/faq', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveTitle('FAQ | Skkup');
