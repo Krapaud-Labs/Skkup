@@ -11,9 +11,6 @@ import {
 import { RealtimeService } from '../realtime/realtime.service';
 import { tiragesAutorisesParApprobationJuridique } from '../raffles/raffle-legal-gate';
 
-// Montant crédité par visite quotidienne.
-const POINTS_VISITE_QUOTIDIENNE = 5;
-
 // Pagination par défaut de l'historique de points.
 const HISTORIQUE_LIMITE_PAR_DEFAUT = 20;
 const HISTORIQUE_LIMITE_MAX = 100;
@@ -24,11 +21,51 @@ const TICKETS_LIMITE_MAX = 100;
 const RESUME_LIMITE_PAR_DEFAUT = 6;
 const RESUME_LIMITE_MAX = 20;
 const FENETRE_ACTIVITE_RECENTE_JOURS = 7;
+const FUSEAU_HORAIRE_PAR_DEFAUT = 'Europe/Paris';
 
-function debutJournee(date: Date): Date {
-  const debut = new Date(date);
-  debut.setHours(0, 0, 0, 0);
-  return debut;
+type DateCalendrier = { annee: number; mois: number; jour: number };
+
+function fuseauHoraireValide(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: value,
+    }).resolvedOptions().timeZone;
+  } catch {
+    return null;
+  }
+}
+
+function dateCalendrierDansFuseau(
+  date: Date,
+  timeZone: string,
+): DateCalendrier {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const valeur = (type: 'year' | 'month' | 'day') =>
+    Number(parts.find((part) => part.type === type)?.value);
+  return { annee: valeur('year'), mois: valeur('month'), jour: valeur('day') };
+}
+
+function cleDateCalendrier(date: DateCalendrier): string {
+  return `${date.annee.toString().padStart(4, '0')}-${date.mois
+    .toString()
+    .padStart(2, '0')}-${date.jour.toString().padStart(2, '0')}`;
+}
+
+function cleJourCalendrierPrecedent(date: DateCalendrier): string {
+  const precedent = new Date(
+    Date.UTC(date.annee, date.mois - 1, date.jour - 1),
+  );
+  return cleDateCalendrier({
+    annee: precedent.getUTCFullYear(),
+    mois: precedent.getUTCMonth() + 1,
+    jour: precedent.getUTCDate(),
+  });
 }
 
 @Injectable()
@@ -59,6 +96,7 @@ export class MeService {
         streakActuel: true,
         streakMax: true,
         derniereVisiteAt: true,
+        timeZone: true,
         createdAt: true,
       },
     });
@@ -455,9 +493,8 @@ export class MeService {
   }
 
   // ─── Visite quotidienne ────────────────────────────────────────────────────
-  async checkinQuotidien(userId: string) {
+  async checkinQuotidien(userId: string, fuseauDemande?: string) {
     const maintenant = new Date();
-    const debutAujourdhui = debutJournee(maintenant);
 
     const resultat = await this.prisma.$transaction(async (tx) => {
       // Sérialise la lecture et la décision d'éligibilité pour ce compte,
@@ -473,19 +510,32 @@ export class MeService {
         throw new NotFoundException('Utilisateur introuvable.');
       }
 
-      if (
-        utilisateur.derniereVisiteAt &&
-        utilisateur.derniereVisiteAt >= debutAujourdhui
-      ) {
+      const fuseauPersisted = fuseauHoraireValide(utilisateur.timeZone);
+      const fuseauPourCompte =
+        fuseauPersisted ??
+        (utilisateur.timeZone == null
+          ? (fuseauHoraireValide(fuseauDemande) ?? FUSEAU_HORAIRE_PAR_DEFAUT)
+          : FUSEAU_HORAIRE_PAR_DEFAUT);
+      const jourAujourdhui = dateCalendrierDansFuseau(
+        maintenant,
+        fuseauPourCompte,
+      );
+      const cleAujourdhui = cleDateCalendrier(jourAujourdhui);
+      const cleHier = cleJourCalendrierPrecedent(jourAujourdhui);
+      const cleDerniereVisite = utilisateur.derniereVisiteAt
+        ? cleDateCalendrier(
+            dateCalendrierDansFuseau(
+              utilisateur.derniereVisiteAt,
+              fuseauPourCompte,
+            ),
+          )
+        : null;
+
+      if (cleDerniereVisite === cleAujourdhui) {
         throw new ConflictException("Visite déjà enregistrée aujourd'hui.");
       }
 
-      const debutHier = new Date(debutAujourdhui);
-      debutHier.setDate(debutHier.getDate() - 1);
-      const visiteConsecutive =
-        utilisateur.derniereVisiteAt !== null &&
-        utilisateur.derniereVisiteAt >= debutHier &&
-        utilisateur.derniereVisiteAt < debutAujourdhui;
+      const visiteConsecutive = cleDerniereVisite === cleHier;
 
       const nouveauStreak = visiteConsecutive
         ? utilisateur.streakActuel + 1
@@ -497,30 +547,28 @@ export class MeService {
           derniereVisiteAt: maintenant,
           streakActuel: nouveauStreak,
           streakMax: Math.max(utilisateur.streakMax, nouveauStreak),
-          soldePoints: { increment: POINTS_VISITE_QUOTIDIENNE },
-        },
-      });
-
-      await tx.pointsTransaction.create({
-        data: {
-          userId,
-          type: PointsTransactionType.VISITE_QUOTIDIENNE,
-          montant: POINTS_VISITE_QUOTIDIENNE,
+          ...(fuseauPersisted ? {} : { timeZone: fuseauPourCompte }),
         },
       });
 
       const cartesDebloquees: Array<{ id: string; streakPalier: number }> = [];
       if (tiragesAutorisesParApprobationJuridique()) {
+        const dernierJourDuMois = new Date(
+          Date.UTC(jourAujourdhui.annee, jourAujourdhui.mois, 0),
+        ).getUTCDate();
+        const palierMensuelAtteint =
+          jourAujourdhui.jour === dernierJourDuMois &&
+          nouveauStreak >= dernierJourDuMois;
         const cartesClassicSupplementaires =
           nouveauStreak === 3
             ? 1
             : nouveauStreak === 7 ||
                 nouveauStreak === 14 ||
-                nouveauStreak === 30
+                palierMensuelAtteint
               ? 2
               : 0;
         const cartesPremiumSupplementaires =
-          nouveauStreak === 14 ? 1 : nouveauStreak === 30 ? 2 : 0;
+          nouveauStreak === 14 ? 1 : palierMensuelAtteint ? 2 : 0;
         const nombreCartesClassic = 1 + cartesClassicSupplementaires;
         for (let index = 0; index < nombreCartesClassic; index += 1) {
           cartesDebloquees.push(
@@ -538,8 +586,6 @@ export class MeService {
               data: {
                 userId,
                 streakPalier: nouveauStreak,
-                gainType: 'TICKET',
-                gainMontant: 1,
               },
             }),
           );
@@ -551,7 +597,7 @@ export class MeService {
         streakActuel: utilisateurMisAJour.streakActuel,
         streakMax: utilisateurMisAJour.streakMax,
         soldePoints: utilisateurMisAJour.soldePoints,
-        pointsCredites: POINTS_VISITE_QUOTIDIENNE,
+        pointsCredites: 0,
         carteDebloquee,
         cartesDebloquees,
       };
@@ -559,11 +605,6 @@ export class MeService {
 
     // Notifications émises seulement après le commit : le temps réel ne
     // fait qu'annoncer ce qui est déjà en base.
-    this.realtime.notifierPoints(userId, {
-      soldePoints: resultat.soldePoints,
-      montant: resultat.pointsCredites,
-      type: PointsTransactionType.VISITE_QUOTIDIENNE,
-    });
     this.realtime.notifierStreak(userId, {
       streakActuel: resultat.streakActuel,
       streakMax: resultat.streakMax,

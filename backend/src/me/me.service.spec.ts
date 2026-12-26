@@ -51,6 +51,7 @@ describe('MeService', () => {
     streakActuel: 0,
     streakMax: 0,
     derniereVisiteAt: null as Date | null,
+    timeZone: null as string | null,
     soldePoints: 0,
   };
 
@@ -148,6 +149,10 @@ describe('MeService', () => {
     else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalBefore;
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   // ─── Profil ────────────────────────────────────────────────────────────────
   it('retourne le profil sans exposer le passwordHash', async () => {
     prisma.user.findUnique.mockResolvedValue({
@@ -159,6 +164,7 @@ describe('MeService', () => {
 
     expect(profil).not.toHaveProperty('passwordHash');
     expect(profil).toHaveProperty('pendingEmail', null);
+    expect(profil).toHaveProperty('timeZone', null);
     const [[appel]] = prisma.user.findUnique.mock.calls as Array<
       [{ where: { id: string }; select: Record<string, unknown> }]
     >;
@@ -172,6 +178,7 @@ describe('MeService', () => {
       soldePoints: true,
       streakActuel: true,
       streakMax: true,
+      timeZone: true,
     });
   });
 
@@ -742,14 +749,14 @@ describe('MeService', () => {
     );
   });
 
-  it('attribue le ticket Classic quotidien à la première visite', async () => {
+  it('attribue une carte Classic quotidienne sans créditer de points', async () => {
     prisma.user.findUnique.mockResolvedValue({ ...utilisateurDeBase });
 
     const resultat = await service.checkinQuotidien('user-1');
 
     expect(resultat.streakActuel).toBe(1);
-    expect(resultat.pointsCredites).toBeGreaterThan(0);
-    expect(prisma.pointsTransaction.create).toHaveBeenCalled();
+    expect(resultat.pointsCredites).toBe(0);
+    expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
     expect(prisma.scratchCard.create).toHaveBeenCalledWith({
       data: { userId: 'user-1', streakPalier: 1 },
     });
@@ -757,15 +764,16 @@ describe('MeService', () => {
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 
-  it('garde le bonus quotidien mais n’attribue aucune carte sans approbation juridique', async () => {
+  it('ne crédite aucun point et n’attribue aucune carte si le gate juridique est fermé', async () => {
     delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
     prisma.user.findUnique.mockResolvedValue({ ...utilisateurDeBase });
 
     const resultat = await service.checkinQuotidien('user-1');
 
-    expect(resultat.pointsCredites).toBe(5);
+    expect(resultat.pointsCredites).toBe(0);
     expect(resultat.cartesDebloquees).toEqual([]);
     expect(prisma.scratchCard.create).not.toHaveBeenCalled();
+    expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
   });
 
   it('refuse l’inscription directe à un tirage tant que le gate juridique est fermé', async () => {
@@ -794,10 +802,7 @@ describe('MeService', () => {
 
     await service.checkinQuotidien('user-1');
 
-    expect(realtime.notifierPoints).toHaveBeenCalledWith(
-      'user-1',
-      expect.objectContaining({ type: 'VISITE_QUOTIDIENNE' }),
-    );
+    expect(realtime.notifierPoints).not.toHaveBeenCalled();
     expect(realtime.notifierStreak).toHaveBeenCalledWith('user-1', {
       streakActuel: 1,
       streakMax: 1,
@@ -834,7 +839,6 @@ describe('MeService', () => {
     [3, [3, 3]],
     [7, [7, 7, 7]],
     [14, [13, 13, 13, 14]],
-    [30, [13, 13, 13, 30, 30]],
   ])('attribue le quota journalier du palier %i', async (streak, paliers) => {
     const hier = new Date();
     hier.setDate(hier.getDate() - 1);
@@ -853,6 +857,168 @@ describe('MeService', () => {
       [{ data: { streakPalier: number } }]
     >;
     expect(calls.map(([args]) => args.data.streakPalier)).toEqual(paliers);
+  });
+
+  it.each([
+    [2025, 1, 28], // février non bissextile
+    [2024, 1, 29], // février bissextile
+    [2025, 3, 30], // mois de 30 jours
+    [2025, 0, 31], // mois de 31 jours
+  ])(
+    'attribue les bonus mensuels au dernier jour %i-%i-%i après un streak complet',
+    async (annee, mois, jourFinal) => {
+      jest
+        .useFakeTimers()
+        .setSystemTime(new Date(Date.UTC(annee, mois, jourFinal, 12)));
+      const veille = new Date(Date.UTC(annee, mois, jourFinal - 1, 12));
+      prisma.user.findUnique.mockResolvedValue({
+        ...utilisateurDeBase,
+        streakActuel: jourFinal - 1,
+        streakMax: jourFinal - 1,
+        derniereVisiteAt: veille,
+      });
+
+      const resultat = await service.checkinQuotidien('user-1', 'Europe/Paris');
+
+      expect(resultat.streakActuel).toBe(jourFinal);
+      expect(resultat.pointsCredites).toBe(0);
+      expect(resultat.cartesDebloquees).toHaveLength(5);
+      const calls = prisma.scratchCard.create.mock.calls as unknown as Array<
+        [{ data: { streakPalier: number; gainType?: string } }]
+      >;
+      expect(calls.map(([args]) => args.data.streakPalier)).toEqual([
+        13,
+        13,
+        13,
+        jourFinal,
+        jourFinal,
+      ]);
+      expect(calls.map(([args]) => args.data.gainType)).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ]);
+      expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
+      const appelsUpdate = prisma.user.update.mock.calls as unknown as Array<
+        [{ data: Record<string, unknown> }]
+      >;
+      expect(appelsUpdate[0]?.[0].data).not.toHaveProperty('soldePoints');
+    },
+  );
+
+  it('ne déclenche pas le bonus mensuel au 30e jour si le mois en compte 31', async () => {
+    jest.useFakeTimers().setSystemTime(new Date(Date.UTC(2025, 0, 30, 12)));
+    prisma.user.findUnique.mockResolvedValue({
+      ...utilisateurDeBase,
+      streakActuel: 29,
+      streakMax: 29,
+      derniereVisiteAt: new Date(Date.UTC(2025, 0, 29, 12)),
+    });
+
+    const resultat = await service.checkinQuotidien('user-1', 'Europe/Paris');
+
+    expect(resultat.streakActuel).toBe(30);
+    expect(resultat.cartesDebloquees).toHaveLength(1);
+    expect(prisma.scratchCard.create).toHaveBeenCalledWith({
+      data: { userId: 'user-1', streakPalier: 13 },
+    });
+  });
+
+  it('n’attribue pas le bonus mensuel si la série a commencé en cours de mois', async () => {
+    jest.useFakeTimers().setSystemTime(new Date(Date.UTC(2025, 1, 28, 12)));
+    prisma.user.findUnique.mockResolvedValue({
+      ...utilisateurDeBase,
+      streakActuel: 3,
+      streakMax: 3,
+      derniereVisiteAt: new Date(Date.UTC(2025, 1, 27, 12)),
+    });
+
+    const resultat = await service.checkinQuotidien('user-1', 'Europe/Paris');
+
+    expect(resultat.streakActuel).toBe(4);
+    expect(resultat.cartesDebloquees).toHaveLength(1);
+    expect(prisma.scratchCard.create).toHaveBeenCalledWith({
+      data: { userId: 'user-1', streakPalier: 4 },
+    });
+  });
+
+  it('utilise le fuseau du compte, mémorisé au premier check-in, même si un autre appareil en envoie un autre', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2025-04-30T17:00:00.000Z'));
+    prisma.user.findUnique.mockResolvedValue({
+      ...utilisateurDeBase,
+      timeZone: 'Europe/Paris',
+      derniereVisiteAt: new Date('2025-04-30T12:00:00.000Z'),
+    });
+
+    await expect(
+      service.checkinQuotidien('user-1', 'Asia/Tokyo'),
+    ).rejects.toThrow(ConflictException);
+  });
+
+  it('mémorise le fuseau IANA valide reçu au premier check-in', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2025-05-01T03:30:00.000Z'));
+    prisma.user.findUnique.mockResolvedValue({ ...utilisateurDeBase });
+
+    await service.checkinQuotidien('user-1', 'America/Martinique');
+
+    expect(
+      premierArgument<{ data: Record<string, unknown> }>(prisma.user.update)
+        .data.timeZone,
+    ).toBe('America/Martinique');
+  });
+
+  it.each([undefined, 'not-a-valid-time-zone'] as const)(
+    'utilise et mémorise Europe/Paris lorsque le fuseau reçu est %s',
+    async (fuseau) => {
+      jest.useFakeTimers().setSystemTime(new Date('2025-01-15T12:00:00.000Z'));
+      prisma.user.findUnique.mockResolvedValue({ ...utilisateurDeBase });
+
+      await service.checkinQuotidien('user-1', fuseau);
+
+      expect(
+        premierArgument<{ data: Record<string, unknown> }>(prisma.user.update)
+          .data.timeZone,
+      ).toBe('Europe/Paris');
+    },
+  );
+
+  it('compte deux dates consécutives Europe/Paris malgré une journée de 23 heures au passage à l’heure d’été', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2025-03-30T21:30:00.000Z'));
+    prisma.user.findUnique.mockResolvedValue({
+      ...utilisateurDeBase,
+      timeZone: 'Europe/Paris',
+      streakActuel: 8,
+      streakMax: 8,
+      derniereVisiteAt: new Date('2025-03-29T22:30:00.000Z'),
+    });
+
+    const resultat = await service.checkinQuotidien('user-1');
+
+    expect(resultat.streakActuel).toBe(9);
+  });
+
+  it('utilise les dates du fuseau Martinique pour la fin de mois locale malgré le changement de date UTC', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2025-05-01T03:30:00.000Z'));
+    prisma.user.findUnique.mockResolvedValue({
+      ...utilisateurDeBase,
+      streakActuel: 29,
+      streakMax: 29,
+      derniereVisiteAt: new Date('2025-04-30T03:30:00.000Z'),
+    });
+
+    const resultat = await service.checkinQuotidien(
+      'user-1',
+      'America/Martinique',
+    );
+
+    expect(resultat.streakActuel).toBe(30);
+    expect(resultat.cartesDebloquees).toHaveLength(5);
+    expect(
+      premierArgument<{ data: Record<string, unknown> }>(prisma.user.update)
+        .data.timeZone,
+    ).toBe('America/Martinique');
   });
 
   it('incrémente le streak pour une visite consécutive (hier)', async () => {

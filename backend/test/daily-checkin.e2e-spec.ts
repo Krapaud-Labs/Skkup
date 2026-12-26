@@ -19,7 +19,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { RealtimeService } from '../src/realtime/realtime.service';
 
 const JWT_SECRET = 'isolated-daily-checkin-e2e-only-secret';
-const STREAK_MILESTONES = [1, 2, 3, 7, 14, 30] as const;
+const STREAK_MILESTONES = [1, 2, 3, 7, 14] as const;
 
 interface CheckinResponse {
   streakActuel: number;
@@ -163,7 +163,8 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
   function checkin(bearer: string): CheckinRequest {
     return request(app.getHttpServer())
       .post('/me/daily-checkin')
-      .set('Authorization', `Bearer ${bearer}`);
+      .set('Authorization', `Bearer ${bearer}`)
+      .send({ timeZone: 'Europe/Paris' });
   }
 
   async function seedPreviousDayStreak(streak: number): Promise<void> {
@@ -205,10 +206,17 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
       await app.close();
       await createHttpApplication();
 
+      const pointsBefore = await prisma.pointsTransaction.count({
+        where: { userId },
+      });
+      const raffleTicketsBefore = await prisma.raffleTicket.count({
+        where: { userId },
+      });
       const response = await checkin(await bearerForViewer()).expect(201);
       const result = response.body as CheckinResponse;
       expect(result.streakActuel).toBe(milestone);
       expect(result.streakMax).toBeGreaterThanOrEqual(milestone);
+      expect(result.pointsCredites).toBe(0);
       expect(result.cartesDebloquees).toHaveLength(
         milestone === 1 || milestone === 2
           ? 1
@@ -216,12 +224,16 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
             ? 2
             : milestone === 7
               ? 3
-              : milestone === 14
-                ? 4
-                : 5,
+              : 4,
       );
       expect(result.carteDebloquee).toEqual(result.cartesDebloquees[0]);
       result.cartesDebloquees.forEach(({ id }) => earnedCardIds.add(id));
+      expect(await prisma.pointsTransaction.count({ where: { userId } })).toBe(
+        pointsBefore,
+      );
+      expect(await prisma.raffleTicket.count({ where: { userId } })).toBe(
+        raffleTicketsBefore,
+      );
 
       const currentDayCards = await prisma.scratchCard.findMany({
         where: { userId, createdAt: { gte: new Date(Date.now() - 60_000) } },
@@ -305,13 +317,11 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
     ).toHaveLength(3);
     expect(
       preservedCards.filter((card) => card.streakPalier === 13),
-    ).toHaveLength(6);
+    ).toHaveLength(3);
     expect(
       preservedCards.filter((card) => card.streakPalier === 14),
     ).toHaveLength(1);
-    expect(
-      preservedCards.filter((card) => card.streakPalier === 30),
-    ).toHaveLength(2);
+    expect(await prisma.raffleTicket.count({ where: { userId } })).toBe(0);
     await assertBalanceMatchesLedger();
 
     const bearer = await bearerForViewer();

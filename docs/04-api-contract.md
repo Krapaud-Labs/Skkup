@@ -90,7 +90,8 @@ refusée en `403` (protection CSRF, voir
 
 `GET /me` retourne `id`, `email`, `pseudo`, `role` (`VIEWER` ou `ADMIN`),
 `soldePoints`, `streakActuel`, `streakMax`, `derniereVisiteAt` et
-`createdAt`. Le hash du mot de passe n'est jamais exposé. `role` permet
+`createdAt`. `timeZone` retourne le fuseau IANA mémorisé au premier check-in,
+ou `null` avant ce premier check-in. Le hash du mot de passe n'est jamais exposé. `role` permet
 au frontend de savoir si le compte connecté a accès au back-office
 administrateur ; ce champ n'est jamais accepté en entrée, seule la base
 en fait foi.
@@ -276,11 +277,12 @@ qu'il ouvre.
 
 ## Cartes à gratter et tickets concours
 
-- Gate public fail-closed: `SKKUP_LEGAL_RAFFLE_APPROVED` absent ou différent de `true` suspend la consultation des cartes non grattées, le grattage, les achats de ticket concours, l'inscription aux tirages, les tirages admin et le worker planifié. Le check-in continue d'ajouter ses 5 points, mais ne distribue pas de ticket lorsque le gate est fermé. Sa levée exige la validation juridique écrite définie par ADR-018.
+- Gate public fail-closed: `SKKUP_LEGAL_RAFFLE_APPROVED` absent ou différent de `true` suspend la consultation des cartes non grattées, le grattage, les achats de ticket concours, l'inscription aux tirages, les tirages admin et le worker planifié. Le check-in enregistre la visite et met à jour le streak, sans créditer de points ni attribuer de carte à gratter quand le gate est fermé. Sa levée exige la validation juridique écrite définie par ADR-018.
 - `GET /me/scratch-cards` : quand le gate est ouvert, liste les cartes non utilisées du compte courant; chaque carte expose `classe` (`CLASSIC` ou `PREMIUM`), `streakPalier`, `grattee` et ses dates. Un résultat réservé reste masqué dans la liste.
 - `POST /me/scratch-cards/:id/prepare` : réserve idempotemment le résultat pour la classe et le barème de `docs/01-features.md`. Classic: perdu 30 %, +5 15 %, +10 10 %, +15 5 %, carte Classic 40 %. Premium: +30 90 %, +40 5 %, +50 4 %, accès concours 1 %.
 - `POST /me/scratch-cards/:id/scratch` : valide atomiquement le résultat préparé et crédite les points, crée une carte Classic supplémentaire pour le gain Classic à 40 %, ou attribue le ticket au premier tirage ouvert pour le gain Premium d'accès concours. Si aucun tirage n'est ouvert, le gain reste préparé et la carte n'est pas consommée; le serveur ne convertit pas l'accès concours en points.
-- Le check-in, une fois le gate ouvert, attribue un Classic quotidien et les quantités Classic/Premium de `docs/01-features.md`: jour 3, 2 Classic; jour 7, 3 Classic; jour 14, 3 Classic + 1 Premium; jour 30, 3 Classic + 2 Premium. Les lignes sont créées dans la transaction du check-in.
+- `POST /me/daily-checkin` accepte `timeZone` (fuseau IANA du navigateur). Le premier check-in mémorise ce fuseau sur le compte; les suivants le réutilisent, même depuis un autre appareil. La valeur de repli est `Europe/Paris`. Le profil `/me` expose `timeZone` ou `null` avant le premier check-in.
+- Lorsque le gate est ouvert, chaque check-in valide attribue une carte à gratter Classic. Le 3e jour consécutif ajoute 1 Classic; le 7e ajoute 2 Classic; le 14e ajoute 2 Classic et 1 Premium. Le dernier jour civil du mois ajoute 2 Classic et 2 Premium si chaque jour du mois a été validé sans interruption. Le total de fin de mois est 3 Classic et 2 Premium, carte quotidienne incluse. Ce jalon remplace l'ancien palier autonome du 30e jour. Les lignes sont créées dans la transaction du check-in; aucune ne crée de `RaffleTicket`.
 
 Le parrainage crédite dans la transaction d'inscription 15 points au parrain
 et 15 points au filleul. La relation unique du filleul et l'unicité de compte

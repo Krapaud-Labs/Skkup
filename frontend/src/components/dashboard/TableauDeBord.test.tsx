@@ -924,22 +924,141 @@ describe("TableauDeBord", () => {
   });
 
   test("valide automatiquement la visite quotidienne à la connexion", async () => {
-    vi.mocked(enregistrerVisiteQuotidienne).mockResolvedValue({ streakActuel: 4, streakMax: 5, soldePoints: 125, pointsCredites: 5, carteDebloquee: null });
+    vi.mocked(enregistrerVisiteQuotidienne).mockResolvedValue({
+      streakActuel: 14,
+      streakMax: 14,
+      soldePoints: 120,
+      pointsCredites: 0,
+      cartesDebloquees: [
+        { id: "classic-1", streakPalier: 13 },
+        { id: "classic-2", streakPalier: 13 },
+        { id: "classic-3", streakPalier: 13 },
+        { id: "premium-1", streakPalier: 14 },
+      ],
+    });
     vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, derniereVisiteAt: "2026-08-16T10:00:00.000Z" });
     render(<><DashboardToastHost langue="fr" /><TopbarDashboard profil={{ ...profilDeBase, role: "VIEWER" }} /><TableauDeBord /></>);
 
     await waitFor(() => expect(enregistrerVisiteQuotidienne).toHaveBeenCalledTimes(1));
-    const confirmation = await screen.findByText("Visite confirmée : +5 points.");
+    const confirmation = await screen.findByText("Visite confirmée : 3 cartes à gratter classiques et 1 carte à gratter premium.");
     const toast = confirmation.closest(".skuup-viewer-notification-toast");
     expect(toast?.getAttribute("role")).toBe("status");
     expect(toast?.getAttribute("aria-live")).toBe("polite");
     expect(document.querySelector(".skuup-viewer-v3-hero-copy")?.textContent).not.toContain("Visite confirmée");
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
     await waitFor(() => expect(recupererAnnoncesViewer).toHaveBeenCalled());
-    expect(document.querySelector(".skuup-viewer-notification-toast")?.textContent).toContain("Visite confirmée : +5 points.");
-    expect(screen.getAllByText("125").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("4 jours")).toBeDefined();
+    expect(document.querySelector(".skuup-viewer-notification-toast")?.textContent).toContain("Visite confirmée : 3 cartes à gratter classiques et 1 carte à gratter premium.");
+    expect(screen.getAllByText("120").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("14 jours")).toBeDefined();
   }, 8000);
+
+  test("utilise le fuseau sauvegardé du compte quand le navigateur a changé de zone", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-17T00:30:00.000Z"));
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+      locale: "en-US",
+      calendar: "gregory",
+      numberingSystem: "latn",
+      timeZone: "America/Los_Angeles",
+    } as ReturnType<Intl.DateTimeFormat["resolvedOptions"]>);
+    vi.mocked(recupererProfil).mockResolvedValue({
+      ...profilDeBase,
+      timeZone: "Pacific/Kiritimati",
+      derniereVisiteAt: "2026-08-16T09:00:00.000Z",
+    });
+    render(<TableauDeBord />);
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(enregistrerVisiteQuotidienne).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
+
+  test("recharge les cartes après la fin du GET initial si le check-in finit ensuite", async () => {
+    let terminerCheckin!: (value: {
+      streakActuel: number;
+      streakMax: number;
+      soldePoints: number;
+      pointsCredites: number;
+      cartesDebloquees: Array<{ id: string; streakPalier: number }>;
+    }) => void;
+    vi.mocked(enregistrerVisiteQuotidienne).mockReturnValueOnce(new Promise((resolve) => {
+      terminerCheckin = resolve;
+    }));
+    vi.mocked(recupererCartesAGratter)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { id: "daily-classic", userId: "user-1", streakPalier: 1, grattee: false, gainType: null, gainMontant: null, createdAt: dateActiviteRecente(), gratteeAt: null },
+      ]);
+    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, derniereVisiteAt: "2026-08-16T10:00:00.000Z" });
+    render(<><DashboardToastHost langue="fr" /><TableauDeBord /></>);
+
+    expect(await screen.findByText("Aucune carte dans ton inventaire.")).toBeTruthy();
+    await waitFor(() => expect(enregistrerVisiteQuotidienne).toHaveBeenCalledOnce());
+    await act(async () => {
+      terminerCheckin({
+        streakActuel: 1,
+        streakMax: 1,
+        soldePoints: 120,
+        pointsCredites: 0,
+        cartesDebloquees: [{ id: "daily-classic", streakPalier: 1 }],
+      });
+    });
+
+    expect(await screen.findByText("1 carte dans ton inventaire")).toBeTruthy();
+    expect(recupererCartesAGratter).toHaveBeenCalledTimes(2);
+  });
+
+  test("confirme le check-in en anglais avec le type et le nombre de cartes à gratter", async () => {
+    langue.value = "en";
+    vi.mocked(enregistrerVisiteQuotidienne).mockResolvedValue({
+      streakActuel: 1,
+      streakMax: 1,
+      soldePoints: 120,
+      pointsCredites: 0,
+      cartesDebloquees: [{ id: "classic-1", streakPalier: 1 }],
+    });
+    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, derniereVisiteAt: "2026-08-16T10:00:00.000Z" });
+    render(<><DashboardToastHost langue="en" /><TableauDeBord /></>);
+
+    expect(await screen.findByText("Daily visit confirmed: 1 classic scratch card.")).toBeTruthy();
+  });
+
+  test("confirme l'enregistrement du check-in quand les cartes à gratter sont suspendues", async () => {
+    vi.mocked(enregistrerVisiteQuotidienne).mockResolvedValue({
+      streakActuel: 1,
+      streakMax: 1,
+      soldePoints: 120,
+      pointsCredites: 0,
+      cartesDebloquees: [],
+    });
+    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, derniereVisiteAt: "2026-08-16T10:00:00.000Z" });
+    render(<><DashboardToastHost langue="fr" /><TableauDeBord /></>);
+
+    expect(await screen.findByText(
+      "Visite confirmée. Ton check-in est enregistré, mais les cartes à gratter sont temporairement suspendues.",
+    )).toBeTruthy();
+  });
+
+  test("explains in English when scratch cards are temporarily suspended", async () => {
+    langue.value = "en";
+    vi.mocked(enregistrerVisiteQuotidienne).mockResolvedValue({
+      streakActuel: 1,
+      streakMax: 1,
+      soldePoints: 120,
+      pointsCredites: 0,
+      cartesDebloquees: [],
+    });
+    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, derniereVisiteAt: "2026-08-16T10:00:00.000Z" });
+    render(<><DashboardToastHost langue="en" /><TableauDeBord /></>);
+
+    expect(await screen.findByText(
+      "Daily visit confirmed. Your check-in is recorded, but scratch cards are temporarily suspended.",
+    )).toBeTruthy();
+  });
 
   test("garde le grattage neutralisé sans appeler ses endpoints", async () => {
     render(<TableauDeBord />);

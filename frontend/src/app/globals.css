@@ -85,7 +85,7 @@ body {
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
 
-/* Parrainage du compte viewer : code facultatif, sans attribution de bonus. */
+/* Parrainage du compte viewer : le lien d'inscription crédite 15 points à chaque personne. */
 .skuup-viewer-referral { position:relative; display:grid; gap:.55rem; margin-top:1.5rem; border-top:1px solid var(--dashboard-line); padding-top:1.25rem; }
 .skuup-viewer-referral h3 { color:var(--dashboard-ink); font-size:var(--dashboard-section-title-size); font-weight:750; }
 .skuup-viewer-referral-description { max-width:48rem; color:var(--dashboard-muted); font-size:.84rem; line-height:1.55; }
