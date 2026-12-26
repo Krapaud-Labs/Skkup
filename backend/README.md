@@ -46,6 +46,29 @@ Les overrides de `package.json` maintiennent des versions corrigées de
 dépendances transitives lorsque leurs plages amont n’ont pas encore été
 actualisées.
 
+L’override `mysql2` est fixé à `3.25.0`, version corrigée de l’avis
+[GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9). Prisma
+7.10.1 déclare encore `mysql2` 3.24.4; cette surcharge reste dans la même
+version majeure et évite de migrer Prisma pour corriger le pilote transitif.
+Le datasource Skkup utilise PostgreSQL, donc le mode MySQL
+`NO_BACKSLASH_ESCAPES` décrit par l’avis n’est pas utilisé par l’application.
+La surcharge reste néanmoins contrôlée par `npm audit --omit=dev` et doit être
+réexaminée lors d’une mise à jour Prisma.
+
+Nest CLI 11.0.24 déclare `glob` 13.0.6 sans plage; l’override scoped
+`@nestjs/cli.glob` utilise 13.0.7, correctif de même major. Les outils Jest
+30.4.1 gardent `glob` 10.5.0, dont la branche 10 n’a pas de version corrigée
+publiée. `minimatch` 10.2.6 reste aussi affecté; sa version corrigée est en
+major 11. Ces chemins concernent les outils de développement et restent visibles
+dans `npm audit`, mais pas dans `npm audit --omit=dev`.
+
+Le lockfile conserve Jest 30.4.1 après comparaison avec 30.5.2. Cette dernière
+version introduit `babel-plugin-istanbul` 8 et `test-exclude` 7, ce qui ajoute
+des chemins vulnérables `glob` et `minimatch` dans les outils de test et porte
+les avis modérés de 11 à 19. `npm audit fix` peut donc accroître le graphe
+signalé même si les tests passent; relisez le diff du lockfile et les totaux
+avant de retenir ses mises à jour.
+
 L’audit complet peut aussi relever des avis dans les outils de développement,
 notamment `glob` et `minimatch` transitifs de Nest CLI 11. Leur correctif
 proposé demande le passage majeur à Nest CLI 12; ce lot ne force pas cette
