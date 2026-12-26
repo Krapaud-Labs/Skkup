@@ -39,7 +39,7 @@ test('affiche les icônes KPI points, série et ticket à 48px sans cadre', () =
   );
 
   const sources = {
-    points: '/assets/icons/ui/points.png',
+    points: '/assets/icons/ui/points-128.webp',
     trendingUp: '/assets/dashboard/icons/trending-up.png',
     ticket: '/assets/dashboard/icons/raffle-ticket.png',
   } as const;

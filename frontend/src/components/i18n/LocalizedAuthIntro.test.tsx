@@ -34,11 +34,14 @@ describe("LocalizedAuthIntro", () => {
 
     expect(screen.getByText(mode === "connexion" ? "Points et historique centralisés" : "Gratuit et sans achat obligatoire")).toBeTruthy();
     expect(screen.getByText(mode === "connexion" ? "Tirages publics et vérifiables" : "Lots et résultats transparents")).toBeTruthy();
-    const images = [...container.querySelectorAll<HTMLImageElement>("img.skuup-generated-icon")].map((image) =>
-      new URL(image.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")?.replace(/[?#].*$/, ""),
-    );
+    const images = [...container.querySelectorAll<HTMLImageElement>("img.skuup-generated-icon")].map((image) => {
+      const url = new URL(image.getAttribute("src") ?? "", "http://localhost");
+      return url.pathname === "/_next/image"
+        ? url.searchParams.get("url")?.replace(/[?#].*$/, "")
+        : url.pathname;
+    });
     expect(images).toHaveLength(2);
-    expect(images).toContain("/assets/icons/ui/points.png");
+    expect(images).toContain("/assets/icons/ui/points-128.webp");
     expect(images).toContain("/assets/dashboard/icons/raffle-ticket.png");
     expect(container.querySelectorAll("[data-brand-mark='official-s']")).toHaveLength(0);
   });

@@ -266,6 +266,7 @@ for (const viewport of [
         currentStreakIcons: [...document.querySelectorAll<HTMLImageElement>(".skuup-secondary-account img")]
           .filter((image) => decodeURIComponent(image.getAttribute("src") ?? "").includes("trending-up.png"))
           .map((image) => ({ loading: image.loading, inFacts: Boolean(image.closest(".skuup-account-facts")), owner: image.closest(".skuup-account-facts > div")?.textContent?.trim() ?? image.closest(".skuup-account-stat-list li")?.textContent?.trim() ?? null })),
+        extensionLinkIconLoading: document.querySelector<HTMLImageElement>(".skuup-account-extension-link img")?.loading ?? null,
         accountScroll: [".skuup-premium-dashboard-content", ".skuup-account-layout", ".skuup-account-stat-list"]
           .map((selector) => {
             const element = document.querySelector<HTMLElement>(selector);
@@ -283,6 +284,7 @@ for (const viewport of [
     ]);
     expect(measurements.priorityAccountImages.every((image) => image.loading === "eager"), JSON.stringify(measurements.priorityAccountImages)).toBe(true);
     expect(measurements.currentStreakIcons.find((image) => image.inFacts)?.loading, JSON.stringify(measurements.currentStreakIcons)).toBe("eager");
+    expect(measurements.extensionLinkIconLoading).toBe("eager");
     expect(measurements.priorityAccountImages.every((image) => image.name !== undefined), JSON.stringify(measurements.priorityAccountImages)).toBe(true);
     expect(measurements.accountImages.some((image) => image.loading === "lazy")).toBe(true);
     const directCompactImageResponses = imageResponses.filter(({ url }) => url.includes("/assets/dashboard/icons/rendered/account-"));

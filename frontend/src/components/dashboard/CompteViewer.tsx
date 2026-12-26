@@ -463,7 +463,7 @@ export function CompteViewer() {
                 )}
               </div>
               <Link className="skuup-account-extension-link" href="/dashboard/extension">
-                <SkkupIcon name="extension" size={22} />
+                <SkkupIcon name="extension" size={22} loading="eager" />
                 <span>{anglais ? "Manage the Skkup extension" : "Gérer l’extension Skkup"}</span>
                 <SkkupIcon name="arrowUpRight" size={18} />
               </Link>

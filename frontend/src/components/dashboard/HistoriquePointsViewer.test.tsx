@@ -76,7 +76,7 @@ describe("HistoriquePointsViewer", () => {
   test("affiche le glyphe points à côté du titre de page", async () => {
     render(<><DashboardToastHost langue="fr" /><HistoriquePointsViewer /></>);
     const title = await screen.findByRole("heading", { level: 1, name: "Historique des points" });
-    expect(imagesForSource(title, "/assets/icons/ui/points.png")).toHaveLength(1);
+    expect(imagesForSource(title, "/assets/icons/ui/points-128.webp")).toHaveLength(1);
   });
 
   test("affiche les mouvements, le détail sélectionné et les sessions vides", async () => {

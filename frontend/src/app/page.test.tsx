@@ -120,7 +120,7 @@ test("définit trois arrêts et garde les chiffres après les lots", () => {
     .map((image) => decodeURIComponent(image.getAttribute("src") ?? ""));
   expect(statIcons.map((src) => {
     if (src.includes("/assets/dashboard/icons/eye.png")) return "eye";
-    if (src.includes("/assets/icons/ui/points.png")) return "points";
+    if (src.includes("/assets/icons/ui/points-128.webp")) return "points";
     if (src.includes("/assets/dashboard/icons/prize-cube.png")) return "trophy";
     if (src.includes("/assets/dashboard/icons/discount-coupon.png")) return "free";
     return undefined;

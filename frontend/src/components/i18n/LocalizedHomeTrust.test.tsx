@@ -16,6 +16,8 @@ describe("LocalizedHomeTrust", () => {
     const icons = container.querySelectorAll("img.skuup-generated-icon");
     expect(icons.length).toBeGreaterThan(0);
     expect(container.querySelectorAll("svg")).toHaveLength(0);
-    expect([...icons].every((icon) => nextImageSource(icon as HTMLImageElement)?.endsWith(".png"))).toBe(true);
+    const sources = [...icons].map((icon) => nextImageSource(icon as HTMLImageElement));
+    expect(sources).toContain("/assets/icons/ui/points-128.webp");
+    expect(sources.every((source) => /\.(?:png|webp)$/.test(source ?? ""))).toBe(true);
   });
 });
