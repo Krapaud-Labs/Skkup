@@ -198,6 +198,7 @@ for (const viewport of [
             loading,
           }))
           .filter((image): image is { name: string; loading: "eager" | "lazy" } => image.name !== undefined),
+        currentStreakIconLoading: document.querySelector<HTMLImageElement>(".skuup-account-facts dt img[src*='trending-up']")?.loading ?? null,
         accountScroll: [".skuup-premium-dashboard-content", ".skuup-account-layout", ".skuup-account-stat-list"]
           .map((selector) => {
             const element = document.querySelector<HTMLElement>(selector);
@@ -214,6 +215,7 @@ for (const viewport of [
       "account-activity.png", "account-calendar.png", "account-edit.png", "account-envelope.png", "account-user-avatar.png",
     ]);
     expect(measurements.priorityAccountImages.every((image) => image.loading === "eager"), JSON.stringify(measurements.priorityAccountImages)).toBe(true);
+    expect(measurements.currentStreakIconLoading).toBe("eager");
     expect(measurements.priorityAccountImages.every((image) => image.name !== undefined), JSON.stringify(measurements.priorityAccountImages)).toBe(true);
     expect(measurements.accountImages.some((image) => image.loading === "lazy")).toBe(true);
     const directCompactImageResponses = imageResponses.filter(({ url }) => url.includes("/assets/dashboard/icons/rendered/account-"));
