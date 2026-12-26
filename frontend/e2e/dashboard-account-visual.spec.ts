@@ -92,25 +92,37 @@ for (const viewport of [
     await expect(info).toBeVisible();
     await expect(referral).toBeVisible();
     await expect(statistics).toBeVisible();
-    await expect.poll(async () => page.locator(".skuup-secondary-account img").evaluateAll((images) => images
-      .filter((image) => {
-        const element = image as HTMLImageElement;
-        return !element.getAttribute("src") || !element.complete || element.naturalWidth === 0;
-      })
-      .map((image) => {
-        const element = image as HTMLImageElement;
-        return {
-          source: element.currentSrc,
-          srcAttribute: element.getAttribute("src"),
-          complete: element.complete,
-          naturalWidth: element.naturalWidth,
-          owner: element.closest(".skuup-account-stat-list li")?.textContent?.trim()
-            ?? element.closest(".skuup-account-facts > div")?.textContent?.trim()
-            ?? element.closest(".skuup-account-avatar")?.className
-            ?? element.parentElement?.className
-            ?? null,
-        };
-      })), { timeout: 10_000, message: `Toutes les images attendues de Mon compte doivent finir leur chargement à ${viewport.name}` }).toEqual([]);
+    const accountImages = page.locator(".skuup-secondary-account img");
+    const scrollContainers = page.locator([
+      ".skuup-premium-dashboard-content",
+      ".skuup-account-layout",
+      ".skuup-account-information",
+      ".skuup-account-referral",
+      ".skuup-account-statistics",
+      ".skuup-account-stat-list",
+    ].join(", "));
+    const initialScrollTops = await scrollContainers.evaluateAll((elements) => elements.map((element) => element.scrollTop));
+    const initialWindowScrollY = await page.evaluate(() => window.scrollY);
+    for (let index = 0; index < await accountImages.count(); index += 1) {
+      const image = accountImages.nth(index);
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(
+        () => image.evaluate((element) => {
+          const imageElement = element as HTMLImageElement;
+          return Boolean(imageElement.getAttribute("src")) && imageElement.complete && imageElement.naturalWidth > 0;
+        }),
+        {
+          timeout: 10_000,
+          message: `Image ${index} de Mon compte non chargée après défilement à ${viewport.name}; réponses=${JSON.stringify(imageResponses)} échecs=${JSON.stringify(failedImageRequests)}`,
+        },
+      ).toBe(true);
+    }
+    await scrollContainers.evaluateAll((elements, scrollTops: number[]) => {
+      elements.forEach((element, index) => {
+        element.scrollTop = scrollTops[index] ?? 0;
+      });
+    }, initialScrollTops);
+    await page.evaluate((scrollY) => window.scrollTo(0, scrollY), initialWindowScrollY);
     const measurements = await page.evaluate(() => {
       const rect = (selector: string) => {
         const element = document.querySelector<HTMLElement>(selector);
