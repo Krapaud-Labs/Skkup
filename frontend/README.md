@@ -174,7 +174,8 @@ série utilise `trendingUp`, et les accents décoratifs et la FAQ utilisent
 source haute résolution du dossier UI et `points-128.webp` est son dérivé
 runtime.
 Les empreintes de cache sont transmises en paramètre `?v=` aux sources de
-`next/image`. Les dérivés WebP `points-128.webp` et `calendar-128.webp` sont
+`next/image`. Les dérivés WebP `points-128.webp`, `calendar-128.webp` et
+`card-stack-128.webp` sont
 servis directement sans transformation serveur; les autres icônes suivent le
 chemin d’optimisation Next décrit par leur composant.
 Les chevrons, boutons fermer/ajouter, information, édition et avertissement
@@ -395,13 +396,16 @@ avec un traitement violet/blanc dans les cartes Extension.
 `next/image` optimise les PNG à la demande pour les tailles d'affichage des
 composants; les sources haute résolution demeurent inchangées. Le runtime
 standalone inclut Sharp pour le traitement local des images. Exception ciblée
-pour les pictogrammes points et calendrier affichés entre 17 et 48 px: le client reçoit
+pour les pictogrammes points, calendrier et pile de cartes: le client reçoit
 directement leurs dérivés WebP 128 × 128 (`points-128.webp`, 8 140 octets;
-`calendar-128.webp`, 11 836 octets). Cela évite les transformations froides du
-PNG source de 1254 × 1254 par le serveur d’images Next pendant le chargement du
-dashboard. Les sources PNG restent conservées; les dérivés sont recalculables
-depuis celles-ci avec Sharp: `sharp(source).resize(128, 128).webp({ quality: 95,
-effort: 6 })`. Les fichiers générés sont contrôlés par leur taille, leur
+`calendar-128.webp`, 11 836 octets; `card-stack-128.webp`, 15 104 octets). Cela
+évite les transformations froides des sources PNG de 1254 × 1254 par le serveur
+d’images Next. La pile de cartes affichée à 120 px est livrée directement, donc
+elle n’utilise pas d’attribut `sizes` destiné à l’optimiseur Next. Les PNG
+restent conservés; les dérivés sont recalculables depuis celles-ci avec Sharp.
+Points et calendrier utilisent `webp({ quality: 95,
+effort: 6 })`; la pile de cartes utilise `webp({ lossless: true, effort: 6 })`
+après réduction. Les fichiers générés sont contrôlés par leur taille, leur
 empreinte SHA-256 et les tests du registre avant utilisation.
 Les illustrations laptop et installation en tête de la page Extension chargent
 immédiatement, même dans le shell desktop à hauteur fixe; les vues mobiles

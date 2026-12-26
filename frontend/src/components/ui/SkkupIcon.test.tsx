@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
+import sharp from "sharp";
 import nextConfig from "../../../next.config";
 import { SkkupIcon, type SkkupVisualName } from "./SkkupIcon";
 
@@ -47,7 +48,7 @@ describe("registre des pictogrammes Skkup", () => {
       expect(image, name).not.toBeNull();
       expect(container.querySelector("svg"), name).toBeNull();
       const imageUrl = new URL(image?.getAttribute("src") ?? "", "http://localhost");
-      const unoptimized = ["bell", "notificationBell", "chevronDown", "points", "calendar"].includes(name);
+      const unoptimized = ["bell", "notificationBell", "chevronDown", "points", "calendar", "scratchCard", "cardStack"].includes(name);
       const source = imageUrl.pathname === "/_next/image"
         ? imageUrl.searchParams.get("url") ?? ""
         : `${imageUrl.pathname}${imageUrl.search}`;
@@ -56,7 +57,7 @@ describe("registre des pictogrammes Skkup", () => {
       expect(image?.getAttribute("aria-hidden"), name).toBe("true");
       expect(image?.getAttribute("alt"), name).toBe("");
       expect(image?.getAttribute("sizes"), name).toBe(
-        ["bell", "notificationBell", "chevronDown", "points", "calendar"].includes(name) ? null : "24px",
+        ["bell", "notificationBell", "chevronDown", "points", "calendar", "scratchCard", "cardStack"].includes(name) ? null : "24px",
       );
       expect(container.querySelector("[data-brand-mark]"), name).toBeNull();
       const relativeAsset = source.replace(/^\/assets\//, "").replace(/\?.*$/, "");
@@ -101,14 +102,22 @@ describe("registre des pictogrammes Skkup", () => {
     expect(container.querySelector("[data-brand-mark='official-s']")).toBeNull();
   });
 
-  it("sert directement les KPI points et calendrier depuis des WebP légers", () => {
-    for (const [name, filename] of [["points", "points-128.webp"], ["calendar", "calendar-128.webp"]] as const) {
-      const path = resolve(process.cwd(), "public/assets", name === "points" ? "icons/ui" : "dashboard/icons", filename);
+  it("sert directement les pictogrammes points, calendrier et carte depuis des WebP légers", async () => {
+    for (const [name, relativePath, filename] of [
+      ["points", "icons/ui/points-128.webp", "points-128.webp"],
+      ["calendar", "dashboard/icons/calendar-128.webp", "calendar-128.webp"],
+      ["scratchCard", "dashboard/icons/card-stack-128.webp", "card-stack-128.webp"],
+      ["cardStack", "dashboard/icons/card-stack-128.webp", "card-stack-128.webp"],
+    ] as const) {
+      const path = resolve(process.cwd(), "public/assets", relativePath);
       expect(existsSync(path), filename).toBe(true);
       expect(statSync(path).size, filename).toBeLessThan(16 * 1024);
+      const { width, height, format } = await sharp(path).metadata();
+      expect({ width, height, format }, filename).toEqual({ width: 128, height: 128, format: "webp" });
       const { container } = render(<SkkupIcon name={name} loading="eager" />);
       const image = container.querySelector<HTMLImageElement>("img.skuup-generated-icon");
       expect(image?.getAttribute("src"), filename).toContain(filename);
+      expect(image?.getAttribute("src"), filename).not.toContain("/_next/image");
       expect(image?.getAttribute("loading"), filename).toBe("eager");
     }
   });
