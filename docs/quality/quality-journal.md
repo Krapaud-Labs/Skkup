@@ -480,3 +480,10 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - Validation locale: tests Vitest ciblés 86 PASS / 6 SKIP; ESLint ciblé et TypeScript PASS; Chrome réel avec favoris 3/3 après intégration du lot, dont contrôles dashboard à hauteur réduite et chargement direct des images. Revue Frontend, QA et Auditeur indépendantes PASS technique. La CI #1844 précède ce changement; la CI de la branche doit confirmer le correctif et être entièrement verte avant intégration.
 - Limite: les en-têtes HTTP Cache-Control effectifs et les Core Web Vitals ne sont pas mesurés. Aucun résultat de production n'est extrapolé à partir de ces tests.
 - Statut: `in-progress`, jusqu'à la CI distante complète et la PR ciblée vers `dev`.
+
+### Addendum QJ-034 — contrat de format d'icône dans le test de vitrine / 2026-12-26
+
+- La CI #1845 a révélé que `LocalizedHomeTrust.test.tsx` supposait que chaque image de marque était un PNG. Le registre sert maintenant `points` en WebP; le rendu était correct et seule l'assertion de format était obsolète.
+- Le test exige maintenant la source `/assets/icons/ui/points-128.webp` et accepte PNG ou WebP pour les autres icônes de cette vitrine, sans élargir le contrôle à des sources non image. Le README frontend décrit cette règle de test.
+- Vérification locale du test ciblé 1/1, ESLint ciblé, typecheck frontend et `git diff --check`: PASS. La CI #1846 de la PR #710 est verte (10/10); elle ne contient pas encore ce changement de test. La CI de la branche icônes devra vérifier ce correctif avant intégration.
+- Statut: `in-progress`, en attente de revue indépendante et de la CI complète de la PR #713.

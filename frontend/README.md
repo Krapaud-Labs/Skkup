@@ -1355,7 +1355,8 @@ comparée dans un navigateur sur `/dashboard` et les routes `/admin` aux tailles
 desktop, tablette et mobile; les captures locales fixture ne valent pas preuve
 de déploiement ni approbation du design global.
 Les repères visuels des deux espaces passent par `SkkupIcon`, le composant
-partagé qui rend les glyphes PNG du registre à la taille demandée. La vitrine,
+partagé qui rend les images du registre à la taille demandée, en PNG ou en WebP
+selon le dérivé runtime. La vitrine,
 le viewer et l’administration utilisent le même
 registre; aucun pictogramme SVG inline n’est rendu côté frontend.
 Les bénéfices affichés sur les pages de connexion et d’inscription réutilisent
@@ -1703,6 +1704,9 @@ et la taille minimale du bouton de fermeture. Ils valident
 la logique du composant dans Vitest/jsdom, pas le focus ou le rendu calculé dans
 un navigateur. Le contrôle CSS lit la feuille depuis la racine du package afin
 de rester compatible avec le résolveur de modules de Vitest.
+Les tests d'icônes de la vitrine acceptent les formats PNG et WebP produits par
+le registre partagé; ils vérifient le rendu d'une image sans imposer son format
+de fichier lorsque le dérivé runtime change.
 Le setup jsdom fournit également `window.matchMedia` avec un résultat bureau
 par défaut, tout en laissant les tests redéfinir la préférence mobile ou de
 réduction des animations lorsqu’ils la vérifient explicitement.
