@@ -53,7 +53,10 @@ describe('MeController', () => {
   });
 
   it('protège le résumé par le JWT global sans exclure les comptes ADMIN', () => {
-    const guards = Reflect.getMetadata(GUARDS_METADATA, MeController) as unknown[];
+    const guards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      MeController,
+    ) as unknown[];
 
     expect(guards).toContain(JwtAuthGuard);
   });

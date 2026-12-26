@@ -139,8 +139,11 @@ permissions du dépôt permettant de proposer une Pull Request. Ils ne mettent
 pas à jour automatiquement le code applicatif et ne garantissent pas
 l'intégration de la Pull Request.
 
-Seuls les numéros de version au format `MAJOR.MINOR.PATCH` sont acceptés. La
-mise à jour échoue si la valeur distante ne respecte pas ce format.
+Seuls les numéros de version au format `MAJOR.MINOR.PATCH` sont acceptés. Les
+versions distante et locale sont validées avant l’écriture des outputs GitHub;
+la version distante passe ensuite au script par variable d’environnement et
+n’est jamais interpolée dans sa source shell. Le workflow épingle l’action de
+création de Pull Request sur son commit officiel vérifié.
 
 ### Contributions
 

@@ -806,9 +806,13 @@ vont de 12 983 à 28 816 octets (101 326 octets au total), contre 5 498 631
 octets pour les cinq originaux 1254×1254. Cela évite de calculer en runtime des
 variantes pour cinq icônes affichées entre 18 et 42 pixels. Les autres images
 de la page conservent le chargement différé. Le test
-`e2e/dashboard-account-visual.spec.ts` vérifie les cinq chemins directs, leurs
-réponses HTTP, le chargement effectif de toutes les images et les viewports
-1920×1080 et 1920×953.
+`e2e/dashboard-account-visual.spec.ts` vérifie les cinq chemins directs et
+leurs réponses HTTP, puis fait défiler les panneaux du compte jusqu’aux images
+différées avant d’exiger leur chargement effectif. Le test restaure les
+positions de défilement initiales avant de mesurer le layout, aux viewports
+1920×1080 et 1920×953. Il distingue ainsi le chargement lazy normal d’une
+image cassée ou d’une erreur réseau, sans rendre les icônes de la page toutes
+prioritaires.
 
 Le cockpit principal admin possède une feuille `src/app/(dashboard)/admin/(admin)/(home)/page.css`
 limitée à sa racine. Elle rapproche la composition de la référence avec des
