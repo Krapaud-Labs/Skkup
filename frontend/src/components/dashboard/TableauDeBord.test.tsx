@@ -194,11 +194,11 @@ describe("TableauDeBord", () => {
     const hero = screen.getByRole("banner", { name: "Ton espace de progression" });
     const kpis = hero.closest(".skuup-viewer-v3-overview-shell")?.querySelector(".skuup-viewer-v3-kpis");
     const pointsIcon = [...(kpis?.querySelectorAll<HTMLImageElement>("img.skuup-generated-icon") ?? [])].find(
-      (image) => new URL(image.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")?.replace(/[?#].*$/, "") === "/assets/icons/ui/points.png",
+      (image) => image.getAttribute("src")?.includes("points-128.webp") === true,
     );
-    expect(new URL(pointsIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/icons/ui/points.png?v=24a670d7");
+    expect(pointsIcon?.getAttribute("src")).toBe("/assets/icons/ui/points-128.webp?v=b998798f");
     const streakIcon = kpis?.querySelector<HTMLImageElement>(".skuup-stat-card:nth-child(2) .skuup-stat-icon img.skuup-generated-icon");
-    expect(new URL(streakIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/dashboard/icons/calendar.png?v=d4edec7a");
+    expect(streakIcon?.getAttribute("src")).toBe("/assets/dashboard/icons/calendar-128.webp?v=9427bb23");
     const ticketIcon = [...(kpis?.querySelectorAll<HTMLImageElement>("img.skuup-generated-icon") ?? [])].find(
       (image) => new URL(image.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")?.replace(/[?#].*$/, "") === "/assets/dashboard/icons/raffle-ticket.png",
     );
@@ -321,7 +321,7 @@ describe("TableauDeBord", () => {
     expect(detailsVisite).not.toContain("Session non fournie");
     expect(detailsVisite).not.toContain("Session not provided");
     const pointsIcon = lignes?.[0].querySelector<HTMLImageElement>("img[data-icon='points'].skuup-generated-icon");
-    expect(new URL(pointsIcon?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/icons/ui/points.png?v=24a670d7");
+    expect(pointsIcon?.getAttribute("src")).toBe("/assets/icons/ui/points-128.webp?v=b998798f");
     expect(lignes?.[0].textContent).toContain("+5");
     const valeur = lignes?.[0].querySelector<HTMLElement>(".skuup-viewer-v3-activity-value");
     expect(valeur?.getAttribute("role")).toBe("group");
@@ -355,7 +355,7 @@ describe("TableauDeBord", () => {
 
     expect(await screen.findByText("Achat boutique", { exact: true })).toBeDefined();
     const row = screen.getByText("Achat boutique", { exact: true }).closest(".skuup-viewer-v3-activity-item");
-    expect(row?.querySelector(".skuup-viewer-v3-activity-icon img[src*='points.png']")).not.toBeNull();
+    expect(row?.querySelector(".skuup-viewer-v3-activity-icon img[src*='points-128.webp']")).not.toBeNull();
     expect(row?.textContent).toContain("-100");
   });
 
@@ -435,7 +435,7 @@ describe("TableauDeBord", () => {
     const visite = within(liste).getByText("Visite quotidienne").closest("li");
 
     const calendar = visite?.querySelector<HTMLImageElement>(".skuup-viewer-v3-activity-icon img.skuup-generated-icon");
-    expect(new URL(calendar?.getAttribute("src") ?? "", "http://localhost").searchParams.get("url")).toBe("/assets/dashboard/icons/calendar.png?v=d4edec7a");
+    expect(calendar?.getAttribute("src")).toBe("/assets/dashboard/icons/calendar-128.webp?v=9427bb23");
   });
 
   test("n’affiche ni compteur ni raccourci dans le bloc des cartes à gratter", async () => {

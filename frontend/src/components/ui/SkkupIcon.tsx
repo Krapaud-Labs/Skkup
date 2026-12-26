@@ -3,7 +3,7 @@ import type { CSSProperties, HTMLAttributes } from "react";
 
 /**
  * Shared runtime register for compact functional pictograms and larger
- * semantic Skkup illustrations. Every entry resolves to a local PNG.
+ * semantic Skkup illustrations. Every entry resolves to a local image asset.
  */
 export type SkkupIconName =
   | "analytics"
@@ -106,7 +106,7 @@ const iconSources: Record<SkkupIconName, string> = {
   check: "/assets/dashboard/icons/check-status.png#v=68a29392",
   eye: "/assets/dashboard/icons/eye.png#v=3f24eab9",
   free: "/assets/dashboard/icons/discount-coupon.png#v=d7b5298f",
-  points: "/assets/icons/ui/points.png#v=24a670d7",
+  points: "/assets/icons/ui/points-128.webp#v=b998798f",
   chevronDown: "/assets/dashboard/icons/rendered/chevron-down.png#v=5232f67f",
   timer: "/assets/dashboard/icons/clock.png#v=3d445f80",
   bell: compactBellSource,
@@ -116,7 +116,7 @@ const iconSources: Record<SkkupIconName, string> = {
   statusPending: "/assets/dashboard/icons/clock.png#v=3d445f80",
   warning: "/assets/dashboard/icons/warning.png#v=94ac3b8c",
   arrowUpRight: "/assets/dashboard/icons/external-link.png#v=56060672",
-  calendar: "/assets/dashboard/icons/calendar.png#v=d4edec7a",
+  calendar: "/assets/dashboard/icons/calendar-128.webp#v=9427bb23",
   cube: "/assets/dashboard/icons/prize-cube.png#v=960e5952",
   userGroup: "/assets/dashboard/icons/user-group.png#v=17f387ac",
   statusCheck: "/assets/dashboard/icons/check-status.png#v=68a29392",
@@ -195,7 +195,7 @@ export function SkkupIcon({
   unoptimized?: boolean;
 } & Omit<HTMLAttributes<HTMLSpanElement>, "width" | "height">) {
   const source = srcOverride ?? visualSources[name].replace("#v=", "?v=");
-  const skipOptimization = unoptimized ?? (name === "bell" || name === "notificationBell" || name === "chevronDown");
+  const skipOptimization = unoptimized ?? (name === "bell" || name === "notificationBell" || name === "chevronDown" || name === "points" || name === "calendar");
 
   if (name === "gift") {
     return (

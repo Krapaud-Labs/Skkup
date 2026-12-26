@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import nextConfig from "../../../next.config";
 import { SkkupIcon, type SkkupVisualName } from "./SkkupIcon";
 
-const pngIcons: SkkupVisualName[] = [
+const registeredVisuals: SkkupVisualName[] = [
   "analytics", "draws", "extension", "rules", "audit", "arrow",
   "users", "gift", "shop", "megaphone", "flag", "trophy", "shield",
   "check", "eye", "free", "points", "chevronDown", "timer", "bell", "scratchCard",
@@ -21,14 +21,14 @@ const ticketSource = "/assets/dashboard/icons/raffle-ticket.png?v=" +
     .digest("hex")
     .slice(0, 8);
 const officialTicketSource = ticketSource;
-const pointsSource = "/assets/icons/ui/points.png?v=" +
+const pointsSource = "/assets/icons/ui/points-128.webp?v=" +
   createHash("sha256")
-    .update(readFileSync(resolve(process.cwd(), "public/assets/icons/ui/points.png")))
+    .update(readFileSync(resolve(process.cwd(), "public/assets/icons/ui/points-128.webp")))
     .digest("hex")
     .slice(0, 8);
 
-describe("registre PNG des pictogrammes Skkup", () => {
-  it("autorise l’optimisation Next sur les dossiers PNG du registre avec les versions de cache", () => {
+describe("registre des pictogrammes Skkup", () => {
+  it("autorise l’optimisation Next sur les dossiers d’images du registre avec les versions de cache", () => {
     const localPatterns = nextConfig.images?.localPatterns ?? [];
 
     expect(localPatterns.map(({ pathname }) => pathname)).toEqual(
@@ -39,24 +39,24 @@ describe("registre PNG des pictogrammes Skkup", () => {
     expect(localPatterns.every(({ search }) => search === undefined)).toBe(true);
   });
 
-  it("rend chaque entrée du registre depuis un PNG local, sans SVG ni marque superposée", () => {
-    for (const name of pngIcons) {
+  it("rend chaque entrée du registre depuis une image locale, sans SVG ni marque superposée", () => {
+    for (const name of registeredVisuals) {
       const { container, unmount } = render(<SkkupIcon name={name} />);
       const image = container.querySelector("img.skuup-generated-icon");
 
       expect(image, name).not.toBeNull();
       expect(container.querySelector("svg"), name).toBeNull();
       const imageUrl = new URL(image?.getAttribute("src") ?? "", "http://localhost");
-      const unoptimized = ["bell", "notificationBell", "chevronDown"].includes(name);
+      const unoptimized = ["bell", "notificationBell", "chevronDown", "points", "calendar"].includes(name);
       const source = imageUrl.pathname === "/_next/image"
         ? imageUrl.searchParams.get("url") ?? ""
         : `${imageUrl.pathname}${imageUrl.search}`;
       expect(imageUrl.pathname, name).toBe(unoptimized ? source.split("?")[0] : "/_next/image");
-      expect(source, name).toMatch(/^\/assets\/.+\.png(?:\?v=[a-f0-9]{8})?$/);
+      expect(source, name).toMatch(/^\/assets\/.+\.(?:png|webp)(?:\?v=[a-f0-9]{8})?$/);
       expect(image?.getAttribute("aria-hidden"), name).toBe("true");
       expect(image?.getAttribute("alt"), name).toBe("");
       expect(image?.getAttribute("sizes"), name).toBe(
-        ["bell", "notificationBell", "chevronDown"].includes(name) ? null : "24px",
+        ["bell", "notificationBell", "chevronDown", "points", "calendar"].includes(name) ? null : "24px",
       );
       expect(container.querySelector("[data-brand-mark]"), name).toBeNull();
       const relativeAsset = source.replace(/^\/assets\//, "").replace(/\?.*$/, "");
@@ -86,17 +86,31 @@ describe("registre PNG des pictogrammes Skkup", () => {
     ["ticket", ticketSource],
     ["points", pointsSource],
     ["ticketIllustration", officialTicketSource],
-  ] as const)("rend %s comme un PNG autonome sans calque de marque", (name, source) => {
+  ] as const)("rend %s depuis son asset autonome sans calque de marque", (name, source) => {
     const { container } = render(<SkkupIcon name={name} />);
 
     const imageUrl = new URL(
       container.querySelector("img.skuup-generated-icon")?.getAttribute("src") ?? "",
       "http://localhost",
     );
-    expect(imageUrl.pathname).toBe("/_next/image");
-    expect(imageUrl.searchParams.get("url")).toBe(source);
+    const renderedSource = imageUrl.pathname === "/_next/image"
+      ? imageUrl.searchParams.get("url")
+      : `${imageUrl.pathname}${imageUrl.search}`;
+    expect(renderedSource).toBe(source);
     expect(container.querySelector(".skuup-generated-icon-composite")).toBeNull();
     expect(container.querySelector("[data-brand-mark='official-s']")).toBeNull();
+  });
+
+  it("sert directement les KPI points et calendrier depuis des WebP légers", () => {
+    for (const [name, filename] of [["points", "points-128.webp"], ["calendar", "calendar-128.webp"]] as const) {
+      const path = resolve(process.cwd(), "public/assets", name === "points" ? "icons/ui" : "dashboard/icons", filename);
+      expect(existsSync(path), filename).toBe(true);
+      expect(statSync(path).size, filename).toBeLessThan(16 * 1024);
+      const { container } = render(<SkkupIcon name={name} loading="eager" />);
+      const image = container.querySelector<HTMLImageElement>("img.skuup-generated-icon");
+      expect(image?.getAttribute("src"), filename).toContain(filename);
+      expect(image?.getAttribute("loading"), filename).toBe("eager");
+    }
   });
 
   it("supports eager loading for the visible Admin KPI strip", () => {
@@ -134,9 +148,9 @@ describe("registre PNG des pictogrammes Skkup", () => {
     }
   });
 
-  it("ne conserve que la pièce dans l'ancien dossier et retire les PNG remplacés", () => {
+  it("conserve la source et le dérivé points et retire les anciens PNG remplacés", () => {
     const legacyIconDir = resolve(process.cwd(), "public/assets/icons/ui");
-    expect(readdirSync(legacyIconDir).sort()).toEqual(["points.png"]);
+    expect(readdirSync(legacyIconDir).sort()).toEqual(["points-128.webp", "points.png"]);
     for (const filename of [
       "analytics.png", "arrow-up-right.png", "arrow.png", "audit.png",
       "bell.png", "check.png", "chevronDown.png", "close.png",

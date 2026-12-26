@@ -139,30 +139,32 @@ d'une grande hauteur; l'espace restant demeure dans le bloc de liste.
 
 Le bloc logo Viewer suit la règle shell réellement calculée sur `/admin`. Ses bornes d’image suivent celles de l’Admin: 12 rem sur desktop, 6 rem entre 561 et 900 px, puis 10 rem à 560 px et moins. Les paramètres Next Image restent communs aux deux espaces.
 
-Les icônes d'interface sont servies au format PNG par le registre
+Les icônes d'interface sont servies par le registre
 `src/components/ui/SkkupIcon.tsx`; les 52 sources néon V1 sont dans
-[`public/assets/dashboard/icons/`](public/assets/dashboard/icons/). L'unique
-exception volontaire est la pièce `points.png`, conservée sans modification
-dans [`public/assets/icons/ui/`](public/assets/icons/ui/). Les deux illustrations
+[`public/assets/dashboard/icons/`](public/assets/dashboard/icons/). La pièce
+`points.png` est conservée comme source sans modification dans
+[`public/assets/icons/ui/`](public/assets/icons/ui/); son dérivé WebP est servi
+dans les emplacements d'interface de 17 à 48 px. Les deux illustrations
 Extension du lot propriétaire sont servies depuis
 [`public/assets/dashboard/illustrations/`](public/assets/dashboard/illustrations/).
 L'illustration de récompense qui figurait auparavant dans ce dossier a été
 retirée du runtime le 2026-11-03; les vues récompenses utilisent le pictogramme
 `scratchCard` et les visuels propres aux cartes.
 Le pictogramme `draws` est partagé par les navigations Viewer et Admin. `points.png`
-est la monnaie fournie avec son emblème S déjà intégré et reste inchangée. Le
-pack V1 apporte 53 fichiers, dont `points.png`; les 52 autres sont copiés sans
-retouche dans le dossier officiel des icônes dashboard. Les aliases du registre
+est la source de monnaie fournie avec son emblème S déjà intégré et reste
+inchangée. Le pack V1 apporte 53 PNG sources, dont `points.png`; les 52 autres
+sont copiés sans retouche dans le dossier officiel des icônes dashboard. Les aliases du registre
 réutilisent ces sources lorsqu'elles décrivent le même motif. Le catalogue
 public `/streams` et son bouton favori ont été retirés; aucun lien ne dirige
 vers cette ancienne page. La
 série utilise `trendingUp`, et les accents décoratifs et la FAQ utilisent
-`activity`. Les anciens PNG remplacés ont été supprimés; `points.png` est le
-seul fichier qui reste dans `public/assets/icons/ui/`.
+`activity`. Les anciens PNG remplacés ont été supprimés; `points.png` reste la
+source haute résolution du dossier UI et `points-128.webp` est son dérivé
+runtime.
 Les empreintes de cache sont transmises en paramètre `?v=` aux sources de
-`next/image`; un fragment `#v=` est retiré du src HTML, car l’optimiseur le
-encode dans le chemin local et ne peut alors plus ouvrir le PNG. Cela garde
-l’optimisation et le rechargement des actifs versionnés.
+`next/image`. Les dérivés WebP `points-128.webp` et `calendar-128.webp` sont
+servis directement sans transformation serveur; les autres icônes suivent le
+chemin d’optimisation Next décrit par leur composant.
 Les chevrons, boutons fermer/ajouter, information, édition et avertissement
 utilisent désormais leurs motifs V1 dédiés. Le S intégré à `points.png` est
 préservé. Les liens Boutique Viewer et Admin utilisent `SkkupIcon name="shop"`,
@@ -380,7 +382,15 @@ les marques Twitch, YouTube et Kick viennent des actifs existants de
 avec un traitement violet/blanc dans les cartes Extension.
 `next/image` optimise les PNG à la demande pour les tailles d'affichage des
 composants; les sources haute résolution demeurent inchangées. Le runtime
-standalone inclut Sharp pour le traitement local des images.
+standalone inclut Sharp pour le traitement local des images. Exception ciblée
+pour les pictogrammes points et calendrier affichés entre 17 et 48 px: le client reçoit
+directement leurs dérivés WebP 128 × 128 (`points-128.webp`, 8 140 octets;
+`calendar-128.webp`, 11 836 octets). Cela évite les transformations froides du
+PNG source de 1254 × 1254 par le serveur d’images Next pendant le chargement du
+dashboard. Les sources PNG restent conservées; les dérivés sont recalculables
+depuis celles-ci avec Sharp: `sharp(source).resize(128, 128).webp({ quality: 95,
+effort: 6 })`. Les fichiers générés sont contrôlés par leur taille, leur
+empreinte SHA-256 et les tests du registre avant utilisation.
 Les illustrations laptop et installation en tête de la page Extension chargent
 immédiatement, même dans le shell desktop à hauteur fixe; les vues mobiles
 conservent leur mise en page empilée. À hauteur desktop standard, la grille
@@ -1544,18 +1554,19 @@ d’activation/désactivation. La réponse d'agrégat ne contient aucune donnée
 personnelle; la fenêtre « 7 jours » couvre les 168 dernières heures UTC.
 
 Le registre `SkkupIcon` sert le pack néon V1 depuis `public/assets/dashboard/icons/`.
-Les 52 PNG copiés gardent leurs pixels d'origine et sont optimisés par `next/image`.
+Les 52 PNG sources copiés gardent leurs pixels d'origine; les actifs concernés
+sont optimisés par `next/image`.
 Les alias métier sont centralisés dans `SkkupIcon.tsx`: activité, lecture,
 tirage/ticket, extension, documents, lien externe, groupe utilisateur, cadeau,
 boutique, annonces, signalements, état, calendrier, recherche, cadenas, profil,
 inventaire, coupon, archive, navigation et contrôles. Les entrées V1 dédiées
 incluent aussi chevrons haut/bas/gauche/droite, ajout, fermeture, information,
 édition, avertissement, téléversement, réglages, pause, alimentation et tendance.
-Le pack V1 reçu comprend 53 PNG, dont le `points.png` fourni; les 52 autres
-sont copiés sans retouche dans le dossier officiel. Le `points.png` produit
-reste inchangé dans `public/assets/icons/ui/points.png`. Les anciens PNG
-remplacés sont supprimés; seul `points.png` subsiste dans l'ancien répertoire
-UI. Les logos de marque/plateformes et les
+Le pack V1 reçu comprend 53 PNG sources, dont le `points.png` fourni; les 52
+autres sont copiés sans retouche dans le dossier officiel. Le `points.png`
+source reste inchangé dans `public/assets/icons/ui/points.png`; son dérivé
+`points-128.webp` est servi à 48 px. Les anciens PNG remplacés sont supprimés.
+Les logos de marque/plateformes et les
 cartes Classic/Premium restent inchangés.
 
 Les noms logiques `draws`, `ticket` et `ticketIllustration` partagent le fichier
@@ -1574,9 +1585,9 @@ stables pour les composants, les ratios déclarés sont carrés, et les paramèt
 Classic/Premium et le logo officiel ne sont pas modifiés.
 
 Toutes les URLs du registre `SkkupIcon` portent les huit premiers caractères du
-SHA-256 du PNG actif (`#v=<sha256-prefix>`). Le composant convertit ce fragment
-en paramètre `?v=` pour l'optimiseur Next Image. Recalculer le préfixe lors du
-remplacement d'un asset et vérifier que chaque entrée résout un PNG local.
+SHA-256 de l'actif correspondant (`#v=<sha256-prefix>`). Le composant convertit
+ce fragment en paramètre `?v=`. Recalculer le préfixe lors du remplacement d'un
+actif et vérifier que chaque entrée résout un fichier local.
 
 Les logos Twitch et YouTube sont rasterisés fidèlement depuis leurs sources de
 marque officielles en PNG transparents 128 × 128 pour les vues runtime. La page
@@ -1584,14 +1595,17 @@ Extension utilise le logomark blanc Kick fourni dans le [KICK Brand Toolkit](htt
 sur son fond bleu nuit. Les sources SVG Twitch et YouTube restent dans
 `assets/platforms`; le SVG Facebook obsolète a été retiré le 2026-11-03.
 La pièce points est la source fournie par le propriétaire le 2026-11-19,
-conservée sans recoloration dans `public/assets/icons/ui/points.png`.
-Les 30 URLs du registre `SkkupIcon` portent chacune les huit premiers
-caractères du SHA-256 du PNG actif dans leur fragment (`#v=<sha256-prefix>`).
-Next Image utilise cette URL comme clé de cache; recalculer le fragment correspondant
-à chaque PNG lorsqu’il est remplacé. L’alias `ticketIllustration` utilise aussi
-le fragment SHA du même `ticket.png`; l’illustration distincte d’extension est séparée. Mettre à jour ce fragment lorsque le fichier change.
-Son emblème S reste intégré; le composant rend cette seule image, sans ajouter
-de calque. Les visuels de vitrine continuent d’utiliser leurs images
+conservée sans recoloration dans `public/assets/icons/ui/points.png`; son
+dérivé de rendu à 48 px se trouve dans `public/assets/icons/ui/points-128.webp`.
+Chaque entrée du registre `SkkupIcon` porte les huit premiers caractères du
+SHA-256 de son fichier actif, PNG ou WebP, dans son fragment
+(`#v=<sha256-prefix>`). Le composant convertit ce fragment en paramètre `?v=`;
+recalculer le préfixe lorsque l'actif change. L’alias `ticketIllustration`
+utilise le même fichier et le même préfixe que `ticket`; l’illustration
+distincte d’extension garde son propre actif. Mettre à jour les préfixes quand
+les fichiers concernés changent.
+Son emblème S reste intégré; le composant rend cette image ou son dérivé WebP
+sans ajouter de calque. Les visuels de vitrine continuent d’utiliser leurs images
 dédiées et leurs textes alternatifs.
 
 Les médias du site et les sources utilisées pour construire l'extension sont

@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-23
+last_updated: 2026-12-26
 ---
 
 # Journal qualité, bugs et risques
@@ -471,3 +471,12 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - Le lien personnel entre l'audit d'un tirage et son administrateur est détaché après 365 jours. Le journal de preuve, les résultats et les empreintes cryptographiques restent disponibles.
 - Les chaînes et lots de tirage restent conservés lorsqu'ils sont utilisés ou nécessaires à une preuve; une purge différée attend un déclencheur de fin fiable pour les chaînes et ne supprime pas les lots encore reliés à un tirage ou gagnant.
 - Les six suites backend ciblées passent (91/91), les tests confidentialité frontend passent (3/3), le typecheck frontend passe, et les migrations cumulées PostgreSQL Docker passent sur une base synthétique (25 migrations, E2E 1/1). Aucun réglage de production ni purge réelle n'a été exécuté; CMS, rotation des logs, sauvegardes et restauration restent non vérifiés.
+
+### Addendum QJ-033 — poids des icônes points et calendrier / 2026-12-26
+
+- Dans la CI #1844, le smoke Chrome a échoué sur l’icône points, servie depuis `points.png` (PNG 1254 × 1254, 1 702 838 octets) par l’optimiseur Next. L’image, pourtant eager, gardait `currentSrc` vide et `naturalWidth=0` après environ 14,7 s; le test a expiré après 15 s. Le calendrier source pèse aussi 1 539 612 octets, mais les logs de ce run ne lui attribuent pas l’échec. Ce résultat décrit la CI, pas une latence de production.
+- Deux dérivés WebP transparents 128 × 128 sont ajoutés pour les usages d'interface de 17 à 48 px: calendrier 11 836 octets au lieu de 1 539 612 (−99,23 %) et points 8 140 au lieu de 1 702 838 (−99,52 %). Les PNG sources restent inchangés. Sharp reproduit les fichiers avec `resize(128, 128).webp({ quality: 95, effort: 6 })`.
+- `SkkupIcon` sert ces dérivés directement, sans transformation Next à la demande; les versions SHA-256 sont vérifiées par les tests du registre et l'inventaire média.
+- Validation locale: tests Vitest ciblés 86 PASS / 6 SKIP; ESLint ciblé et TypeScript PASS; Chrome réel avec favoris 3/3 après intégration du lot, dont contrôles dashboard à hauteur réduite et chargement direct des images. Revue Frontend, QA et Auditeur indépendantes PASS technique. La CI #1844 précède ce changement; la CI de la branche doit confirmer le correctif et être entièrement verte avant intégration.
+- Limite: les en-têtes HTTP Cache-Control effectifs et les Core Web Vitals ne sont pas mesurés. Aucun résultat de production n'est extrapolé à partir de ces tests.
+- Statut: `in-progress`, jusqu'à la CI distante complète et la PR ciblée vers `dev`.
