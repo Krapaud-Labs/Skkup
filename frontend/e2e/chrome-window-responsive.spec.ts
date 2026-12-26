@@ -29,12 +29,14 @@ test('Google Chrome exposes the real desktop screen and managed bookmarks bar', 
   if (process.env.CI) {
     expect(initialWindow.screen.width).toBe(1920);
     expect(initialWindow.screen.height).toBe(1200);
+    expect(initialWindow.outer.width).toBe(1920);
+    expect(initialWindow.outer.height).toBe(1080);
   } else {
     expect(initialWindow.screen.width).toBeGreaterThanOrEqual(1440);
     expect(initialWindow.screen.height).toBeGreaterThanOrEqual(900);
+    expect(initialWindow.outer.width).toBeLessThanOrEqual(initialWindow.screen.width);
+    expect(initialWindow.outer.height).toBeLessThanOrEqual(initialWindow.screen.availHeight);
   }
-  expect(initialWindow.outer.width).toBe(1920);
-  expect(initialWindow.outer.height).toBe(1080);
   expect(initialWindow.inner.width).toBeGreaterThan(0);
   expect(initialWindow.inner.height).toBeGreaterThan(0);
   // Xvfb has no desktop window manager, so Chrome's client and outer widths
@@ -92,6 +94,9 @@ test('Google Chrome exposes the real desktop screen and managed bookmarks bar', 
 test('Chrome real window crosses the public breakpoint at 900px', async ({ page, context }, testInfo) => {
   const session = await context.newCDPSession(page);
   const { windowId } = await session.send('Browser.getWindowForTarget');
+  await session.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal' } });
+  const availableWindowWidth = await page.evaluate(() => screen.width);
+  await expect.poll(() => page.evaluate(() => window.outerWidth)).toBeLessThanOrEqual(availableWindowWidth);
   const original = await page.evaluate(() => ({
     outerWidth: window.outerWidth,
     outerHeight: window.outerHeight,
@@ -166,7 +171,7 @@ test('Chrome keeps dashboard pages fixed at real short content viewports with th
     channel: 'chrome',
     headless: false,
     viewport: null,
-    baseURL: process.env.QA_BASE_URL ?? 'http://127.0.0.1:3100',
+    baseURL: process.env.QA_BASE_URL ?? `http://127.0.0.1:${process.env.QA_PORT ?? '3100'}`,
     // Start below the physical desktop height so macOS/Linux does not
     // auto-maximize the window before the real short-height probes resize it.
     args: ['--window-size=1920,900'],
@@ -248,6 +253,8 @@ test('Chrome keeps dashboard pages fixed at real short content viewports with th
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   await page.route('**/admin/dashboard/summary', async (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(adminSummary) }));
+  await page.route((url) => new URL(url).pathname === '/raffles', async (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   await page.route((url) => new URL(url).pathname.endsWith('/admin/users/summary'), async (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ total: 1, actifs: 1, desactives: 0, nouveaux7Jours: 0 }) }));
   await page.route((url) => new URL(url).pathname.endsWith('/admin/users'), async (route) =>
@@ -272,10 +279,17 @@ test('Chrome keeps dashboard pages fixed at real short content viewports with th
   const original = await page.evaluate(() => ({ outerWidth: window.outerWidth, outerHeight: window.outerHeight, innerWidth: window.innerWidth, innerHeight: window.innerHeight, availableScreenHeight: screen.availHeight }));
   const chromeUiHeight = original.outerHeight - original.innerHeight;
   const maxRealContentHeight = original.availableScreenHeight - chromeUiHeight;
-  const targetContentHeights = maxRealContentHeight >= 963
+  if (process.env.CI) {
+    expect(maxRealContentHeight, 'The CI Chrome window must allow the exact 963px and 953px page viewports').toBeGreaterThanOrEqual(963);
+  }
+  const targetContentHeights = process.env.CI || maxRealContentHeight >= 963
     ? [963, 953]
     : [Math.floor(maxRealContentHeight), Math.floor(maxRealContentHeight) - 10];
+  const targetContentWidth = process.env.CI
+    ? 1920
+    : Math.min(1920, Math.floor(await page.evaluate(() => screen.availWidth)));
   expect(targetContentHeights[1], 'The physical Chrome screen must allow a useful short content viewport').toBeGreaterThanOrEqual(700);
+  expect(targetContentWidth, 'The physical Chrome screen must allow a useful desktop content viewport').toBeGreaterThanOrEqual(1440);
   const probes: Array<Record<string, unknown>> = [];
 
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
@@ -337,7 +351,7 @@ test('Chrome keeps dashboard pages fixed at real short content viewports with th
   }
 
   try {
-    for (const targetViewport of targetContentHeights.map((height) => ({ width: 1920, height }))) {
+    for (const targetViewport of targetContentHeights.map((height) => ({ width: targetContentWidth, height }))) {
       await setRealContentViewport(targetViewport.width, targetViewport.height);
       const actualHeight = await page.evaluate(() => ({ outerHeight: window.outerHeight, innerWidth: window.innerWidth, innerHeight: window.innerHeight }));
       expect(actualHeight.innerWidth).toBe(targetViewport.width);
@@ -395,7 +409,16 @@ test('Chrome keeps dashboard pages fixed at real short content viewports with th
           probe.timeline = timeline;
           const finalState = timeline.at(-1)!;
           expect(finalState.outerHeight, `${route} Chrome outer height changed during image load`).toBe(actualHeight.outerHeight);
-          if (!finalState.complete || Number(finalState.naturalWidth) <= 0) unloadedInitialImages.push({ index: probe.index, timeline });
+          if (!finalState.complete || Number(finalState.naturalWidth) <= 0) {
+            const imageDetails = await images.nth(probe.index).evaluate((element) => ({
+              alt: element.getAttribute('alt'),
+              sizes: element.getAttribute('sizes'),
+              widthAttribute: element.getAttribute('width'),
+              heightAttribute: element.getAttribute('height'),
+              className: element.className,
+            }));
+            unloadedInitialImages.push({ index: probe.index, imageDetails, timeline });
+          }
         }));
         const screenshotRoute = route.slice(1).replaceAll('/', '-');
         await page.screenshot({
