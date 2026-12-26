@@ -487,7 +487,8 @@ test("affiche l’état vide du filtre des annonces expirées", async () => {
   expect(expiredTab.getAttribute("aria-selected")).toBe("true");
   const emptyMessage = await screen.findByText("Aucune annonce renvoyée par le contrat.");
   expect(emptyMessage.classList.contains("skuup-announcements-empty-state")).toBe(true);
-  expect(emptyMessage.parentElement?.getAttribute("role")).toBe("list");
+  expect(emptyMessage.closest('[role="list"]')).toBeNull();
+  expect(screen.queryByRole("list", { name: /announcements list/i })).toBeNull();
 });
 
 test("réinitialise l’éditeur pour créer une annonce sans débordement de formulaire", async () => {

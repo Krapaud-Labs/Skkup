@@ -129,19 +129,19 @@
   margin: 0;
 }
 .skuup-secondary-account .skuup-account-facts > div {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1.55rem minmax(0, 1fr);
   min-inline-size: 0;
-  align-items: center;
-  gap: .65rem;
+  column-gap: .65rem;
+  row-gap: .12rem;
   border: 1px solid var(--account-border);
   border-radius: .7rem;
   background: var(--account-inset);
   padding: .55rem .65rem;
 }
-.skuup-secondary-account .skuup-account-facts > div > img { inline-size: 1.55rem; block-size: 1.55rem; flex: 0 0 auto; object-fit: contain; }
-.skuup-secondary-account .skuup-account-facts > div > span { display: grid; min-inline-size: 0; gap: .12rem; }
-.skuup-secondary-account .skuup-account-facts dt { color: var(--account-muted); font-size: .76rem; font-weight: 650; }
-.skuup-secondary-account .skuup-account-facts dd { overflow-wrap: anywhere; font-size: .88rem; font-weight: 750; }
+.skuup-secondary-account .skuup-account-facts dt { display: grid; grid-column: 1 / -1; grid-template-columns: 1.55rem minmax(0, 1fr); align-items: center; gap: .4rem; color: var(--account-muted); font-size: .76rem; font-weight: 650; }
+.skuup-secondary-account .skuup-account-facts dt > img { inline-size: 1.55rem; block-size: 1.55rem; flex: 0 0 auto; object-fit: contain; }
+.skuup-secondary-account .skuup-account-facts dd { grid-column: 2; overflow-wrap: anywhere; font-size: .88rem; font-weight: 750; }
 
 .skuup-secondary-account .skuup-account-pending-email {
   display: grid;

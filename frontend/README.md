@@ -2376,6 +2376,8 @@ de traitement et d’ignorance restent dans ce panneau.
 
 ## Pages publiques, règlement et identité visuelle
 
+Les informations du profil utilisent des groupes `dt`/`dd` valides dans la liste de définitions. La liste des annonces admin réserve `role="list"` aux annonces; les états chargement, erreur et vide restent des annonces de statut indépendantes.
+
 Les cartes de la deuxième section centrent leurs métriques et n’ajoutent aucun
 cercle bleu autour des icônes. Les pages Connexion et Inscription conservent
 leur composition, avec une échelle adaptée au grand écran. Sur Inscription,

@@ -819,13 +819,11 @@ export function AnnouncementsAdminV3() {
               aria-label={langue === "en" ? "Announcements list, scrollable" : "Liste des annonces, défilable"}
               aria-labelledby={`announcements-tab-${status === "TOUS" ? "all" : status === "BROUILLON" ? "draft" : status === "PUBLIÉE" ? "published" : status === "PLANIFIÉE" ? "scheduled" : status === "EXPIRÉE" ? "expired" : "archived"}`}
             >
-              <div role="list">
               {loading ? (
-                <p className="skuup-admin-inline-empty" role="status">
-                  {t.loading}
-                </p>
+                <p className="skuup-admin-inline-empty" role="status">{t.loading}</p>
               ) : (
-                visibleItems.map((item) => (
+                <>
+                {visibleItems.length > 0 && <div role="list">{visibleItems.map((item) => (
                   <article
                     className={`skuup-announcement-record ${selected?.id === item.id ? "is-selected" : ""}`}
                     key={item.id}
@@ -859,12 +857,10 @@ export function AnnouncementsAdminV3() {
                       <button type="button" aria-label={`${t.modify}: ${item.titre}`} className="skuup-button skuup-button-primary" onClick={() => void selectAnnouncement(item)}>{t.modify}</button>
                     </div>
                   </article>
-                ))
+                ))}</div>}
+                {!error && !visibleItems.length && <p className="skuup-admin-inline-empty skuup-announcements-empty-state" role="status">{t.empty}</p>}
+                </>
               )}
-              {!loading && !error && !visibleItems.length && (
-                <p className="skuup-admin-inline-empty skuup-announcements-empty-state" role="status">{t.empty}</p>
-              )}
-              </div>
             </div>
           </div>
         </section>
