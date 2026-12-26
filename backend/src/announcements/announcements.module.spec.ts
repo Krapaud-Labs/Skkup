@@ -14,11 +14,7 @@ describe('AnnouncementsModule dependency resolution', () => {
       AnnouncementsModule,
     ) as unknown[];
     expect(providers).toEqual(
-      expect.arrayContaining([
-        AdminGuard,
-        ViewerGuard,
-        PostAuthThrottlerGuard,
-      ]),
+      expect.arrayContaining([AdminGuard, ViewerGuard, PostAuthThrottlerGuard]),
     );
 
     const testingModule = await Test.createTestingModule({

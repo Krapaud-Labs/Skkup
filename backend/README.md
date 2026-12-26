@@ -26,6 +26,17 @@ npm ci
 npm run start:dev
 ```
 
+## Vérification du backend
+
+Pour lancer les contrôles sans appliquer de réparation automatique, utilisez
+`./node_modules/.bin/eslint "{src,apps,libs,test}/**/*.ts"`,
+`npm test -- --runInBand`, `npm run typecheck`,
+`DATABASE_URL=postgresql://audit:audit@127.0.0.1:5432/audit npx prisma validate`
+et `npm run build`. Le lint est volontairement lancé directement, car
+`npm run lint` inclut `--fix` et réécrit les fichiers. Les tests qui démarrent
+Supertest peuvent demander l’autorisation d’ouvrir un port localhost éphémère;
+les tests unitaires ne nécessitent pas de base réelle.
+
 ## Dépendances de production et scripts npm
 
 Le backend verrouille ses dépendances dans `package-lock.json`. Le contrôle du

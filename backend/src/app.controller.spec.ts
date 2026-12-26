@@ -12,7 +12,10 @@ describe('AppController', () => {
       controllers: [AppController],
       providers: [
         AppService,
-        { provide: PrismaService, useValue: { user: { count: jest.fn().mockResolvedValue(0) } } },
+        {
+          provide: PrismaService,
+          useValue: { user: { count: jest.fn().mockResolvedValue(0) } },
+        },
       ],
     }).compile();
 
