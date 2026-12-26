@@ -574,7 +574,7 @@ function SectionCartesPersonnelles({ cartes, chargement, erreur, surReessai, sur
       <div className="skuup-viewer-v3-card-inventory-body" tabIndex={0} aria-label={t.scratch}>
         {chargement && !erreur ? <p role="status">{t.loadingCards}</p> : null}
         {erreur ? <button className="skuup-button skuup-button-outline" type="button" onClick={surReessai}>{t.retry}</button> : null}
-        {!chargement && !erreur && cartesDisponibles.length === 0 ? <div className="skuup-viewer-v3-card-inventory-empty" role="status"><SkkupIcon name="scratchCard" size={120} sizes="(min-width: 1500px) 120px, 8vw" aria-hidden="true" /><div><strong>{t.noCards}</strong><p>{t.noCardsDescription}</p></div></div> : null}
+        {!chargement && !erreur && cartesDisponibles.length === 0 ? <div className="skuup-viewer-v3-card-inventory-empty" role="status"><SkkupIcon name="scratchCard" size={120} aria-hidden="true" /><div><strong>{t.noCards}</strong><p>{t.noCardsDescription}</p></div></div> : null}
         {cartesDisponibles.length > 0 ? (
           <div className="skuup-viewer-v3-card-inventory-summary" role="status">
             <div className="skuup-viewer-v3-card-art-list" aria-label={langue === "en" ? "Your confirmed scratch cards" : "Tes cartes à gratter confirmées"}>

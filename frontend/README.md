@@ -400,8 +400,10 @@ pour les pictogrammes points, calendrier et pile de cartes: le client reçoit
 directement leurs dérivés WebP 128 × 128 (`points-128.webp`, 8 140 octets;
 `calendar-128.webp`, 11 836 octets; `card-stack-128.webp`, 15 104 octets). Cela
 évite les transformations froides des sources PNG de 1254 × 1254 par le serveur
-d’images Next. Les PNG restent conservés; les dérivés sont recalculables
-depuis celles-ci avec Sharp. Points et calendrier utilisent `webp({ quality: 95,
+d’images Next. La pile de cartes affichée à 120 px est livrée directement, donc
+elle n’utilise pas d’attribut `sizes` destiné à l’optimiseur Next. Les PNG
+restent conservés; les dérivés sont recalculables depuis celles-ci avec Sharp.
+Points et calendrier utilisent `webp({ quality: 95,
 effort: 6 })`; la pile de cartes utilise `webp({ lossless: true, effort: 6 })`
 après réduction. Les fichiers générés sont contrôlés par leur taille, leur
 empreinte SHA-256 et les tests du registre avant utilisation.

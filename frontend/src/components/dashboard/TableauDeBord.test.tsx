@@ -679,7 +679,8 @@ describe("TableauDeBord", () => {
     const emptyInventoryIcon = emptyInventory?.querySelector("img");
     expect(emptyInventoryIcon?.getAttribute("width")).toBe("120");
     expect(emptyInventoryIcon?.getAttribute("height")).toBe("120");
-    expect(emptyInventoryIcon?.getAttribute("sizes")).toBe("(min-width: 1500px) 120px, 8vw");
+    expect(nextImageSource(emptyInventoryIcon ?? null)).toBe("/assets/dashboard/icons/card-stack-128.webp");
+    expect(emptyInventoryIcon?.getAttribute("src")).not.toContain("/_next/image");
     const emptyParticipation = screen.getByText("Aucune participation pour le moment.").closest(".skuup-viewer-v3-empty-panel");
     expect(emptyParticipation?.querySelector("img, svg")).toBeNull();
     expect(document.querySelector(".skuup-viewer-v3-activity-list")?.classList.contains("mt-4")).toBe(false);
