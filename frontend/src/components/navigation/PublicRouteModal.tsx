@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
+import { lockDocumentScrollPosition } from "@/components/navigation/lockDocumentScroll";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function PublicRouteModal({ title, children, size = "default", onClose, className = "" }: { title: string; children: ReactNode; size?: "default" | "compact"; onClose?: () => void; className?: string }) {
+export function PublicRouteModal({ title, children, size = "default", onClose, className = "", lockBackgroundPosition = false }: { title: string; children: ReactNode; size?: "default" | "compact"; onClose?: () => void; className?: string; lockBackgroundPosition?: boolean }) {
   const router = useRouter();
   const { langue } = useLanguage();
   const dialogRef = useRef<HTMLElement>(null);
@@ -20,6 +21,7 @@ export function PublicRouteModal({ title, children, size = "default", onClose, c
     const previousOverflow = document.body.style.overflow;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = "hidden";
+    const unlockDocumentScroll = lockBackgroundPosition ? lockDocumentScrollPosition() : null;
     const first = dialogRef.current?.querySelector<HTMLElement>("input:not([disabled]), textarea:not([disabled]), select:not([disabled])")
       ?? dialogRef.current?.querySelector<HTMLElement>("button:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])");
     (first ?? closeRef.current)?.focus();
@@ -38,10 +40,11 @@ export function PublicRouteModal({ title, children, size = "default", onClose, c
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
+      unlockDocumentScroll?.();
       document.body.style.overflow = previousOverflow;
-      previousFocus?.focus();
+      previousFocus?.focus({ preventScroll: true });
     };
-  }, [closeModal, router]);
+  }, [closeModal, lockBackgroundPosition, router]);
 
   const closeLabel = langue === "en" ? "Close" : "Fermer";
   return <div className="skuup-public-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeModal(); }}>

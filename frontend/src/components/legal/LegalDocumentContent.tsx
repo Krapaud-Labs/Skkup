@@ -41,13 +41,27 @@ export function LegalDocumentContent({
       <div className="skuup-legal-document-body">
         {item.blocks.map((block, index) => {
           if (block.type === "group") {
-            return <h2 key={`group-${index}`} className="skuup-reglement-heading">{block.text}</h2>;
+            return <h2 key={`group-${index}`} className="skuup-reglement-heading skuup-legal-section-heading">{block.text}</h2>;
           }
           if (block.type === "article") {
-            return <h3 key={`article-${index}`} className="skuup-reglement-subheading">{block.text}</h3>;
+            const titleParts = block.text.match(/^(\d+)\.\s+(.+)$/u);
+            return (
+              <h3
+                key={`article-${index}`}
+                aria-label={block.text}
+                className="skuup-reglement-subheading skuup-legal-article-heading"
+              >
+                {titleParts ? (
+                  <>
+                    <span className="skuup-legal-article-number" aria-hidden="true">{titleParts[1]}.</span>
+                    <span className="skuup-legal-article-label">{titleParts[2]}</span>
+                  </>
+                ) : block.text}
+              </h3>
+            );
           }
           if (block.type === "paragraph") {
-            return <p key={`paragraph-${index}`} className="skuup-reglement-paragraph">{block.text}</p>;
+            return <p key={`paragraph-${index}`} className="skuup-reglement-paragraph skuup-legal-paragraph">{block.text}</p>;
           }
 
           const [headings, ...rows] = block.rows;

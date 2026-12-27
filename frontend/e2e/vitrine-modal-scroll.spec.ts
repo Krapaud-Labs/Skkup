@@ -6,8 +6,7 @@ const viewports = [
 ];
 
 for (const viewport of viewports) {
-  test(`les modales de la vitrine défilent au viewport ${viewport.name}`, async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'Ce parcours valide la molette Chrome aux tailles de viewport ciblées.');
+  test(`les modales de la vitrine défilent au viewport ${viewport.name}`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.addInitScript(() => window.localStorage.setItem('skkup-language', 'fr'));
     await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -57,18 +56,75 @@ for (const viewport of viewports) {
     const rulesContentBox = await rulesContent.boundingBox();
     expect(rulesContentBox).not.toBeNull();
     await page.mouse.move(rulesContentBox!.x + 30, rulesContentBox!.y + Math.min(rulesContentBox!.height / 2, 60));
+    await rulesContent.evaluate((content) => content.scrollTo(0, 0));
+    const pageScrollAtRulesTop = await page.evaluate(() => window.scrollY);
+    await page.mouse.wheel(0, -700);
+    await expect.poll(() => rulesContent.evaluate((content) => content.scrollTop)).toBe(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageScrollAtRulesTop);
+    expect(await rulesDialog.evaluate((dialog) => dialog.scrollTop)).toBe(0);
     await page.mouse.wheel(0, 700);
     await expect.poll(() => rulesContent.evaluate((content) => content.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageScrollAtRulesTop);
     expect(await rulesDialog.boundingBox()).toEqual(rulesFrameBefore);
     await expect(rulesDialog.getByRole('button', { name: 'Fermer le règlement' })).toBeVisible();
     await expect(rulesDialog.locator('footer').getByRole('button', { name: 'Fermer' })).toBeVisible();
 
     const maxScroll = await rulesContent.evaluate((content) => content.scrollHeight - content.clientHeight);
+    const pageScrollBeforeRulesBottom = await page.evaluate(() => window.scrollY);
     for (let index = 0; index < 32; index += 1) {
       if (await rulesContent.evaluate((content) => content.scrollTop >= content.scrollHeight - content.clientHeight - 2)) break;
       await page.mouse.wheel(0, 1000);
     }
     await expect.poll(() => rulesContent.evaluate((content) => content.scrollTop)).toBeGreaterThanOrEqual(maxScroll - 2);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageScrollBeforeRulesBottom);
+    const pageScrollAtRulesBottom = await page.evaluate(() => window.scrollY);
+    await page.mouse.wheel(0, 800);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(pageScrollAtRulesBottom);
+    await expect.poll(() => rulesContent.evaluate((content) => content.scrollTop)).toBeGreaterThanOrEqual(maxScroll - 2);
+    expect(await rulesDialog.evaluate((dialog) => dialog.scrollTop)).toBe(0);
     expect(await rulesDialog.boundingBox()).toEqual(rulesFrameBefore);
+
+    await rulesDialog.getByRole('button', { name: 'Fermer le règlement' }).click();
+    await expect(rulesDialog).toHaveCount(0);
+    const termsTrigger = page.locator('footer').getByRole('link', { name: 'Conditions générales d’utilisation' });
+    await termsTrigger.click();
+    await expect(page).toHaveURL(/\/\?modal=conditions-generales$/);
+    const termsDialog = page.getByRole('dialog', { name: 'Conditions générales d’utilisation' });
+    await expect(termsDialog).toBeVisible();
+    const termsContent = termsDialog.locator('.skuup-violet-scrollbar');
+    const termsGeometry = await termsContent.evaluate((content) => ({
+      clientHeight: content.clientHeight,
+      scrollHeight: content.scrollHeight,
+    }));
+    expect(termsGeometry.scrollHeight).toBeGreaterThan(termsGeometry.clientHeight);
+    const termsContentBox = await termsContent.boundingBox();
+    expect(termsContentBox).not.toBeNull();
+    await page.mouse.move(termsContentBox!.x + 30, termsContentBox!.y + Math.min(termsContentBox!.height / 2, 60));
+    await termsContent.evaluate((content) => content.scrollTo(0, 0));
+    const pageScrollAtTermsTop = await page.evaluate(() => window.scrollY);
+    await page.mouse.wheel(0, -700);
+    await expect.poll(() => termsContent.evaluate((content) => content.scrollTop)).toBe(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageScrollAtTermsTop);
+    expect(await termsDialog.evaluate((dialog) => dialog.scrollTop)).toBe(0);
+
+    await page.mouse.wheel(0, 700);
+    await expect.poll(() => termsContent.evaluate((content) => content.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageScrollAtTermsTop);
+    const termsMaxScroll = await termsContent.evaluate((content) => content.scrollHeight - content.clientHeight);
+    const pageScrollBeforeTermsBottom = await page.evaluate(() => window.scrollY);
+    for (let index = 0; index < 32; index += 1) {
+      if (await termsContent.evaluate((content) => content.scrollTop >= content.scrollHeight - content.clientHeight - 2)) break;
+      await page.mouse.wheel(0, 1000);
+    }
+    await expect.poll(() => termsContent.evaluate((content) => content.scrollTop)).toBeGreaterThanOrEqual(termsMaxScroll - 2);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageScrollBeforeTermsBottom);
+    const pageScrollAtTermsBottom = await page.evaluate(() => window.scrollY);
+    await page.mouse.wheel(0, 800);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(pageScrollAtTermsBottom);
+    await expect.poll(() => termsContent.evaluate((content) => content.scrollTop)).toBeGreaterThanOrEqual(termsMaxScroll - 2);
+    expect(await termsDialog.evaluate((dialog) => dialog.scrollTop)).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(termsDialog).toHaveCount(0);
+    await expect(termsTrigger).toBeFocused();
   });
 }
