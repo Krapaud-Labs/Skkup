@@ -91,6 +91,11 @@ for (const viewport of viewports) {
     await expect(page).toHaveURL(/\/\?modal=conditions-generales$/);
     const termsDialog = page.getByRole('dialog', { name: 'Conditions générales d’utilisation' });
     await expect(termsDialog).toBeVisible();
+    const termsHeader = termsDialog.locator('header');
+    const termsHeaderTitle = termsHeader.getByRole('heading', { level: 2, name: 'Conditions générales d’utilisation' });
+    await expect(termsHeaderTitle).toBeVisible();
+    await expect(termsDialog.locator('article h1')).toHaveCount(0);
+    const termsHeaderBox = await termsHeader.boundingBox();
     const termsContent = termsDialog.locator('.skuup-violet-scrollbar');
     const termsGeometry = await termsContent.evaluate((content) => ({
       clientHeight: content.clientHeight,
@@ -122,6 +127,7 @@ for (const viewport of viewports) {
     await page.mouse.wheel(0, 800);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(pageScrollAtTermsBottom);
     await expect.poll(() => termsContent.evaluate((content) => content.scrollTop)).toBeGreaterThanOrEqual(termsMaxScroll - 2);
+    expect(await termsHeader.boundingBox()).toEqual(termsHeaderBox);
     expect(await termsDialog.evaluate((dialog) => dialog.scrollTop)).toBe(0);
     await page.keyboard.press('Escape');
     await expect(termsDialog).toHaveCount(0);

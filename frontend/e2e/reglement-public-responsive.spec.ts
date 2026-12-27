@@ -55,6 +55,8 @@ for (const viewport of [
 
     await expect(page).toHaveURL(/\/?modal=conditions-generales$/);
     const dialog = page.getByRole('dialog', { name: 'Conditions générales d’utilisation' });
+    await expect(dialog.locator('header').getByRole('heading', { level: 2, name: 'Conditions générales d’utilisation' })).toBeVisible();
+    await expect(dialog.locator('article h1')).toHaveCount(0);
     await expect(dialog.getByRole('heading', { name: '1. Objet, gratuité et financement du service' })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: '13. Réclamations et recours' })).toBeVisible();
     await expect(dialog.getByRole('link', { name: /version conservée|preserved version/i })).toHaveCount(0);

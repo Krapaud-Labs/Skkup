@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import legalDocuments from "@/content/legal-documents-2026-12-26.json";
+import { splitLegalParagraphs } from "@/components/legal/LegalDocumentContent";
 
 type TextBlock = { type: "group" | "article" | "paragraph"; text: string } | { type: "table"; rows: string[][] };
 type SourceDocument = { title: string; blocks: TextBlock[] };
@@ -30,5 +31,16 @@ describe("textes légaux versionnés", () => {
 
     expect(reglementHash).toBe("cab0aeddc2740f1f25dab02c63819c25ee51d6c5165c38c703708a9b29e4884f");
     expect(cguHash).toBe("d597f45941e2800645cd58eec6b1c8d4104b05564f3550eb4bcd437958dd4b44");
+  });
+
+  test("segmente visuellement les longs blocs CGU sans perdre de texte et respecte les abréviations", () => {
+    const sourceParagraphs = documents.cgu.blocks.flatMap((block) => block.type === "paragraph" ? [block.text] : []);
+    const displayParagraphs = sourceParagraphs.flatMap((paragraph) => splitLegalParagraphs(paragraph));
+    const abbreviationExample = `Mr. PARIS Thomas organise cette opération. ${"Cette phrase reste distincte et décrit les modalités applicables. ".repeat(8)}`;
+
+    expect(displayParagraphs.join("")).toBe(sourceParagraphs.join(""));
+    expect(displayParagraphs.length).toBeGreaterThan(sourceParagraphs.length);
+    expect(splitLegalParagraphs(abbreviationExample)[0]).toContain("Mr. PARIS Thomas organise cette opération.");
+    expect(splitLegalParagraphs(abbreviationExample).join("")).toBe(abbreviationExample);
   });
 });

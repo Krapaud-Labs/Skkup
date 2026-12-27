@@ -6,7 +6,7 @@ import { EnteteVitrine } from "@/components/navigation/EnteteVitrine";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { lireContenuPublic, type ContenuPublic } from "@/lib/api";
 import { useEffect, useState } from "react";
-import { LegalSectionHeading } from "@/components/legal/LegalDocumentContent";
+import { LegalSectionHeading, splitLegalParagraphs } from "@/components/legal/LegalDocumentContent";
 
 const copy = {
   fr: {
@@ -38,13 +38,17 @@ export function ConfidentialiteContent({ presentation = "page" }: { presentation
     ? contenuComplet.sections?.map((section, index) => (
       <article key={`${section.heading}-${index}`} className={estDialogue ? "" : "mt-8 first:mt-0"}>
         {section.heading && <LegalSectionHeading text={section.heading} className={estDialogue ? "" : "mt-0"} />}
-        <p className="skuup-reglement-paragraph whitespace-pre-wrap">{section.body}</p>
+        {splitLegalParagraphs(section.body ?? "").map((paragraph, paragraphIndex) => (
+          <p key={`body-${paragraphIndex}`} className="skuup-reglement-paragraph whitespace-pre-wrap">{paragraph}</p>
+        ))}
       </article>
     ))
     : t.sections.map(([title, paragraphs, list]) => (
       <article key={title} className={estDialogue ? "" : "mt-8 first:mt-0"}>
         <LegalSectionHeading text={title} className={estDialogue ? "" : "mt-0"} />
-        {paragraphs.map((paragraph) => <p key={paragraph} className="skuup-reglement-paragraph">{paragraph}</p>)}
+        {paragraphs.flatMap((paragraph, paragraphIndex) => splitLegalParagraphs(paragraph).map((text, segmentIndex) => (
+          <p key={`paragraph-${paragraphIndex}-${segmentIndex}`} className="skuup-reglement-paragraph">{text}</p>
+        )))}
         {list && <ul className="skuup-reglement-list">{list.map((item) => <li key={item}>{item}</li>)}</ul>}
       </article>
     ));
