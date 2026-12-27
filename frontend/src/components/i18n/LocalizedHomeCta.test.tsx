@@ -2,11 +2,22 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, expect, test, vi } from "vitest";
 import { LocalizedHomeCta } from "./LocalizedHomeCta";
 
-const { lireContenuPublic } = vi.hoisted(() => ({ lireContenuPublic: vi.fn() }));
+const { lireContenuPublic, langueCourante } = vi.hoisted(() => ({
+  lireContenuPublic: vi.fn(),
+  langueCourante: { value: "fr" as "fr" | "en" },
+}));
 vi.mock("@/lib/api", () => ({ lireContenuPublic }));
+vi.mock("./LanguageProvider", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./LanguageProvider")>();
+  return {
+    ...actual,
+    useLanguage: () => ({ langue: langueCourante.value, definirLangue: vi.fn() }),
+  };
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
+  langueCourante.value = "fr";
   lireContenuPublic.mockResolvedValue(null);
 });
 
@@ -15,6 +26,23 @@ test("le lien Contact ouvre le client mail vers l’alias Skkup", () => {
 
   expect(screen.getByRole("link", { name: "Contact" }).getAttribute("href")).toBe("mailto:contact@skkup.fr");
   expect(screen.getByRole("link", { name: "Conditions générales d’utilisation" }).getAttribute("href")).toBe("/conditions-generales");
+});
+
+test("le CTA final conserve son libellé et son lien sans icône", () => {
+  render(<LocalizedHomeCta />);
+
+  const cta = screen.getByRole("link", { name: "Créer mon compte" });
+  expect(cta.getAttribute("href")).toBe("/connexion");
+  expect(cta.querySelector("svg")).toBeNull();
+});
+
+test("le CTA final anglais reste localisé sans icône", async () => {
+  langueCourante.value = "en";
+  render(<LocalizedHomeCta />);
+
+  const cta = screen.getByRole("link", { name: "Create my account" });
+  expect(cta.getAttribute("href")).toBe("/connexion");
+  expect(cta.querySelector("svg")).toBeNull();
 });
 
 test("ouvre le règlement HTML dans la modale et garde le lien CGU sur la vitrine", async () => {

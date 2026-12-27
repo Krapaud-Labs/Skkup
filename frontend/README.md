@@ -480,10 +480,12 @@ gardent des marges verticales élargies entre le titre, les cartes Lots, les
 statistiques et les cartes étapes. Les cartes, les blocs statistiques et les
 visuels d’étapes conservent leurs dimensions naturelles d’origine. Le CTA
 « Prêt à commencer ? » garde le titre et le descriptif à
-gauche; sur desktop, le bouton se place à leur droite, puis passe sous le texte
-sur mobile. Le pied de page reste centré. La dernière section n’ajoute pas de
-réserve verticale après le pied de page; à partir du breakpoint desktop, sa
-hauteur libre est répartie avant le CTA, tandis que le premier bloc garde son
+gauche; sur desktop, le bouton « Créer mon compte » (et son libellé anglais)
+se place à leur droite, puis passe sous le texte sur mobile. Ce CTA inférieur
+est uniquement textuel, sans icône; le lien `/connexion` et son style de bouton
+restent inchangés. Le pied de page reste centré et la dernière section ne garde
+pas de réserve verticale après lui. À partir du breakpoint desktop, sa hauteur
+libre est répartie avant le CTA, tandis que le premier bloc garde son
 positionnement centré et le CTA reste accolé au pied de page en bas du dernier
 arrêt.
 Sur desktop, l’espace flexible après les étapes est réduit pour équilibrer leur
