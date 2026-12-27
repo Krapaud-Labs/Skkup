@@ -27,6 +27,8 @@ test("nomme la zone de confidentialité et conserve le fallback si les sections 
   expect(screen.getByRole("heading", { level: 1, name: "Politique de confidentialité" })).toBeDefined();
   expect(imagesForSource(document, "/assets/dashboard/icons/lock.png")).toHaveLength(1);
   expect(screen.getByRole("heading", { level: 2, name: "1. Responsable du traitement" })).toBeDefined();
+  expect(document.querySelector(".skuup-legal-heading-number")?.textContent).toBe("1");
+  expect(document.querySelector(".skuup-legal-heading-number")?.getAttribute("aria-hidden")).toBe("true");
   expect(screen.getByRole("note")).toBeDefined();
   expect(screen.getByText(/24 mois sans action volontaire/)).toBeDefined();
   expect(screen.getByText(/journaux de sécurité sont conservés 12 mois glissants/)).toBeDefined();
@@ -46,6 +48,26 @@ test("retombe sur le contenu local quand le chargement API rejette", async () =>
   render(<ConfidentialiteContent />);
 
   expect(await screen.findByRole("heading", { level: 2, name: "1. Responsable du traitement" })).toBeDefined();
+});
+
+test("en modale, ne répète pas le titre ni les liens et conserve toutes les sections dans le panneau de scroll", async () => {
+  render(<ConfidentialiteContent presentation="dialog" />);
+
+  const content = document.querySelector(".skuup-privacy-dialog-content");
+  expect(content).not.toBeNull();
+  expect(content?.classList.contains("skuup-violet-scrollbar")).toBe(true);
+  expect(content?.classList.contains("skuup-reglement-card")).toBe(false);
+  expect(screen.getByRole("region", { name: "Politique de confidentialité" })).toBeDefined();
+  expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  expect(screen.queryByText("Protection des données")).toBeNull();
+  expect(screen.queryByText(/Skkup protège les données nécessaires à votre compte/)).toBeNull();
+  expect(screen.queryByRole("link", { name: "Lire le règlement du jeu" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Retour à l'accueil" })).toBeNull();
+  expect(content?.querySelector('a[href="/reglement"]')).toBeNull();
+  expect(content?.querySelector('a[href="/conditions-generales"]')).toBeNull();
+  expect(screen.getByRole("heading", { level: 2, name: "1. Responsable du traitement" })).toBeDefined();
+  expect(screen.getByRole("heading", { level: 2, name: "7. Sécurité et évolutions" })).toBeDefined();
+  expect(screen.getByRole("note").textContent).toBe("Politique mise à jour le 23 décembre 2026");
 });
 
 test("keeps French and English retention wording aligned with recorded triggers", () => {

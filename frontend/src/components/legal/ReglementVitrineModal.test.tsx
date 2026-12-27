@@ -26,10 +26,11 @@ test("rend le règlement dans un portal directement sous le document", () => {
   expect(document.documentElement.style.overscrollBehaviorY).toBe("none");
   const firstArticle = screen.getByRole("heading", { level: 3, name: "1. Qui peut participer ?" });
   expect(firstArticle.getAttribute("aria-label")).toBe("1. Qui peut participer ?");
-  expect(firstArticle.querySelector(".skuup-legal-article-number")?.textContent).toBe("1.");
+  expect(firstArticle.querySelector(".skuup-legal-article-number")?.textContent).toBe("1");
   expect(firstArticle.querySelector(".skuup-legal-article-number")?.getAttribute("aria-hidden")).toBe("true");
   expect(firstArticle.querySelector(".skuup-legal-article-label")?.textContent).toBe("Qui peut participer ?");
   expect(screen.getByRole("heading", { level: 2, name: "Cartes, tickets et boutique" }).classList.contains("skuup-legal-section-heading")).toBe(true);
+  expect(screen.queryByText(/Langue source : français|Version du 26 décembre 2026/u)).toBeNull();
   expect(screen.getByText(/SKKUP, dont l’exploitant est identifié/u).classList.contains("skuup-legal-paragraph")).toBe(true);
   expect(screen.getAllByRole("region", { name: "Tableau du règlement" }).every((table) => table.classList.contains("skuup-legal-table-scroll"))).toBe(true);
   expect(screen.queryByRole("iframe")).toBeNull();

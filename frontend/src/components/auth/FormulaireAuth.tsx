@@ -213,11 +213,10 @@ export function FormulaireAuth({ mode, accountDeleted = false, openPasswordRecov
                 {textes[langue].rulesDescription}
               </p>
                 <p className="mt-2 text-sm text-foreground-muted">
-                  {estAnglais ? "Please also read the " : "Lis aussi la "}
-                  <a href="/confidentialite" target="_blank" rel="noreferrer" className="text-accent-cyan underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-violet-light">
+                  {estAnglais ? "You can also read the " : "Tu peux aussi consulter la "}
+                  <Link href="/confidentialite" scroll={false} aria-haspopup="dialog" className="text-accent-cyan underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-violet-light">
                     {estAnglais ? "privacy policy" : "politique de confidentialité"}
-                  </a>
-                  {estAnglais ? " in a separate tab." : " dans un onglet séparé."}
+                  </Link>
                 </p>
               </div>
               <button type="button" aria-label={textes[langue].closeRules} className="skuup-auth-rules-action skuup-auth-rules-action--close inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-foreground-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-violet-light" onClick={refuserReglement}><SkkupIcon name="close" size={16} /></button>
@@ -227,7 +226,7 @@ export function FormulaireAuth({ mode, accountDeleted = false, openPasswordRecov
               <button id="legal-document-cgu-tab" type="button" role="tab" aria-controls="legal-document-panel" aria-selected={documentLegalActif === "cgu"} tabIndex={documentLegalActif === "cgu" ? 0 : -1} onKeyDown={naviguerEntreDocuments} onClick={() => setDocumentLegalActif("cgu")} className="skuup-button skuup-button-outline">{textes[langue].cguTab}</button>
             </div>
             <div id="legal-document-panel" role="tabpanel" aria-labelledby={documentLegalActif === "cgu" ? "legal-document-cgu-tab" : "legal-document-rules-tab"} tabIndex={0} className="skuup-auth-rules-scroll skuup-violet-scrollbar flex min-h-0 w-full flex-1 flex-col overflow-y-auto px-6 py-5 text-left text-sm text-foreground-muted sm:px-8">
-              <LegalDocumentContent document={documentLegalActif} />
+              <LegalDocumentContent document={documentLegalActif} showVersion={false} />
             </div>
             <div className="skuup-auth-rules-footer border-t border-accent-violet-light/20 px-6 py-5 sm:px-8">
               <label className="flex items-start gap-3 text-sm text-foreground-muted" htmlFor="acceptCgu">

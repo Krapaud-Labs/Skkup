@@ -38,7 +38,7 @@ export function DirectHomeModal() {
 
   return <PublicRouteModal title={langue === "en" ? "Terms of Use" : "Conditions générales d’utilisation"} className="skuup-public-document-modal" lockBackgroundPosition onClose={closeModal}>
     <div className="skuup-violet-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-5 text-left sm:px-8">
-      <LegalDocumentContent document="cgu" />
+      <LegalDocumentContent document="cgu" showVersion={false} />
     </div>
   </PublicRouteModal>;
 }

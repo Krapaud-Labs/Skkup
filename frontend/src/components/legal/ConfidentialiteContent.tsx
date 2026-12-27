@@ -6,6 +6,7 @@ import { EnteteVitrine } from "@/components/navigation/EnteteVitrine";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { lireContenuPublic, type ContenuPublic } from "@/lib/api";
 import { useEffect, useState } from "react";
+import { LegalSectionHeading } from "@/components/legal/LegalDocumentContent";
 
 const copy = {
   fr: {
@@ -32,7 +33,44 @@ export function ConfidentialiteContent({ presentation = "page" }: { presentation
       });
     return () => { annule = true; };
   }, [langue]);
-  return <main className={`skuup-vitrine skuup-public-privacy${presentation === "dialog" ? " skuup-public-privacy--dialog" : " min-h-screen"}`}>{presentation === "page" && <EnteteVitrine actionHref="/inscription" actionLabel="S'inscrire" />}<section aria-labelledby="confidentialite-title" className="mx-auto max-w-4xl px-6 pb-20 pt-14"><p className="skuup-kicker">{t.kicker}</p><h1 id="confidentialite-title" className="skuup-section-title mt-3 flex items-center gap-3 text-4xl sm:text-6xl"><SkkupIcon name="shield" size={44} />{contenuComplet?.title || t.title}</h1><p className="mt-5 max-w-3xl text-lg leading-8 text-white/65">{contenuComplet?.intro || t.intro}</p><div className="skuup-reglement-card mt-12"><div className="skuup-reglement-status" role="note"><strong>{t.status}</strong><span>{t.updated}</span></div>{contenuComplet ? contenuComplet.sections?.map((section, index) => <article key={`${section.heading}-${index}`} className="mt-8 first:mt-0"><h2 className="skuup-reglement-heading mt-0">{section.heading}</h2><p className="skuup-reglement-paragraph whitespace-pre-wrap">{section.body}</p></article>) : t.sections.map(([title, paragraphs, list]) => <article key={title} className="mt-8 first:mt-0"><h2 className="skuup-reglement-heading mt-0">{title}</h2>{paragraphs.map((paragraph) => <p key={paragraph} className="skuup-reglement-paragraph">{paragraph}</p>)}{list && <ul className="skuup-reglement-list">{list.map((item) => <li key={item}>{item}</li>)}</ul>}</article>)}</div><div className="mt-10 flex flex-wrap gap-4"><ReglementPageLink label={t.rules} /><Link href="/" className="skuup-button skuup-button-outline">{t.home}</Link></div></section></main>;
+  const estDialogue = presentation === "dialog";
+  const sections = contenuComplet
+    ? contenuComplet.sections?.map((section, index) => (
+      <article key={`${section.heading}-${index}`} className={estDialogue ? "" : "mt-8 first:mt-0"}>
+        <LegalSectionHeading text={section.heading} className={estDialogue ? "" : "mt-0"} />
+        <p className="skuup-reglement-paragraph whitespace-pre-wrap">{section.body}</p>
+      </article>
+    ))
+    : t.sections.map(([title, paragraphs, list]) => (
+      <article key={title} className={estDialogue ? "" : "mt-8 first:mt-0"}>
+        <LegalSectionHeading text={title} className={estDialogue ? "" : "mt-0"} />
+        {paragraphs.map((paragraph) => <p key={paragraph} className="skuup-reglement-paragraph">{paragraph}</p>)}
+        {list && <ul className="skuup-reglement-list">{list.map((item) => <li key={item}>{item}</li>)}</ul>}
+      </article>
+    ));
+  return (
+    <main className={`skuup-vitrine skuup-public-privacy${estDialogue ? " skuup-public-privacy--dialog" : " min-h-screen"}`}>
+      {!estDialogue && <EnteteVitrine actionHref="/inscription" actionLabel="S'inscrire" />}
+      <section
+        aria-label={estDialogue ? t.title : undefined}
+        aria-labelledby={estDialogue ? undefined : "confidentialite-title"}
+        className={`mx-auto max-w-4xl px-6 ${estDialogue ? "skuup-privacy-dialog-section" : "pb-20 pt-14"}`}
+      >
+        {!estDialogue && <>
+          <p className="skuup-kicker">{t.kicker}</p>
+          <h1 id="confidentialite-title" className="skuup-section-title mt-3 flex items-center gap-3 text-4xl sm:text-6xl"><SkkupIcon name="shield" size={44} />{contenuComplet?.title || t.title}</h1>
+          <p className="mt-5 max-w-3xl text-lg leading-8 text-white/65">{contenuComplet?.intro || t.intro}</p>
+        </>}
+        <div className={estDialogue ? "skuup-privacy-dialog-content skuup-violet-scrollbar" : "skuup-reglement-card mt-12"}>
+          {estDialogue
+            ? <p className="skuup-privacy-dialog-version" role="note">{t.status}</p>
+            : <div className="skuup-reglement-status" role="note"><strong>{t.status}</strong><span>{t.updated}</span></div>}
+          {sections}
+        </div>
+        {!estDialogue && <div className="mt-10 flex flex-wrap gap-4"><ReglementPageLink label={t.rules} /><Link href="/" className="skuup-button skuup-button-outline">{t.home}</Link></div>}
+      </section>
+    </main>
+  );
 }
 
 function ReglementPageLink({ label }: { label: string }) {

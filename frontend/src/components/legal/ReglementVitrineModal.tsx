@@ -11,7 +11,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), texta
 
 export function ReglementVitrineDocument({ className = "", scrollable = true }: { className?: string; scrollable?: boolean }) {
   return <div className={`skuup-vitrine-rules-content skuup-violet-scrollbar w-full text-left ${scrollable ? "min-h-0 flex-1 overflow-y-auto overscroll-contain" : "min-h-full flex-1"} rounded-2xl bg-violet-950/25 px-6 py-6 sm:px-9 sm:py-8 ${className}`}>
-    <LegalDocumentContent document="reglement" />
+    <LegalDocumentContent document="reglement" showVersion={false} />
   </div>;
 }
 
@@ -67,7 +67,7 @@ export function ReglementVitrineModal({ open, onClose }: { open: boolean; onClos
         <div><p className="skuup-kicker">{langue === "en" ? "Official document" : "Document officiel"}</p><h2 id="vitrine-reglement-title" className="text-xl font-bold sm:text-2xl">{title}</h2></div>
         <button ref={closeRef} type="button" aria-label={langue === "en" ? "Close rules" : "Fermer le règlement"} onClick={onClose} className="skuup-public-modal-close"><SkkupIcon name="close" size={18} /></button>
       </header>
-      <div className="skuup-vitrine-rules-content skuup-violet-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-5 text-left sm:px-8"><LegalDocumentContent document="reglement" /></div>
+      <div className="skuup-vitrine-rules-content skuup-violet-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-5 text-left sm:px-8"><LegalDocumentContent document="reglement" showVersion={false} /></div>
       <footer className="shrink-0 border-t border-violet-300/25 px-6 py-4 text-right sm:px-8"><button type="button" onClick={onClose} className="skuup-button skuup-button-outline">{langue === "en" ? "Close" : "Fermer"}</button></footer>
     </section>
   </div>, document.body);

@@ -84,7 +84,16 @@ for (const viewport of [
     const acceptationCgu = page.getByRole('checkbox', { name: /conditions générales d’utilisation|terms of use/i });
     const attestation = page.getByRole('checkbox', { name: /18 ans révolus|at least 18 years old/i });
     await expect(modal.getByRole('link', { name: /politique de confidentialité|privacy policy/i })).toHaveAttribute('href', '/confidentialite');
-    await expect(modal.getByRole('link', { name: /politique de confidentialité|privacy policy/i })).toHaveAttribute('target', '_blank');
+    const privacyLink = modal.getByRole('link', { name: /politique de confidentialité|privacy policy/i });
+    await expect(privacyLink).not.toHaveAttribute('target', '_blank');
+    await expect(privacyLink).toHaveAttribute('aria-haspopup', 'dialog');
+    await privacyLink.click();
+    const privacyDialog = page.getByRole('dialog', { name: /politique de confidentialité|privacy policy/i });
+    await expect(privacyDialog).toBeVisible();
+    await expect(page).toHaveURL(/\/confidentialite$/);
+    await privacyDialog.getByRole('button', { name: /^(Fermer|Close)$/ }).click();
+    await expect(privacyDialog).toHaveCount(0);
+    await expect(modal).toBeVisible();
     await expect(acceptation).toBeVisible();
     await expect(acceptationCgu).toBeVisible();
     await expect(attestation).toBeVisible();
