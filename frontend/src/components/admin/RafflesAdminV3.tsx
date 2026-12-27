@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import {
   executerTirage,
@@ -56,11 +56,13 @@ export function RafflesAdminV3() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const detailDialogRef = useAdminDialog<HTMLDivElement>(detailOpen, () => setDetailOpen(false));
+  const detailReturnTriggerRef = useRef<HTMLElement | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const createDialogRef = useAdminDialog<HTMLElement>(createOpen, () => setCreateOpen(false));
   const [creating, setCreating] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const editDialogRef = useAdminDialog<HTMLElement>(editOpen, () => setEditOpen(false));
+  const editReturnTargetRef = useRef<HTMLElement | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editForm, setEditForm] = useState({ titre: "", description: "", dateTirage: "", lots: [] as Array<{ nom: string; valeurEstimee: string; quantite: number; fournisseur: string; sponsorId?: string | null; imageUrl?: string | null }> });
   const [createForm, setCreateForm] = useState<TirageAdminInput>({
@@ -82,6 +84,13 @@ export function RafflesAdminV3() {
   const [deliveryTarget, setDeliveryTarget] = useState<{ id: string; lotNom: string } | null>(null);
   const drawDialogRef = useAdminDialog<HTMLElement>(Boolean(drawTarget), () => !drawing && setDrawTarget(null));
   const deliveryDialogRef = useAdminDialog<HTMLElement>(Boolean(deliveryTarget), () => !closingWinnerId && setDeliveryTarget(null));
+
+  useEffect(() => {
+    if (editOpen || !editReturnTargetRef.current) return;
+    const target = editReturnTargetRef.current;
+    editReturnTargetRef.current = null;
+    if (target.isConnected) target.focus({ preventScroll: true });
+  }, [editOpen]);
   const selected =
     items.find((item) => item.id === selectedId) ?? items[0] ?? null;
   const visible = useMemo(
@@ -251,6 +260,7 @@ export function RafflesAdminV3() {
 
   function openEdit() {
     if (!selected || selected.statut !== "OUVERT") return;
+    editReturnTargetRef.current = detailReturnTriggerRef.current;
     setEditForm({
       titre: selected.titre,
       description: selected.description,
@@ -376,7 +386,7 @@ export function RafflesAdminV3() {
                     <td>{formatDate(item.dateTirage, langue)}</td>
                     <td><span className={`skuup-status-badge skuup-raffle-status-${statusTone(item.statut)}`}><span className="skuup-raffle-status-dot" aria-hidden="true" />{statusLabel(item.statut, langue)}</span></td>
                     <td>{item.lots.length} {item.lots.length === 1 ? t.lots : t.lotsPlural}</td>
-                    <td><button type="button" className="skuup-button skuup-button-outline" onClick={() => { setSelectedId(item.id); setDetailOpen(true); }}>{t.manage}</button></td>
+                    <td><button type="button" className="skuup-button skuup-button-outline" onClick={(event) => { detailReturnTriggerRef.current = event.currentTarget; setSelectedId(item.id); setDetailOpen(true); }}>{t.manage}</button></td>
                   </tr>)}</tbody>
                 </table>}
                 {!loading && items.length > 0 && !visible.length && (

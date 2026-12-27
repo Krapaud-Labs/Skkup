@@ -228,7 +228,7 @@ test("efface les champs secrets à la fermeture par croix, Échap, extérieur et
   const fermetures = [
     (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: "Fermer" })),
     () => fireEvent.keyDown(document, { key: "Escape" }),
-    () => fireEvent.mouseDown(document.querySelector(".skuup-viewer-dialog-backdrop")!),
+    () => fireEvent.click(document.querySelector(".skuup-viewer-dialog-backdrop")!),
     (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: "Annuler" })),
   ];
 

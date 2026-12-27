@@ -40,6 +40,7 @@ export function ParcoursEmailPublic({ mode, presentation = "page", onReturnToLog
   const { langue } = useLanguage();
   const t = textes[langue];
   const routeur = useRouter();
+  const [boutonSoumis, setBoutonSoumis] = useState<HTMLElement | null>(null);
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -93,6 +94,8 @@ export function ParcoursEmailPublic({ mode, presentation = "page", onReturnToLog
 
   async function soumettre(evenement: React.FormEvent<HTMLFormElement>) {
     evenement.preventDefault();
+    const submitter = (evenement.nativeEvent as SubmitEvent).submitter;
+    setBoutonSoumis(submitter instanceof HTMLElement ? submitter : null);
     if (mode === "reinitialiser-mot-de-passe") {
       if (!token) {
         setPopup({ titre: t.errorTitle, message: t.invalidLink, erreur: true });
@@ -182,7 +185,7 @@ export function ParcoursEmailPublic({ mode, presentation = "page", onReturnToLog
           )}
         </EnveloppeParcours>
       </section>
-      {popup && <PopupAuth titre={popup.titre} message={popup.message} type={popup.erreur ? "error" : "success"} bouton={t.popupOk} onFermer={() => { const action = popup.action; setPopup(null); action?.(); }} boutonSecondaire={popup.boutonSecondaire} onActionSecondaire={popup.actionSecondaire ? () => { const action = popup.actionSecondaire; setPopup(null); action?.(); } : undefined} />}
+      {popup && <PopupAuth titre={popup.titre} message={popup.message} type={popup.erreur ? "error" : "success"} bouton={t.popupOk} returnFocusTarget={boutonSoumis} onFermer={() => { const action = popup.action; setPopup(null); action?.(); }} boutonSecondaire={popup.boutonSecondaire} onActionSecondaire={popup.actionSecondaire ? () => { const action = popup.actionSecondaire; setPopup(null); action?.(); } : undefined} />}
     </ConteneurParcours>
   );
 }

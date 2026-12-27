@@ -77,6 +77,55 @@ test("confirme la désactivation avec le même identifiant d’article", async (
   await waitFor(() => expect(api.listItems).toHaveBeenCalledTimes(2));
 });
 
+test("bloque la création d’article tant que les champs obligatoires sont vides", async () => {
+  const user = userEvent.setup();
+  render(<ShopAdminV3 />);
+  await user.click(await screen.findByRole("button", { name: "Ajouter un article" }));
+  const dialog = screen.getByRole("dialog", { name: "Créer l’article" });
+  const name = within(dialog).getByLabelText("Nom") as HTMLInputElement;
+
+  await user.click(within(dialog).getByRole("button", { name: "Enregistrer" }));
+
+  expect(name.checkValidity()).toBe(false);
+  expect(api.createItem).not.toHaveBeenCalled();
+  expect(screen.getByRole("dialog", { name: "Créer l’article" })).toBe(dialog);
+});
+
+test("garde la création article en attente jusqu’au succès puis ferme le dialogue", async () => {
+  const user = userEvent.setup();
+  let resolveCreate!: () => void;
+  api.createItem.mockReturnValueOnce(new Promise<void>((resolve) => { resolveCreate = resolve; }));
+  render(<><DashboardToastHost langue="fr" /><ShopAdminV3 /></>);
+  await user.click(await screen.findByRole("button", { name: "Ajouter un article" }));
+  const dialog = screen.getByRole("dialog", { name: "Créer l’article" });
+  await user.type(within(dialog).getByLabelText("Nom"), "Bon d’essai");
+  await user.type(within(dialog).getByLabelText("Description"), "Récompense de test");
+  const submit = within(dialog).getByRole("button", { name: "Enregistrer" }) as HTMLButtonElement;
+  await user.click(submit);
+
+  expect(submit.disabled).toBe(true);
+  expect(api.createItem).toHaveBeenCalledTimes(1);
+  resolveCreate();
+
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Créer l’article" })).toBeNull());
+  expect(await screen.findByText("Article enregistré.")).toBeTruthy();
+});
+
+test("garde le dialogue article après un refus API", async () => {
+  const user = userEvent.setup();
+  api.createItem.mockRejectedValueOnce(new Error("service indisponible"));
+  render(<><DashboardToastHost langue="fr" /><ShopAdminV3 /></>);
+  await user.click(await screen.findByRole("button", { name: "Ajouter un article" }));
+  const dialog = screen.getByRole("dialog", { name: "Créer l’article" });
+  await user.type(within(dialog).getByLabelText("Nom"), "Bon d’essai");
+  await user.type(within(dialog).getByLabelText("Description"), "Récompense de test");
+  await user.click(within(dialog).getByRole("button", { name: "Enregistrer" }));
+
+  expect(await screen.findByText("Enregistrement impossible.")).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Créer l’article" })).toBe(dialog);
+  expect(within(dialog).getByLabelText("Nom")).toHaveProperty("value", "Bon d’essai");
+});
+
 test("garde la boutique canonique fermée sans identifiant de lot", async () => {
   render(<ShopAdminV3 />);
   await screen.findByRole("region", { name: "Catalogue numérique" });
@@ -94,6 +143,31 @@ test("importe des codes et ne garde pas leur valeur dans l’interface Admin", a
   const toast = await screen.findByRole("status");
   expect(document.body.textContent).not.toContain("SECRET-ADMIN-CODE");
   expect(toast.textContent).toContain("1 accepté");
+});
+
+test("bloque un import vide puis conserve le dialogue après un refus en attente", async () => {
+  const user = userEvent.setup();
+  let rejectImport!: (reason: Error) => void;
+  api.importCodes.mockReturnValueOnce(new Promise((_, reject) => { rejectImport = reject; }));
+  render(<><DashboardToastHost langue="fr" /><ShopAdminV3 /></>);
+  await user.click(await screen.findByRole("button", { name: "Importer des codes" }));
+  const dialog = screen.getByRole("dialog", { name: "Importer des codes" });
+  const textarea = within(dialog).getByRole("textbox") as HTMLTextAreaElement;
+  const submit = within(dialog).getByRole("button", { name: "Importer" }) as HTMLButtonElement;
+
+  await user.click(submit);
+  expect(textarea.checkValidity()).toBe(false);
+  expect(api.importCodes).not.toHaveBeenCalled();
+
+  await user.type(textarea, "CODE-TEST");
+  await user.click(submit);
+  expect(submit.disabled).toBe(true);
+  expect(api.importCodes).toHaveBeenCalledTimes(1);
+  rejectImport(new Error("service indisponible"));
+
+  expect(await screen.findByText("Enregistrement impossible.")).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Importer des codes" })).toBe(dialog);
+  expect(submit.disabled).toBe(false);
 });
 
 test("garde le focus dans le modal d’import et le rend au déclencheur", async () => {

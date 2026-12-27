@@ -66,6 +66,7 @@ export function FormulaireAuth({ mode, accountDeleted = false, openPasswordRecov
   const [reglementAccepte, setReglementAccepte] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
+  const [boutonSoumis, setBoutonSoumis] = useState<HTMLElement | null>(null);
   const [recuperationOuverte, setRecuperationOuverte] = useState(openPasswordRecovery);
   const [reinitialisationOuverte, setReinitialisationOuverte] = useState(false);
   const [jetonReinitialisation, setJetonReinitialisation] = useState<string | null>(null);
@@ -126,6 +127,8 @@ export function FormulaireAuth({ mode, accountDeleted = false, openPasswordRecov
 
   async function soumettre(evenement: React.FormEvent<HTMLFormElement>) {
     evenement.preventDefault();
+    const submitter = (evenement.nativeEvent as SubmitEvent).submitter;
+    setBoutonSoumis(submitter instanceof HTMLElement ? submitter : null);
     setErreur(null);
 
     if (mode === "inscription" && motDePasse !== confirmationMotDePasse) {
@@ -402,7 +405,7 @@ export function FormulaireAuth({ mode, accountDeleted = false, openPasswordRecov
         />
       </PublicRouteModal>
     )}
-    {erreur && <PopupAuth titre={estAnglais ? "Unable to continue" : "Action impossible"} message={erreur} type="error" bouton={estAnglais ? "Close" : "Fermer"} onFermer={() => setErreur(null)} />}
+    {erreur && <PopupAuth titre={estAnglais ? "Unable to continue" : "Action impossible"} message={erreur} type="error" bouton={estAnglais ? "Close" : "Fermer"} returnFocusTarget={boutonSoumis} onFermer={() => setErreur(null)} />}
     </>
   );
 }

@@ -184,6 +184,29 @@ test("confirme le statut et rafraîchit le résumé avec notification", async ()
   expect(await screen.findByText("Le compte Alice a été désactivé.")).toBeTruthy();
 });
 
+test("active un compte et ignore un second clic pendant la mutation pending", async () => {
+  const utilisateur = userEvent.setup();
+  let resolveActivation!: () => void;
+  const disabledUser = { ...user, actif: false };
+  mocks.list.mockResolvedValueOnce([disabledUser]);
+  mocks.update.mockReturnValueOnce(new Promise((resolve) => {
+    resolveActivation = () => resolve({ ...disabledUser, actif: true });
+  }));
+  render(<><DashboardToastHost langue="fr" /><UsersAdminV3 /></>);
+
+  const activationTrigger = await screen.findByRole("button", { name: "Activer le compte" }) as HTMLButtonElement;
+  await utilisateur.click(activationTrigger);
+  await utilisateur.click(await screen.findByRole("button", { name: "Confirmer" }));
+
+  expect(activationTrigger.disabled).toBe(true);
+  await utilisateur.click(activationTrigger);
+  expect(mocks.update).toHaveBeenCalledTimes(1);
+  expect(mocks.update).toHaveBeenCalledWith("user-1", true);
+
+  resolveActivation();
+  expect(await screen.findByText("Le compte Alice a été activé.")).toBeTruthy();
+});
+
 test("le toast conserve son message et expose un bouton de fermeture", async () => {
   const { publierNotificationDashboard } = await import("@/lib/dashboard-notifications");
   render(<DashboardToastHost langue="fr" />);

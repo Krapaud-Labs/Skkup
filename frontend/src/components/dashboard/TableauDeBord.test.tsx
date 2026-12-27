@@ -346,6 +346,21 @@ describe("TableauDeBord", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  test("restaure le focus au CTA après fermeture de l’activité par le backdrop", async () => {
+    const user = userEvent.setup();
+    render(<TableauDeBord />);
+    const trigger = await screen.findByRole("button", { name: "Voir l’activité" });
+    await user.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Historique de l’activité" });
+    const backdrop = dialog.closest(".skuup-viewer-dialog-backdrop");
+
+    expect(backdrop).not.toBeNull();
+    fireEvent.click(backdrop!);
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Historique de l’activité" })).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+  });
+
   test("affiche un achat boutique dans l’activité récente en français avec l’icône points", async () => {
     vi.mocked(recupererResumeDashboard).mockResolvedValue({
       ...resumeDashboardDeBase,

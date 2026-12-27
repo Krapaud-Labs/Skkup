@@ -475,6 +475,23 @@ test("expose une erreur d’autorisation explicite lors de l’enregistrement", 
   );
 });
 
+test("enregistre une modification d’annonce et affiche le succès distinct", async () => {
+  const user = userEvent.setup();
+  const updated = { ...announcement, titre: "Maintenance mise à jour", texte: "Nouveau message de maintenance." };
+  modifierAnnonce.mockResolvedValueOnce(updated);
+  render(<><DashboardToastHost langue="fr" /><AnnouncementsAdminV3 /></>);
+
+  await user.click(await screen.findByRole("button", { name: "Ouvrir l’annonce Maintenance planifiée" }));
+  const title = screen.getByLabelText("Titre");
+  await user.clear(title);
+  await user.type(title, updated.titre);
+  await user.click(screen.getByRole("button", { name: "Enregistrer les modifications" }));
+
+  await waitFor(() => expect(modifierAnnonce).toHaveBeenCalledWith("announcement-1", expect.objectContaining({ titre: updated.titre })));
+  expect(await screen.findByText("Annonce mise à jour depuis le contrat administrateur.")).toBeTruthy();
+  expect(screen.getByLabelText("Titre")).toHaveProperty("value", updated.titre);
+});
+
 test("affiche l’état vide du filtre des annonces expirées", async () => {
   const user = userEvent.setup();
   listerAnnonces.mockResolvedValueOnce([]);

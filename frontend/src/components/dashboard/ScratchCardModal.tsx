@@ -33,12 +33,16 @@ export function ScratchCardModal({ card, english, artwork, onClose, onPrepare, o
   const lastPointerPosition = useRef<{ x: number; y: number } | null>(null);
   const validationStarted = useRef(false);
   const prepared = useRef(false);
+  const [phase, setPhase] = useState<Phase>("preparing");
+  const phaseRef = useRef(phase);
+  const onCloseRef = useRef(onClose);
   const scratchableAlphaIndices = useRef<number[]>([]);
   const onPrepareRef = useRef(onPrepare);
   const onRevealRef = useRef(onReveal);
   onPrepareRef.current = onPrepare;
   onRevealRef.current = onReveal;
-  const [phase, setPhase] = useState<Phase>("preparing");
+  phaseRef.current = phase;
+  onCloseRef.current = onClose;
   const [progress, setProgress] = useState(0);
   const [maskReady, setMaskReady] = useState(false);
   const [maskLoadError, setMaskLoadError] = useState<string | null>(null);
@@ -68,14 +72,6 @@ export function ScratchCardModal({ card, english, artwork, onClose, onPrepare, o
     context.globalCompositeOperation = "source-over";
     context.fillStyle = gradient;
     context.fillRect(0, 0, rect.width, rect.height);
-    context.globalCompositeOperation = "destination-out";
-    context.globalCompositeOperation = "source-over";
-    context.fillStyle = "#30363b";
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.font = `700 ${Math.max(14, Math.min(18, rect.width * .04))}px system-ui, sans-serif`;
-    context.fillText(english ? "SCRATCH TO REVEAL" : "GRATTE POUR RÉVÉLER", rect.width * revealCentre.left / 100, rect.height * revealCentre.top / 100);
-    context.globalCompositeOperation = "destination-out";
     const grattables: number[] = [];
     const maskCanvas = maskCanvasRef.current ?? document.createElement("canvas");
     maskCanvasRef.current = maskCanvas;
@@ -86,6 +82,21 @@ export function ScratchCardModal({ card, english, artwork, onClose, onPrepare, o
     maskContext.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
     maskContext.drawImage(maskImage, 0, 0, maskCanvas.width, maskCanvas.height);
     const maskPixels = maskContext.getImageData(0, 0, maskCanvas.width, maskCanvas.height).data;
+
+    const textCentreX = Math.min(maskCanvas.width - 1, Math.max(0, Math.round(maskCanvas.width * revealCentre.left / 100)));
+    const textCentreY = Math.min(maskCanvas.height - 1, Math.max(0, Math.round(maskCanvas.height * revealCentre.top / 100)));
+    const alphaAt = (x: number) => maskPixels[(textCentreY * maskCanvas.width + x) * 4 + 3] ?? 0;
+    let textLeft = textCentreX;
+    let textRight = textCentreX;
+    while (textLeft > 0 && alphaAt(textLeft - 1) > 16) textLeft -= 1;
+    while (textRight < maskCanvas.width - 1 && alphaAt(textRight + 1) > 16) textRight += 1;
+    const safeTextWidth = Math.max(1, (textRight - textLeft + 1) / ratio - Math.max(8, rect.width * .025) * 2);
+    context.fillStyle = "#30363b";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.font = `700 ${Math.max(14, Math.min(18, rect.width * .04))}px system-ui, sans-serif`;
+    context.fillText(english ? "SCRATCH TO REVEAL" : "GRATTE POUR RÉVÉLER", rect.width * revealCentre.left / 100, rect.height * revealCentre.top / 100, safeTextWidth);
+    context.globalCompositeOperation = "destination-out";
     for (let alphaIndex = 3; alphaIndex < maskPixels.length; alphaIndex += 4) {
       if (maskPixels[alphaIndex] > 16) grattables.push(alphaIndex);
     }
@@ -132,37 +143,44 @@ export function ScratchCardModal({ card, english, artwork, onClose, onPrepare, o
     firstFocusable?.focus();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      previouslyFocused?.focus();
-    };
-  }, []);
 
-  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && phase !== "validating") onClose();
-      if (event.key !== "Tab" || !dialogRef.current) return;
-      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"));
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (phaseRef.current !== "validating") onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>("button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"));
       if (focusable.length === 0) {
         event.preventDefault();
-        dialogRef.current.focus();
+        dialog.focus({ preventScroll: true });
         return;
       }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      const active = document.activeElement;
+      if (!dialog.contains(active)) {
         event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+        (event.shiftKey ? last : first).focus({ preventScroll: true });
+      } else if (event.shiftKey && (active === first || active === dialog)) {
         event.preventDefault();
-        first.focus();
+        last.focus({ preventScroll: true });
+      } else if (!event.shiftKey && (active === last || active === dialog)) {
+        event.preventDefault();
+        first.focus({ preventScroll: true });
       }
     };
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus({ preventScroll: true });
     };
-  }, [onClose, phase]);
+  }, []);
 
   const updateProgress = () => {
     const canvas = canvasRef.current;
