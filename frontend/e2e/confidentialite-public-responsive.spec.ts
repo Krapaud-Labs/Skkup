@@ -26,7 +26,7 @@ for (const viewport of [
     await expect(page).toHaveURL(/\/?modal=confidentialite$/);
     const dialog = page.getByRole('dialog', { name: 'Politique de confidentialité' });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading', { name: 'Politique de confidentialité' })).toHaveCount(0);
+    await expect(dialog.getByRole('heading', { name: 'Politique de confidentialité' })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: '1. Responsable du traitement' })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: '6. Vos droits' })).toBeVisible();
     await expect(dialog.getByRole('link')).toHaveCount(0);
@@ -71,7 +71,7 @@ test('la modale confidentialité affiche le contenu API contractuel en accès di
 
   const dialog = page.getByRole('dialog', { name: 'Politique de confidentialité' });
   await expect(page).toHaveURL(/\/?modal=confidentialite$/);
-  await expect(dialog.getByRole('heading', { name: 'Politique API QA' })).toHaveCount(0);
+  await expect(dialog.getByRole('heading', { name: 'Politique API QA' })).toBeVisible();
   await expect(dialog.getByText('Version contractuelle servie par l’API.')).toHaveCount(0);
   await expect(dialog.getByRole('heading', { name: 'Section API données' })).toBeVisible();
   await expect(dialog.getByText('Données contractuelles.')).toBeVisible();
