@@ -2501,10 +2501,9 @@ la vitrine lorsqu’il atteint le haut ou le bas; la fermeture restaure la
 position de scroll et le focus précédents. Le panneau d’acceptation à
 l’inscription réutilise le document sans fond interne, avec alignement à
 gauche et barre de défilement violette.
-Dans la modale Confidentialité, le dialogue fournit le titre; le contenu ne
-répète pas le kicker, le titre ni l’introduction de page. Les sections seules
-défilent dans le panneau partagé, sans carte interne ni liens vers des pages
-juridiques séparées.
+Dans la modale Confidentialité, un en-tête fixe reprend l’icône, le kicker et
+le titre des modales juridiques. Seules les sections défilent dans le panneau
+partagé; la ligne de mise à jour et les liens vers Règlement ou CGU sont absents.
 L’affichage du règlement du dashboard reste séparé.
 
 Le panneau du menu de compte et le déclencheur du pseudo partagent leurs styles

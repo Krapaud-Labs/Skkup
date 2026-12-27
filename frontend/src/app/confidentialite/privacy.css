@@ -12,9 +12,9 @@
 
 .skuup-privacy-dialog { inline-size: min(60rem, 100%); overflow: hidden; }
 .skuup-public-privacy--dialog { display: flex; min-block-size: 0; flex: 1 1 auto; flex-direction: column; }
-.skuup-public-privacy--dialog > .skuup-privacy-dialog-section { box-sizing: border-box; display: flex; inline-size: 100%; max-inline-size: 100%; min-block-size: 0; flex: 1 1 auto; flex-direction: column; padding: 3.5rem 2rem 1rem; }
+.skuup-public-privacy--dialog > .skuup-privacy-dialog-header { display: flex; flex: 0 0 auto; align-items: center; gap: 1rem; border-bottom: 1px solid rgb(196 181 253 / .22); padding: 1.25rem 5.5rem 1.25rem 2rem; }
+.skuup-public-privacy--dialog > .skuup-privacy-dialog-section { box-sizing: border-box; display: flex; inline-size: 100%; max-inline-size: 100%; min-block-size: 0; flex: 1 1 auto; flex-direction: column; padding: .5rem 2rem 1rem; }
 .skuup-public-privacy--dialog .skuup-privacy-dialog-content { max-block-size: 100%; min-block-size: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; padding: 0 1.25rem 1.5rem; }
-.skuup-public-privacy--dialog .skuup-privacy-dialog-version { margin: 0 0 1.25rem; color: rgb(255 255 255 / .58); font-size: .82rem; line-height: 1.5; }
-.skuup-public-privacy--dialog .skuup-privacy-dialog-content article:first-of-type .skuup-legal-section-heading { margin-block-start: .5rem; }
-@media (max-width: 700px) { .skuup-public-privacy--dialog > .skuup-privacy-dialog-section { padding-inline: 1.25rem; } .skuup-public-privacy--dialog .skuup-privacy-dialog-content { padding-inline: .5rem; } }
-@media (max-height: 700px) { .skuup-public-privacy--dialog > .skuup-privacy-dialog-section { padding-block-start: 3rem; padding-block-end: .5rem; } }
+.skuup-public-privacy--dialog .skuup-privacy-dialog-content article:first-of-type .skuup-legal-section-heading { margin-block-start: 1rem; }
+@media (max-width: 700px) { .skuup-public-privacy--dialog > .skuup-privacy-dialog-header { padding-inline: 1.25rem 4.75rem; } .skuup-public-privacy--dialog > .skuup-privacy-dialog-section { padding-inline: 1.25rem; } .skuup-public-privacy--dialog .skuup-privacy-dialog-content { padding-inline: .5rem; } }
+@media (max-height: 700px) { .skuup-public-privacy--dialog > .skuup-privacy-dialog-section { padding-block-start: .25rem; padding-block-end: .5rem; } }
