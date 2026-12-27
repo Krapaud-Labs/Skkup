@@ -37,34 +37,32 @@ async function openPage(
   await page.goto("/dashboard/reglement", { waitUntil: "domcontentloaded" });
 }
 
-test("valide le règlement dashboard français et sa clause extension", async ({
+test("affiche les textes officiels français dans le dashboard viewer", async ({
   page,
 }) => {
   await openPage(page, "fr");
   await expect(
-    page.getByRole("heading", { name: "Document du règlement" }),
+    page.getByRole("heading", { name: "Règlement des récompenses" }),
   ).toBeVisible();
-  const contents = page.getByRole("navigation", { name: "Sommaire du règlement" });
-  await expect(contents.getByRole("button")).toHaveCount(12);
-  await contents.getByRole("button", { name: /Article 3\. Obtention des points et des tickets/ }).click();
-  await expect(page.getByRole("heading", { name: /Article 3\. Obtention des points et des tickets/ })).toBeVisible();
-  await expect(
-    page.getByText("En version 1.0, seuls les visionnages actifs reconnus", {
-      exact: false,
-    }),
-  ).toBeVisible();
+  const documents = page.getByRole("navigation", { name: "Documents légaux" });
+  await expect(documents.getByRole("button")).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "3. Visionnage éligible" })).toBeVisible();
+  await expect(page.getByText(/Seul le visionnage volontaire et actif sur Twitch ou Kick/)).toBeVisible();
+  await documents.getByRole("button", { name: "Conditions générales d’utilisation" }).click();
+  await expect(page.getByRole("heading", { name: "Conditions générales d’utilisation" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1. Objet, gratuité et financement du service" })).toBeVisible();
 });
 
-test("valide le règlement dashboard anglais et les liens internes", async ({
+test("garde les originaux français dans le dashboard anglais sans inventer de traduction", async ({
   page,
 }) => {
   await openPage(page, "en");
-  await expect(page.getByRole("heading", { name: "Rules document" })).toBeVisible();
-  const contents = page.getByRole("navigation", { name: "Rules table of contents" });
-  await expect(contents.getByRole("button")).toHaveCount(12);
-  await contents.getByRole("button", { name: /Article 3\. Earning points and tickets/ }).click();
-  await expect(page.getByRole("heading", { name: /Article 3\. Earning points and tickets/ })).toBeVisible();
-  await expect(
-    page.getByText("In version 1.0, only active viewing recognised", { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Règlement des récompenses" })).toBeVisible();
+  const documents = page.getByRole("navigation", { name: "Legal documents" });
+  await expect(documents.getByRole("button")).toHaveCount(2);
+  await expect(page.getByText("Original language: French")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "3. Visionnage éligible" })).toBeVisible();
+  await documents.getByRole("button", { name: "Terms of Use" }).click();
+  await expect(page.getByRole("heading", { name: "Conditions générales d’utilisation" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1. Objet, gratuité et financement du service" })).toBeVisible();
 });
