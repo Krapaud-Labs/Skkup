@@ -2458,7 +2458,15 @@ Le champ facultatif de parrainage suit la même structure label/champ et le mêm
 écart vertical de 2 unités que les autres champs. Les cinq vérifications du mot
 de passe restent en grille de trois colonnes et deux rangées.
 
-La vitrine affiche le règlement dans un document continu en modal. Le panneau d’acceptation à l’inscription réutilise le document sans fond interne, avec alignement à gauche et barre de défilement violette. L’affichage du règlement du dashboard reste séparé.
+Les modales Règlement et CGU affichent les groupes, titres d’article et
+paragraphes avec une hiérarchie visuelle commune. Chaque titre sépare son
+numéro dans un badge du libellé, tout en gardant son intitulé accessible
+intégral. Le scroll du document reste dans son panneau et ne se transmet pas à
+la vitrine lorsqu’il atteint le haut ou le bas; la fermeture restaure la
+position de scroll et le focus précédents. Le panneau d’acceptation à
+l’inscription réutilise le document sans fond interne, avec alignement à
+gauche et barre de défilement violette.
+L’affichage du règlement du dashboard reste séparé.
 
 Le panneau du menu de compte et le déclencheur du pseudo partagent leurs styles
 dans `src/app/account-menu.css`, chargé depuis le layout global. Le déclencheur

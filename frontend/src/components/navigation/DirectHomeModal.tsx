@@ -16,14 +16,27 @@ export function DirectHomeModal() {
   const router = useRouter();
   const { langue } = useLanguage();
   const modal = searchParams.get("modal");
-  const closeModal = useCallback(() => router.replace("/", { scroll: false }), [router]);
+  const closeModal = useCallback(() => {
+    const shouldRestoreTermsTrigger = modal === "conditions-generales";
+    const returnFocusTarget = shouldRestoreTermsTrigger
+      ? document.querySelector<HTMLElement>('[data-modal-return-focus="conditions-generales"]')
+      : null;
+    router.replace("/", { scroll: false });
+    if (!shouldRestoreTermsTrigger) return;
+    window.requestAnimationFrame(() => {
+      const currentTarget = returnFocusTarget?.isConnected
+        ? returnFocusTarget
+        : document.querySelector<HTMLElement>('[data-modal-return-focus="conditions-generales"]');
+      currentTarget?.focus({ preventScroll: true });
+    });
+  }, [modal, router]);
 
   if (!modal || !MODAL_QUERY_VALUES.has(modal)) return null;
   if (modal === "reglement") return <ReglementVitrineModal open onClose={closeModal} />;
   if (modal === "faq") return <PublicRouteModal title="FAQ" className="skuup-faq-dialog" onClose={closeModal}><FaqContent /></PublicRouteModal>;
   if (modal === "confidentialite") return <PublicRouteModal title={langue === "en" ? "Privacy policy" : "Politique de confidentialité"} className="skuup-privacy-dialog" onClose={closeModal}><ConfidentialiteContent presentation="dialog" /></PublicRouteModal>;
 
-  return <PublicRouteModal title={langue === "en" ? "Terms of Use" : "Conditions générales d’utilisation"} className="skuup-public-document-modal" onClose={closeModal}>
+  return <PublicRouteModal title={langue === "en" ? "Terms of Use" : "Conditions générales d’utilisation"} className="skuup-public-document-modal" lockBackgroundPosition onClose={closeModal}>
     <div className="skuup-violet-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-5 text-left sm:px-8">
       <LegalDocumentContent document="cgu" />
     </div>

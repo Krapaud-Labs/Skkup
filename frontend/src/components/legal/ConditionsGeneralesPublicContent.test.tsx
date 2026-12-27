@@ -9,7 +9,11 @@ test("publie le texte français versionné des CGU et relie le règlement", () =
   render(<ConditionsGeneralesPublicContent />);
 
   expect(screen.getByRole("heading", { level: 1, name: "Conditions générales d’utilisation" })).toBeDefined();
-  expect(screen.getByRole("heading", { name: "13. Réclamations et recours" })).toBeDefined();
+  expect(screen.getByRole("heading", { level: 3, name: "13. Réclamations et recours" })).toBeDefined();
+  const firstArticle = screen.getByRole("heading", { level: 3, name: "1. Objet, gratuité et financement du service" });
+  expect(firstArticle.getAttribute("aria-label")).toBe("1. Objet, gratuité et financement du service");
+  expect(firstArticle.querySelector(".skuup-legal-article-number")?.textContent).toBe("1.");
+  expect(firstArticle.querySelector(".skuup-legal-article-label")?.textContent).toBe("Objet, gratuité et financement du service");
   expect(screen.getByRole("link", { name: "Ouvrir cette version conservée dans une page séparée" }).getAttribute("href")).toBe("/conditions-generales/2026-12-26");
   expect(screen.queryByRole("iframe")).toBeNull();
   expect(screen.getByRole("link", { name: "Règlement des récompenses" }).getAttribute("href")).toBe("/reglement");

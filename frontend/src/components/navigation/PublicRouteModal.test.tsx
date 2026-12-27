@@ -10,7 +10,12 @@ const { back } = vi.hoisted(() => ({ back: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ back }) }));
 vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: "fr" }) }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  document.body.style.overflow = "";
+  document.body.style.position = "";
+  document.documentElement.style.overscrollBehaviorY = "";
+});
 
 test("ouvre un dialogue accessible, bloque le scroll, puis ferme sur Escape et clic extérieur", () => {
   const { container, unmount } = render(<PublicRouteModal title="FAQ"><input aria-label="Recherche" /><button>Dernière action</button></PublicRouteModal>);
@@ -64,6 +69,19 @@ test("ajoute une classe de présentation dédiée sans remplacer la frame partag
   const dialog = screen.getByRole("dialog", { name: "FAQ" });
   expect(dialog.className).toContain("skuup-public-modal");
   expect(dialog.className).toContain("skuup-faq-dialog");
+});
+
+test("verrouille le viewport mobile et restaure les styles du document", () => {
+  const { unmount } = render(<PublicRouteModal title="CGU" lockBackgroundPosition><div>Texte légal</div></PublicRouteModal>);
+
+  expect(document.body.style.position).toBe("fixed");
+  expect(document.documentElement.style.overscrollBehaviorY).toBe("none");
+
+  unmount();
+
+  expect(document.body.style.position).toBe("");
+  expect(document.documentElement.style.overscrollBehaviorY).toBe("");
+  expect(document.body.style.overflow).toBe("");
 });
 
 test("le bouton Fermer revient en arrière et la fermeture restaure le focus déclencheur", () => {
