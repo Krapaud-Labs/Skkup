@@ -231,7 +231,7 @@ describe("documents légaux du modal d’inscription", () => {
     expect(scrollport?.classList.contains("flex-1")).toBe(true);
     expect(scrollport?.querySelector("iframe")).toBeNull();
     expect(within(scrollport as HTMLElement).getByRole("heading", { name: "1. Qui peut participer ?" })).toBeDefined();
-    expect(within(scrollport as HTMLElement).getByRole("link", { name: "Ouvrir cette version conservée dans une page séparée" }).getAttribute("href")).toBe("/reglement/2026-12-26");
+    expect(within(scrollport as HTMLElement).queryByRole("link", { name: /version conservée dans une page séparée/i })).toBeNull();
     expect(screen.getByRole("link", { name: "politique de confidentialité" }).getAttribute("target")).toBe("_blank");
     expect(screen.getByRole("tab", { name: "Règlement" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("tab", { name: "CGU" }).getAttribute("aria-selected")).toBe("false");
@@ -245,7 +245,7 @@ describe("documents légaux du modal d’inscription", () => {
     await utilisateur.click(screen.getByRole("tab", { name: "CGU" }));
     expect(screen.getByRole("tab", { name: "CGU" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("heading", { name: "13. Réclamations et recours" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "Ouvrir cette version conservée dans une page séparée" }).getAttribute("href")).toBe("/conditions-generales/2026-12-26");
+    expect(screen.queryByRole("link", { name: /version conservée dans une page séparée/i })).toBeNull();
   });
   test("permet de changer de document au clavier depuis les onglets", () => {
     render(<FormulaireAuth mode="inscription" />);

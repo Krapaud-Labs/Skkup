@@ -33,7 +33,7 @@ test("rend le règlement dans un portal directement sous le document", () => {
   expect(screen.getByText(/SKKUP, dont l’exploitant est identifié/u).classList.contains("skuup-legal-paragraph")).toBe(true);
   expect(screen.getAllByRole("region", { name: "Tableau du règlement" }).every((table) => table.classList.contains("skuup-legal-table-scroll"))).toBe(true);
   expect(screen.queryByRole("iframe")).toBeNull();
-  expect(screen.getByRole("link", { name: "Ouvrir cette version conservée dans une page séparée" }).getAttribute("href")).toBe("/reglement/2026-12-26");
+  expect(screen.queryByRole("link", { name: /version conservée dans une page séparée/i })).toBeNull();
 
   unmount();
   expect(document.body.style.overflow).toBe("");

@@ -30,7 +30,7 @@ test("ouvre le règlement HTML dans la modale et garde le lien CGU sur la vitrin
   expect(dialog.querySelector(".skuup-reglement-article-list")).toBeNull();
   expect(document.body.style.overflow).toBe("hidden");
   expect(dialog.querySelector(".skuup-reglement-pagination")).toBeNull();
-  expect(screen.getByRole("link", { name: "Ouvrir cette version conservée dans une page séparée" }).getAttribute("href")).toBe("/reglement/2026-12-26");
+  expect(screen.queryByRole("link", { name: /version conservée dans une page séparée/i })).toBeNull();
   expect(lireContenuPublic).not.toHaveBeenCalled();
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

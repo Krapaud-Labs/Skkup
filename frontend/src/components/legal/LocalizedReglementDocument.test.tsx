@@ -10,8 +10,8 @@ test("le dashboard Viewer affiche les deux textes HTML canoniques versionnés", 
   expect(screen.getByRole("heading", { name: "Règlement des récompenses" })).toBeDefined();
   expect(screen.getByRole("heading", { name: "1. Qui peut participer ?" })).toBeDefined();
   expect(screen.queryByRole("iframe")).toBeNull();
-  expect(screen.getByRole("link", { name: "Ouvrir cette version conservée dans une page séparée" }).getAttribute("href")).toBe("/reglement/2026-12-26");
+  expect(screen.queryByRole("link", { name: /version conservée dans une page séparée/i })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Conditions générales d’utilisation" }));
   expect(screen.getByRole("heading", { name: "13. Réclamations et recours" })).toBeDefined();
-  expect(screen.getByRole("link", { name: "Ouvrir cette version conservée dans une page séparée" }).getAttribute("href")).toBe("/conditions-generales/2026-12-26");
+  expect(screen.queryByRole("link", { name: /version conservée dans une page séparée/i })).toBeNull();
 });
