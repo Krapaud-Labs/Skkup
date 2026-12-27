@@ -10,7 +10,7 @@ for (const viewport of viewports) {
     test.skip(testInfo.project.name !== 'desktop', 'Ce parcours valide la molette Chrome aux tailles de viewport ciblées.');
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.addInitScript(() => window.localStorage.setItem('skkup-language', 'fr'));
-    await page.goto('/', { waitUntil: 'load' });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.documentElement.dataset.skkupLanguageReady === 'fr');
 
     await page.locator('footer').getByRole('link', { name: 'FAQ' }).click();
@@ -45,7 +45,7 @@ for (const viewport of viewports) {
     await faqDialog.getByRole('button', { name: 'Fermer' }).click();
     await expect(faqDialog).toHaveCount(0);
     await page.locator('footer').getByRole('button', { name: 'Règlement' }).click();
-    const rulesDialog = page.getByRole('dialog', { name: 'Règlement du jeu' });
+    const rulesDialog = page.getByRole('dialog', { name: 'Règlement des récompenses' });
     await expect(rulesDialog).toBeVisible();
     const rulesContent = rulesDialog.locator('.skuup-vitrine-rules-content');
     const rulesFrameBefore = await rulesDialog.boundingBox();

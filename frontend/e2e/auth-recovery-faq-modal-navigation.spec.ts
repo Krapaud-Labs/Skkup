@@ -4,7 +4,7 @@ async function prepareRoute(page: Page, url: string, locale: 'fr' | 'en' = 'fr')
   await page.addInitScript((storedLocale) => {
     if (storedLocale) window.localStorage.setItem('skkup-language', storedLocale);
   }, locale);
-  await page.goto(url, { waitUntil: 'load' });
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction((expectedLocale) => document.documentElement.dataset.skkupLanguageReady === expectedLocale, locale);
 }
 
@@ -147,7 +147,7 @@ test('le lien règlement depuis confidentialité charge la page complète sans c
 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('main')).toHaveCount(1);
-  await expect(page.getByRole('heading', { name: 'Règlement du jeu' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Règlement des récompenses' })).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://skkup.fr/reglement');
 });
 

@@ -23,6 +23,13 @@ fonctionnelles, architecture, modèle de données, sécurité, design system,
 CI/CD, Docker, Gitflow et conformité légale) est référencée dans
 [l’index documentaire](docs/README.md).
 
+Les versions des textes juridiques remis par le propriétaire, leurs empreintes
+et leur intégration dans les parcours public et d’inscription sont consignées
+dans [docs/12-reglement-jeu-projet.md](docs/12-reglement-jeu-projet.md). Le site
+affiche en HTML le texte intégral extrait de ces sources; les fichiers PDF ne
+sont pas publiés par le produit. Cette intégration ne constitue pas une
+validation juridique.
+
 La cartographie ACT-03 des catégories de données, champs implémentés et
 mécanismes de cycle de vie est documentée dans
 [docs/03-data-model.md](docs/03-data-model.md); les validations de conservation

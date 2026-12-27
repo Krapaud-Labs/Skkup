@@ -379,6 +379,12 @@ describe('AuthService e-mail token flows', () => {
         update: jest.fn().mockResolvedValue({
           email: 'alice@example.com',
           pseudo: 'Alice',
+          cguVersion:
+            '2026-12-26-095119836b206137e95c3e1f7d776256fe256d410c2a8080fa8d2c91de61701c',
+          cguAcceptedAt: new Date('2026-12-26T14:00:00.000Z'),
+          reglementVersion:
+            '2026-12-26-e6448fd7c57df57b56dc2b9fb7075c9251ecab1cff83553b7a26cfb5e1c575b0',
+          reglementAcceptedAt: new Date('2026-12-26T14:00:00.000Z'),
         }),
       },
     };
@@ -413,6 +419,9 @@ describe('AuthService e-mail token flows', () => {
       to: 'alice@example.com',
       subject: 'Bienvenue sur SKKUP : ton aventure commence ici !',
     });
+    expect(sentMessages[0][0].text).toContain(
+      'Documents acceptés à l’inscription le 26 décembre 2026 à 15:00 :',
+    );
     expect(tx.emailVerificationToken.updateMany).toHaveBeenCalledTimes(2);
     expect(tx.user.update).toHaveBeenCalledTimes(1);
   });

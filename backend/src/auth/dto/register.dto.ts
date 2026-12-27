@@ -25,7 +25,13 @@ export class RegisterDto {
   pseudo!: string;
 
   @Equals(true)
+  accepteCgu!: boolean;
+
+  @Equals(true)
   accepteReglement!: boolean;
+
+  @Equals(true)
+  attesteMajoriteResidence!: boolean;
 
   @IsOptional()
   @IsString()

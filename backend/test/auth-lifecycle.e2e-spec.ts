@@ -184,7 +184,9 @@ describe('auth lifecycle (HTTP + PostgreSQL integration)', () => {
         email,
         pseudo,
         motDePasse: PASSWORD,
+        accepteCgu: true,
         accepteReglement: true,
+        attesteMajoriteResidence: true,
       })
       .expect(201);
     const registrationBody = registration.body as unknown as {

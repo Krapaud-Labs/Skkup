@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SessionRevocationService } from './session-revocation.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { Prisma } from '../../generated/prisma/client';
+import { DOCUMENTS_LEGAUX_INSCRIPTION } from './legal-documents';
 
 // ─── Mise en place du module de test ─────────────────────────────────────────
 describe('AuthService', () => {
@@ -30,7 +31,20 @@ describe('AuthService', () => {
       findUnique: jest.Mock<Promise<UtilisateurFake | null>, [unknown]>;
       create: jest.Mock<
         Promise<UtilisateurFake>,
-        [{ data: { passwordHash: string; codeParrainage?: string } }]
+        [
+          {
+            data: {
+              passwordHash: string;
+              codeParrainage?: string;
+              cguVersion?: string;
+              cguAcceptedAt?: Date;
+              reglementVersion?: string;
+              reglementAcceptedAt?: Date;
+              attestationAgeResidenceVersion?: string;
+              attestationAgeResidenceAt?: Date;
+            };
+          },
+        ]
       >;
       update: jest.Mock;
       updateMany: jest.Mock;
@@ -77,16 +91,20 @@ describe('AuthService', () => {
   });
 
   // ─── Cas de test : register ────────────────────────────────────────────────
-  it("refuse l'inscription sans acceptation du règlement", async () => {
+  it("refuse l'inscription si l'une des trois déclarations requises manque", async () => {
     await expect(
       authService.register({
         email: 'sans-reglement@example.com',
         motDePasse: 'motdepasse123',
         pseudo: 'SansReglement',
+        accepteCgu: true,
         accepteReglement: false,
+        attesteMajoriteResidence: true,
       }),
     ).rejects.toThrow(
-      new BadRequestException('Le règlement du jeu doit être accepté.'),
+      new BadRequestException(
+        'Les CGU et le règlement doivent être acceptés, et l’attestation de majorité et de résidence doit être confirmée.',
+      ),
     );
     expect(prisma.user.create).not.toHaveBeenCalled();
   });
@@ -104,7 +122,9 @@ describe('AuthService', () => {
         email: 'existe@example.com',
         motDePasse: 'motdepasse123',
         pseudo: 'Existant',
+        accepteCgu: true,
         accepteReglement: true,
+        attesteMajoriteResidence: true,
       }),
     ).rejects.toThrow(
       new ConflictException('Inscription impossible avec ces informations.'),
@@ -121,7 +141,9 @@ describe('AuthService', () => {
         email: 'nouveau@example.com',
         motDePasse: 'motdepasse123',
         pseudo: 'Nouveau',
+        accepteCgu: true,
         accepteReglement: true,
+        attesteMajoriteResidence: true,
       }),
     ).rejects.toThrow('Internal server error.');
   });
@@ -138,7 +160,9 @@ describe('AuthService', () => {
       email: 'nouveau@example.com',
       motDePasse: 'motdepasse123',
       pseudo: 'Nouveau',
+      accepteCgu: true,
       accepteReglement: true,
+      attesteMajoriteResidence: true,
     });
 
     const donneesCreation = prisma.user.create.mock.calls[0][0].data;
@@ -148,6 +172,19 @@ describe('AuthService', () => {
     ).toBe(true);
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
     expect(donneesCreation.codeParrainage).toMatch(/^[A-F0-9]{12}$/);
+    expect(donneesCreation).toMatchObject({
+      cguVersion: DOCUMENTS_LEGAUX_INSCRIPTION.cgu.version,
+      reglementVersion: DOCUMENTS_LEGAUX_INSCRIPTION.reglement.version,
+      attestationAgeResidenceVersion:
+        DOCUMENTS_LEGAUX_INSCRIPTION.reglement.version,
+    });
+    expect(donneesCreation.cguAcceptedAt).toBeInstanceOf(Date);
+    expect(donneesCreation.reglementAcceptedAt).toBe(
+      donneesCreation.cguAcceptedAt,
+    );
+    expect(donneesCreation.attestationAgeResidenceAt).toBe(
+      donneesCreation.cguAcceptedAt,
+    );
     expect(resultat).toEqual({
       accessToken: 'jeton-signe',
       pseudo: 'Nouveau',

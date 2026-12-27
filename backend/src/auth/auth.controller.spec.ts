@@ -62,7 +62,9 @@ describe('AuthController', () => {
     email: 'alice@example.com',
     motDePasse: 'MotDePasse123',
     pseudo: 'Alice',
+    accepteCgu: true,
     accepteReglement: true,
+    attesteMajoriteResidence: true,
   };
   const dtoConnexion = {
     email: 'alice@example.com',

@@ -142,6 +142,14 @@ model User {
   passwordResetTokens     PasswordResetToken[]
   emailChangeTokens       EmailChangeToken[]
   emailVerifiedAt         DateTime?
+  // Preuves des versions légales acceptées lors de l’inscription. Les comptes
+  // historiques restent null : aucune acceptation antérieure n’est inventée.
+  cguVersion                        String?
+  cguAcceptedAt                     DateTime?
+  reglementVersion                  String?
+  reglementAcceptedAt               DateTime?
+  attestationAgeResidenceVersion    String?
+  attestationAgeResidenceAt         DateTime?
 
   @@index([parrainId])
   @@index([role, retentionNoticeSentAt, derniereVisiteAt])

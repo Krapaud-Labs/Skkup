@@ -21,11 +21,12 @@ gratuite et sans obligation d'achat : les points et tickets ne peuvent pas être
 achetés avec de l'argent réel.
 
 La qualification définitive et l'adéquation du fonctionnement concret n'ont
-pas fait l'objet d'une validation juridique externe. Le projet de règlement
-correspondant est disponible dans
-[12-reglement-jeu-projet.md](12-reglement-jeu-projet.md). La revue juridique
-est un suivi envisagé si le site prend de l'ampleur, pas une porte de lancement
-du MVP selon la décision du propriétaire.
+pas fait l'objet d'une validation juridique externe. Les textes remis par le
+propriétaire le 26 décembre 2026 sont référencés dans
+[12-reglement-jeu-projet.md](12-reglement-jeu-projet.md) et rendus en HTML à
+partir du texte extrait. Les sources PDF ne sont pas exposées par le site.
+Cette intégration ne valide ni leur qualification ni leur adéquation aux
+opérations réelles. La revue juridique reste à organiser.
 
 Le 14 novembre 2026, le propriétaire a demandé que la boutique permette
 d’échanger des points gagnés contre des tickets de tirages ouverts. Cette
@@ -38,9 +39,9 @@ doivent être réexaminés avant cette activation.
 
 ## Points à suivre, à réexaminer si le site prend de l'ampleur
 
-- Finalisation et publication du règlement de jeu précisant les modalités de
-  participation, les dotations, les dates de tirage, l'âge minimum requis et
-  les modalités de contact des gagnants.
+- Revue par un professionnel du droit des textes désormais publiés, de leur
+  qualification et de leur adéquation aux modalités de participation, aux
+  dotations, aux dates de tirage, à l'âge minimum et au contact des gagnants.
 - Décision documentée sur l'intérêt d'un dépôt volontaire auprès d'un
   commissaire de justice ou d'un contrôle indépendant. Les anciennes
   dispositions imposant systématiquement le dépôt ont été abrogées ; ce dépôt

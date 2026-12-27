@@ -30,15 +30,17 @@ beforeEach(() => {
 });
 
 async function accepterLeReglement(utilisateur: ReturnType<typeof userEvent.setup>) {
-  await utilisateur.click(screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement du jeu." }));
-  await utilisateur.click(screen.getByRole("checkbox", { name: "J’atteste sur l’honneur avoir 18 ans révolus et résider en France métropolitaine ou dans un département ou territoire français d’outre-mer." }));
-  await utilisateur.click(screen.getByRole("button", { name: "J’accepte le règlement et je continue" }));
+  await utilisateur.click(screen.getByRole("checkbox", { name: "J’ai lu et j’accepte les Conditions générales d’utilisation du 26 décembre 2026." }));
+  await utilisateur.click(screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement des récompenses du 26 décembre 2026." }));
+  await utilisateur.click(screen.getByRole("checkbox", { name: "Je déclare sur l’honneur avoir 18 ans révolus et résider habituellement en France métropolitaine, Corse comprise, en Guadeloupe, Martinique, Guyane, à La Réunion ou à Mayotte." }));
+  await utilisateur.click(screen.getByRole("button", { name: "J’accepte les deux textes et je continue" }));
 }
 
 async function accepterLeReglementAnglais(utilisateur: ReturnType<typeof userEvent.setup>) {
-  await utilisateur.click(await screen.findByRole("checkbox", { name: "I have read and accept the game rules." }));
-  await utilisateur.click(await screen.findByRole("checkbox", { name: "I solemnly attest that I am at least 18 years old and reside in metropolitan France or a French overseas department or territory." }));
-  await utilisateur.click(await screen.findByRole("button", { name: "I accept the rules and continue" }));
+  await utilisateur.click(await screen.findByRole("checkbox", { name: "I have read and accept the Terms of Use dated 26 December 2026." }));
+  await utilisateur.click(await screen.findByRole("checkbox", { name: "I have read and accept the Rewards Rules dated 26 December 2026." }));
+  await utilisateur.click(await screen.findByRole("checkbox", { name: "I solemnly declare that I am at least 18 years old and habitually reside in metropolitan France (including Corsica), Guadeloupe, Martinique, French Guiana, Réunion or Mayotte." }));
+  await utilisateur.click(await screen.findByRole("button", { name: "Accept both documents and continue" }));
 }
 
 describe("mode connexion", () => {
@@ -190,34 +192,57 @@ describe("mode connexion", () => {
   });
 });
 
-describe("règlement du modal d’inscription", () => {
-  test("exige séparément le règlement et l’attestation de majorité et résidence", async () => {
+describe("documents légaux du modal d’inscription", () => {
+  test("exige séparément les CGU, le règlement et l’attestation de majorité et résidence", async () => {
     const utilisateur = userEvent.setup();
     render(<FormulaireAuth mode="inscription" />);
-    const continuer = screen.getByRole("button", { name: "J’accepte le règlement et je continue" });
+    const continuer = screen.getByRole("button", { name: "J’accepte les deux textes et je continue" });
     expect(continuer.hasAttribute("disabled")).toBe(true);
-    await utilisateur.click(screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement du jeu." }));
+    await utilisateur.click(screen.getByRole("checkbox", { name: "J’ai lu et j’accepte les Conditions générales d’utilisation du 26 décembre 2026." }));
+    await utilisateur.click(screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement des récompenses du 26 décembre 2026." }));
     expect(continuer.hasAttribute("disabled")).toBe(true);
-    await utilisateur.click(screen.getByRole("checkbox", { name: "J’atteste sur l’honneur avoir 18 ans révolus et résider en France métropolitaine ou dans un département ou territoire français d’outre-mer." }));
+    await utilisateur.click(screen.getByRole("checkbox", { name: "Je déclare sur l’honneur avoir 18 ans révolus et résider habituellement en France métropolitaine, Corse comprise, en Guadeloupe, Martinique, Guyane, à La Réunion ou à Mayotte." }));
     expect(continuer.hasAttribute("disabled")).toBe(false);
   });
-  test("limite le défilement au contenu entre l’en-tête et les contrôles fixes", () => {
+  test("affiche les deux textes HTML versionnés et limite le défilement aux documents", () => {
     const previousOverflow = document.body.style.overflow;
     const { unmount } = render(<FormulaireAuth mode="inscription" />);
-    const dialog = screen.getByRole("dialog", { name: "Règlement du jeu" });
+    const dialog = screen.getByRole("dialog", { name: "Documents légaux" });
     const scrollport = dialog.querySelector(".skuup-auth-rules-scroll");
 
     expect(scrollport).not.toBeNull();
     expect(scrollport?.parentElement).toBe(dialog);
-    expect(scrollport?.previousElementSibling?.querySelector("#reglement-inscription-title")).not.toBeNull();
+    expect(dialog.querySelector("#reglement-inscription-title")).not.toBeNull();
+    expect(dialog.querySelector('[role="tablist"]')).not.toBeNull();
     expect(scrollport?.nextElementSibling?.querySelector("#acceptReglement")).not.toBeNull();
     expect(scrollport?.classList.contains("skuup-violet-scrollbar")).toBe(true);
     expect(scrollport?.classList.contains("flex-1")).toBe(true);
-    expect(scrollport?.firstElementChild?.classList.contains("w-full")).toBe(true);
-    expect(scrollport?.firstElementChild?.classList.contains("min-h-full")).toBe(true);
+    expect(scrollport?.querySelector("iframe")).toBeNull();
+    expect(within(scrollport as HTMLElement).getByRole("heading", { name: "1. Qui peut participer ?" })).toBeDefined();
+    expect(within(scrollport as HTMLElement).getByRole("link", { name: "Ouvrir cette version conservée dans une page séparée" }).getAttribute("href")).toBe("/reglement/2026-12-26");
+    expect(screen.getByRole("link", { name: "politique de confidentialité" }).getAttribute("target")).toBe("_blank");
+    expect(screen.getByRole("tab", { name: "Règlement" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "CGU" }).getAttribute("aria-selected")).toBe("false");
     expect(document.body.style.overflow).toBe("hidden");
     unmount();
     expect(document.body.style.overflow).toBe(previousOverflow);
+  });
+  test("permet de consulter les CGU avant de les accepter", async () => {
+    const utilisateur = userEvent.setup();
+    render(<FormulaireAuth mode="inscription" />);
+    await utilisateur.click(screen.getByRole("tab", { name: "CGU" }));
+    expect(screen.getByRole("tab", { name: "CGU" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("heading", { name: "13. Réclamations et recours" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Ouvrir cette version conservée dans une page séparée" }).getAttribute("href")).toBe("/conditions-generales/2026-12-26");
+  });
+  test("permet de changer de document au clavier depuis les onglets", () => {
+    render(<FormulaireAuth mode="inscription" />);
+    const reglement = screen.getByRole("tab", { name: "Règlement" });
+    const cgu = screen.getByRole("tab", { name: "CGU" });
+    reglement.focus();
+    fireEvent.keyDown(reglement, { key: "ArrowRight" });
+    expect(cgu.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(cgu);
   });
 });
 
@@ -250,7 +275,9 @@ describe("mode inscription", () => {
         email: "lyra@example.com",
         motDePasse: "Motdepasse123!",
         pseudo: "Lyra",
+        accepteCgu: true,
         accepteReglement: true,
+        attesteMajoriteResidence: true,
       });
     });
     expect(push).not.toHaveBeenCalled();
@@ -305,26 +332,27 @@ describe("mode inscription", () => {
     expect(champ.getAttribute("pattern")).toBe("(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{12,}");
   });
 
-  test("affiche le règlement dans un modal et révèle le formulaire après acceptation", async () => {
+  test("affiche le règlement HTML puis révèle le formulaire après accord aux deux textes", async () => {
     const utilisateur = userEvent.setup();
     render(<FormulaireAuth mode="inscription" />);
 
-    expect(screen.getByRole("dialog", { name: "Règlement du jeu" })).toBeDefined();
-    const dialog = screen.getByRole("dialog", { name: "Règlement du jeu" });
+    expect(screen.getByRole("dialog", { name: "Documents légaux" })).toBeDefined();
+    const dialog = screen.getByRole("dialog", { name: "Documents légaux" });
     const scrollport = dialog.querySelector(".skuup-auth-rules-scroll");
     expect(scrollport).not.toBeNull();
-    expect(within(scrollport as HTMLElement).getByRole("heading", { level: 3, name: "Article 1. Objet et durée" })).toBeDefined();
-    expect(screen.getAllByText("Article 1. Objet et durée").length).toBeGreaterThan(0);
-    expect(screen.getByRole("heading", { name: /Article 12\. Réclamations et droit applicable/ })).toBeDefined();
-    expect(screen.queryByRole("button", { name: /article précédent|article suivant/i })).toBeNull();
-    const acceptation = screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement du jeu." });
-    const continuer = screen.getByRole("button", { name: "J’accepte le règlement et je continue" });
+    expect(within(scrollport as HTMLElement).getByRole("heading", { name: "1. Qui peut participer ?" })).toBeDefined();
+    expect(within(scrollport as HTMLElement).queryByRole("iframe")).toBeNull();
+    const acceptation = screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement des récompenses du 26 décembre 2026." });
+    const accepterCgu = screen.getByRole("checkbox", { name: "J’ai lu et j’accepte les Conditions générales d’utilisation du 26 décembre 2026." });
+    const continuer = screen.getByRole("button", { name: "J’accepte les deux textes et je continue" });
     expect(continuer.hasAttribute("disabled")).toBe(true);
     expect(screen.queryByLabelText("Adresse email")).toBeNull();
 
     await utilisateur.click(acceptation);
     expect(continuer.hasAttribute("disabled")).toBe(true);
-    await utilisateur.click(screen.getByRole("checkbox", { name: "J’atteste sur l’honneur avoir 18 ans révolus et résider en France métropolitaine ou dans un département ou territoire français d’outre-mer." }));
+    await utilisateur.click(accepterCgu);
+    expect(continuer.hasAttribute("disabled")).toBe(true);
+    await utilisateur.click(screen.getByRole("checkbox", { name: "Je déclare sur l’honneur avoir 18 ans révolus et résider habituellement en France métropolitaine, Corse comprise, en Guadeloupe, Martinique, Guyane, à La Réunion ou à Mayotte." }));
     expect(continuer.hasAttribute("disabled")).toBe(false);
     await utilisateur.click(continuer);
 
@@ -336,7 +364,7 @@ describe("mode inscription", () => {
     const utilisateur = userEvent.setup();
     const ferme = render(<FormulaireAuth mode="inscription" />);
 
-    const closeButton = screen.getByRole("button", { name: "Fermer le règlement" });
+    const closeButton = screen.getByRole("button", { name: "Fermer les documents légaux" });
     expect(nextImageSource(closeButton.querySelector<HTMLImageElement>("img"))).toBe("/assets/dashboard/icons/close.png");
     await utilisateur.click(closeButton);
 
@@ -354,8 +382,8 @@ describe("mode inscription", () => {
 
     vi.clearAllMocks();
     render(<FormulaireAuth mode="inscription" />);
-    const dialog = screen.getByRole("dialog", { name: "Règlement du jeu" });
-    expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement du jeu." }));
+    const dialog = screen.getByRole("dialog", { name: "Documents légaux" });
+    expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "J’ai lu et j’accepte le règlement des récompenses du 26 décembre 2026." }));
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(push).toHaveBeenCalledWith("/");
     expect(screen.queryByLabelText("Adresse email")).toBeNull();
