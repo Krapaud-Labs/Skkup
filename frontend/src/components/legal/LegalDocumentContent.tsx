@@ -18,6 +18,36 @@ const documents = legalDocuments.documents as Record<LegalDocumentKind, {
 
 export const LEGAL_DOCUMENT_VERSION_DATE = legalDocuments.versionDate;
 
+const PARAGRAPH_TARGET_LENGTH = 380;
+const SENTENCE_BOUNDARY = /(?<!Mr)(?<!M)[.!?][»”"]?(?=\s+[A-ZÀ-Þ0-9«“])/gu;
+
+export function splitLegalParagraphs(text: string): string[] {
+  if (!text) return [text];
+
+  const sentences: string[] = [];
+  let start = 0;
+  for (const boundary of text.matchAll(SENTENCE_BOUNDARY)) {
+    const end = boundary.index! + boundary[0].length;
+    sentences.push(text.slice(start, end));
+    start = end;
+  }
+  sentences.push(text.slice(start));
+
+  const paragraphs: string[] = [];
+  let current = "";
+  for (const sentence of sentences) {
+    const combinedLength = current.trim().length + sentence.trim().length;
+    if (current.trim() && combinedLength > PARAGRAPH_TARGET_LENGTH) {
+      paragraphs.push(current);
+      current = sentence;
+    } else {
+      current += sentence;
+    }
+  }
+  if (current || paragraphs.length === 0) paragraphs.push(current);
+  return paragraphs;
+}
+
 function parseNumberedHeading(text: string) {
   return text.match(/^(\d+)\.\s+(.+)$/u);
 }
@@ -67,7 +97,10 @@ export function LegalDocumentContent({
             return <LegalArticleHeading key={`article-${index}`} text={block.text} />;
           }
           if (block.type === "paragraph") {
-            return <p key={`paragraph-${index}`} className="skuup-reglement-paragraph skuup-legal-paragraph">{block.text}</p>;
+            const paragraphs = document === "cgu" ? splitLegalParagraphs(block.text) : [block.text];
+            return paragraphs.map((text, paragraphIndex) => (
+              <p key={`paragraph-${index}-${paragraphIndex}`} className="skuup-reglement-paragraph skuup-legal-paragraph">{text}</p>
+            ));
           }
 
           const [headings, ...rows] = block.rows;

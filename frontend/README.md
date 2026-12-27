@@ -2501,6 +2501,11 @@ la vitrine lorsqu’il atteint le haut ou le bas; la fermeture restaure la
 position de scroll et le focus précédents. Le panneau d’acceptation à
 l’inscription réutilise le document sans fond interne, avec alignement à
 gauche et barre de défilement violette.
+La modale CGU garde son titre principal dans un en-tête fixe distinct de son
+panneau de texte scrollable. Les paragraphes CGU et Confidentialité sont
+segmentés visuellement à des fins de lecture; leur ordre, ponctuation et texte
+source restent identiques. Le contenu de confidentialité chargé depuis l’API
+et le contenu de secours utilisent le même découpage.
 Dans la modale Confidentialité, un en-tête fixe reprend l’icône, le kicker et
 le titre des modales juridiques. Seules les sections défilent dans le panneau
 partagé; la ligne de mise à jour et les liens vers Règlement ou CGU sont absents.

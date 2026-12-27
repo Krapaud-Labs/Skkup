@@ -8,6 +8,7 @@ import { ConfidentialiteContent } from "@/components/legal/ConfidentialiteConten
 import { LegalDocumentContent } from "@/components/legal/LegalDocumentContent";
 import { ReglementVitrineModal } from "@/components/legal/ReglementVitrineModal";
 import { PublicRouteModal } from "@/components/navigation/PublicRouteModal";
+import { SkkupIcon } from "@/components/ui/SkkupIcon";
 
 const MODAL_QUERY_VALUES = new Set(["faq", "confidentialite", "reglement", "conditions-generales"]);
 
@@ -36,7 +37,12 @@ export function DirectHomeModal() {
   if (modal === "faq") return <PublicRouteModal title="FAQ" className="skuup-faq-dialog" onClose={closeModal}><FaqContent /></PublicRouteModal>;
   if (modal === "confidentialite") return <PublicRouteModal title={langue === "en" ? "Privacy policy" : "Politique de confidentialité"} className="skuup-privacy-dialog" onClose={closeModal}><ConfidentialiteContent presentation="dialog" /></PublicRouteModal>;
 
-  return <PublicRouteModal title={langue === "en" ? "Terms of Use" : "Conditions générales d’utilisation"} className="skuup-public-document-modal" lockBackgroundPosition onClose={closeModal}>
+  const cguTitle = langue === "en" ? "Terms of Use" : "Conditions générales d’utilisation";
+  return <PublicRouteModal title={cguTitle} className="skuup-public-document-modal" lockBackgroundPosition onClose={closeModal}>
+    <header className="flex shrink-0 items-center gap-4 border-b border-violet-300/25 px-6 py-5 pr-16 sm:px-8">
+      <SkkupIcon name="rules" size={38} aria-hidden="true" />
+      <div><p className="skuup-kicker">{langue === "en" ? "Official document" : "Document officiel"}</p><h2 className="text-xl font-bold sm:text-2xl">{cguTitle}</h2></div>
+    </header>
     <div className="skuup-violet-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-5 text-left sm:px-8">
       <LegalDocumentContent document="cgu" showVersion={false} />
     </div>

@@ -39,6 +39,8 @@ test("nomme la zone de confidentialité et conserve le fallback si les sections 
   expect(screen.getByText(/détails des résultats et les listes de tickets sont consultables pendant 12 mois après publication/)).toBeDefined();
   expect(screen.getByText(/Les preuves nécessaires restent conservées en interne/)).toBeDefined();
   expect(screen.getByText(/Aucun pseudo n'est publié par défaut/)).toBeDefined();
+  const retentionHeading = screen.getByRole("heading", { level: 2, name: "5. Destinataires et conservation" });
+  expect(retentionHeading.parentElement?.querySelectorAll(".skuup-reglement-paragraph").length).toBeGreaterThan(2);
   expect(screen.queryByRole("link", { name: "Lire le règlement du jeu" })).toBeNull();
   expect(document.querySelector('a[href="/reglement"]')).toBeNull();
   expect(screen.getByRole("link", { name: "Retour à l'accueil" }).getAttribute("href")).toBe("/");
@@ -69,6 +71,27 @@ test("en modale, affiche le titre, retire les liens juridiques et conserve toute
   expect(screen.getByRole("heading", { level: 2, name: "1. Responsable du traitement" })).toBeDefined();
   expect(screen.getByRole("heading", { level: 2, name: "7. Sécurité et évolutions" })).toBeDefined();
   expect(screen.queryByRole("note")).toBeNull();
+});
+
+test("segmente le corps API en paragraphes sans perdre ni réordonner son texte", async () => {
+  const body = [
+    "Première phrase juridique sur la gestion du compte, les données concernées et la finalité du traitement dans le cadre du service.",
+    "Deuxième phrase qui décrit les durées applicables et les conditions précises de conservation des informations liées au compte.",
+    "Troisième phrase qui précise les exceptions et garanties offertes à la personne concernée lorsque sa demande reste ouverte.",
+    "Quatrième phrase qui complète la règle de conservation en indiquant le moment où les données sont supprimées ou anonymisées.",
+    "Cinquième phrase qui termine ce contenu de démonstration en rappelant les modalités de contact et les droits applicables.",
+  ].join(" ");
+  lireContenuPublic.mockResolvedValue({
+    title: "Politique API QA",
+    intro: "Résumé non rendu en mode dialogue.",
+    sections: [{ heading: "1. Conservation", body }],
+  });
+  render(<ConfidentialiteContent presentation="dialog" />);
+
+  const heading = await screen.findByRole("heading", { level: 2, name: "1. Conservation" });
+  const paragraphs = [...heading.parentElement!.querySelectorAll(".skuup-reglement-paragraph")];
+  expect(paragraphs.length).toBeGreaterThan(1);
+  expect(paragraphs.map((paragraph) => paragraph.textContent).join("")).toBe(body);
 });
 
 test("keeps French and English retention wording aligned with recorded triggers", () => {
