@@ -166,19 +166,15 @@ test('confidentialité ouvre sa modale depuis la vitrine et l’URL directe redi
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Politique de confidentialité' })).toBeVisible();
 });
 
-test('le lien règlement depuis confidentialité ouvre sa modale sur la vitrine', async ({ page }) => {
+test('la modale confidentialité ne contient pas de lien vers les pages juridiques masquées', async ({ page }, testInfo) => {
   await prepareRoute(page, '/', 'fr');
   await page.locator('footer').getByRole('link', { name: 'Confidentialité' }).click();
   const privacyDialog = page.getByRole('dialog', { name: 'Politique de confidentialité' });
   await expect(privacyDialog).toBeVisible();
-
-  await Promise.all([
-    page.waitForURL(/\/?modal=reglement$/),
-    page.waitForRequest((request) => request.isNavigationRequest() && new URL(request.url()).pathname === '/reglement'),
-    privacyDialog.getByRole('link', { name: 'Lire le règlement du jeu' }).click(),
-  ]);
-
-  await expect(page.getByRole('dialog', { name: 'Règlement des récompenses' })).toBeVisible();
+  await expect(privacyDialog.getByRole('heading', { name: 'Politique de confidentialité' })).toBeVisible();
+  await expect(privacyDialog.getByRole('link', { name: /règlement|conditions générales/i })).toHaveCount(0);
+  await expect(privacyDialog.locator('a[href="/reglement"], a[href="/conditions-generales"]')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('privacy-modal.png'), fullPage: true });
 });
 
 test('les URL FAQ et récupération redirigent vers leur modale sur la surface hôte', async ({ page }) => {

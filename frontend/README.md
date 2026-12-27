@@ -763,8 +763,8 @@ immuable de chaque texte et les dates d’acceptation, sans inventer d’histori
 pour les comptes existants. Les routes `/reglement/2026-12-26` et
 `/conditions-generales/2026-12-26` redirigent vers les modales correspondantes;
 elles ne servent aucune page autonome. Les versions françaises font foi, y compris si les libellés de l’interface sont en
-anglais. La politique de confidentialité est accessible dans un onglet séparé
-avant l’acceptation, sans consentement supplémentaire.
+anglais. La politique de confidentialité s’ouvre dans une modale sur la page
+d’inscription, sans nouvel onglet ni consentement supplémentaire.
 Après création réussie, l’inscription reste sur `/inscription` et ouvre une
 modale de vérification. La réponse `emailVerificationSent` distingue une
 demande acceptée par le transport d’un échec d’envoi; elle ne confirme pas la
@@ -2492,14 +2492,18 @@ Le champ facultatif de parrainage suit la même structure label/champ et le mêm
 écart vertical de 2 unités que les autres champs. Les cinq vérifications du mot
 de passe restent en grille de trois colonnes et deux rangées.
 
-Les modales Règlement et CGU affichent les groupes, titres d’article et
-paragraphes avec une hiérarchie visuelle commune. Chaque titre sépare son
-numéro dans un badge du libellé, tout en gardant son intitulé accessible
-intégral. Le scroll du document reste dans son panneau et ne se transmet pas à
+Les modales Règlement, CGU et Confidentialité partagent une hiérarchie de
+titres sans cadres : les catégories sont plus grandes que les sous-sections,
+et le numéro est séparé du libellé sans point accolé. Les textes français
+conservent leur intitulé accessible intégral; les libellés de langue source et
+de version ne sont pas répétés au-dessus du contenu. Le scroll du document reste dans son panneau et ne se transmet pas à
 la vitrine lorsqu’il atteint le haut ou le bas; la fermeture restaure la
 position de scroll et le focus précédents. Le panneau d’acceptation à
 l’inscription réutilise le document sans fond interne, avec alignement à
 gauche et barre de défilement violette.
+Dans la modale Confidentialité, un en-tête fixe reprend l’icône, le kicker et
+le titre des modales juridiques. Seules les sections défilent dans le panneau
+partagé; la ligne de mise à jour et les liens vers Règlement ou CGU sont absents.
 L’affichage du règlement du dashboard reste séparé.
 
 Le panneau du menu de compte et le déclencheur du pseudo partagent leurs styles

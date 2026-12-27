@@ -29,8 +29,13 @@ for (const viewport of [
     await expect(dialog.getByRole('heading', { name: 'Politique de confidentialité' })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: '1. Responsable du traitement' })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: '6. Vos droits' })).toBeVisible();
-    await expect(dialog.getByRole('link', { name: 'Lire le règlement du jeu' })).toHaveAttribute('href', '/reglement');
-    await expect(dialog.getByRole('link', { name: "Retour à l'accueil" })).toHaveAttribute('href', '/');
+    await expect(dialog.getByRole('link')).toHaveCount(0);
+    await expect(dialog.locator('a[href="/reglement"]')).toHaveCount(0);
+    await expect(dialog.locator('a[href="/conditions-generales"]')).toHaveCount(0);
+    const scrollport = dialog.locator('.skuup-privacy-dialog-content');
+    await expect(scrollport).toBeVisible();
+    await expect(scrollport).toHaveClass(/skuup-violet-scrollbar/);
+    await expect(scrollport).not.toHaveClass(/skuup-reglement-card/);
 
     const layout = await page.evaluate(() => ({
       viewport: window.innerWidth,
@@ -67,7 +72,7 @@ test('la modale confidentialité affiche le contenu API contractuel en accès di
   const dialog = page.getByRole('dialog', { name: 'Politique de confidentialité' });
   await expect(page).toHaveURL(/\/?modal=confidentialite$/);
   await expect(dialog.getByRole('heading', { name: 'Politique API QA' })).toBeVisible();
-  await expect(dialog.getByText('Version contractuelle servie par l’API.')).toBeVisible();
+  await expect(dialog.getByText('Version contractuelle servie par l’API.')).toHaveCount(0);
   await expect(dialog.getByRole('heading', { name: 'Section API données' })).toBeVisible();
   await expect(dialog.getByText('Données contractuelles.')).toBeVisible();
   await expect(dialog.getByRole('heading', { name: '1. Responsable du traitement' })).toHaveCount(0);

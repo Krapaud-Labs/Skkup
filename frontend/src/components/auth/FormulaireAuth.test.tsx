@@ -232,7 +232,9 @@ describe("documents légaux du modal d’inscription", () => {
     expect(scrollport?.querySelector("iframe")).toBeNull();
     expect(within(scrollport as HTMLElement).getByRole("heading", { name: "1. Qui peut participer ?" })).toBeDefined();
     expect(within(scrollport as HTMLElement).queryByRole("link", { name: /version conservée dans une page séparée/i })).toBeNull();
-    expect(screen.getByRole("link", { name: "politique de confidentialité" }).getAttribute("target")).toBe("_blank");
+    const privacyLink = screen.getByRole("link", { name: "politique de confidentialité" });
+    expect(privacyLink.getAttribute("target")).toBeNull();
+    expect(privacyLink.getAttribute("aria-haspopup")).toBe("dialog");
     expect(screen.getByRole("tab", { name: "Règlement" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("tab", { name: "CGU" }).getAttribute("aria-selected")).toBe("false");
     expect(document.body.style.overflow).toBe("hidden");

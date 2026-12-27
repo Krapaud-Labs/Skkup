@@ -18,43 +18,53 @@ const documents = legalDocuments.documents as Record<LegalDocumentKind, {
 
 export const LEGAL_DOCUMENT_VERSION_DATE = legalDocuments.versionDate;
 
+function parseNumberedHeading(text: string) {
+  return text.match(/^(\d+)\.\s+(.+)$/u);
+}
+
+export function LegalSectionHeading({ text, className = "" }: { text: string; className?: string }) {
+  const titleParts = parseNumberedHeading(text);
+  return (
+    <h2 aria-label={text} className={`skuup-reglement-heading skuup-legal-section-heading ${className}`}>
+      {titleParts ? <><span className="skuup-legal-heading-number" aria-hidden="true">{titleParts[1]}</span><span>{titleParts[2]}</span></> : text}
+    </h2>
+  );
+}
+
+export function LegalArticleHeading({ text, className = "" }: { text: string; className?: string }) {
+  const titleParts = parseNumberedHeading(text);
+  return (
+    <h3 aria-label={text} className={`skuup-reglement-subheading skuup-legal-article-heading ${className}`}>
+      {titleParts ? <><span className="skuup-legal-article-number" aria-hidden="true">{titleParts[1]}</span><span className="skuup-legal-article-label">{titleParts[2]}</span></> : text}
+    </h3>
+  );
+}
+
 export function LegalDocumentContent({
   document,
   className = "",
+  showVersion = true,
 }: {
   document: LegalDocumentKind;
   className?: string;
+  showVersion?: boolean;
 }) {
   const item = documents[document];
   const { langue } = useLanguage();
 
   return (
     <article lang="fr" aria-label={item.title} className={`skuup-legal-document-content ${className}`}>
-      <header className="skuup-legal-document-version">
+      {showVersion && <header className="skuup-legal-document-version">
         <p>{langue === "en" ? "Original language: French" : "Langue source : français"}</p>
         <p>{langue === "en" ? "Version dated 26 December 2026" : "Version du 26 décembre 2026"}</p>
-      </header>
+      </header>}
       <div className="skuup-legal-document-body">
         {item.blocks.map((block, index) => {
           if (block.type === "group") {
-            return <h2 key={`group-${index}`} className="skuup-reglement-heading skuup-legal-section-heading">{block.text}</h2>;
+            return <LegalSectionHeading key={`group-${index}`} text={block.text} />;
           }
           if (block.type === "article") {
-            const titleParts = block.text.match(/^(\d+)\.\s+(.+)$/u);
-            return (
-              <h3
-                key={`article-${index}`}
-                aria-label={block.text}
-                className="skuup-reglement-subheading skuup-legal-article-heading"
-              >
-                {titleParts ? (
-                  <>
-                    <span className="skuup-legal-article-number" aria-hidden="true">{titleParts[1]}.</span>
-                    <span className="skuup-legal-article-label">{titleParts[2]}</span>
-                  </>
-                ) : block.text}
-              </h3>
-            );
+            return <LegalArticleHeading key={`article-${index}`} text={block.text} />;
           }
           if (block.type === "paragraph") {
             return <p key={`paragraph-${index}`} className="skuup-reglement-paragraph skuup-legal-paragraph">{block.text}</p>;

@@ -2,6 +2,8 @@
 .skuup-public-privacy .skuup-reglement-status { display: grid; gap: .35rem; margin-bottom: 2rem; border: 1px solid rgb(251 191 36 / .42); border-radius: .9rem; background: rgb(180 83 9 / .12); padding: 1rem 1.1rem; color: rgb(254 243 199 / .86); font-size: .8rem; line-height: 1.55; }
 .skuup-public-privacy .skuup-reglement-status strong { color: #fde68a; font-size: .9rem; }
 .skuup-public-privacy .skuup-reglement-heading { margin-top: 2.25rem; border-top: 1px solid rgb(168 85 247 / .2); padding-top: 1.35rem; color: #fff; font-size: 1.25rem; font-weight: 800; }
+.skuup-public-privacy .skuup-legal-section-heading { display: flex; align-items: center; gap: .55rem; margin-block: 2.35rem .85rem; border: 0; padding: .45rem 0 .2rem; font-size: clamp(1.35rem, 2.2vw, 1.65rem); line-height: 1.35; }
+.skuup-public-privacy .skuup-legal-section-heading::before { content: none; }
 .skuup-public-privacy .skuup-reglement-subheading { margin-top: 1.5rem; color: #fff; font-size: 1rem; font-weight: 700; }
 .skuup-public-privacy .skuup-reglement-paragraph { margin-top: .8rem; color: rgb(255 255 255 / .68); font-size: .88rem; line-height: 1.75; }
 .skuup-public-privacy .skuup-reglement-list { display: grid; gap: .45rem; margin: .9rem 0 0 1.25rem; color: rgb(255 255 255 / .68); font-size: .88rem; line-height: 1.65; }
@@ -9,7 +11,10 @@
 .skuup-public-privacy .skuup-reglement-notice { margin: .8rem 0; border-left: 3px solid #d946ef; background: rgb(168 85 247 / .1); padding: .8rem 1rem; color: rgb(255 255 255 / .78); font-size: .86rem; line-height: 1.65; }
 
 .skuup-privacy-dialog { inline-size: min(60rem, 100%); overflow: hidden; }
-.skuup-public-privacy--dialog { min-block-size: 0; }
-.skuup-public-privacy--dialog > section { box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; padding-block: clamp(2.5rem, 7vh, 5rem); }
-.skuup-public-privacy--dialog .skuup-reglement-card { max-block-size: min(62vh, 42rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-@media (max-height: 700px) { .skuup-public-privacy--dialog > section { padding-block: 2rem; } .skuup-public-privacy--dialog .skuup-reglement-card { max-block-size: 55vh; } }
+.skuup-public-privacy--dialog { display: flex; min-block-size: 0; flex: 1 1 auto; flex-direction: column; }
+.skuup-public-privacy--dialog > .skuup-privacy-dialog-header { display: flex; flex: 0 0 auto; align-items: center; gap: 1rem; border-bottom: 1px solid rgb(196 181 253 / .22); padding: 1.25rem 5.5rem 1.25rem 2rem; }
+.skuup-public-privacy--dialog > .skuup-privacy-dialog-section { box-sizing: border-box; display: flex; inline-size: 100%; max-inline-size: 100%; min-block-size: 0; flex: 1 1 auto; flex-direction: column; padding: .5rem 2rem 1rem; }
+.skuup-public-privacy--dialog .skuup-privacy-dialog-content { max-block-size: 100%; min-block-size: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; padding: 0 1.25rem 1.5rem; }
+.skuup-public-privacy--dialog .skuup-privacy-dialog-content article:first-of-type .skuup-legal-section-heading { margin-block-start: 1rem; }
+@media (max-width: 700px) { .skuup-public-privacy--dialog > .skuup-privacy-dialog-header { padding-inline: 1.25rem 4.75rem; } .skuup-public-privacy--dialog > .skuup-privacy-dialog-section { padding-inline: 1.25rem; } .skuup-public-privacy--dialog .skuup-privacy-dialog-content { padding-inline: .5rem; } }
+@media (max-height: 700px) { .skuup-public-privacy--dialog > .skuup-privacy-dialog-section { padding-block-start: .25rem; padding-block-end: .5rem; } }
