@@ -5,6 +5,7 @@ import { LanguageProvider } from '@/components/i18n/LanguageProvider';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 test("affiche le titre et mène vers la connexion", () => {
