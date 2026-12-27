@@ -43,4 +43,16 @@ describe("textes légaux versionnés", () => {
     expect(splitLegalParagraphs(abbreviationExample)[0]).toContain("Mr. PARIS Thomas organise cette opération.");
     expect(splitLegalParagraphs(abbreviationExample).join("")).toBe(abbreviationExample);
   });
+
+  test("aère les paragraphes du règlement sans modifier son texte ni ses blocs structurés", () => {
+    const sourceParagraphs = documents.reglement.blocks.flatMap((block) => block.type === "paragraph" ? [block.text] : []);
+    const displayParagraphs = sourceParagraphs.flatMap((paragraph) => splitLegalParagraphs(paragraph));
+
+    expect(displayParagraphs.join("")).toBe(sourceParagraphs.join(""));
+    expect(displayParagraphs.length).toBeGreaterThan(sourceParagraphs.length);
+    expect(displayParagraphs.every((paragraph) => paragraph.length > 0)).toBe(true);
+    expect(documents.reglement.blocks.filter((block) => block.type === "group")).toHaveLength(4);
+    expect(documents.reglement.blocks.filter((block) => block.type === "article")).toHaveLength(16);
+    expect(documents.reglement.blocks.filter((block) => block.type === "table")).toHaveLength(2);
+  });
 });
