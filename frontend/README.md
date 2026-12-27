@@ -89,8 +89,9 @@ et les autres modales publiques utilisent uniquement leurs routes interceptées
 explicites; le slot `@modal/default.tsx` couvre les chemins non-interceptés sans
 catch-all susceptible de capturer des routes API ou des métadonnées.
 Depuis la modale Confidentialité, « Lire le règlement du jeu » utilise une
-navigation de document vers `/reglement`. Cette page complète ferme ainsi la
-modale même si aucune route interceptée n’existe pour le règlement.
+navigation de document vers `/reglement`. Ce rechargement complet ferme le slot
+de la route interceptée et affiche la page du règlement sans conserver la
+modale Confidentialité.
 La FAQ conserve son canonical, OpenGraph et ses données structurées sur l’accès
 direct; la récupération de mot de passe reste `noindex` et conserve sa réponse neutre
 quel que soit le compte.

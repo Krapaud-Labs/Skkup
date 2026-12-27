@@ -141,6 +141,7 @@ test('le lien règlement depuis confidentialité charge la page complète sans c
 
   await Promise.all([
     page.waitForURL(/\/reglement$/),
+    page.waitForRequest((request) => request.isNavigationRequest() && new URL(request.url()).pathname === '/reglement'),
     privacyDialog.getByRole('link', { name: 'Lire le règlement du jeu' }).click(),
   ]);
 
