@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-11
+last_updated: 2026-12-27
 ---
 
 # 04. Contrat API (V1)
@@ -12,7 +12,7 @@ API REST exposée par le backend NestJS. Les schémas de requête/réponse déta
 
 - `GET /public/stats` : retourne `{ nombreUtilisateursInscrits }`, calculé depuis les utilisateurs réellement persistés. Le même compteur est diffusé par l'événement WebSocket public `users:count` après chaque inscription et à chaque connexion. Aucune valeur de démonstration n'est utilisée.
 
-- `POST /auth/register` : création de compte email/mot de passe après acceptation explicite du règlement avec `accepteReglement: true`
+- `POST /auth/register` : création de compte email/mot de passe après acceptation explicite des CGU et du règlement, et attestation distincte de majorité et résidence; les trois booléens `accepteCgu`, `accepteReglement` et `attesteMajoriteResidence` doivent être `true`.
 - `POST /auth/login` : connexion
 - `POST /auth/logout` : révoque la session du cookie courant et l'efface; les autres connexions restent actives
 - `PATCH /auth/password` : change le mot de passe et révoque les sessions et appareils associés
@@ -625,6 +625,13 @@ et aucun message réel n’a été envoyé.
   `POST /auth/email-verification/resend`, authentifié, réponse `202` neutre.
   Son appel dépend de la configuration Mail API. Aucun endpoint
   `/auth/email-verification/request` n'est défini.
+- À la création du compte, le backend associe les empreintes SHA-256 versionnées
+  des sources françaises fournies le 26 décembre 2026 aux deux acceptations, puis
+  enregistre séparément les horodatages des accords et de l'attestation. Les
+  comptes déjà présents n'acquièrent pas de preuve rétroactive. Après
+  consommation réussie du jeton de vérification, le mail de bienvenue rappelle
+  la date et les références acceptées et lie les deux textes HTML versionnés
+  sous `/conditions-generales/2026-12-26` et `/reglement/2026-12-26`.
 - Le payload `POST /auth/register` accepte le champ facultatif
   `codeParrainage`, composé de 12 caractères hexadécimaux. Tout compte possède
   un code unique, disponible à son titulaire via `GET /auth/referral-code`

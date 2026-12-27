@@ -1,0 +1,340 @@
+{
+  "versionDate": "2026-12-26",
+  "sourceLanguage": "fr",
+  "documents": {
+    "reglement": {
+      "title": "Règlement des récompenses",
+      "blocks": [
+        {
+          "type": "article",
+          "text": "1. Qui peut participer ?"
+        },
+        {
+          "type": "paragraph",
+          "text": "SKKUP, dont l’exploitant est identifié dans les mentions légales, organise les opérations décrites ici pour une durée indéterminée. Une opération n’est ouverte que si elle est annoncée sur le site. Aucun lot ni aucune fréquence de tirage ne sont garantis en dehors des opérations annoncées. Les jours et heures s’entendent à l’heure de Paris. La participation est réservée aux personnes physiques de 18 ans révolus résidant habituellement en France métropolitaine, Corse comprise, en Guadeloupe, Martinique, Guyane, à La Réunion ou à Mayotte. Ce périmètre couvre les points, le parrainage, les cartes, les tickets, la boutique, les concours, les tirages au sort et la réception des lots. La nationalité est sans incidence. Vous devez disposer d’un compte personnel valide, accepter les CGU et ce règlement et prendre connaissance de la politique de confidentialité. Déclarez votre majorité et votre résidence à l’inscription et signalez tout changement. Aucun justificatif systématique n’est exigé à cette étape. Un contrôle ciblé est possible avant l’accès aux jeux ou aux tirages. Les personnes participant directement à l’organisation, à la conception, à l’administration ou au contrôle d’un tirage en sont exclues, ainsi que les membres de leur foyer en cas de risque pour l’impartialité. Une opération exclut avant ouverture tout territoire où elle ne peut être légalement proposée. Les restrictions propres à une offre sont affichées avant toute participation."
+        },
+        {
+          "type": "article",
+          "text": "2. Gratuité et points"
+        },
+        {
+          "type": "paragraph",
+          "text": "Aucun achat, paiement, abonnement payant, don, clic publicitaire ni action de promotion n’est requis. Les points, cartes et tickets sont personnels. Ils ne peuvent être vendus, transférés, remboursés en argent ni convertis en espèces. Les points seuls ne valent pas participation."
+        },
+        {
+          "type": "article",
+          "text": "3. Visionnage éligible"
+        },
+        {
+          "type": "paragraph",
+          "text": "Seul le visionnage volontaire et actif sur Twitch ou Kick dans Chrome sur ordinateur, avec l’extension officielle associée, est pris en compte. Les applications natives, appareils mobiles, tablettes, téléviseurs, autres navigateurs et onglets en arrière-plan sont exclus. Le suivi se suspend lorsque l’onglet devient inactif ou que la lecture n’est plus validée. Toutes les 30 minutes, vous disposez de 15 secondes pour confirmer votre présence. Sans réponse, le suivi se met en pause. Vous pouvez le relancer dans l’extension. Les périodes non validées ne sont pas créditées, sous réserve d’une erreur établie."
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "Heures cumulées",
+              "1 h",
+              "2 h",
+              "3 h",
+              "4 h",
+              "5 h",
+              "6 h",
+              "7 h",
+              "8 h"
+            ],
+            [
+              "Points cumulés",
+              "10",
+              "20",
+              "35",
+              "45",
+              "55",
+              "65",
+              "75",
+              "90"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Les valeurs ne s’additionnent pas. Le plafond de 8 heures et 90 points par jour civil s’applique au seul visionnage, tous services et appareils confondus. Aucune durée minimale quotidienne n’est imposée."
+        },
+        {
+          "type": "group",
+          "text": "Cartes, tickets et boutique"
+        },
+        {
+          "type": "article",
+          "text": "4. Connexions et cartes à gratter"
+        },
+        {
+          "type": "paragraph",
+          "text": "La première connexion valide du jour donne une carte classique, même sans visionnage. Une seule connexion est retenue par jour. Chaque palier indique le total du jour, carte quotidienne comprise."
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "Connexion",
+              "Jour ordinaire",
+              "3 jours",
+              "7 jours",
+              "14 jours",
+              "30 jours"
+            ],
+            [
+              "Classiques",
+              "1",
+              "2",
+              "3",
+              "3",
+              "3"
+            ],
+            [
+              "Premium",
+              "0",
+              "0",
+              "0",
+              "1",
+              "2"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Les règles d’interruption, de reprise et de poursuite après 30 jours sont affichées dans le compte avant application. Une évolution ne retire aucune carte régulièrement acquise. Le maintien ou la reprise d’une série ne donne lieu à aucun paiement. Une carte classique peut donner des points, une autre carte classique ou aucun gain. Une carte premium peut donner des points ou un ticket de tirage. Chaque carte se gratte une seule fois. Le résultat est aléatoire selon les modalités annoncées avant utilisation, sans manipulation individuelle ni garantie de lot. Toute échéance est indiquée avant attribution."
+        },
+        {
+          "type": "article",
+          "text": "5. Tickets de tirage"
+        },
+        {
+          "type": "paragraph",
+          "text": "Un ticket s’obtient sur une carte premium ou en boutique contre le nombre de points affiché avant confirmation. Les points échangés sont débités et ne peuvent plus servir à une autre offre. En cas de débit sans attribution, SKKUP fournit le ticket ou recrédite les points. Chaque ticket porte un identifiant unique. Il s’utilise une seule fois pour un seul tirage, sans garantie de gain. Les plafonds, la durée de validité éventuelle et les règles d’affectation sont communiqués avant engagement. L’accès par carte premium reste possible sans dépenser de points. Aucun ticket ne peut être engagé sans qu’un tirage soit ouvert."
+        },
+        {
+          "type": "article",
+          "text": "6. Parrainage"
+        },
+        {
+          "type": "paragraph",
+          "text": "Vous transmettez vous-même votre lien à vos contacts, sans import de carnet d’adresses. Une première inscription éligible et validée via le lien personnel rapporte 15 points au parrain et 15 au filleul. Ils doivent être deux personnes distinctes. Le filleul ne doit pas déjà avoir de compte. Les envois massifs, la collecte illicite d’adresses, la vente de liens et l’autoparrainage sont interdits."
+        },
+        {
+          "type": "article",
+          "text": "7. Récompenses en boutique"
+        },
+        {
+          "type": "paragraph",
+          "text": "Seules les offres signalées comme disponibles peuvent être demandées. Avant confirmation, l’offre précise la récompense, son coût en points, sa disponibilité, ses limites, les territoires et la procédure de retrait, y compris toute redirection. Une rupture ne remet pas en cause une demande déjà validée. Si la remise est impossible, SKKUP recherche un remplacement accepté par le bénéficiaire ou restitue les points débités, sans limiter les autres recours. Une réduction peut s’appliquer à un achat facultatif distinct auprès du vendeur. Ses conditions et sa validité sont indiquées avant échange. Elle se distingue d’un cadeau gratuit. Signalez tout code défectueux à SKKUP pour correction ou solution équivalente."
+        },
+        {
+          "type": "group",
+          "text": "Tirages et remise des lots"
+        },
+        {
+          "type": "article",
+          "text": "8. Tirages au sort et concours annoncés"
+        },
+        {
+          "type": "paragraph",
+          "text": "Avant ouverture, la fiche précise les horaires, le tirage prévu, les territoires, les restrictions de livraison, les conditions, les plafonds, tout seuil minimal, les lots, leur nombre, leur valeur indicative, les gagnants prévus, la sélection, le départage et la publication. Elle complète ce règlement sans réduire ses garanties. À la clôture, la liste des tickets valides est figée et son empreinte conservée. Aucun ticket tardif n’est ajouté. La sélection suit le procédé aléatoire cryptographiquement sûr décrit avant ouverture. Aucune intervention ne peut orienter le résultat. Un ticket gagne au maximum un lot. S’il manque des tickets, les lots excédentaires restent à l’organisateur sauf annonce préalable contraire. SKKUP publie les références gagnantes et les preuves de vérification, dont l’empreinte et, selon le protocole, la graine révélée avec les éléments prouvant qu’elle a été fixée avant le tirage. Le pseudonyme n’est affiché qu’avec accord distinct. Aucun témoignage ni droit à l’image n’est exigé."
+        },
+        {
+          "type": "article",
+          "text": "9. Réclamer un lot"
+        },
+        {
+          "type": "paragraph",
+          "text": "SKKUP publie le résultat et écrit au gagnant dans les 24 heures suivant le tirage sauf incident exceptionnel justifié. Vous avez 7 jours calendaires à compter de l’envoi individuel pour répondre et réclamer le lot. Vérifiez vos indésirables. Un délai supplémentaire raisonnable peut être accordé pour motif légitime, selon des critères identiques pour tous. Sans réponse après vérification de l’envoi et des incidents éventuels, ou en cas d’inéligibilité établie après examen, le lot peut être remis en jeu lors d’un prochain tirage. Un retard imputable à SKKUP ne vous prive pas du gain."
+        },
+        {
+          "type": "article",
+          "text": "10. Justificatifs et expédition"
+        },
+        {
+          "type": "paragraph",
+          "text": "SKKUP contrôle l’éligibilité avant remise et peut demander une pièce officielle si nécessaire pour vérifier l’identité ou la majorité. Pour tout lot physique, boutique comprise, fournissez une facture d’eau, de gaz ou d’électricité de moins de trois mois ou une attestation d’assurance habitation en cours de validité. Pour un avantage numérique, une preuve de résidence n’est demandée que si nécessaire et proportionnée. Transmettez votre justificatif par le canal sécurisé indiqué au moment du contrôle. Le document doit être à votre nom ou à celui de la personne qui vous héberge si vous portez le même nom de famille. L’envoi est effectué exclusivement à l’adresse complète du logement desservi ou assuré figurant sur le justificatif validé. En cas de changement avant envoi, un nouveau justificatif est requis. Une adresse de livraison seule ne prouve pas la résidence. Un refus injustifié, une pièce falsifiée ou une éligibilité non établie peut entraîner, après examen, l’annulation de l’attribution. Le lot est remis ou expédié dans les 30 jours suivant la validation des informations requises, sauf délai annoncé avant participation ou prolongation justifiée et acceptée. Aucun paiement, frais de port, avance de taxes ou renseignement bancaire n’est exigé pour un cadeau gratuit."
+        },
+        {
+          "type": "group",
+          "text": "Garanties et recours"
+        },
+        {
+          "type": "article",
+          "text": "11. Indisponibilité ou incident de livraison"
+        },
+        {
+          "type": "paragraph",
+          "text": "Avant de publier une offre, SKKUP vérifie la disponibilité du lot, les modalités de livraison, les frais et les conditions de sécurité. Si un fournisseur est chargé de l’expédition, son intervention est indiquée dans l’offre et encadrée avant son ouverture. SKKUP reste tenu de ses engagements. En cas de perte, défaut, retour ou retard, SKKUP recherche une livraison, un remplacement ou toute autre solution conforme à vos droits. Les lots ne sont ni remboursables en argent ni échangeables à la demande. Une variation du prix indicatif ne donne pas droit à compensation. En cas d’indisponibilité indépendante de SKKUP, un lot comparable de valeur au moins équivalente peut être proposé. Un simple recrédit ne remplace pas un prix dû."
+        },
+        {
+          "type": "article",
+          "text": "12. Erreurs, fraude et contrôle"
+        },
+        {
+          "type": "paragraph",
+          "text": "Les erreurs vérifiables de calcul, d’affichage ou de synchronisation sont rectifiées dans les deux sens et dans la seule mesure nécessaire. Une erreur technique, une adresse IP partagée ou l’usage d’un VPN ne suffit pas à prouver une fraude. Sont interdits les faux justificatifs, les fausses déclarations, le contournement géographique par VPN ou proxy, les comptes multiples, les robots, la simulation de présence, la manipulation des signaux ou des résultats, le cumul simultané abusif et l’exploitation délibérée d’une faille. Seule une fausse déclaration ou une dissimulation établie peut justifier une sanction pour fraude à la résidence. Des indices objectifs permettent de suspendre les fonctions ou la remise concernées le temps nécessaire au contrôle. Après examen humain, une fraude établie peut entraîner avertissement, annulation des seuls avantages irréguliers, restitution légalement due, suspension ou exclusion définitive sans avertissement en cas de fraude grave, intentionnelle ou répétée. Les décisions sont motivées, traçables, proportionnées et contestables selon l’article 11 des CGU."
+        },
+        {
+          "type": "article",
+          "text": "13. Report, annulation et changements"
+        },
+        {
+          "type": "paragraph",
+          "text": "En cas de force majeure, fraude généralisée, incident compromettant l’équité ou seuil annoncé non atteint, SKKUP peut reporter ou, si nécessaire, annuler le tirage. Le report ou l’annulation ne peut servir à éviter la remise d’un lot dû. Les motifs et conséquences sont publiés rapidement. Les engagements valides sont préservés en cas de report lorsqu’il est possible de le faire. En cas d’annulation définitive, les tickets valides sont restitués ou remplacés à l’identique. À défaut, les points engagés sont recrédités ou une solution équivalente est recherchée pour les tickets issus de cartes premium, sans double compensation. Les droits des gagnants restent préservés. SKKUP annonce à l’avance les changements de barème ou de fonctionnement selon l’article 12 des CGU. Ils valent pour l’avenir et ne retirent pas les avantages régulièrement acquis ni ne modifient rétroactivement les conditions essentielles d’un tirage ouvert."
+        },
+        {
+          "type": "group",
+          "text": "Clôture et réclamations"
+        },
+        {
+          "type": "article",
+          "text": "14. Réclamations"
+        },
+        {
+          "type": "paragraph",
+          "text": "Écrivez à contact@skkup.fr avec votre pseudonyme, la date et l’opération concernée, de préférence sous 30 jours, sans réduction des délais légaux. Joignez uniquement les éléments utiles. Ne joignez pas de pièce d’identité ou de facture à votre courriel. Vous pouvez contester le calcul des points, la validation d’une participation, un refus d’attribution ou une difficulté de livraison. SKKUP examine les éléments disponibles, vous informe du résultat et corrige toute erreur établie. Les recours figurent à l’article 13 des CGU. Le règlement reste accessible gratuitement pendant les opérations et cinq ans après la dernière concernée."
+        },
+        {
+          "type": "article",
+          "text": "15. Clôture du compte et perte des avantages"
+        },
+        {
+          "type": "paragraph",
+          "text": "Pour clôturer votre compte, cliquez sur le bouton « Désactiver le compte ». Avant de confirmer votre demande, vous êtes informé que la clôture entraînera la perte définitive de tous vos points, tickets, cartes à gratter et autres récompenses virtuelles encore disponibles. Les participations valablement enregistrées avant la clôture restent prises en compte. Les lots régulièrement obtenus, les demandes de récompense déjà validées et les réclamations en cours restent traités, sous réserve des vérifications d’éligibilité et des dispositions relatives à la fraude. Vous pouvez toujours fournir les justificatifs nécessaires pour faire valoir vos droits. En cas de cessation du service, SKKUP précise les échéances, les conditions d’utilisation des avantages restants et les modalités de remise des lots dus. Si une opération ne peut être maintenue, les garanties de l’article 13 s’appliquent."
+        },
+        {
+          "type": "article",
+          "text": "16. Acceptation et preuve"
+        },
+        {
+          "type": "paragraph",
+          "text": "Vous pouvez lire et conserver ce règlement avant de participer. La fiche de chaque opération doit être accessible avant son ouverture. Une règle restrictive qui ne vous a pas été communiquée avant votre engagement ne peut être introduite après coup pour vous refuser un lot. La date et la référence du texte accepté, les participations enregistrées et les justificatifs techniques peuvent être utilisés pour établir les faits. Vous pouvez produire tout élément contraire et demander un réexamen. Les conditions de traitement des informations personnelles sont précisées dans la politique de confidentialité."
+        }
+      ]
+    },
+    "cgu": {
+      "title": "Conditions générales d’utilisation",
+      "blocks": [
+        {
+          "type": "article",
+          "text": "1. Objet, gratuité et financement du service"
+        },
+        {
+          "type": "paragraph",
+          "text": "Ces conditions générales d’utilisation, ou CGU, définissent les règles du site skkup.fr et de l’extension SKKUP viewers. Leur acceptation à l’inscription forme un accord entre vous et l’exploitant de SKKUP désigné dans les mentions légales. Ce contrat d’utilisation ne nécessite aucune signature séparée. Vous utilisez votre compte à titre personnel et respectez les règles du service. SKKUP s’engage à appliquer les règles annoncées, à protéger votre accès et à examiner vos réclamations. L’inscription et l’utilisation de SKKUP sont gratuites, sans abonnement payant ni durée minimale. Vous pouvez suivre votre activité, consulter votre solde de points et participer aux opérations disponibles. Vos frais habituels de connexion et d’équipement restent à votre charge. SKKUP peut conclure des accords de financement avec des marques, sans obligation financière pour vous. Si une marque rémunère SKKUP pour présenter ses produits ou ses offres, le contenu sponsorisé et la marque concernée sont clairement identifiés. Aucun achat, visionnage publicitaire ni clic sur une annonce n’est exigé pour utiliser SKKUP, obtenir des points ou participer aux tirages. Le visionnage de contenus sur Twitch ou Kick reste volontaire. Seules les périodes éligibles donnent droit aux points de visionnage. Le règlement des récompenses précise les règles propres aux points, cartes, tickets, tirages et offres de la boutique. Il prévaut pour ces opérations. La politique de confidentialité explique comment SKKUP utilise vos données et comment exercer vos droits."
+        },
+        {
+          "type": "article",
+          "text": "2. Inscription et acceptation des règles"
+        },
+        {
+          "type": "paragraph",
+          "text": "Vous pouvez consulter les pages publiques sans compte. Pour participer aux opérations de récompense, vous devez remplir les conditions de l’article 1 du règlement. Avant de valider votre inscription, vous pouvez corriger vos informations, consulter les CGU et le règlement et en conserver une copie. Vous devez accepter expressément ces deux textes. La prise de connaissance de la politique de confidentialité ne vaut pas consentement aux usages facultatifs de vos données. Les CGU sont rédigées en français et s’appliquent dès la confirmation de votre inscription, pour une durée indéterminée. SKKUP vous adresse par courriel la confirmation de votre inscription et les textes acceptés dans un format que vous pouvez conserver. Vous pouvez aussi en demander copie à contact@skkup.fr."
+        },
+        {
+          "type": "article",
+          "text": "3. Gestion et sécurité du compte"
+        },
+        {
+          "type": "paragraph",
+          "text": "Chaque personne ne peut ouvrir et utiliser qu’un seul compte. Vous maintenez vos informations à jour, protégez vos accès et ne prêtez, ne vendez ni ne transférez votre compte. Signalez rapidement toute connexion suspecte ou perte d’accès à contact@skkup.fr. En cas de risque pour votre compte, SKKUP peut bloquer temporairement les fonctions exposées, vous demander une vérification proportionnée et vous aider à retrouver votre accès. L’usage de vos identifiants ne suffit pas à lui seul à établir que vous êtes l’auteur d’une opération contestée."
+        },
+        {
+          "type": "group",
+          "text": "Utilisation et garanties"
+        },
+        {
+          "type": "article",
+          "text": "4. Extension et compatibilité"
+        },
+        {
+          "type": "paragraph",
+          "text": "Le suivi nécessite Chrome sur ordinateur, l’installation de SKKUP viewers et son association au compte. Vous pouvez désactiver l’extension, la dissocier ou la supprimer sans fermer votre compte. Le suivi s’interrompt alors. Les autres fonctions restent accessibles selon leurs conditions propres."
+        },
+        {
+          "type": "article",
+          "text": "5. Indépendance et usages autorisés"
+        },
+        {
+          "type": "paragraph",
+          "text": "SKKUP est indépendant de Twitch et de Kick. Sa présence sur le Chrome Web Store ne vaut pas approbation par ces services. Les diffusions restent accessibles chez leurs éditeurs et sont soumises à leurs propres conditions. SKKUP ne les héberge pas. Respectez les règles de chaque service, notamment celles qui protègent l’intégrité des audiences. Vous disposez d’un droit personnel, gratuit, non exclusif et non transférable d’utiliser le site et l’extension pour leurs fonctions prévues tant que votre compte est actif. Les textes, logiciels, visuels et marques protégés appartiennent à leurs titulaires. Les exceptions légales, notamment d’interopérabilité, restent applicables. Si une offre vous redirige vers un autre site, les conditions de ce site régissent les services qu’il vous fournit. SKKUP reste tenu de ses propres engagements. Tout accès sans autorisation aux comptes ou systèmes, toute perturbation du service et tout détournement des interfaces sont interdits. Les irrégularités liées aux récompenses sont traitées selon l’article 12 du règlement."
+        },
+        {
+          "type": "article",
+          "text": "6. Disponibilité et mises à jour"
+        },
+        {
+          "type": "paragraph",
+          "text": "SKKUP assure la maintenance et vous informe des mises à jour nécessaires, notamment de sécurité, de leurs modalités d’installation et des conséquences d’une absence d’installation. Une maintenance, un incident, une suspension de l’extension ou une évolution des règles de Twitch ou de Kick ou une demande justifiée d’un titulaire de droits peut imposer une interruption ciblée. SKKUP vous informe dès que possible de ses effets et recherche un rétablissement. Pour maintenir la compatibilité avec le navigateur ou adapter l’interface, SKKUP peut proposer sans frais des évolutions non indispensables à la conformité. Leur date et leurs effets sont communiqués raisonnablement à l’avance sur support durable. En cas d’incidence négative, vous êtes informé de la possibilité de refuser ou de désinstaller la mise à jour. Dans les conditions de l’article L. 224-25-26 du Code de la consommation, une incidence négative non mineure ouvre un droit de résolution sans frais sous trente jours, sauf possibilité de conserver sans frais une solution conforme inchangée. Vous restez libre de clôturer votre compte à tout moment."
+        },
+        {
+          "type": "article",
+          "text": "7. Responsabilité"
+        },
+        {
+          "type": "paragraph",
+          "text": "Chacun répond de ses manquements selon la loi. SKKUP reste responsable de ses engagements lorsque l’exécution dépend d’un tiers. Une interruption ou un mensonge d’un utilisateur ne l’exonère pas automatiquement de ses propres obligations. La force majeure produit les effets prévus à l’article 1218 du Code civil. Aucune clause de ces CGU ne supprime les garanties impératives, ne déplace indûment la charge de la preuve ni ne vous prive d’une voie de recours. Si une clause est inapplicable, les autres restent en vigueur dans la mesure où elles peuvent s’appliquer séparément."
+        },
+        {
+          "type": "group",
+          "text": "Vos droits sur le service gratuit"
+        },
+        {
+          "type": "article",
+          "text": "8. Que faire si le service ne fonctionne pas comme prévu ?"
+        },
+        {
+          "type": "paragraph",
+          "text": "Écrivez à contact@skkup.fr en indiquant la fonction concernée, la date et la difficulté rencontrée. Pour une erreur de points ou de récompense, consultez aussi l’article 12 du règlement. Les garanties ci-dessous s’appliquent dans les conditions fixées par les articles L. 224-25-12 et suivants du Code de la consommation. Pour une fourniture continue, SKKUP répond des défauts de conformité apparaissant pendant toute la période de fourniture. Il vous appartient d’établir l’existence d’un défaut et non sa date d’apparition. Les mises à jour nécessaires au maintien de la conformité sont comprises. Vous pouvez obtenir la mise en conformité gratuitement, sans retard injustifié ni inconvénient majeur. Si vous devez fournir un avantage en contrepartie du service, vous pouvez en suspendre la remise dans les conditions légales. SKKUP ne peut refuser la correction que si elle est impossible ou entraîne un coût disproportionné. En cas de refus, de retard injustifié, de frais à votre charge, d’inconvénient majeur ou de défaut persistant après une tentative de correction, vous pouvez demander à mettre fin à l’accord d’utilisation. Un défaut suffisamment grave permet d’agir immédiatement. Le service étant gratuit, un défaut mineur ne fait pas à lui seul obstacle à cette demande. Le temps d’indisponibilité nécessaire à la remise en conformité suspend la garantie restant à courir. Une entrave de mauvaise foi peut donner lieu à une amende civile pouvant atteindre 300 000 euros ou 10 % du chiffre d’affaires moyen annuel dans les conditions légales. Ces droits relèvent des articles L. 224-25-1 à L. 224-25-31 et L. 242-18-1 du Code de la consommation. La garantie des vices cachés, lorsqu’elle s’applique, permet de demander une réduction du prix ou la résolution dans les deux ans de la découverte du vice, conformément aux articles 1641 à 1649 du Code civil."
+        },
+        {
+          "type": "article",
+          "text": "9. Droit de rétractation"
+        },
+        {
+          "type": "paragraph",
+          "text": "Vous pouvez fermer votre compte à tout moment selon l’article 10. Le droit légal de rétractation est distinct. Pour un service numérique gratuit, l’article L. 221-1, III du Code de la consommation exclut de ce régime les inscriptions dont les données fournies sont utilisées exclusivement pour fournir le service ou respecter les obligations légales. Lorsqu’il s’applique, vous avez 14 jours à compter du lendemain de la confirmation de votre inscription pour vous rétracter sans justification. Si le délai expire un samedi, un dimanche ou un jour férié ou chômé, il est prolongé jusqu’au premier jour ouvrable suivant. L’accès immédiat ne vaut pas renonciation. Votre demande expresse est recueillie lorsque la loi l’exige. Si ce droit vous est applicable, vous pouvez envoyer à l’éditeur une déclaration claire par courriel ou par courrier avant la fin du délai. Vous pouvez aussi utiliser la fonction de rétractation en ligne et confirmer votre demande. SKKUP vous adresse alors un accusé de réception daté sur support durable. La rétractation met fin à votre inscription sans frais. Vous pouvez utiliser le modèle suivant et l’adresser à contact@skkup.fr ou à l’adresse de l’éditeur figurant dans les mentions légales. « Je vous notifie ma rétractation de l’inscription à SKKUP du … Nom et prénom … Adresse … Date … Signature en cas d’envoi papier. »"
+        },
+        {
+          "type": "group",
+          "text": "Clôture du compte et recours"
+        },
+        {
+          "type": "article",
+          "text": "10. Fermer votre compte"
+        },
+        {
+          "type": "paragraph",
+          "text": "Vous pouvez clôturer votre compte gratuitement à tout moment, sans avoir à justifier votre décision. Cliquez sur « Désactiver le compte ». Cette action lance la procédure de fermeture définitive du compte. Elle se distingue de la simple désactivation de l’extension. Avant confirmation, vous pouvez vérifier le compte concerné, consulter les conséquences de la clôture et annuler la démarche. L’article 15 du règlement précise le sort des points, des tickets, des participations et des récompenses. Si vous ne pouvez plus accéder au compte, écrivez à contact@skkup.fr. SKKUP accuse réception de votre demande et vous confirme la date de clôture et ses effets sur un support que vous pouvez conserver. Vos recours restent ouverts. La politique de confidentialité précise le sort de vos données après la fermeture."
+        },
+        {
+          "type": "article",
+          "text": "11. Restriction ou fermeture à l’initiative de SKKUP"
+        },
+        {
+          "type": "paragraph",
+          "text": "En cas de risque de sécurité ou de manquement aux CGU, SKKUP peut limiter les seules fonctions concernées pendant le temps nécessaire au contrôle. Les mesures sont motivées, proportionnées et levées lorsque leur fondement disparaît. En cas de manquement grave ou répété, SKKUP peut fermer votre compte après vous avoir informé des faits et laissé un délai raisonnable pour présenter vos observations et, si possible, corriger la situation. Une intervention immédiate peut être nécessaire en cas d’urgence ou de faute grave. Les motifs essentiels et le moyen de contester vous sont communiqués dès que possible. Vous pouvez solliciter un réexamen humain même sans accès au compte."
+        },
+        {
+          "type": "article",
+          "text": "12. Modifications et cessation du service"
+        },
+        {
+          "type": "paragraph",
+          "text": "SKKUP peut faire évoluer ses textes pour tenir compte de la loi, de la sécurité ou de changements objectifs des fonctionnalités. Les textes sont datés et archivés. Les modifications substantielles sont annoncées dans un délai raisonnable sur support durable, sauf urgence légale ou de sécurité. Votre accord est à nouveau demandé lorsque nécessaire. Vous pouvez fermer votre compte sans frais. Une modification ne supprime pas les droits déjà acquis. En cas d’arrêt définitif, SKKUP communique, avec un préavis raisonnable lorsque les circonstances le permettent, le calendrier, le traitement des opérations en cours et les moyens de faire valoir vos droits."
+        },
+        {
+          "type": "article",
+          "text": "13. Réclamations et recours"
+        },
+        {
+          "type": "paragraph",
+          "text": "Vous pouvez adresser toute réclamation à contact@skkup.fr. Pour faciliter son traitement, indiquez votre pseudonyme, la date et la nature de la difficulté rencontrée. Pour une réclamation relative à une récompense, consultez l’article 14 du règlement. SKKUP examine votre demande de bonne foi et vous répond dans un délai raisonnable. Cette démarche ne limite pas vos droits ni les voies de recours prévues par la loi. Le droit français s’applique sous réserve des protections impératives dont vous bénéficiez. Vous pouvez saisir les juridictions compétentes selon les règles légales."
+        }
+      ]
+    }
+  }
+}

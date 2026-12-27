@@ -104,7 +104,9 @@ describe("inscription", () => {
       email: "lyra@example.com",
       motDePasse: "motdepasse123",
       pseudo: "Lyra",
+      accepteCgu: true,
       accepteReglement: true,
+      attesteMajoriteResidence: true,
     });
 
     const [url, options] = fetchSimule.mock.calls[0];
@@ -113,7 +115,9 @@ describe("inscription", () => {
       email: "lyra@example.com",
       motDePasse: "motdepasse123",
       pseudo: "Lyra",
+      accepteCgu: true,
       accepteReglement: true,
+      attesteMajoriteResidence: true,
     });
     expect(options.credentials).toBe("include");
   });

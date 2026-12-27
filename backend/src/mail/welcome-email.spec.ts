@@ -44,4 +44,39 @@ describe('e-mail de bienvenue', () => {
       expect(message.html).toContain(phrase);
     }
   });
+
+  it('confirme les versions légales acceptées avec leurs liens conservables', () => {
+    const message = creerEmailBienvenue('alice@example.com', 'Alice', {
+      cguVersion:
+        '2026-12-26-095119836b206137e95c3e1f7d776256fe256d410c2a8080fa8d2c91de61701c',
+      cguAcceptedAt: new Date('2026-12-26T14:00:00.000Z'),
+      reglementVersion:
+        '2026-12-26-e6448fd7c57df57b56dc2b9fb7075c9251ecab1cff83553b7a26cfb5e1c575b0',
+      reglementAcceptedAt: new Date('2026-12-26T14:00:00.000Z'),
+    });
+
+    expect(message.text).toContain(
+      'Documents acceptés à l’inscription le 26 décembre 2026 à 15:00 :',
+    );
+    expect(message.text).toContain(
+      'https://skkup.fr/conditions-generales/2026-12-26',
+    );
+    expect(message.text).toContain('https://skkup.fr/reglement/2026-12-26');
+    expect(message.html).toContain(
+      'https://skkup.fr/conditions-generales/2026-12-26',
+    );
+    expect(message.html).toContain('https://skkup.fr/reglement/2026-12-26');
+  });
+
+  it('ne confirme pas une version légale absente sur un ancien compte', () => {
+    const message = creerEmailBienvenue('alice@example.com', 'Alice', {
+      cguVersion: null,
+      cguAcceptedAt: null,
+      reglementVersion: null,
+      reglementAcceptedAt: null,
+    });
+
+    expect(message.text).not.toContain('Documents acceptés à l’inscription');
+    expect(message.html).not.toContain('Confirmation des documents acceptés');
+  });
 });

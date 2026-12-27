@@ -6,7 +6,9 @@ async function erreursPour(motDePasse: string): Promise<number> {
   dto.email = 'test@example.com';
   dto.pseudo = 'testeur';
   dto.motDePasse = motDePasse;
+  dto.accepteCgu = true;
   dto.accepteReglement = true;
+  dto.attesteMajoriteResidence = true;
   return (await validate(dto)).filter(
     (erreur) => erreur.property === 'motDePasse',
   ).length;
@@ -26,7 +28,9 @@ describe('RegisterDto', () => {
     dto.email = 'test@example.com';
     dto.pseudo = 'testeur';
     dto.motDePasse = 'Motdepasseassez1!';
+    dto.accepteCgu = true;
     dto.accepteReglement = true;
+    dto.attesteMajoriteResidence = true;
     expect((await validate(dto)).length).toBe(0);
     dto.codeParrainage = 'invalid';
     expect(
@@ -40,5 +44,27 @@ describe('RegisterDto', () => {
         (erreur) => erreur.property === 'codeParrainage',
       ),
     ).toBe(false);
+  });
+
+  it.each([
+    ['accepteCgu', false],
+    ['accepteReglement', false],
+    ['attesteMajoriteResidence', false],
+    ['accepteCgu', undefined],
+    ['accepteReglement', undefined],
+    ['attesteMajoriteResidence', undefined],
+  ] as const)('exige %s égal à true', async (propriete, valeur) => {
+    const dto = new RegisterDto();
+    dto.email = 'test@example.com';
+    dto.pseudo = 'testeur';
+    dto.motDePasse = 'Motdepasseassez1!';
+    dto.accepteCgu = true;
+    dto.accepteReglement = true;
+    dto.attesteMajoriteResidence = true;
+    Object.assign(dto, { [propriete]: valeur });
+
+    expect(
+      (await validate(dto)).some((erreur) => erreur.property === propriete),
+    ).toBe(true);
   });
 });

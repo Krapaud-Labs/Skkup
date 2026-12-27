@@ -27,6 +27,7 @@ import { TRANSACTIONAL_MAIL } from '../mail/transactional-mail.port';
 import type { TransactionalMailPort } from '../mail/transactional-mail.port';
 import { creerEmailBienvenue } from '../mail/welcome-email';
 import { PointsTransactionType } from '../../generated/prisma/enums';
+import { DOCUMENTS_LEGAUX_INSCRIPTION } from './legal-documents';
 
 const NOMBRE_TOURS_HASH = 12;
 const DUREE_VERIFICATION_MS = 24 * 60 * 60 * 1000;
@@ -96,9 +97,16 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    if (dto.accepteReglement !== true) {
-      throw new BadRequestException('Le règlement du jeu doit être accepté.');
+    if (
+      dto.accepteCgu !== true ||
+      dto.accepteReglement !== true ||
+      dto.attesteMajoriteResidence !== true
+    ) {
+      throw new BadRequestException(
+        'Les CGU et le règlement doivent être acceptés, et l’attestation de majorité et de résidence doit être confirmée.',
+      );
     }
+    const acceptationAt = new Date();
     const passwordHash = await bcrypt.hash(dto.motDePasse, NOMBRE_TOURS_HASH);
     let parrain: { id: string; email: string; pseudo: string } | null = null;
     if (dto.codeParrainage) {
@@ -123,6 +131,13 @@ export class AuthService {
         passwordHash,
         pseudo: dto.pseudo,
         codeParrainage: randomBytes(6).toString('hex').toUpperCase(),
+        cguVersion: DOCUMENTS_LEGAUX_INSCRIPTION.cgu.version,
+        cguAcceptedAt: acceptationAt,
+        reglementVersion: DOCUMENTS_LEGAUX_INSCRIPTION.reglement.version,
+        reglementAcceptedAt: acceptationAt,
+        attestationAgeResidenceVersion:
+          DOCUMENTS_LEGAUX_INSCRIPTION.reglement.version,
+        attestationAgeResidenceAt: acceptationAt,
         ...(parrain ? { parrainId: parrain.id } : {}),
       };
       if (parrain) {
@@ -565,7 +580,14 @@ export class AuthService {
       const utilisateur = await tx.user.update({
         where: { id: candidat.userId },
         data: { emailVerifiedAt: maintenant },
-        select: { email: true, pseudo: true },
+        select: {
+          email: true,
+          pseudo: true,
+          cguVersion: true,
+          cguAcceptedAt: true,
+          reglementVersion: true,
+          reglementAcceptedAt: true,
+        },
       });
       return utilisateur;
     });
@@ -573,7 +595,12 @@ export class AuthService {
     if (this.mail) {
       try {
         await this.mail.send(
-          creerEmailBienvenue(consume.email, consume.pseudo),
+          creerEmailBienvenue(consume.email, consume.pseudo, {
+            cguVersion: consume.cguVersion,
+            cguAcceptedAt: consume.cguAcceptedAt,
+            reglementVersion: consume.reglementVersion,
+            reglementAcceptedAt: consume.reglementAcceptedAt,
+          }),
         );
         this.logger.log('transactional_mail welcome accepted');
       } catch {

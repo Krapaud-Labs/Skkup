@@ -23,7 +23,9 @@ export interface IdentifiantsConnexion {
 
 export interface IdentifiantsInscription extends IdentifiantsConnexion {
   pseudo: string;
+  accepteCgu: true;
   accepteReglement: true;
+  attesteMajoriteResidence: true;
   codeParrainage?: string;
 }
 

@@ -21,7 +21,7 @@ test("only the registration rules document removes its inner violet panel backgr
   expect(registrationFormComponent).toContain('skuup-public-modal skuup-auth-rules-dialog flex');
   expect(registrationFormComponent).toContain('className="skuup-auth-rules-scroll skuup-violet-scrollbar');
   expect(publicRulesComponent).toContain("rounded-2xl bg-violet-950/25");
-  expect(publicRulesComponent).toContain('<ReglementVitrineDocument className="flex-1 rounded-none rounded-b-2xl" />');
+  expect(publicRulesComponent).toContain("skuup-vitrine-rules-content");
 });
 
 test("les dialogues Public et Auth utilisent les tokens partagés d’overlay et de viewport", () => {
@@ -44,6 +44,16 @@ test("registration rules actions use the scoped transparent neon button treatmen
   expect(authCss).toContain(".skuup-auth-rules-action:hover:not(:disabled)");
   expect(authCss).toContain(".skuup-auth-rules-action:active:not(:disabled)");
   expect(authCss).toContain(".skuup-auth-rules-action:focus-visible");
+});
+
+test("keeps the legal reader flexible on short registration viewports", () => {
+  expect(registrationFormComponent).not.toContain('className="min-h-[34rem]"');
+  expect(registrationFormComponent).toContain('className="skuup-auth-rules-footer');
+  expect(registrationFormComponent).toContain('focus({ preventScroll: true })');
+  expect(authCss).toContain("@media (max-width: 700px) and (max-height: 420px)");
+  expect(authCss).toContain(".skuup-auth-rules-dialog .skuup-auth-rules-scroll {\n    flex: 1 1 0;\n    min-block-size: 0;");
+  expect(authCss).toContain(".skuup-auth-rules-dialog .skuup-auth-rules-footer {\n    flex: 0 0 auto;");
+  expect(authCss).toContain("block-size: calc(100dvh - 1rem);");
 });
 
 test("the post-consent registration submit uses the dashboard neon button treatment", () => {

@@ -66,7 +66,9 @@ describe('parrainage à l’inscription', () => {
     email: 'filleul@example.test',
     motDePasse: 'Motdepasse123!',
     pseudo: '<Filleul>',
+    accepteCgu: true,
     accepteReglement: true,
+    attesteMajoriteResidence: true,
     codeParrainage: 'abcdef123456',
   };
 

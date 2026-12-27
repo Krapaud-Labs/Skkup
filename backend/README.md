@@ -152,6 +152,15 @@ absent, le backend journalise `transactional_mail welcome transport_unavailable`
 sans donnée personnelle, et conserve également la validation. L’envoi reste
 best-effort et sans reprise durable: l’acceptation Hostinger ne garantit pas
 la remise finale, et une panne peut laisser le membre sans ce message.
+Lors d’une nouvelle inscription, `POST /auth/register` exige séparément
+`accepteCgu`, `accepteReglement` et `attesteMajoriteResidence` à `true`.
+L’application enregistre côté serveur l’identifiant versionné (empreinte
+SHA-256 du fichier source fourni et date) et l’horodatage de chaque accord; les
+comptes existants restent sans preuve rétroactive. Après validation de
+l’adresse, le mail de bienvenue confirme la date et fournit les liens vers les
+copies HTML conservées correspondant à l’inscription. Les liens HTML publics
+versionnés ne doivent pas être réutilisés pour un autre contenu :
+`/conditions-generales/2026-12-26` et `/reglement/2026-12-26`.
 
 Les sponsors peuvent aussi servir de partenaires pour la vitrine. Le champ
 `Sponsor.publie`, distinct de `actif`, est faux par défaut; `POST
