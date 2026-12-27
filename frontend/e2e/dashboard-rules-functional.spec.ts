@@ -35,6 +35,10 @@ async function openPage(
     locale,
   );
   await page.goto("/dashboard/reglement", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(
+    (expectedLocale) => document.documentElement.dataset.skkupLanguageReady === expectedLocale,
+    locale,
+  );
 }
 
 async function expectLegalNavigationLink(page: import("@playwright/test").Page, label: string) {
