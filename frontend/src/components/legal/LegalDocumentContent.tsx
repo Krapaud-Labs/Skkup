@@ -97,7 +97,9 @@ export function LegalDocumentContent({
             return <LegalArticleHeading key={`article-${index}`} text={block.text} />;
           }
           if (block.type === "paragraph") {
-            const paragraphs = document === "cgu" ? splitLegalParagraphs(block.text) : [block.text];
+            const paragraphs = document === "cgu" || document === "reglement"
+              ? splitLegalParagraphs(block.text)
+              : [block.text];
             return paragraphs.map((text, paragraphIndex) => (
               <p key={`paragraph-${index}-${paragraphIndex}`} className="skuup-reglement-paragraph skuup-legal-paragraph">{text}</p>
             ));
