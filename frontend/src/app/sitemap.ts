@@ -8,8 +8,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/partenaires",
     "/tirages",
     "/extension",
-    "/reglement/2026-12-26",
-    "/conditions-generales/2026-12-26",
   ];
   return routes.map((route) => ({
     url: siteUrl + route,

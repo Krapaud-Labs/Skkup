@@ -630,8 +630,9 @@ et aucun message réel n’a été envoyé.
   enregistre séparément les horodatages des accords et de l'attestation. Les
   comptes déjà présents n'acquièrent pas de preuve rétroactive. Après
   consommation réussie du jeton de vérification, le mail de bienvenue rappelle
-  la date et les références acceptées et lie les deux textes HTML versionnés
-  sous `/conditions-generales/2026-12-26` et `/reglement/2026-12-26`.
+  la date et les références acceptées et fournit les deux liens datés
+  `/conditions-generales/2026-12-26` et `/reglement/2026-12-26`, qui redirigent
+  vers les modales correspondantes sans rendre de pages autonomes.
 - Le payload `POST /auth/register` accepte le champ facultatif
   `codeParrainage`, composé de 12 caractères hexadécimaux. Tout compte possède
   un code unique, disponible à son titulaire via `GET /auth/referral-code`

@@ -29,7 +29,7 @@ for (const viewport of [
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading', { name: '1. Qui peut participer ?' })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: '16. Acceptation et preuve' })).toBeVisible();
-    await expect(dialog.getByRole('link', { name: /ouvrir cette version conservée|open this preserved version/i })).toHaveAttribute('href', '/reglement/2026-12-26');
+    await expect(dialog.getByRole('link', { name: /version conservée|preserved version/i })).toHaveCount(0);
     await expect(dialog.locator('iframe')).toHaveCount(0);
     await expect(dialog.getByText('Ancien règlement')).toHaveCount(0);
     expect(appelsCms).toBe(0);
@@ -44,8 +44,8 @@ for (const viewport of [
     expect(layout.bodyWidth).toBeLessThanOrEqual(layout.viewport);
 
     await page.goto('/reglement/2026-12-26', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: '16. Acceptation et preuve' })).toBeVisible();
+    await expect(page).toHaveURL(/\/?modal=reglement$/);
+    await expect(page.getByRole('dialog', { name: 'Règlement des récompenses' }).getByRole('heading', { name: '16. Acceptation et preuve' })).toBeVisible();
   });
 
   test(`accès direct aux CGU ouvre la modale et préserve la version ${viewport.name}`, async ({ page }) => {
@@ -57,7 +57,7 @@ for (const viewport of [
     const dialog = page.getByRole('dialog', { name: 'Conditions générales d’utilisation' });
     await expect(dialog.getByRole('heading', { name: '1. Objet, gratuité et financement du service' })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: '13. Réclamations et recours' })).toBeVisible();
-    await expect(dialog.getByRole('link', { name: /ouvrir cette version conservée|open this preserved version/i })).toHaveAttribute('href', '/conditions-generales/2026-12-26');
+    await expect(dialog.getByRole('link', { name: /version conservée|preserved version/i })).toHaveCount(0);
     await expect(dialog.locator('iframe')).toHaveCount(0);
 
     const widths = await page.evaluate(() => [window.innerWidth, document.documentElement.scrollWidth, document.body.scrollWidth]);
@@ -65,7 +65,7 @@ for (const viewport of [
     expect(widths[2]).toBeLessThanOrEqual(widths[0]);
 
     await page.goto('/conditions-generales/2026-12-26', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: '13. Réclamations et recours' })).toBeVisible();
+    await expect(page).toHaveURL(/\/?modal=conditions-generales$/);
+    await expect(page.getByRole('dialog', { name: 'Conditions générales d’utilisation' }).getByRole('heading', { name: '13. Réclamations et recours' })).toBeVisible();
   });
 }

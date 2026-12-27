@@ -70,14 +70,14 @@ for (const viewport of [
     const reglementTab = modal.getByRole('tab', { name: /règlement|rewards rules/i });
     await expect(reglementTab).toHaveAttribute('aria-selected', 'true');
     await expect(modal.getByRole('heading', { name: '1. Qui peut participer ?' })).toBeVisible();
-    await expect(modal.getByRole('link', { name: /ouvrir cette version conservée|open this preserved version/i })).toHaveAttribute('href', '/reglement/2026-12-26');
+    await expect(modal.getByRole('link', { name: /version conservée|preserved version/i })).toHaveCount(0);
     await expect(modal.locator('iframe')).toHaveCount(0);
     await expect.poll(async () => {
       await cguTab.click();
       return cguTab.getAttribute('aria-selected');
     }).toBe('true');
     await expect(modal.getByRole('heading', { name: '13. Réclamations et recours' })).toBeVisible();
-    await expect(modal.getByRole('link', { name: /ouvrir cette version conservée|open this preserved version/i })).toHaveAttribute('href', '/conditions-generales/2026-12-26');
+    await expect(modal.getByRole('link', { name: /version conservée|preserved version/i })).toHaveCount(0);
     await reglementTab.click();
 
     const acceptation = page.getByRole('checkbox', { name: /règlement des récompenses|rewards rules/i });

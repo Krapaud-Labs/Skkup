@@ -27,16 +27,12 @@ export function LegalDocumentContent({
 }) {
   const item = documents[document];
   const { langue } = useLanguage();
-  const versionPath = `/${document === "cgu" ? "conditions-generales" : "reglement"}/2026-12-26`;
 
   return (
     <article lang="fr" aria-label={item.title} className={`skuup-legal-document-content ${className}`}>
       <header className="skuup-legal-document-version">
         <p>{langue === "en" ? "Original language: French" : "Langue source : français"}</p>
         <p>{langue === "en" ? "Version dated 26 December 2026" : "Version du 26 décembre 2026"}</p>
-        <a href={versionPath} target="_blank" rel="noreferrer">
-          {langue === "en" ? "Open this preserved version in a separate page" : "Ouvrir cette version conservée dans une page séparée"}
-        </a>
       </header>
       <div className="skuup-legal-document-body">
         {item.blocks.map((block, index) => {
