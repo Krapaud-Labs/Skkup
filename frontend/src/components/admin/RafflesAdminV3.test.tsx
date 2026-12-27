@@ -16,10 +16,10 @@ const raffleRouteStyles = readFileSync(
 );
 
 const state = vi.hoisted(() => ({ langue: "fr" as "fr" | "en", ErreurApi: class extends Error { statut: number; constructor(message: string, statut: number) { super(message); this.statut = statut; } } }));
-const api = vi.hoisted(() => ({ lister: vi.fn(), history: vi.fn(), draw: vi.fn(), update: vi.fn(), closeDelivery: vi.fn() }));
+const api = vi.hoisted(() => ({ lister: vi.fn(), history: vi.fn(), draw: vi.fn(), create: vi.fn(), update: vi.fn(), closeDelivery: vi.fn() }));
 const notification = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/admin", () => ({ listerTiragesAdmin: api.lister, historiqueTirage: api.history, executerTirage: api.draw, modifierTirage: api.update, cloturerRemiseGagnant: api.closeDelivery }));
+vi.mock("@/lib/admin", () => ({ listerTiragesAdmin: api.lister, historiqueTirage: api.history, executerTirage: api.draw, creerTirage: api.create, modifierTirage: api.update, cloturerRemiseGagnant: api.closeDelivery }));
 vi.mock("@/lib/api", () => ({ ErreurApi: state.ErreurApi }));
 vi.mock("@/lib/dashboard-notifications", () => ({ publierNotificationDashboard: notification }));
 vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: state.langue }) }));
@@ -39,6 +39,14 @@ test("borne le tableau desktop à huit lignes tout en gardant son scroll interne
   expect(raffleRouteStyles).toContain("overflow: auto;");
   expect(raffleRouteStyles).toContain("overscroll-behavior: contain;");
   expect(raffleRouteStyles).toContain(".skuup-premium-admin-shell .skuup-raffles-table tbody tr");
+});
+
+test("conserve le pied des formulaires de tirage dans le dialogue scrollable", () => {
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-raffle-create-modal\s*\{[^}]*block-size:\s*var\(--dashboard-modal-max-block-size\);[^}]*grid-template-rows:\s*auto auto minmax\(0, 1fr\);[^}]*overflow:\s*hidden;/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-raffle-create-form\s*\{[^}]*min-block-size:\s*0;[^}]*overflow-y:\s*auto;[^}]*overscroll-behavior:\s*contain;/);
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-raffle-create-form \.skuup-admin-modal-actions\s*\{[^}]*position:\s*sticky;[^}]*inset-block-end:\s*0;/);
+  expect(sharedAdminStyles).not.toContain("inset-block-end: -1.5rem;");
+  expect(sharedAdminStyles).toMatch(/\.skuup-premium-admin-shell \.skuup-raffle-create-modal\s*\{[^}]*block-size:\s*var\(--dashboard-modal-max-block-size-compact\);/);
 });
 
 test("affiche un numéro métier séquentiel sans exposer l’identifiant technique", async () => {
@@ -61,8 +69,67 @@ beforeEach(() => {
   api.lister.mockResolvedValue([raffle]);
   api.history.mockResolvedValue([]);
   api.draw.mockResolvedValue({ resultHash: "hash-real" });
+  api.create.mockResolvedValue(undefined);
   api.closeDelivery.mockResolvedValue({ id: "winner-1", remiseClotureeAt: "2026-12-23T12:00:00.000Z" });
   api.update.mockImplementation(async (_id: string, value: { lots?: Array<Record<string, unknown>> }) => ({ ...raffle, ...value, lots: value.lots?.map((lot, index) => ({ id: `updated-${index}`, ...lot })) ?? raffle.lots }));
+});
+
+async function fillCreateRaffle(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
+  await user.type(within(dialog).getByLabelText("Titre"), "Tirage de test");
+  await user.type(within(dialog).getByLabelText("Description"), "Description de test");
+  await user.type(within(dialog).getByLabelText("Date d’ouverture"), "2026-12-27T18:00");
+  await user.type(within(dialog).getByLabelText("Date du tirage"), "2026-12-28T18:00");
+  await user.type(within(dialog).getByLabelText("Nom du lot"), "Lot de test");
+  await user.type(within(dialog).getByLabelText("Valeur estimée"), "100");
+  await user.type(within(dialog).getByLabelText("Fournisseur"), "Partenaire test");
+  await user.type(within(dialog).getByLabelText(/Engagement SHA-256 de la graine/), "a".repeat(64));
+}
+
+test("bloque la création de tirage tant que le formulaire obligatoire est incomplet", async () => {
+  const user = userEvent.setup();
+  render(<RafflesAdminV3 />);
+  await user.click(await screen.findByRole("button", { name: "Nouveau tirage" }));
+  const dialog = screen.getByRole("dialog", { name: "Nouveau tirage" });
+  const title = within(dialog).getByLabelText("Titre") as HTMLInputElement;
+
+  await user.click(within(dialog).getByRole("button", { name: "Créer le tirage" }));
+
+  expect(title.checkValidity()).toBe(false);
+  expect(api.create).not.toHaveBeenCalled();
+  expect(screen.getByRole("dialog", { name: "Nouveau tirage" })).toBe(dialog);
+});
+
+test("garde la création de tirage en attente puis confirme le succès", async () => {
+  const user = userEvent.setup();
+  let resolveCreate!: () => void;
+  api.create.mockReturnValueOnce(new Promise<void>((resolve) => { resolveCreate = resolve; }));
+  render(<RafflesAdminV3 />);
+  await user.click(await screen.findByRole("button", { name: "Nouveau tirage" }));
+  const dialog = screen.getByRole("dialog", { name: "Nouveau tirage" });
+  await fillCreateRaffle(user, dialog);
+  const submit = within(dialog).getByRole("button", { name: "Créer le tirage" }) as HTMLButtonElement;
+  await user.click(submit);
+
+  expect(submit.disabled).toBe(true);
+  expect(api.create).toHaveBeenCalledTimes(1);
+  resolveCreate();
+
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Nouveau tirage" })).toBeNull());
+  expect(notification).toHaveBeenCalledWith("Tirages", "Tirage créé.");
+});
+
+test("garde le formulaire de tirage ouvert et publie le refus API", async () => {
+  const user = userEvent.setup();
+  api.create.mockRejectedValueOnce(new Error("service indisponible"));
+  render(<RafflesAdminV3 />);
+  await user.click(await screen.findByRole("button", { name: "Nouveau tirage" }));
+  const dialog = screen.getByRole("dialog", { name: "Nouveau tirage" });
+  await fillCreateRaffle(user, dialog);
+  await user.click(within(dialog).getByRole("button", { name: "Créer le tirage" }));
+
+  await waitFor(() => expect(notification).toHaveBeenCalledWith("Tirages", expect.any(String), "error"));
+  expect(screen.getByRole("dialog", { name: "Nouveau tirage" })).toBe(dialog);
+  expect(within(dialog).getByLabelText("Titre")).toHaveProperty("value", "Tirage de test");
 });
 
 test("l’admin peut confirmer la remise d’un gagnant après le tirage", async () => {
@@ -78,6 +145,28 @@ test("l’admin peut confirmer la remise d’un gagnant après le tirage", async
 
   await waitFor(() => expect(api.closeDelivery).toHaveBeenCalledWith("winner-1"));
   expect(await screen.findByText(/Remis le/)).toBeTruthy();
+});
+
+test("désactive la remise pendant pending et conserve le dialogue après un refus API", async () => {
+  const user = userEvent.setup();
+  let rejectDelivery!: (reason: Error) => void;
+  api.lister.mockResolvedValue([{ ...raffle, statut: "TIRE", _count: { tickets: 12, winners: 1 }, winners: [{ id: "winner-1", lot: { nom: "Console" }, remiseClotureeAt: null }] }]);
+  api.closeDelivery.mockReturnValueOnce(new Promise((_, reject) => { rejectDelivery = reject; }));
+  render(<RafflesAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
+  await user.click(screen.getByRole("button", { name: "Confirmer la remise" }));
+  const dialog = screen.getByRole("dialog", { name: "Confirmer la remise du lot" });
+  const submit = within(dialog).getByRole("button", { name: "Confirmer la remise" }) as HTMLButtonElement;
+  await user.click(submit);
+
+  expect(submit.disabled).toBe(true);
+  expect(api.closeDelivery).toHaveBeenCalledTimes(1);
+  rejectDelivery(new Error("service indisponible"));
+
+  await waitFor(() => expect(notification).toHaveBeenCalledWith("Tirages", expect.any(String), "error"));
+  expect(screen.getByRole("dialog", { name: "Confirmer la remise du lot" })).toBe(dialog);
+  expect(submit.disabled).toBe(false);
 });
 
 test("le détail Tirages conserve ses cartes responsives et empile les faits à 320 px", async () => {
@@ -158,6 +247,22 @@ test("donne une hiérarchie de titre claire aux dialogues de création et éditi
   await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
   await user.click(screen.getByRole("button", { name: "Modifier le tirage" }));
   expect(screen.getByRole("heading", { name: "Modifier le tirage" }).classList.contains("skuup-admin-modal-title")).toBe(true);
+});
+
+test("rend le focus au bouton Gérer après annulation ou fermeture de l’édition", async () => {
+  const user = userEvent.setup();
+  render(<RafflesAdminV3 />);
+  const manage = await screen.findByRole("button", { name: "Gérer" });
+
+  await user.click(manage);
+  await user.click(screen.getByRole("button", { name: "Modifier le tirage" }));
+  await user.click(screen.getByRole("button", { name: "Annuler" }));
+  await waitFor(() => expect(document.activeElement).toBe(manage));
+
+  await user.click(manage);
+  await user.click(screen.getByRole("button", { name: "Modifier le tirage" }));
+  await user.click(screen.getByRole("button", { name: "Fermer la modification du tirage" }));
+  await waitFor(() => expect(document.activeElement).toBe(manage));
 });
 
 test("modifie le tirage ouvert et tous ses lots via la modale avec un popup de succès", async () => {

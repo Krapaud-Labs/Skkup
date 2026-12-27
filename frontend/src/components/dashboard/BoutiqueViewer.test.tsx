@@ -196,6 +196,23 @@ test("ouvre l’historique des achats dans une modale accessible depuis le CTA",
   expect(document.activeElement).toBe(trigger);
 });
 
+test("restaure le focus au CTA boutique après fermeture de l’historique par le backdrop", async () => {
+  const user = userEvent.setup();
+  api.catalog.mockResolvedValue({ items: [], total: 0, page: 1, limit: 24 });
+  renderShopViewer();
+  await screen.findByRole("button", { name: "Afficher mon code" });
+  const trigger = await screen.findByRole("button", { name: "Voir tout l’historique" });
+  await user.click(trigger);
+  const dialog = screen.getByRole("dialog", { name: "Historique des achats" });
+  const backdrop = dialog.closest(".skuup-viewer-dialog-backdrop");
+
+  expect(backdrop).not.toBeNull();
+  fireEvent.click(backdrop!);
+
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Historique des achats" })).toBeNull());
+  expect(document.activeElement).toBe(trigger);
+});
+
 test("un Admin peut utiliser la boutique Viewer sans lien vers la gestion Admin", async () => {
   session.profil.mockResolvedValue({ soldePoints: 500, role: "ADMIN" });
   api.catalog.mockResolvedValue({ items: [{ id: "admin-shop-item", type: "GIFT_CARD", nom: "Bon Viewer", description: "Offre Viewer", imageUrl: null, costPoints: 100, maxPerUser: 1, raffleId: null, availableQuantity: 2, remainingForUser: 1 }], total: 1, page: 1, limit: 24 });

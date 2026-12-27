@@ -27,13 +27,17 @@ export function PublicRouteModal({ title, children, size = "default", onClose, c
     (first ?? closeRef.current)?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
+      const activeElement = document.activeElement;
+      const activeDialog = activeElement instanceof HTMLElement
+        ? activeElement.closest<HTMLElement>('[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]')
+        : null;
+      if (activeDialog && activeDialog !== dialogRef.current) return;
       if (event.key === "Escape") { event.preventDefault(); closeModal(); return; }
       if (event.key !== "Tab" || !dialogRef.current) return;
       const items = [...dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
       if (!items.length) { event.preventDefault(); closeRef.current?.focus(); return; }
       const firstItem = items[0];
       const lastItem = items[items.length - 1];
-      const activeElement = document.activeElement;
       if (event.shiftKey && (activeElement === firstItem || activeElement === closeRef.current || !dialogRef.current.contains(activeElement))) { event.preventDefault(); lastItem.focus(); }
       else if (!event.shiftKey && (activeElement === lastItem || !dialogRef.current.contains(activeElement))) { event.preventDefault(); firstItem.focus(); }
     }

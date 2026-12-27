@@ -2913,11 +2913,18 @@ body:has(.skuup-premium-admin-shell) {
 
 .skuup-premium-admin-shell .skuup-raffle-create-modal {
   inline-size: min(44rem, 100%);
+  block-size: var(--dashboard-modal-max-block-size);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  overflow: hidden;
 }
 
 .skuup-premium-admin-shell .skuup-raffle-create-form {
   display: grid;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   gap: .8rem;
+  padding-block-end: .25rem;
 }
 
 .skuup-premium-admin-shell .skuup-raffle-create-form label {
@@ -2957,13 +2964,21 @@ body:has(.skuup-premium-admin-shell) {
 
 .skuup-premium-admin-shell .skuup-raffle-create-form .skuup-admin-modal-actions {
   position: sticky;
-  inset-block-end: -1.5rem;
+  z-index: 1;
+  inset-block-end: 0;
   display: flex;
   justify-content: flex-end;
   gap: .65rem;
   border-top: 1px solid var(--dashboard-line);
   background: #17122b;
   padding: .75rem 0 .25rem;
+  box-shadow: 0 -0.5rem 1rem rgb(12 8 24 / 35%);
+}
+
+@media (max-width: 700px) {
+  .skuup-premium-admin-shell .skuup-raffle-create-modal {
+    block-size: var(--dashboard-modal-max-block-size-compact);
+  }
 }
 
 @media (min-width: 901px) {

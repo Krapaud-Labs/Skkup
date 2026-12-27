@@ -110,6 +110,7 @@ export function BoutiqueViewer() {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const historyTriggerRef = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<ShopItem | null>(null);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [buying, setBuying] = useState(false);
@@ -366,7 +367,7 @@ export function BoutiqueViewer() {
       </div>
 
       <section className="skuup-shop-history" aria-labelledby="shop-history-title" aria-label={t.ariaHistory}>
-        <div className="skuup-shop-history-heading"><div className="skuup-viewer-section-heading"><div><h2 id="shop-history-title">{t.history}</h2><p>{t.historyDescription}</p></div></div><button className="skuup-button skuup-button-outline" type="button" onClick={() => setHistoryOpen(true)}>{t.viewHistory}</button></div>
+        <div className="skuup-shop-history-heading"><div className="skuup-viewer-section-heading"><div><h2 id="shop-history-title">{t.history}</h2><p>{t.historyDescription}</p></div></div><button ref={historyTriggerRef} className="skuup-button skuup-button-outline" type="button" onClick={() => setHistoryOpen(true)}>{t.viewHistory}</button></div>
         <div className="skuup-shop-history-content">
           {historyError && <div className="skuup-shop-state skuup-shop-state-error"><button className="skuup-button skuup-button-outline" type="button" onClick={() => void chargerHistorique(historyPage)}>{t.retry}</button></div>}
           {historyLoading && purchases.length === 0 ? <p className="skuup-shop-state" role="status">{t.loadingHistory}</p> : !historyError && guaranteedPurchases.length === 0 ? <p className="skuup-shop-state">{t.noPurchases}</p> : guaranteedPurchases.length > 0 ? (
@@ -388,7 +389,7 @@ export function BoutiqueViewer() {
         {!historyLoading && historyTotal > HISTORY_PAGE_SIZE && <div className="skuup-shop-pagination"><button className="skuup-button skuup-button-outline" type="button" disabled={historyPage <= 1} onClick={() => void chargerHistorique(historyPage - 1)}>{t.previous}</button><span>{t.page(historyPage, historyPages)}</span><button className="skuup-button skuup-button-outline" type="button" disabled={historyPage >= historyPages} onClick={() => void chargerHistorique(historyPage + 1)}>{t.next}</button></div>}
       </section>
 
-      {historyOpen && <ViewerDialog title={t.historyDialogTitle} closeLabel={t.closeHistory} onClose={() => setHistoryOpen(false)} className="skuup-purchase-history-dialog">
+      {historyOpen && <ViewerDialog title={t.historyDialogTitle} closeLabel={t.closeHistory} onClose={() => setHistoryOpen(false)} returnFocusRef={historyTriggerRef} className="skuup-purchase-history-dialog">
         {historyLoading && purchases.length === 0 ? <p role="status">{t.loadingHistory}</p> : historyError && purchases.length === 0 ? <div role="alert"><p>{t.historyError}</p><button className="skuup-button skuup-button-outline" type="button" onClick={() => void chargerHistorique(historyPage)}>{t.retry}</button></div> : guaranteedPurchases.length === 0 ? <p>{t.noPurchases}</p> : <ul className="skuup-viewer-purchase-history-list" aria-label={t.ariaHistory}>
           {guaranteedPurchases.map((purchase) => <li key={purchase.id}>
             <span className="skuup-viewer-purchase-history-icon" aria-hidden="true"><SkkupIcon name={iconArticle(purchase.itemType)} size={30} /></span>

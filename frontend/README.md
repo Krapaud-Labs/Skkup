@@ -52,6 +52,8 @@ séparateurs violets. Dans `/admin/partners`, un administrateur peut créer un
 partenaire en brouillon, modifier son nom ou son URL de logo, puis le publier
 ou le retirer de la vitrine. La publication (`publie`) reste distincte de
 l’état métier `actif` utilisé pour les lots et sponsors.
+Les champs nom et URL du formulaire modal comme du formulaire d’édition utilisent
+`.skuup-admin-input`, pour garder bordure, fond, dimensions et focus visibles.
 Dans `/admin/partners`, l’en-tête et le bloc de liste suivent les composants et
 tokens partagés du dashboard admin. Le formulaire de création/édition reste
 dans la même colonne que la liste et s’adapte à la largeur disponible.
@@ -132,6 +134,15 @@ Les boîtes de dialogue utilisent les tokens `--dashboard-modal-*` de
 maximale, les boutons de fermeture et le focus visible. Les dialogues publics
 FAQ/récupération, le règlement vitrine et le consentement d’inscription partagent
 la frame `.skuup-public-modal`; leurs wrappers et contenus restent spécialisés.
+`PopupAuth` place également le focus dans son dialogue, confine Tab et
+Maj+Tab à ses contrôles, ferme avec Échap et rend le focus à son déclencheur.
+Pour les retours des formulaires d’authentification, `ParcoursEmailPublic` et
+`FormulaireAuth` capturent le submitter avant de désactiver le formulaire
+pendant la requête; le popup lui rend le focus après fermeture. Les autres
+usages de `PopupAuth` restaurent le focus capturé à l’ouverture, avec la cible
+explicite lorsqu’elle est fournie.
+Quand il apparaît au-dessus d'un dialogue public, seul le dialogue qui détient
+le focus traite Échap et Tab.
 Les dialogues Viewer/Admin conservent leurs composants et hooks dédiés. La
 confirmation d’achat Viewer, le grattage, les annonces et les confirmations
 Admin consomment les mêmes valeurs communes tout en gardant leurs surfaces ou
@@ -1822,6 +1833,8 @@ Sur les postes locaux, le contrôle Chrome choisit la largeur réellement dispon
 
 Les parcours fonctionnels ciblés suivent les contrats UI actuels sans retirer de couverture métier : l’inscription vérifie le POST de création puis l’ouverture de la modale de vérification sur `/inscription`, avec les états transport accepté/indisponible; la participation à un tirage vérifie le POST réussi et la disparition du bouton « Participer »; le règlement public utilise les boutons de sommaire pour sélectionner les articles 3 et 12; le cockpit Admin vérifie ses groupes de pilotage et liens vers le tirage; les récompenses suivent la collection, le détail de carte, le CTA de grattage et la confirmation. Ces scénarios sont définis dans `inscription-reglement.spec.ts`, `dashboard-raffles-functional.spec.ts`, `reglement-public-responsive.spec.ts`, `admin-cockpit-functional.spec.ts` et `dashboard-rewards-functional.spec.ts` et s’exécutent toujours dans la suite complète.
 
+La passe de couverture `e2e/all-modal-audit.spec.ts` ouvre les modales Viewer activité, édition/suppression du compte, carte à gratter, annonce et Boutique, ainsi que les modales Admin partenaire, statut utilisateur, Shop création/import, Raffle création/édition/remise et annonce lecture/création/édition. Elle prend une capture par état aux viewports 1920×953 et 390×640. Les sessions, réponses d’API et données sont fictives et interceptées par Playwright; les changements métier ne sont ni soumis ni persistés. Pour la lancer sur le Docker local Skkup, depuis `frontend`, exécuter `env -u QA_EMAIL -u QA_PASSWORD -u QA_STORAGE_STATE QA_BASE_URL=http://127.0.0.1:3000 npx playwright test e2e/all-modal-audit.spec.ts --project=desktop --project=mobile --workers=1`. Les captures et contextes d’erreur sont créés sous `test-results/all-modal-audit-*`, ignorés par Git et remplacés au lancement suivant de Playwright. Chaque dialogue vérifie le focus initial dans la modale et les retours Tab/Shift+Tab aux deux bornes. Les dialogues sont fermés par Échap, Annuler ou X selon leur parcours; la restitution du focus au déclencheur persistant est contrôlée lorsqu’il existe. La modale Activity contient 16 entrées synthétiques pour vérifier le scroll interne au wheel, le maintien immobile de la page et du dashboard derrière, puis sa fermeture par clic extérieur sans appel API métier. Le retour de focus après clic extérieur est corrigé: la fermeture s’exécute après le clic complet, dont l’action par défaut est annulée. La passe Chromium ciblée contre Docker `http://127.0.0.1:3000` a validé 8/8 cas Activity et Historique Boutique dans les projets desktop/mobile et aux viewports 1920×953/390×640. L’édition d’un tirage revient au bouton Gérer de sa ligne après Annuler et après X; le détail d’annonce Viewer revient au bouton Notifications, car l’entrée sélectionnée est retirée du popover lors de son ouverture. Pour Raffle création/édition, la passe défile aussi le formulaire jusqu’au footer, vérifie que l’aide SHA-256 et les actions restent atteignables et que le scroll de la page derrière reste stable. Les tests de composants ciblés couvrent aussi les états required, pending, succès et refus des créations Partenaire, Shop et Raffle, l’import de codes, la remise d’un lot, l’activation en attente sans clic doublon et le succès de l’édition d’annonce; ces mutations sont mockées et la spec E2E ne les soumet pas. Les autres états d’erreur, de traitement et de double soumission restent couverts par les tests de composants ou les autres scénarios ciblés, pas par cette spec.
+
 Le scénario `dashboard-rewards-functional.spec.ts` utilise des fixtures explicites pour la session, le profil, les cartes, les tickets et les annonces, dont `/viewer/announcements/unread-count`. Un garde réseau journalise puis bloque les requêtes vers l’API locale sur les ports 3001 qui ne correspondent pas à une fixture, afin que le parcours n’envoie pas de trafic réel au backend.
 
 Le scénario `dashboard-remote-image-fallbacks.spec.ts` exerce les routes Boutique et Tirages réelles avec des fixtures synthétiques, force une image externe en HTTP 404, vérifie les pictogrammes locaux de remplacement et bloque les appels backend non simulés.
@@ -2107,6 +2120,12 @@ L’icône de ticket dans la zone argentée vient du registre officiel `SkkupIco
 La fenêtre de grattage conserve les visuels Classic/Premium existants; leur type
 est choisi selon le palier, à partir de 14 jours. Le gain reste masqué jusqu'à
 la confirmation par l'API après 90 % de surface grattée.
+Le libellé Canvas « GRATTE POUR RÉVÉLER » est centré sur l’ouverture du masque
+et sa largeur est bornée à la zone alpha réelle du foil, pour garder toutes les
+lettres visibles sur Classic/Premium au viewport mobile. Le dialogue place le
+focus à l’ouverture, confine Tab et Maj+Tab même si le focus sort du dialogue,
+ferme avec Échap sauf pendant la validation, puis restitue le focus au
+déclencheur avec `preventScroll`.
 
 Le carousel du dashboard conserve une hauteur fixe. Les cartes gardent un inset
 vertical symétrique dans le contour pointillé; la barre de défilement horizontale
@@ -2413,6 +2432,9 @@ blocs de résumé restent sur la page. Les dialogues partagent le composant
 `ViewerDialog` et son thème sombre à bordure violette. Les actions d’achat, de
 révélation, les appels API et les autres panneaux Viewer conservent leurs
 parcours existants.
+Le composant reçoit explicitement le bouton déclencheur pour restituer son
+focus après fermeture par le bouton, Échap ou clic sur le backdrop. Les autres
+usages gardent le focus actif à l’ouverture comme cible de repli.
 
 Les boutons et fermetures des dialogues Viewer rendus dans `document.body`
 reçoivent aussi le style néon transparent partagé, même lorsqu’ils sont hors
@@ -2437,6 +2459,15 @@ et d’édition d’annonce utilisent également la hiérarchie
 commune `.skuup-admin-modal-title`, afin de correspondre aux titres de création,
 d’édition et de consultation des tirages. Les tests ciblés couvrent la règle de
 style partagée; la vérification finale du rendu reste à effectuer après rebuild.
+
+Les modales de création et modification d’un tirage gardent leur en-tête fixe
+et font défiler le formulaire dans une zone dédiée. Le pied d’actions reste à
+l’intérieur du cadre, y compris sur petit écran; à la création, l’aide du hash
+reste lisible au-dessus des boutons après défilement. La spec `all-modal-audit`
+vérifie la géométrie des boutons et l’absence de chevauchement avec cette aide
+à 1920×953 et 390×640. Après fermeture ou annulation de l’édition, le focus
+revient au bouton « Gérer » qui avait ouvert le détail, même si ce dialogue et
+son bouton « Modifier le tirage » ont été démontés pour afficher le formulaire.
 
 Dans la modale détail Tirages, les trois étapes de progression sont empilées en
 lignes pour conserver la largeur nécessaire aux libellés, sans couper les mots.

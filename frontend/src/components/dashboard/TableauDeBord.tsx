@@ -799,12 +799,13 @@ function SectionHistoriquePoints({
   const { langue } = useLanguage();
   const t = dashboardCopy[langue];
   const [activityOpen, setActivityOpen] = useState(false);
+  const activityTriggerRef = useRef<HTMLButtonElement>(null);
   return (
     <>
     <CarteGlow className="skuup-dashboard-panel skuup-viewer-v3-activity-panel">
       <div className="skuup-viewer-v3-activity-heading">
         <div><h2 id="dashboard-history-title">{t.activity}</h2><p>{t.activityIntro}</p></div>
-        {activites.length > 0 && <button className="skuup-button skuup-button-outline skuup-viewer-v3-activity-link" type="button" onClick={() => setActivityOpen(true)}>{t.allActivity}</button>}
+        {activites.length > 0 && <button ref={activityTriggerRef} className="skuup-button skuup-button-outline skuup-viewer-v3-activity-link" type="button" onClick={() => setActivityOpen(true)}>{t.allActivity}</button>}
       </div>
       {chargement && <p role="status" aria-live="polite" className="mt-2 text-sm text-foreground-muted">{t.loadingHistory}</p>}
       {erreur && (
@@ -842,7 +843,7 @@ function SectionHistoriquePoints({
         </ul>
       )}
     </CarteGlow>
-    {activityOpen && <ViewerDialog title={t.activityDialogTitle} closeLabel={t.closeActivity} onClose={() => setActivityOpen(false)} className="skuup-activity-history-dialog">
+    {activityOpen && <ViewerDialog title={t.activityDialogTitle} closeLabel={t.closeActivity} onClose={() => setActivityOpen(false)} returnFocusRef={activityTriggerRef} className="skuup-activity-history-dialog">
       <ul className="skuup-viewer-v3-activity-list skuup-viewer-dialog-list" aria-label={t.activity}>
         {activites.map((transaction) => <li key={transaction.id} className="skuup-viewer-v3-activity-item">
           <span className="skuup-viewer-v3-activity-icon" aria-hidden="true">{transaction.type === "VISITE_QUOTIDIENNE" ? <CalendarStatIcon /> : <SkkupIcon name={iconeTransaction(transaction.type)} size={32} />}</span>

@@ -91,6 +91,39 @@ test('garde le titre du reset visible en viewport court et standard', async ({ p
   }
 });
 
+test('PopupAuth reste utilisable à 320×360 au-dessus du reset et Escape ferme seulement le popup', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 360 });
+  await page.route('**/auth/password-reset/request', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+  await prepareRoute(page, '/connexion');
+  await page.getByRole('button', { name: 'Mot de passe oublié ?' }).click();
+
+  const resetDialog = page.getByRole('dialog', { name: 'Mot de passe oublié' });
+  await expect(resetDialog).toBeVisible();
+  await resetDialog.locator('#email').fill('qa-local@example.test');
+  const submit = resetDialog.getByRole('button', { name: 'Continuer' });
+  await submit.click();
+
+  const popup = page.getByRole('alertdialog', { name: 'Action impossible' });
+  await expect(popup).toBeVisible();
+  await expect(page.locator('[aria-modal="true"]')).toHaveCount(2);
+  const popupGeometry = await popup.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { top: rect.top, bottom: rect.bottom, height: rect.height, viewportHeight: window.innerHeight };
+  });
+  expect(popupGeometry.top).toBeGreaterThanOrEqual(0);
+  expect(popupGeometry.bottom).toBeLessThanOrEqual(popupGeometry.viewportHeight);
+  await popup.screenshot({ path: testInfo.outputPath('popup-auth-nested-320x360.png') });
+
+  const popupButton = popup.getByRole('button', { name: 'Compris' });
+  await expect(popupButton).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(popupButton).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(popup).toHaveCount(0);
+  await expect(resetDialog).toBeVisible();
+  await expect(submit).toBeFocused();
+});
+
 test('FAQ se ferme vers l’accueil et suit Précédent/Suivant', async ({ page }) => {
   await prepareRoute(page, '/', 'fr');
   const faqTrigger = page.locator('footer').getByRole('link', { name: 'FAQ' });

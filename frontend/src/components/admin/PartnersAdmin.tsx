@@ -97,8 +97,8 @@ export function PartnersAdmin() {
       {formOpen && <section className="skuup-admin-partners-panel skuup-admin-partners-form-panel" aria-labelledby="partners-admin-form-title">
         <h2 id="partners-admin-form-title">{t.edit}</h2>
         <form className="skuup-admin-partners-form" onSubmit={(event) => void save(event)}>
-          <label><span>{t.name}</span><input required maxLength={160} value={name} onChange={(event) => setName(event.target.value)} /></label>
-          <label><span>{t.logo}</span><input type="url" inputMode="url" placeholder="https://…" value={logoUrl} onChange={(event) => setLogoUrl(event.target.value)} /></label>
+          <label><span>{t.name}</span><input className="skuup-admin-input" required maxLength={160} value={name} onChange={(event) => setName(event.target.value)} /></label>
+          <label><span>{t.logo}</span><input className="skuup-admin-input" type="url" inputMode="url" placeholder="https://…" value={logoUrl} onChange={(event) => setLogoUrl(event.target.value)} /></label>
           <div className="skuup-admin-partner-actions"><button className="skuup-button skuup-button-outline" type="button" onClick={() => { setFormOpen(false); setEditing(null); }} disabled={saving}>{t.cancel}</button><button className="skuup-button skuup-button-primary" type="submit" disabled={saving}>{editing ? t.save : t.create}</button></div>
         </form>
       </section>}
@@ -108,8 +108,8 @@ export function PartnersAdmin() {
         <h2 className="skuup-admin-modal-title" id="partners-admin-form-title">{editing ? t.edit : t.add}</h2>
         {error && <p className="skuup-admin-alert skuup-admin-alert-error" role="alert">{error}</p>}
         <form className="skuup-admin-partners-form" onSubmit={(event) => void save(event)}>
-          <label><span>{t.name}</span><input required maxLength={160} value={name} onChange={(event) => setName(event.target.value)} /></label>
-          <label><span>{t.logo}</span><input type="url" inputMode="url" placeholder="https://…" value={logoUrl} onChange={(event) => setLogoUrl(event.target.value)} /></label>
+          <label><span>{t.name}</span><input className="skuup-admin-input" required maxLength={160} value={name} onChange={(event) => setName(event.target.value)} /></label>
+          <label><span>{t.logo}</span><input className="skuup-admin-input" type="url" inputMode="url" placeholder="https://…" value={logoUrl} onChange={(event) => setLogoUrl(event.target.value)} /></label>
           <div className="skuup-admin-partner-actions"><button className="skuup-button skuup-button-outline" type="button" onClick={() => { setCreateOpen(false); setEditing(null); }} disabled={saving}>{t.cancel}</button><button className="skuup-button skuup-button-primary" type="submit" disabled={saving}>{editing ? t.save : t.create}</button></div>
         </form>
         </section>

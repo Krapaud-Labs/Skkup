@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import sharp from "sharp";
@@ -20,6 +21,11 @@ const carte = (streakPalier: number): CarteAGratter => ({
   gratteeAt: null,
 });
 
+function ScratchCardModalHarness({ onClose = vi.fn(), onPrepare = vi.fn().mockResolvedValue("gain masqué"), onReveal = vi.fn().mockResolvedValue("+25 points") }: { onClose?: () => void; onPrepare?: () => Promise<string>; onReveal?: () => Promise<string> }) {
+  const [open, setOpen] = useState(false);
+  return <><button type="button" onClick={() => setOpen(true)}>Ouvrir la carte</button>{open && <ScratchCardModal card={carte(7)} english={false} artwork="/fixture.png" onClose={() => { onClose(); setOpen(false); }} onPrepare={onPrepare} onReveal={onReveal} />}</>;
+}
+
 test("la modale de grattage partage les tokens de cadre, overlay et fermeture", () => {
   const styles = readFileSync(resolve(process.cwd(), "src/components/dashboard/ScratchCardModal.css"), "utf8");
   expect(styles).toContain("background: var(--dashboard-modal-overlay-surface)");
@@ -27,6 +33,32 @@ test("la modale de grattage partage les tokens de cadre, overlay et fermeture", 
   expect(styles).toContain("border: 1px solid var(--dashboard-border-selected)");
   expect(styles).toContain("font-size: var(--dashboard-modal-title-size)");
   expect(styles).toContain(".skuup-scratch-modal-close:focus-visible");
+});
+
+test.each([7, 14])("centre et ajuste entièrement le libellé canvas dans le masque au viewport mobile, palier %i", async (tier) => {
+  const bounds = { width: 356, height: 202 };
+  const mask = await chargerMasqueRedimensionne(tier, bounds.width, bounds.height);
+  const overlay = mockCanvas(0, mask, bounds);
+  renderAvecMasque(<ScratchCardModal card={carte(tier)} english={false} artwork="/fixture.png" onClose={vi.fn()} onPrepare={vi.fn().mockResolvedValue("gain masqué")} onReveal={vi.fn().mockResolvedValue("+25 points")} />);
+
+  await waitFor(() => expect(screen.getByRole("button", { name: "Gratter automatiquement" }).hasAttribute("disabled")).toBe(false));
+  const call = overlay.fillText.mock.calls[0];
+  expect(call?.[0]).toBe("GRATTE POUR RÉVÉLER");
+  expect(call?.[1]).toBeCloseTo(bounds.width * .60306, 2);
+  expect(call?.[2]).toBeCloseTo(bounds.height * .50952, 2);
+  expect(overlay.textAlign).toBe("center");
+  expect(overlay.textBaseline).toBe("middle");
+
+  const row = Math.round(bounds.height * .50952);
+  const centerX = Math.round(bounds.width * .60306);
+  const alphaAt = (x: number) => mask.data[(row * bounds.width + x) * 4 + 3] ?? 0;
+  let left = centerX;
+  let right = centerX;
+  while (left > 0 && alphaAt(left - 1) > 16) left -= 1;
+  while (right < bounds.width - 1 && alphaAt(right + 1) > 16) right += 1;
+  const expectedMaxWidth = right - left + 1 - Math.max(8, bounds.width * .025) * 2;
+  expect(call?.[3]).toBeCloseTo(expectedMaxWidth, 2);
+  expect(call?.[3]).toBeLessThan(bounds.width * .42);
 });
 
 async function chargerMasqueRedimensionne(tier: number, width = 100, height = 50) {
@@ -42,7 +74,7 @@ async function chargerMasqueRedimensionne(tier: number, width = 100, height = 50
   return { data: new Uint8ClampedArray(data), width: info.width, height: info.height, alphaIndexes };
 }
 
-function mockCanvas(progressRatio: number | "outside-only", mask: Awaited<ReturnType<typeof chargerMasqueRedimensionne>>) {
+function mockCanvas(progressRatio: number | "outside-only", mask: Awaited<ReturnType<typeof chargerMasqueRedimensionne>>, bounds = { width: 100, height: 50 }) {
   const gradient = { addColorStop: vi.fn() };
   const maskContext = {
     clearRect: vi.fn(),
@@ -86,17 +118,17 @@ function mockCanvas(progressRatio: number | "outside-only", mask: Awaited<Return
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
     return (this.closest(".skuup-scratch-canvas-wrap") ? overlayContext : maskContext) as unknown as CanvasRenderingContext2D;
   });
-  vi.spyOn(HTMLCanvasElement.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 50, width: 100, height: 50, toJSON: () => ({}) });
+  vi.spyOn(HTMLCanvasElement.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: bounds.width, bottom: bounds.height, width: bounds.width, height: bounds.height, toJSON: () => ({}) });
   Object.defineProperties(HTMLCanvasElement.prototype, {
     setPointerCapture: { configurable: true, value: vi.fn() },
     hasPointerCapture: { configurable: true, value: vi.fn(() => false) },
     releasePointerCapture: { configurable: true, value: vi.fn() },
   });
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-    return { x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 50, width: 100, height: 50, toJSON: () => ({}) };
+    return { x: 0, y: 0, left: 0, top: 0, right: bounds.width, bottom: bounds.height, width: bounds.width, height: bounds.height, toJSON: () => ({}) };
   });
   vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => { callback(0); return 1; });
-  return undefined;
+  return overlayContext;
 }
 
 function renderAvecMasque(ui: Parameters<typeof render>[0]) {
@@ -124,6 +156,64 @@ beforeEach(() => {
 });
 
 describe("ScratchCardModal, fixture sans API", () => {
+  test("initialise et confine le focus dans les deux sens, y compris depuis l’extérieur, puis le rend au déclencheur", async () => {
+    const mask = await chargerMasqueRedimensionne(7);
+    mockCanvas(0, mask);
+    const onClose = vi.fn();
+    render(<ScratchCardModalHarness onClose={onClose} />);
+
+    const opener = screen.getByRole("button", { name: "Ouvrir la carte" });
+    opener.focus();
+    fireEvent.click(opener);
+    await screen.findByRole("button", { name: "Fermer" });
+    const source = document.querySelector<HTMLImageElement>(".skuup-scratch-modal-mask-source");
+    if (!source) throw new Error("Le PNG du masque doit être rendu dans la carte.");
+    Object.defineProperties(source, {
+      complete: { configurable: true, value: true },
+      naturalWidth: { configurable: true, value: 1448 },
+    });
+    fireEvent.load(source);
+    const close = await screen.findByRole("button", { name: "Fermer" });
+    const auto = screen.getByRole("button", { name: "Gratter automatiquement" });
+    await waitFor(() => expect(auto.hasAttribute("disabled")).toBe(false));
+    expect(document.activeElement).toBe(close);
+
+    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(auto);
+    fireEvent.keyDown(auto, { key: "Tab" });
+    expect(document.activeElement).toBe(close);
+
+    opener.focus();
+    fireEvent.keyDown(opener, { key: "Tab" });
+    expect(document.activeElement).toBe(close);
+    opener.focus();
+    fireEvent.keyDown(opener, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(auto);
+
+    fireEvent.keyDown(auto, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(opener);
+  });
+
+  test("ignore Échap pendant la validation et garde le dialogue monté", async () => {
+    const mask = await chargerMasqueRedimensionne(7);
+    mockCanvas(.9, mask);
+    let resolveReveal!: (value: string) => void;
+    const onReveal = vi.fn(() => new Promise<string>((resolve) => { resolveReveal = resolve; }));
+    const onClose = vi.fn();
+    renderAvecMasque(<ScratchCardModal card={carte(7)} english={false} artwork="/fixture.png" onClose={onClose} onPrepare={vi.fn().mockResolvedValue("gain masqué")} onReveal={onReveal} />);
+
+    const auto = await screen.findByRole("button", { name: "Gratter automatiquement" });
+    await waitFor(() => expect(auto.hasAttribute("disabled")).toBe(false));
+    await act(async () => { fireEvent.click(auto); });
+    await waitFor(() => expect(onReveal).toHaveBeenCalledTimes(1));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeDefined();
+    await act(async () => { resolveReveal("+25 points"); });
+  });
+
   test("gratte la plaque vide des nouveaux tickets Classic/Premium sans réutiliser l’ancien masque", async () => {
     const maskPixels = await chargerMasqueRedimensionne(3);
     mockCanvas(0, maskPixels);
