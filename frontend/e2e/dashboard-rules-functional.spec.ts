@@ -37,6 +37,22 @@ async function openPage(
   await page.goto("/dashboard/reglement", { waitUntil: "domcontentloaded" });
 }
 
+async function expectLegalNavigationLink(page: import("@playwright/test").Page, label: string) {
+  const link = page.getByRole("link", { name: label });
+  let openedMobileNavigation = false;
+  if (!(await link.isVisible())) {
+    await page.locator(".skuup-dashboard-mobile-navigation").evaluate((element) => {
+      (element as HTMLDetailsElement).open = true;
+    });
+    openedMobileNavigation = true;
+  }
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "/dashboard/reglement");
+  if (openedMobileNavigation) {
+    await page.locator(".skuup-dashboard-mobile-navigation > summary").click();
+  }
+}
+
 test("affiche les textes officiels français dans le dashboard viewer", async ({
   page,
 }) => {
@@ -44,13 +60,32 @@ test("affiche les textes officiels français dans le dashboard viewer", async ({
   await expect(
     page.getByRole("heading", { name: "Règlement des récompenses" }),
   ).toBeVisible();
+  await expectLegalNavigationLink(page, "Règlement & CGU");
   const documents = page.getByRole("navigation", { name: "Documents légaux" });
-  await expect(documents.getByRole("button")).toHaveCount(2);
+  const documentButtons = documents.getByRole("button");
+  await expect(documentButtons).toHaveCount(2);
+  for (const button of await documentButtons.all()) {
+    const box = await button.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(42);
+    expect(box!.height).toBeLessThanOrEqual(52);
+  }
+  await expect(documents.getByRole("button", { name: "Règlement des récompenses" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "3. Visionnage éligible" })).toBeVisible();
   await expect(page.getByText(/Seul le visionnage volontaire et actif sur Twitch ou Kick/)).toBeVisible();
-  await documents.getByRole("button", { name: "Conditions générales d’utilisation" }).click();
+  const termsButton = documents.getByRole("button", { name: "Conditions générales d’utilisation" });
+  await termsButton.click();
+  await expect(termsButton).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Conditions générales d’utilisation" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "1. Objet, gratuité et financement du service" })).toBeVisible();
+  const content = page.locator(".skuup-reglement-article-content");
+  await expect.poll(() => content.evaluate((panel) => panel.scrollHeight > panel.clientHeight)).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBe(true);
+  const pageScrollBeforeDocumentScroll = await page.evaluate(() => window.scrollY);
+  await content.evaluate((panel) => panel.scrollTo(0, panel.scrollHeight));
+  await expect.poll(() => content.evaluate((panel) => panel.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageScrollBeforeDocumentScroll);
+  await expect(page.getByRole("heading", { name: "Conditions générales d’utilisation" })).toBeVisible();
 });
 
 test("garde les originaux français dans le dashboard anglais sans inventer de traduction", async ({
@@ -58,8 +93,16 @@ test("garde les originaux français dans le dashboard anglais sans inventer de t
 }) => {
   await openPage(page, "en");
   await expect(page.getByRole("heading", { name: "Règlement des récompenses" })).toBeVisible();
+  await expectLegalNavigationLink(page, "Rules & Terms");
   const documents = page.getByRole("navigation", { name: "Legal documents" });
-  await expect(documents.getByRole("button")).toHaveCount(2);
+  const documentButtons = documents.getByRole("button");
+  await expect(documentButtons).toHaveCount(2);
+  for (const button of await documentButtons.all()) {
+    const box = await button.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(42);
+    expect(box!.height).toBeLessThanOrEqual(52);
+  }
   await expect(page.getByText("Original language: French")).toBeVisible();
   await expect(page.getByRole("heading", { name: "3. Visionnage éligible" })).toBeVisible();
   await documents.getByRole("button", { name: "Terms of Use" }).click();

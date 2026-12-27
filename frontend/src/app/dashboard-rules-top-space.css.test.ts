@@ -21,7 +21,9 @@ describe("Dashboard Viewer rules card top inset", () => {
   it("lets the desktop table of contents fill its panel and scroll internally", () => {
     expect(viewerRulesCss).toContain(".skuup-secondary-rules .skuup-reglement-toc > .skuup-kicker,\n  .skuup-secondary-rules .skuup-reglement-toc-description { flex: 0 0 auto; }");
     expect(viewerRulesCss).toContain(".skuup-secondary-rules .skuup-reglement-article-list {\n    min-block-size: 0;\n    max-block-size: none;\n    flex: 1 1 auto;\n    overflow-y: auto;");
-    expect(viewerRulesCss).toContain(".skuup-secondary-rules .skuup-reglement-toc button { min-block-size: 3rem; flex: 1 0 auto; }");
+    expect(viewerRulesCss).toContain(".skuup-secondary-rules .skuup-reglement-toc button { flex: 0 0 auto; }");
+    expect(viewerRulesCss).toContain("min-block-size: 2.75rem;");
+    expect(viewerRulesCss).toContain("padding: .35rem .55rem;");
   });
 
   it("keeps Viewer rules actions as transparent neon controls", () => {
@@ -38,5 +40,11 @@ describe("Dashboard Viewer rules card top inset", () => {
     expect(viewerRulesCss).toContain(".skuup-secondary-rules > .skuup-reglement-card-dashboard { grid-row: 2; }");
     expect(viewerRulesCss).not.toContain("block-size: 50.375rem;");
     expect(viewerRulesCss).not.toContain("max-block-size: calc(100dvh - 11.875rem);");
+  });
+
+  it("keeps the mobile dashboard fixed and scrolls the legal document panel internally", () => {
+    expect(viewerRulesCss).toContain("grid-template-rows: auto minmax(0, 1fr); overflow: hidden;");
+    expect(viewerRulesCss).toContain(".skuup-secondary-rules .skuup-reglement-reader { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); block-size: 100%; min-block-size: 0; }");
+    expect(viewerRulesCss).toContain(".skuup-secondary-rules .skuup-reglement-article-content { min-inline-size: 0; min-block-size: 0; overflow: auto; overscroll-behavior: contain;");
   });
 });

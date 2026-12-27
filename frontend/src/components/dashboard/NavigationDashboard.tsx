@@ -35,7 +35,7 @@ export function NavigationDashboard({ profil }: NavigationDashboardProps) {
       : action.key === "shop"
         ? { ...action, label: langue === "en" ? "Shop" : "Boutique", description: langue === "en" ? "Exchange points and view purchases." : "Échange tes points et retrouve tes achats." }
       : action.key === "rules"
-        ? { ...action, label: langue === "en" ? "Rules" : "Règlement", description: t.rulesDescription }
+        ? { ...action, label: langue === "en" ? "Rules & Terms" : "Règlement & CGU", description: t.rulesDescription }
       : { ...action, label: "Tirages", description: t.drawsDescription }),
   ];
 
