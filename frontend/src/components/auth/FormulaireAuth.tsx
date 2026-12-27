@@ -27,6 +27,7 @@ export type ModeAuth = "connexion" | "inscription";
 interface FormulaireAuthProps {
   mode: ModeAuth;
   accountDeleted?: boolean;
+  openPasswordRecovery?: boolean;
 }
 
 // ─── Textes par mode ─────────────────────────────────────────────────────────
@@ -46,7 +47,7 @@ const classeLabel = "block text-sm font-medium text-foreground-muted";
 
 // ─── Composant ───────────────────────────────────────────────────────────────
 
-export function FormulaireAuth({ mode, accountDeleted = false }: FormulaireAuthProps) {
+export function FormulaireAuth({ mode, accountDeleted = false, openPasswordRecovery = false }: FormulaireAuthProps) {
   const router = useRouter();
   const { langue } = useLanguage();
   const t = textes[langue][mode];
@@ -65,14 +66,17 @@ export function FormulaireAuth({ mode, accountDeleted = false }: FormulaireAuthP
   const [reglementAccepte, setReglementAccepte] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
-  const [recuperationOuverte, setRecuperationOuverte] = useState(false);
+  const [recuperationOuverte, setRecuperationOuverte] = useState(openPasswordRecovery);
   const [reinitialisationOuverte, setReinitialisationOuverte] = useState(false);
   const [jetonReinitialisation, setJetonReinitialisation] = useState<string | null>(null);
   const [verificationOuverte, setVerificationOuverte] = useState(false);
   const [inscriptionTerminee, setInscriptionTerminee] = useState(false);
   const [emailVerificationSent, setEmailVerificationSent] = useState(false);
   const reglementCheckboxRef = useRef<HTMLInputElement>(null);
-  const fermerRecuperation = useCallback(() => setRecuperationOuverte(false), []);
+  const fermerRecuperation = useCallback(() => {
+    setRecuperationOuverte(false);
+    if (openPasswordRecovery) router.replace("/connexion", { scroll: false });
+  }, [openPasswordRecovery, router]);
   const fermerVerification = useCallback(() => setVerificationOuverte(false), []);
   const actualiserResultatVerification = useCallback((emailSent: boolean) => {
     setEmailVerificationSent(emailSent);

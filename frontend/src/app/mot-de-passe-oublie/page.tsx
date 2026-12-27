@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
-import { ParcoursEmailPublic } from "@/components/auth/ParcoursEmailPublic";
-
-export const metadata: Metadata = {
-  title: "Mot de passe oublié | Skkup",
-  robots: { index: false, follow: false },
-};
+import { redirect } from "next/navigation";
 
 export default function PageMotDePasseOublie() {
-  return <ParcoursEmailPublic mode="mot-de-passe-oublie" />;
+  redirect("/connexion?modal=mot-de-passe-oublie");
 }

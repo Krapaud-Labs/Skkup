@@ -18,18 +18,20 @@ for (const viewport of [
   { name: 'tablet-768', width: 768, height: 1024 },
   { name: 'mobile-390', width: 390, height: 844 },
 ]) {
-  test(`FAQ publique responsive ${viewport.name}`, async ({ page }) => {
+  test(`accès direct FAQ ouvre la modale responsive ${viewport.name}`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await mockFaqContent(page);
     await page.goto('/faq', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.locator('main').first()).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();
-    await expect(page.getByText('Tout ce qu’il faut savoir sur ton compte, tes points et les tirages Skkup.')).toBeVisible();
+    await expect(page).toHaveURL(/\/?modal=faq$/);
+    const dialog = page.getByRole('dialog', { name: 'FAQ' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();
+    await expect(dialog.getByText('Tout ce qu’il faut savoir sur ton compte, tes points et les tirages Skkup.')).toBeVisible();
     for (const question of questions) {
-      await expect(page.getByRole('heading', { name: question })).toBeVisible();
+      await expect(dialog.getByRole('heading', { name: question })).toBeVisible();
     }
-    await expect(page.getByRole('link', { name: 'Retour à l’accueil' })).toHaveAttribute('href', '/');
+    await expect(dialog.getByRole('link', { name: 'Retour à l’accueil' })).toHaveAttribute('href', '/');
 
     const layout = await page.evaluate(() => ({
       viewport: window.innerWidth,
@@ -46,16 +48,15 @@ for (const viewport of [
   });
 }
 
-test('FAQ publique expose un état visible et son lien de retour', async ({ page }) => {
+test('l’accès direct FAQ expose le contenu dans la modale et son retour', async ({ page }) => {
   await mockFaqContent(page);
   await page.goto('/faq', { waitUntil: 'domcontentloaded' });
 
-  await expect(page.locator('main').first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Retour à l’accueil' })).toBeVisible();
-  const structuredData = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent() ?? '{}') as { mainEntity?: Array<{ name?: string; acceptedAnswer?: { text?: string } }> };
-  expect(structuredData.mainEntity?.[0]?.name).toBe('Qu’est-ce que Skkup ?');
-  expect(structuredData.mainEntity?.[0]?.acceptedAnswer?.text).toContain('suivre tes visionnages éligibles avec l’extension');
+  const dialog = page.getByRole('dialog', { name: 'FAQ' });
+  await expect(page).toHaveURL(/\/?modal=faq$/);
+  await expect(dialog.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Retour à l’accueil' })).toBeVisible();
+  await expect(page.locator('script[type="application/ld+json"]')).not.toContainText('FAQPage');
 });
 
 test('FAQ publique conserve son fallback quand l’API de contenu échoue', async ({ page }) => {
@@ -64,9 +65,10 @@ test('FAQ publique conserve son fallback quand l’API de contenu échoue', asyn
   });
   await page.goto('/faq', { waitUntil: 'domcontentloaded' });
 
-  await expect(page.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Qu’est-ce que Skkup ?' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Retour à l’accueil' })).toHaveAttribute('href', '/');
+  const dialog = page.getByRole('dialog', { name: 'FAQ' });
+  await expect(dialog.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Qu’est-ce que Skkup ?' })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Retour à l’accueil' })).toHaveAttribute('href', '/');
 });
 
 test('FAQ publique affiche le contenu administrable valide', async ({ page }) => {
@@ -83,8 +85,9 @@ test('FAQ publique affiche le contenu administrable valide', async ({ page }) =>
   });
   await page.goto('/faq', { waitUntil: 'domcontentloaded' });
 
-  await expect(page.getByRole('heading', { name: 'FAQ administrable QA' })).toBeVisible();
-  await expect(page.getByText('Introduction publiée pour la vérification QA.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Question publiée QA' })).toBeVisible();
-  await expect(page.getByText('Réponse publiée QA.')).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'FAQ' });
+  await expect(dialog.getByRole('heading', { name: 'FAQ administrable QA' })).toBeVisible();
+  await expect(dialog.getByText('Introduction publiée pour la vérification QA.')).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Question publiée QA' })).toBeVisible();
+  await expect(dialog.getByText('Réponse publiée QA.')).toBeVisible();
 });

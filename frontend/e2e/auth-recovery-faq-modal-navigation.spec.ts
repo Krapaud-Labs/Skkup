@@ -113,7 +113,7 @@ test('FAQ se ferme vers l’accueil et suit Précédent/Suivant', async ({ page 
   await expect(faqTrigger).toBeFocused();
 });
 
-test('confidentialité ouvre sa modale interceptée et garde sa page directe', async ({ page }) => {
+test('confidentialité ouvre sa modale depuis la vitrine et l’URL directe redirige vers cette modale', async ({ page }) => {
   await prepareRoute(page, '/', 'fr');
   const privacyTrigger = page.locator('footer').getByRole('link', { name: 'Confidentialité' });
   await privacyTrigger.click();
@@ -128,55 +128,46 @@ test('confidentialité ouvre sa modale interceptée et garde sa page directe', a
   await expect(page.getByRole('dialog', { name: 'Politique de confidentialité' })).toBeVisible();
 
   await page.goto('/confidentialite', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('main')).toHaveCount(1);
-  await expect(page.getByRole('heading', { name: 'Politique de confidentialité' })).toBeVisible();
+  await expect(page).toHaveURL(/\/?modal=confidentialite$/);
+  await expect(page.getByRole('dialog', { name: 'Politique de confidentialité' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Politique de confidentialité' })).toBeVisible();
 });
 
-test('le lien règlement depuis confidentialité charge la page complète sans conserver la modale', async ({ page }) => {
+test('le lien règlement depuis confidentialité ouvre sa modale sur la vitrine', async ({ page }) => {
   await prepareRoute(page, '/', 'fr');
   await page.locator('footer').getByRole('link', { name: 'Confidentialité' }).click();
   const privacyDialog = page.getByRole('dialog', { name: 'Politique de confidentialité' });
   await expect(privacyDialog).toBeVisible();
 
   await Promise.all([
-    page.waitForURL(/\/reglement$/),
+    page.waitForURL(/\/?modal=reglement$/),
     page.waitForRequest((request) => request.isNavigationRequest() && new URL(request.url()).pathname === '/reglement'),
     privacyDialog.getByRole('link', { name: 'Lire le règlement du jeu' }).click(),
   ]);
 
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('main')).toHaveCount(1);
-  await expect(page.getByRole('heading', { name: 'Règlement des récompenses' })).toBeVisible();
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://skkup.fr/reglement');
+  await expect(page.getByRole('dialog', { name: 'Règlement des récompenses' })).toBeVisible();
 });
 
-test('les URL FAQ et récupération gardent leurs pages complètes en accès direct et au rechargement', async ({ page }) => {
+test('les URL FAQ et récupération redirigent vers leur modale sur la surface hôte', async ({ page }) => {
   await page.goto('/faq', { waitUntil: 'domcontentloaded' });
-  await expect(page).toHaveTitle('FAQ | Skkup');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/?modal=faq$/);
+  await expect(page.getByRole('dialog', { name: 'FAQ' })).toBeVisible();
   await expect(page.getByRole('main')).toHaveCount(1);
-  await expect(page.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://skkup.fr/faq');
-  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page).toHaveTitle('FAQ | Skkup');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/?modal=faq$/);
+  await expect(page.getByRole('dialog', { name: 'FAQ' })).toBeVisible();
   await expect(page.getByRole('main')).toHaveCount(1);
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://skkup.fr/faq');
-  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
 
   await page.goto('/mot-de-passe-oublie', { waitUntil: 'domcontentloaded' });
-  await expect(page).toHaveTitle('Mot de passe oublié | Skkup');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/connexion\?modal=mot-de-passe-oublie$/);
+  await expect(page.getByRole('dialog', { name: 'Mot de passe oublié' })).toBeVisible();
   await expect(page.getByRole('main')).toHaveCount(1);
-  await expect(page.getByRole('heading', { name: 'Mot de passe oublié' })).toBeVisible();
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page).toHaveTitle('Mot de passe oublié | Skkup');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/connexion\?modal=mot-de-passe-oublie$/);
+  await expect(page.getByRole('dialog', { name: 'Mot de passe oublié' })).toBeVisible();
   await expect(page.getByRole('main')).toHaveCount(1);
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 });
 
 test('les modales FAQ et récupération suivent la langue anglaise, y compris à 320 px', async ({ page }) => {
