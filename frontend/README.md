@@ -1494,8 +1494,11 @@ modale; leurs variantes immuables
 règlement, l’inscription et la page Viewer du dashboard servent les mêmes
 textes; les anciens contenus CMS et les fallbacks français/anglais ne peuvent
 pas remplacer le texte officiel. Les parcours pointent vers des pages HTML
-conservées. Les libellés peuvent être anglais, mais aucun texte légal n’est
-traduit ou présenté comme une version anglaise validée.
+conservées. Dans les modales règlement et CGU, les intitulés de groupe, les
+titres d’article et les paragraphes ont des niveaux visuels distincts, avec
+une largeur de ligne et des espacements adaptés aux petits écrans. Les libellés
+peuvent être anglais, mais aucun texte légal n’est traduit ou présenté comme
+une version anglaise validée.
 Dans le dashboard Viewer, le premier titre du bloc est rapproché du bord
 supérieur: le padding haut est fixé à `1.25rem` et la marge/décoration du
 premier titre est supprimée. Les séparateurs et espacements des titres suivants
