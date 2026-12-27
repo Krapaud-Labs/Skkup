@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Image from "next/image";
+import "./faq/faq.css";
+import "./confidentialite/privacy.css";
+import "./reglement/rules.css";
 import { EnteteVitrine } from "@/components/navigation/EnteteVitrine";
+import { DirectHomeModal } from "@/components/navigation/DirectHomeModal";
 import { HomepageWheelSnapController } from "@/components/ui/HomepageWheelSnapController";
 import { HomepageScrollIndicator } from "@/components/ui/HomepageScrollIndicator";
 import { LocalizedHomeHero } from "@/components/i18n/LocalizedHomeHero";
@@ -51,5 +56,6 @@ export default function Home() {
     </section>
     <LocalizedHomeTrust />
     <LocalizedHomeSteps />
+    <Suspense fallback={null}><DirectHomeModal /></Suspense>
   </main>;
 }

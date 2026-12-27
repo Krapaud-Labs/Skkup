@@ -82,23 +82,25 @@ formulaire Contact.
 
 Depuis `/connexion`, « Mot de passe oublié » s’ouvre en place dans une modale
 accessible: l’URL reste `/connexion`, et la page de récupération n’est pas
-rendue en parallèle. La route `/mot-de-passe-oublie` reste accessible
-directement et après rechargement comme une page complète. La FAQ reste une
-route interceptée Next.js; Précédent/Suivant ferme ou rouvre sa modale. La FAQ
-et les autres modales publiques utilisent uniquement leurs routes interceptées
-explicites; le slot `@modal/default.tsx` couvre les chemins non-interceptés sans
-catch-all susceptible de capturer des routes API ou des métadonnées.
-Depuis la modale Confidentialité, « Lire le règlement du jeu » utilise une
-navigation de document vers `/reglement`. Ce rechargement complet ferme le slot
-de la route interceptée et affiche la page du règlement sans conserver la
-modale Confidentialité.
-La FAQ conserve son canonical, OpenGraph et ses données structurées sur l’accès
-direct; la récupération de mot de passe reste `noindex` et conserve sa réponse neutre
-quel que soit le compte.
+rendue en parallèle. En accès direct, `/mot-de-passe-oublie` redirige vers
+`/connexion?modal=mot-de-passe-oublie`, où le formulaire ouvre le même dialogue.
+Le bouton de fermeture ou le retour à la connexion enlève le paramètre de modal.
+Les accès directs à `/faq`, `/confidentialite`, `/reglement` et
+`/conditions-generales` redirigent vers l’accueil avec `?modal=…`; la vitrine
+ouvre la modale correspondante. Les navigations internes FAQ/confidentialité
+continuent d’utiliser les routes interceptées Next.js. Les documents légaux
+versionnés restent des pages HTML conservées; les routes de vérification et de
+confirmation d’e-mail et le transfert du jeton de réinitialisation restent
+transactionnels.
+Le slot `@modal/default.tsx` couvre les chemins non-interceptés sans catch-all
+susceptible de capturer des routes API ou des métadonnées.
+Depuis la modale Confidentialité, « Lire le règlement du jeu » ouvre la modale
+du règlement sur l’accueil, sans présenter une page autonome.
 Le dialogue bloque le défilement de fond, garde le focus au clavier et se ferme
 avec Échap, le bouton fermer ou un clic sur le fond.
 Dans la modale de récupération, le dialogue épouse le formulaire sans carte
-lumineuse intérieure; l’accès direct à la page conserve son habillage habituel.
+lumineuse intérieure; l’accès direct à `/mot-de-passe-oublie` redirige vers la
+connexion et ouvre ce même dialogue.
 Sur un viewport court, le contenu de récupération s’aligne en haut du dialogue
 et peut défiler dans la modale, afin que son titre reste visible; cette règle
 est limitée au reset intercepté et ne change pas l’alignement des autres pages.
@@ -768,8 +770,10 @@ Les parcours email sont accessibles sur `/verifier-email` et
 le fragment avant de le retirer de l’URL, puis redirige vers `/connexion` et
 ouvre la modale de nouveau mot de passe. Le formulaire `/connexion` ouvre aussi
 la demande de lien de récupération dans une modale sans changer d’URL. La route
-`/mot-de-passe-oublie` sert toujours le parcours complet en accès direct. Les
-pages utilisent les endpoints existants `POST /auth/email-verification/confirm`,
+`/mot-de-passe-oublie` redirige vers
+`/connexion?modal=mot-de-passe-oublie`, qui affiche le même parcours dans la
+modale. Les pages utilisent les endpoints existants
+`POST /auth/email-verification/confirm`,
 `POST /auth/email-verification/resend`, `POST /auth/password-reset/request`
 et `POST /auth/password-reset/confirm`. La demande de réinitialisation affiche
 une réponse neutre quelle que soit l'existence du compte. Le renvoi du lien de
@@ -826,7 +830,7 @@ consignée; cette règle serveur ne dépend pas du retrait du catalogue public.
 Les transactions `WATCH_TIME`, leurs libellés et les détails historiques de
 visionnage restent affichés dans les espaces Viewer et Admin.
 
-La page `/faq` peut recevoir son titre, son introduction et ses questions via
+La modale FAQ peut recevoir son titre, son introduction et ses questions via
 `GET /content/FAQ/faq`. En cas d'erreur, de réponse vide ou d'entrée
 incomplète, elle conserve le contenu statique local. Le changement de langue
 annule l'application d'une réponse devenue obsolète.
@@ -1460,9 +1464,9 @@ doit être affiché sans ces données et cette confirmation.
 Lors de la première ouverture du module, les pages déjà présentes dans la
 vitrine ont été importées comme brouillons éditoriaux. Ces anciens contenus
 CMS peuvent rester dans l’administration, mais ils ne pilotent plus les textes
-publiés : `/reglement`, sa modale et l’inscription rendent le contenu HTML
-versionné du 26 décembre 2026. `/conditions-generales` expose les CGU
-correspondantes.
+publiés : `/reglement` ouvre sa modale sur la vitrine, et l’inscription rend le
+contenu HTML versionné du 26 décembre 2026. `/conditions-generales` ouvre la
+modale des CGU correspondantes. Les URL versionnées restent des pages HTML.
 
 L’éditeur admin permet maintenant de modifier séparément les titres de
 sections, les questions/réponses FAQ et les métadonnées média (URL, texte
@@ -1472,7 +1476,7 @@ retournent un message de succès ou d’erreur.
 
 Depuis le pied de page de la vitrine, Confidentialité s’ouvre aussi dans le
 cadre modal partagé, sans remplacer l’accueil. La route directe `/confidentialite`
-reste disponible avec ses métadonnées dédiées. Dans la modale, le texte de la
+redirige vers `/?modal=confidentialite`. Dans la modale, le texte de la
 politique défile dans son propre cadre afin de rester parcourable lorsque la
 hauteur de fenêtre est réduite.
 
@@ -1480,10 +1484,12 @@ La modale Règlement de la vitrine garde ses actions dans le pied de cadre et
 fait défiler le document à l’intérieur de sa zone. La barre de défilement
 reprend les tokens partagés Skkup, y compris à hauteur de fenêtre réduite.
 
-Les pages FAQ et politique de confidentialité gardent leur fonctionnement CMS.
+Les accès directs à la FAQ, à la politique de confidentialité, au règlement et
+aux CGU redirigent vers l’accueil avec leur modale ouverte.
 Le règlement et les CGU publiés utilisent maintenant le texte des sources
 fourni le 26 décembre 2026, rendu en HTML depuis une source versionnée. Les
-routes `/reglement` et `/conditions-generales`, leurs variantes immuables
+routes de base `/reglement` et `/conditions-generales` ouvrent ces documents en
+modale; leurs variantes immuables
 `/reglement/2026-12-26` et `/conditions-generales/2026-12-26`, la modale du
 règlement, l’inscription et la page Viewer du dashboard servent les mêmes
 textes; les anciens contenus CMS et les fallbacks français/anglais ne peuvent

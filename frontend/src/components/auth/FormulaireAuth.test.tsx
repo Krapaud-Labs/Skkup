@@ -9,10 +9,11 @@ import { imagesForSource, nextImageSource } from "@/test-utils/next-image";
 // next/navigation et le module d'authentification sont simulés : le test
 // vérifie le comportement du formulaire, pas l'appel réseau réel.
 const push = vi.fn();
+const replace = vi.fn();
 const refresh = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, refresh }),
+  useRouter: () => ({ push, replace, refresh }),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -69,6 +70,17 @@ describe("mode connexion", () => {
     await utilisateur.click(screen.getByRole("link", { name: "Retour à la connexion" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Mot de passe oublié" })).toBeNull());
     expect(document.activeElement).toBe(trigger);
+  });
+
+  test("ouvre la modale depuis l’URL directe et retire le paramètre à la fermeture", async () => {
+    const utilisateur = userEvent.setup();
+    render(<FormulaireAuth mode="connexion" openPasswordRecovery />);
+
+    expect(screen.getByRole("dialog", { name: "Mot de passe oublié" })).toBeDefined();
+    await utilisateur.click(screen.getByRole("button", { name: "Fermer" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Mot de passe oublié" })).toBeNull());
+    expect(replace).toHaveBeenCalledWith("/connexion", { scroll: false });
   });
 
   test("ouvre la modale de nouveau mot de passe depuis le jeton du lien et confirme le parcours nominal", async () => {

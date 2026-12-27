@@ -17,18 +17,20 @@ for (const viewport of [
   { name: 'tablet-768', width: 768, height: 1024 },
   { name: 'mobile-390', width: 390, height: 844 },
 ]) {
-  test(`confidentialité publique fallback responsive ${viewport.name}`, async ({ page }) => {
+  test(`accès direct confidentialité ouvre sa modale responsive ${viewport.name}`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await mockSession(page);
     await mockPrivacy(page, { message: 'Contenu indisponible' }, 503);
     await page.goto('/confidentialite', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.locator('main').first()).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Politique de confidentialité' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: '1. Responsable du traitement' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: '6. Vos droits' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Lire le règlement du jeu' })).toHaveAttribute('href', '/reglement');
-    await expect(page.getByRole('link', { name: "Retour à l'accueil" })).toHaveAttribute('href', '/');
+    await expect(page).toHaveURL(/\/?modal=confidentialite$/);
+    const dialog = page.getByRole('dialog', { name: 'Politique de confidentialité' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Politique de confidentialité' })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: '1. Responsable du traitement' })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: '6. Vos droits' })).toBeVisible();
+    await expect(dialog.getByRole('link', { name: 'Lire le règlement du jeu' })).toHaveAttribute('href', '/reglement');
+    await expect(dialog.getByRole('link', { name: "Retour à l'accueil" })).toHaveAttribute('href', '/');
 
     const layout = await page.evaluate(() => ({
       viewport: window.innerWidth,
@@ -48,7 +50,7 @@ for (const viewport of [
   });
 }
 
-test('confidentialité publique affiche le contenu API contractuel', async ({ page }) => {
+test('la modale confidentialité affiche le contenu API contractuel en accès direct', async ({ page }) => {
   await mockSession(page);
   await mockPrivacy(page, {
     data: {
@@ -62,9 +64,11 @@ test('confidentialité publique affiche le contenu API contractuel', async ({ pa
   });
   await page.goto('/confidentialite', { waitUntil: 'domcontentloaded' });
 
-  await expect(page.getByRole('heading', { name: 'Politique API QA' })).toBeVisible();
-  await expect(page.getByText('Version contractuelle servie par l’API.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Section API données' })).toBeVisible();
-  await expect(page.getByText('Données contractuelles.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: '1. Responsable du traitement' })).toHaveCount(0);
+  const dialog = page.getByRole('dialog', { name: 'Politique de confidentialité' });
+  await expect(page).toHaveURL(/\/?modal=confidentialite$/);
+  await expect(dialog.getByRole('heading', { name: 'Politique API QA' })).toBeVisible();
+  await expect(dialog.getByText('Version contractuelle servie par l’API.')).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Section API données' })).toBeVisible();
+  await expect(dialog.getByText('Données contractuelles.')).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: '1. Responsable du traitement' })).toHaveCount(0);
 });

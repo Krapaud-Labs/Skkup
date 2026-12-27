@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
-import { ConfidentialiteContent } from "@/components/legal/ConfidentialiteContent";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Politique de confidentialité | Skkup", description: "Politique de confidentialité et protection des données personnelles de Skkup.", alternates: { canonical: "/confidentialite" }, openGraph: { url: "/confidentialite" } };
-
-export default function ConfidentialitePage() { return <ConfidentialiteContent />; }
+export default function ConfidentialitePage() {
+  redirect("/?modal=confidentialite");
+}
