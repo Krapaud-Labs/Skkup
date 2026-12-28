@@ -98,6 +98,27 @@
   margin: 0;
 }
 
+.skuup-premium-admin-shell .skuup-announcement-field-meta {
+  display: flex;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  color: var(--dashboard-muted);
+  font-size: .75rem;
+  line-height: 1.4;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-field-error {
+  color: #fecaca;
+  font-weight: 650;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-editor-error {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
 .skuup-premium-admin-shell .skuup-announcement-editor-fields textarea {
   min-block-size: 7rem;
   resize: vertical;
@@ -164,6 +185,23 @@
   margin: 0;
 }
 
+.skuup-premium-admin-shell .skuup-announcement-date-guidance,
+.skuup-premium-admin-shell .skuup-announcement-window-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: .75rem;
+  line-height: 1.4;
+}
+
+.skuup-premium-admin-shell .skuup-announcement-date-guidance {
+  color: var(--dashboard-muted);
+}
+
+.skuup-premium-admin-shell .skuup-announcement-date-grid [aria-invalid="true"] {
+  outline: 2px solid rgb(248 113 113 / .8);
+  outline-offset: 2px;
+}
+
 .skuup-premium-admin-shell .skuup-announcement-editor-actions {
   position: sticky;
   z-index: 1;
@@ -182,6 +220,25 @@
 .skuup-premium-admin-shell .skuup-announcement-editor-actions > button {
   min-inline-size: 0;
   white-space: normal;
+}
+
+@media (max-width: 560px) {
+  .skuup-premium-admin-shell .skuup-announcement-date-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .skuup-premium-admin-shell .skuup-announcement-date-guidance,
+  .skuup-premium-admin-shell .skuup-announcement-window-error {
+    grid-column: 1;
+  }
+
+  .skuup-premium-admin-shell .skuup-announcement-editor-actions {
+    justify-content: stretch;
+  }
+
+  .skuup-premium-admin-shell .skuup-announcement-editor-actions > button {
+    flex: 1 1 8rem;
+  }
 }
 
 .skuup-announcements-layout,
