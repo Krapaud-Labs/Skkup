@@ -332,25 +332,13 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: .25rem;
-    border: 1px solid var(--dashboard-border-panel);
-    border-radius: var(--dashboard-radius-control);
-    padding: .2rem;
   }
 
   .skuup-premium-admin-shell .skuup-moderation-status-tabs button {
     min-width: 0;
     min-height: 2.6rem;
-    border: 0;
-    border-radius: var(--dashboard-radius-control);
-    background: transparent;
-    color: var(--dashboard-ink);
     font-size: var(--dashboard-type-body);
     white-space: nowrap;
-  }
-
-  .skuup-premium-admin-shell .skuup-moderation-status-tabs button[aria-pressed="true"] {
-    background: var(--dashboard-accent);
-    color: white;
   }
 
   .skuup-premium-admin-shell .skuup-moderation-record-columns,
@@ -668,7 +656,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--dashboard-content-gap);
-    overflow: hidden;
+    overflow: auto;
+    overscroll-behavior: contain;
   }
 
   .skuup-premium-admin-shell .skuup-moderation-preview .skuup-admin-panel-heading {

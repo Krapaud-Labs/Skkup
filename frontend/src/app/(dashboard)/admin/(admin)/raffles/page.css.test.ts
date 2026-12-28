@@ -14,7 +14,7 @@ describe("Admin Raffles shared dashboard tokens", () => {
     expect(routeCss).toContain("justify-content: center;");
     expect(routeCss).toContain("text-align: center;");
   });
-  it("uses shared KPI, table alignment and scrollbar tokens while keeping its viewport", () => {
+  it("uses shared KPI, table alignment and scrollbar tokens while filling its viewport", () => {
     expect(routeCss).toContain("min-block-size: var(--dashboard-kpi-min-height);");
     expect(routeCss).toContain("grid-template-columns: var(--dashboard-kpi-icon-size-wide) minmax(0, 1fr);");
     expect(routeCss).toContain("gap: var(--dashboard-kpi-copy-gap-prominent) var(--dashboard-kpi-content-gap);");
@@ -24,7 +24,8 @@ describe("Admin Raffles shared dashboard tokens", () => {
     expect(routeCss).toContain("text-align: var(--dashboard-table-cell-align);");
     expect(routeCss).toContain("text-align: var(--dashboard-table-action-align);");
     expect(routeCss).toContain("scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);");
-    expect(routeCss).toContain("block-size: calc(3.5rem + 8 * 4.55rem + .5rem);");
+    expect(routeCss).toContain("grid-template-rows: auto auto minmax(0, 1fr);");
+    expect(routeCss).toContain("flex: 1 1 0;\n    block-size: auto;\n    max-block-size: none;");
     expect(routeCss).toContain("overflow: auto;");
   });
 

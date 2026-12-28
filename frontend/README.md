@@ -54,9 +54,11 @@ ou le retirer de la vitrine. La publication (`publie`) reste distincte de
 l’état métier `actif` utilisé pour les lots et sponsors.
 Les champs nom et URL du formulaire modal comme du formulaire d’édition utilisent
 `.skuup-admin-input`, pour garder bordure, fond, dimensions et focus visibles.
-Dans `/admin/partners`, l’en-tête et le bloc de liste suivent les composants et
-tokens partagés du dashboard admin. Le formulaire de création/édition reste
-dans la même colonne que la liste et s’adapte à la largeur disponible.
+Dans `/admin/partners`, l’en-tête et les panneaux de liste suivent les composants
+et tokens partagés du dashboard admin. Sur desktop, le panneau occupe la largeur
+disponible et contient un scroller pour la liste; la page ne s’allonge pas avec
+les partenaires. Le formulaire d’édition reste dans la même colonne que la liste
+et ses actions restent accessibles. Le formulaire de création s’ouvre en modale.
 
 Dans Mon compte Viewer, « Voir les conséquences » ouvre une modale avant la
 suppression. Le texte détaille la perte du profil, des points, des tickets,
@@ -71,8 +73,8 @@ référence administrative. Après succès, la session est supprimée et le view
 est redirigé vers la connexion avec un message de succès.
 La page Partenaires réutilise le header et le fond brique de l’accueil. Son
 contenu reprend le repère horizontal du hero, avec des marges adaptées à la
-hauteur disponible et un état vide plafonné à 42rem. Une longue liste conserve
-le défilement vertical de la page.
+hauteur disponible et un état vide plafonné à 42rem. Sur desktop, le panneau
+utilise la largeur disponible et la longue liste défile à l’intérieur du bloc.
 Dans la navigation publique, les liens Tableau de bord et Boutique pointent
 vers `/connexion` pour les visiteurs et pendant la vérification initiale de la
 session; ils pointent vers `/dashboard` et `/dashboard/boutique` après
@@ -234,14 +236,22 @@ la page en rangée KPI et workspace extensible. Les panneaux liste/détail garde
 la même hauteur et les données longues défilent à l'intérieur de leurs panneaux.
 Les statuts de signalement sont des boutons de filtre exclusifs dans un groupe
 nommé, avec `aria-pressed` pour exposer le filtre actif. Ils restent des boutons
-navigables avec Tab, sans sémantique d’onglets ni panneaux associés.
+navigables avec Tab, sans sémantique d’onglets ni panneaux associés. Leur
+apparence utilise `.skuup-admin-neon-filter`, comme les autres filtres Admin.
+Sur mobile, la liste et l’aperçu restent dans le workspace; chaque zone longue
+se défile dans son panneau jusqu’aux actions du signalement, sans défilement du
+document.
 Le smoke Playwright `e2e/admin-moderation-filters.spec.ts` vérifie le clavier,
 le filtrage et les viewports 1920×1080, 1920×953 et 390×844 avec des fixtures.
 `e2e/admin-shared-routes-viewport.spec.ts` rend `/admin`, Annonces, Utilisateurs,
-Tirages et Boutique aux mêmes viewports et refuse tout débordement horizontal ou
-vertical du document. Ces parcours interceptent les API en local et ne modifient
-pas de données métier. Le port frontend est celui de `QA_PORT` (3000 en Docker
-local, 3210 dans les shards CI); seules les requêtes GET/HEAD y passent.
+Tirages, Boutique, Partenaires, Signalements et la redirection `/admin/lots` aux
+mêmes viewports et refuse tout débordement horizontal ou vertical du document.
+Il vérifie aussi la séparation des six KPI Annonces à 1024 px, l’accès au dernier
+partenaire dans la liste défilante et l’accès aux actions de modification, ainsi
+que le scroll interne du détail Modération sur mobile. Ces parcours interceptent
+les API en local et ne modifient pas de données métier. Le port frontend est
+celui de `QA_PORT` (3000 en Docker local, 3210 dans les shards CI); seules les
+requêtes GET/HEAD y passent.
 Le premier rendu rose/violet historique reste archivé dans
 `../docs/archive/design/ui-icons-before-neutral-2026-11-09.tar.gz`. Le mapping,
 la méthode déterministe de recoloration, la matrice des fonds observés et les
@@ -667,7 +677,10 @@ Les quatre KPI Admin utilisent le même cadre arrondi et la même surface contin
 que les segments Viewer, avec des séparateurs et une grille responsive 4/2/1.
 Les panneaux Admin gardent leurs séparateurs pleine largeur; l’en-tête, les
 lignes de données et les listes portent un retrait de contenu commun de 16 px
-au lieu d’un padding sur le panneau racine.
+au lieu d’un padding sur le panneau racine. Les routes utilisent un shell borné
+à la hauteur disponible et laissent les longues collections défiler dans leur
+zone dédiée. Sur Annonces entre 901 et 1599 px, les six KPI restent séparés de
+la toolbar dans une grille de trois colonnes et deux rangées.
 Les titres de page utilisent le pictogramme fonctionnel associé à leur
 destination dans le registre `SkkupIcon`; les illustrations restent réservées
 aux emplacements de contenu dédiés. Les routes secondaires Admin réutilisent

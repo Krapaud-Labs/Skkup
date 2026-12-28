@@ -4,6 +4,15 @@ last_updated: 2026-12-28
 
 # Journal qualité, bugs et risques
 
+### Addendum QJ-037 - espace et thème des pages Admin / 2026-12-28
+
+- Six écarts ont été reproduits dans le dashboard Admin: l’accueil, Tirages et Boutique n’utilisaient pas toute la hauteur desktop; la page Annonces comprimait ses six KPI dans une ligne presque invisible à 1024×768; le panneau de détail Signalements était coupé sur mobile et ses filtres avaient une apparence distincte; le panneau Partenaires ne remplissait qu’une partie de la largeur et sa liste allongeait la page.
+- L’accueil, Tirages et Boutique étirent leurs panneaux et laissent les tableaux/listes utiliser la hauteur restante. Annonces présente ses six KPI en grille 3×2 entre 901 et 1599 px, avant la toolbar. Signalements reprend `.skuup-admin-neon-filter`; le détail mobile possède un scroll interne jusqu’aux actions. Partenaires reprend `.skuup-dashboard-panel`, remplit la largeur utile et garde sa liste dans un scroller borné; le formulaire inline reste accessible.
+- La matrice `frontend/e2e/admin-shared-routes-viewport.spec.ts` teste les huit routes Admin sur sept viewports (56 combinaisons). Elle contrôle les six KPI à 1024×768, le dernier partenaire et ses commandes, le détail Signalements à 390×600 et l’absence de scroll du document. La commande de relance est exécutée depuis `frontend/` avec `QA_BASE_URL=http://127.0.0.1:3000` contre le Compose local; seuls les appels GET/HEAD aux services locaux sont utilisés.
+- Vérifications: build Next/TypeScript dans Docker local sur le port 3000 PASS; tests ciblés frontend 61/61 PASS; Playwright route × viewport 1/1 PASS. Captures vérifiées: `frontend/test-results/admin-shared-routes-viewpo-0a1c9-erflow-aux-viewports-ciblés-desktop/announcements-1024x768.png`, `partners-1920x953.png`, `partners-1024x768.png`, `moderation-390x600.png`.
+- Après le retour QA, le test unitaire Tirages qui imposait encore un plafond fixe de huit rangées a été aligné sur le tableau flexible et son scroller interne; `RafflesAdminV3.test.tsx` passe 21/21.
+- Limites: API et contenus proviennent de fixtures synthétiques; les logos partenaires téléversés et les barres natives/favoris Chrome ne sont pas simulés par cette matrice. Aucun service de production n’a été touché. Le Coordinateur a consigné le rapport Frontend à partir de la sortie du spécialiste, qui ne peut pas écrire dans `.codex`.
+
 ### Addendum QJ-026 - responsive des routes Admin et scroll du cockpit / 2026-12-28
 
 - Revalidation ciblée des huit routes Admin aux viewports 1920×1080, 1920×953, 1920×963, 1024×768, 768×900, 390×844 et 390×600. QJ-006 demeure ouvert pour ses autres écarts; ses captures historiques ne constituent pas une preuve de ce lot.

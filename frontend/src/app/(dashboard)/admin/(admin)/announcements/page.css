@@ -748,6 +748,41 @@
 }
 
 @media (min-width: 901px) and (max-width: 1599px) {
+  .skuup-premium-admin-shell .skuup-premium-dashboard-content > .skuup-announcements-page > .skuup-admin-collection {
+    display: flex;
+    flex: 1 1 0;
+    min-block-size: 0;
+    flex-direction: column;
+    gap: .75rem;
+    overflow: hidden;
+  }
+
+  .skuup-premium-admin-shell .skuup-announcements-page .skuup-announcement-tabs {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: hidden;
+    margin: 0;
+    border: 1px solid var(--dashboard-border-panel);
+    border-radius: var(--dashboard-radius-panel);
+    background: var(--dashboard-surface-panel);
+  }
+
+  .skuup-premium-admin-shell .skuup-announcements-page .skuup-announcement-tabs [role="tab"] {
+    min-block-size: 4.25rem;
+    border-inline-end: 1px solid var(--dashboard-line);
+    border-block-end: 1px solid var(--dashboard-line);
+    white-space: normal;
+  }
+
+  .skuup-premium-admin-shell .skuup-announcements-page .skuup-announcement-tabs [role="tab"]:nth-child(3n) {
+    border-inline-end: 0;
+  }
+
+  .skuup-premium-admin-shell .skuup-announcements-page .skuup-announcement-tabs [role="tab"]:nth-child(n + 4) {
+    border-block-end: 0;
+  }
+
   .skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-toolbar {
     grid-template-columns: minmax(12rem, auto) minmax(0, 1fr);
     align-items: center;
