@@ -245,8 +245,8 @@ export function TableauDeBord() {
         langueCourante.current === "en" ? "Visit confirmed" : "Visite confirmée",
         resumeCartes === null
           ? langueCourante.current === "en"
-            ? "Daily visit confirmed. Your check-in is recorded, but scratch cards are temporarily suspended."
-            : "Visite confirmée. Ton check-in est enregistré, mais les cartes à gratter sont temporairement suspendues."
+            ? "Daily visit confirmed. No card was returned. Refresh your card inventory."
+            : "Visite confirmée. Aucune carte n’a été retournée. Actualise l’inventaire des cartes."
           : langueCourante.current === "en"
             ? `Daily visit confirmed: ${resumeCartes}.`
             : `Visite confirmée : ${resumeCartes}.`,
