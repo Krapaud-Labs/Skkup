@@ -52,20 +52,22 @@ function parseNumberedHeading(text: string) {
   return text.match(/^(\d+)\.\s+(.+)$/u);
 }
 
-export function LegalSectionHeading({ text, className = "" }: { text: string; className?: string }) {
+export function LegalSectionHeading({ text, className = "", showNumber = true }: { text: string; className?: string; showNumber?: boolean }) {
   const titleParts = parseNumberedHeading(text);
+  const accessibleTitle = titleParts && !showNumber ? titleParts[2] : text;
   return (
-    <h2 aria-label={text} className={`skuup-reglement-heading skuup-legal-section-heading ${className}`}>
-      {titleParts ? <><span className="skuup-legal-heading-number" aria-hidden="true">{titleParts[1]}</span><span>{titleParts[2]}</span></> : text}
+    <h2 aria-label={accessibleTitle} className={`skuup-reglement-heading skuup-legal-section-heading ${className}`}>
+      {titleParts ? <>{showNumber && <span className="skuup-legal-heading-number" aria-hidden="true">{titleParts[1]}</span>}<span>{titleParts[2]}</span></> : text}
     </h2>
   );
 }
 
-export function LegalArticleHeading({ text, className = "" }: { text: string; className?: string }) {
+export function LegalArticleHeading({ text, className = "", showNumber = true }: { text: string; className?: string; showNumber?: boolean }) {
   const titleParts = parseNumberedHeading(text);
+  const accessibleTitle = titleParts && !showNumber ? titleParts[2] : text;
   return (
-    <h3 aria-label={text} className={`skuup-reglement-subheading skuup-legal-article-heading ${className}`}>
-      {titleParts ? <><span className="skuup-legal-article-number" aria-hidden="true">{titleParts[1]}</span><span className="skuup-legal-article-label">{titleParts[2]}</span></> : text}
+    <h3 aria-label={accessibleTitle} className={`skuup-reglement-subheading skuup-legal-article-heading ${className}`}>
+      {titleParts ? <>{showNumber && <span className="skuup-legal-article-number" aria-hidden="true">{titleParts[1]}</span>}<span className="skuup-legal-article-label">{titleParts[2]}</span></> : text}
     </h3>
   );
 }
@@ -74,10 +76,12 @@ export function LegalDocumentContent({
   document,
   className = "",
   showVersion = true,
+  showHeadingNumbers = true,
 }: {
   document: LegalDocumentKind;
   className?: string;
   showVersion?: boolean;
+  showHeadingNumbers?: boolean;
 }) {
   const item = documents[document];
   const { langue } = useLanguage();
@@ -91,10 +95,10 @@ export function LegalDocumentContent({
       <div className="skuup-legal-document-body">
         {item.blocks.map((block, index) => {
           if (block.type === "group") {
-            return <LegalSectionHeading key={`group-${index}`} text={block.text} />;
+            return <LegalSectionHeading key={`group-${index}`} text={block.text} showNumber={showHeadingNumbers} />;
           }
           if (block.type === "article") {
-            return <LegalArticleHeading key={`article-${index}`} text={block.text} />;
+            return <LegalArticleHeading key={`article-${index}`} text={block.text} showNumber={showHeadingNumbers} />;
           }
           if (block.type === "paragraph") {
             const paragraphs = document === "cgu" || document === "reglement"

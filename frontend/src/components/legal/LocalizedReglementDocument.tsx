@@ -32,7 +32,7 @@ export function LocalizedReglementDocument() {
     <div className="skuup-reglement-article">
       <header className="skuup-reglement-document-heading"><SkkupIcon name="rules" size={44} /><h2>{document}</h2></header>
       <div className="skuup-reglement-article-content" tabIndex={0} aria-label={document}>
-      <LegalDocumentContent document={documentActif} />
+      <LegalDocumentContent document={documentActif} showHeadingNumbers={false} />
       </div>
       <footer className="skuup-reglement-pagination">
         <span>{anglais ? "French original, version dated 26 December 2026" : "Version française du 26 décembre 2026"}</span>

@@ -1941,7 +1941,7 @@ Les blocs du dashboard n'affichent pas de chevrons décoratifs. Les liens d'acc�
 
 Les dashboards restent chargés par l'API au démarrage, puis invalident automatiquement leurs sections concernées lorsqu'un événement WebSocket de points, de série, de carte, de tirage ou d'inscription utilisateur est reçu. Aucun bouton de rafraîchissement manuel n'est requis pour ces changements.
 
-Dans la navigation latérale du dashboard Viewer, le lien `/dashboard/reglement` s’affiche comme « Règlement & CGU » en français et « Rules & Terms » en anglais. Le sélecteur conserve les titres officiels complets des deux documents. Ses boutons restent compacts et ne s’étirent pas pour remplir la hauteur du panneau; la hauteur de cible reste au moins 44 px. Sur mobile, seul le panneau du document défile; la page dashboard reste calée sur le viewport.
+Dans la navigation latérale du dashboard Viewer, le lien `/dashboard/reglement` s’affiche comme « Règlement & CGU » en français et « Rules & Terms » en anglais. Le sélecteur conserve les titres officiels complets des deux documents. Les préfixes numériques sont retirés uniquement de leurs titres de section dans le Viewer; la source juridique, les références numériques du corps et les autres rendus conservent leurs numéros. Ses boutons restent compacts et ne s’étirent pas pour remplir la hauteur du panneau; la hauteur de cible reste au moins 44 px. Sur mobile, seul le panneau du document défile; la page dashboard reste calée sur le viewport.
 
 Les navigations latérales Viewer et Admin partagent la même colonne desktop et
 répartissent leurs liens sur la hauteur disponible sans scrollbar interne. Les
