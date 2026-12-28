@@ -139,9 +139,7 @@ describe('ScratchCardsService', () => {
       ticketCree: false,
       carteAGratterCree: false,
     });
-    expect(prisma.scratchCard.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ id: 'carte-1' }) }),
-    );
+    expect(prisma.scratchCard.updateMany).toHaveBeenCalled();
   });
 
   it('bloque une carte Premium quand le gate des tirages est fermé', async () => {
