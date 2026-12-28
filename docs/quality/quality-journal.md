@@ -1,8 +1,16 @@
 ---
-last_updated: 2026-12-26
+last_updated: 2026-12-28
 ---
 
 # Journal qualité, bugs et risques
+
+### Addendum QJ-026 - responsive des routes Admin et scroll du cockpit / 2026-12-28
+
+- Revalidation ciblée des huit routes Admin aux viewports 1920×1080, 1920×953, 1920×963, 1024×768, 768×900, 390×844 et 390×600. QJ-006 demeure ouvert pour ses autres écarts; ses captures historiques ne constituent pas une preuve de ce lot.
+- Trois défauts reproductibles ont été corrigés: toolbar Tirages qui se chevauchait à 1024×768; aide horizontale du tableau superposée à la recherche à 390×600; en-têtes Lots/Annonces qui coupaient les titres au milieu des mots sur petit mobile. Le toolbar compact des cartes Lots/Annonces est maintenant empilé avec actions sous le titre.
+- La matrice Chromium `frontend/e2e/admin-shared-routes-viewport.spec.ts` vérifie 56 combinaisons, les derniers éléments des listes, le dernier panneau du cockpit, les collisions du toolbar et l’absence de scroll du document. À 390×600, le dernier panneau du cockpit est accessible dans le contenu (`scrollTop=989`, `scrollHeight=1443`, `clientHeight=442`) et `window.scrollY=0`.
+- Après le dernier changement CSS: matrix responsive PASS; quatre suites E2E cockpit/annonces/modération/modales 25/25 PASS; test cockpit 2/2 PASS; Vitest Admin 175 PASS, 8 ignorés; build Docker frontend avec TypeScript, tests CSS, ESLint ciblé et `git diff --check` PASS.
+- Limites: API de rendu vérifiées avec fixtures synthétiques; images téléversées par les partenaires non couvertes. Playwright mesure des viewports et n’émule pas les barres natives/favoris Chrome. Markdownlint global du README garde 76 erreurs héritées; le segment ajouté a été contrôlé séparément. Aucune donnée ni mutation de production.
 
 ### Addendum QJ-025 - état de production de l’identité d’expéditeur / 2026-12-19
 

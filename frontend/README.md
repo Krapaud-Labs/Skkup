@@ -2549,3 +2549,18 @@ identifiants d’annonces lues sont stockés localement avec une date par annonc
 et expirent après 12 mois. La préférence de langue reste dans le stockage du
 navigateur jusqu’à son effacement par l’utilisateur. Ces règles ne prouvent pas
 les traceurs injectés par l’hébergement ou un script tiers en production.
+
+## Viewports Admin
+
+Les routes Admin partagent la hauteur du viewport et gardent le défilement
+dans leur zone de contenu ou dans le tableau concerné. Entre 901 et 1100 px
+de large, la barre d’outils Tirages se replie sur plusieurs lignes et le
+contenu principal reste défilable. Sur les téléphones, les titres des blocs
+Lots et Annonces restent sur leur ligne, avec leurs actions placées dessous.
+Le cockpit garde son défilement dans sa zone de contenu : ses derniers KPI et
+panneaux restent atteignables sans faire défiler le document. La matrice Playwright
+`e2e/admin-shared-routes-viewport.spec.ts` couvre les huit routes conservées,
+les viewports 1920×1080, 1920×953, 1920×963, 1024×768, 768×900, 390×844
+et 390×600, ainsi que l’accès au dernier élément des listes denses et au
+dernier panneau du cockpit dans sa zone de défilement, sans défilement du
+document.

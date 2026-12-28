@@ -61,6 +61,25 @@ const announcement = {
   createdAt: "2026-09-30T10:00:00.000Z",
 };
 
+const partner = {
+  id: "partner-route-qa-1",
+  nom: "Partenaire QA",
+  logoUrl: null,
+  actif: true,
+  publie: true,
+  _count: { lots: 2 },
+};
+
+const fraudFlag = {
+  id: "fraud-route-qa-1",
+  type: "HEARTBEAT_INTERVAL_IDENTIQUE",
+  details: "Fixture locale de signalement pour vérifier le panneau de détail.",
+  statut: "OUVERTE",
+  createdAt: "2026-10-01T08:00:00.000Z",
+  user: { id: "viewer-qa-1", pseudo: "Viewer QA", email: "viewer-qa@example.test" },
+  watchSession: null,
+};
+
 const summary = {
   counts: { openRaffles: 1, totalLots: 1, activeAnnouncements: 0, openFraudFlags: 0, activeContents: 0 },
   raffles: [],
@@ -71,7 +90,39 @@ const summary = {
   recentActivity: [],
 };
 
-test("les routes Admin conservées restent rendues sans overflow aux viewports ciblés", async ({ page }) => {
+const denseUsers = Array.from({ length: 16 }, (_, index) => ({
+  ...user,
+  id: `viewer-qa-${index + 1}`,
+  pseudo: `Viewer QA ${String(index + 1).padStart(2, "0")}`,
+  email: `viewer-qa-${index + 1}@example.test`,
+}));
+const denseRaffles = Array.from({ length: 16 }, (_, index) => ({
+  ...raffle,
+  id: `raffle-qa-${index + 1}`,
+  titre: `Tirage QA ${String(index + 1).padStart(2, "0")}`,
+}));
+const denseAnnouncements = Array.from({ length: 16 }, (_, index) => ({
+  ...announcement,
+  id: `announcement-route-qa-${index + 1}`,
+  titre: `Annonce QA ${String(index + 1).padStart(2, "0")}`,
+}));
+const denseShopItems = Array.from({ length: 16 }, (_, index) => ({
+  ...item,
+  id: `shop-item-qa-${index + 1}`,
+  nom: `Code QA ${String(index + 1).padStart(2, "0")}`,
+}));
+const densePartners = Array.from({ length: 16 }, (_, index) => ({
+  ...partner,
+  id: `partner-route-qa-${index + 1}`,
+  nom: `Partenaire QA ${String(index + 1).padStart(2, "0")}`,
+}));
+const denseFraudFlags = Array.from({ length: 16 }, (_, index) => ({
+  ...fraudFlag,
+  id: `fraud-route-qa-${index + 1}`,
+  details: `Fixture locale de signalement ${index + 1} pour vérifier l’accès au bas de la liste.`,
+}));
+
+test("les routes Admin conservées restent rendues sans overflow aux viewports ciblés", async ({ page }, testInfo) => {
   // The first CI navigation to this route exceeded the global 60-second
   // timeout on both attempts of run #1843 while the same route matrix passed
   // locally. Give only this check a larger budget and keep its assertions.
@@ -105,12 +156,14 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
       body = { publishedCount: 0, readPublishedCount: 0, publishedSetFingerprint: "0".repeat(64) };
     } else if (url.pathname === "/viewer/announcements") body = { items: [], nextCursor: null };
     else if (url.pathname === "/admin/dashboard/summary") body = summary;
-    else if (url.pathname === "/admin/announcements") body = [announcement];
-    else if (url.pathname === "/admin/users") body = [user];
+    else if (url.pathname === "/admin/announcements") body = denseAnnouncements;
+    else if (url.pathname === "/admin/users") body = denseUsers;
     else if (url.pathname === "/admin/users/summary") body = { total: 1, actifs: 1, desactives: 0, nouveaux7Jours: 0 };
-    else if (url.pathname === "/admin/raffles") body = [raffle];
-    else if (url.pathname === "/admin/shop/items") body = { items: [item], total: 1, page: 1, limit: 50 };
+    else if (url.pathname === "/admin/raffles") body = denseRaffles;
+    else if (url.pathname === "/admin/shop/items") body = { items: denseShopItems, total: denseShopItems.length, page: 1, limit: 50 };
     else if (url.pathname === "/admin/shop/purchases") body = { items: [], total: 0, page: 1, limit: 25 };
+    else if (url.pathname === "/admin/sponsors") body = densePartners;
+    else if (url.pathname === "/admin/fraud/flags") body = denseFraudFlags;
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
   await page.addInitScript(() => localStorage.setItem("skkup-language", "fr"));
@@ -120,32 +173,67 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
       path: "/admin",
       slug: "dashboard",
       ready: () => page.locator(".skuup-admin-main-cockpit"),
+      lastContent: () => page.locator(".skuup-admin-kpi-grid .skuup-admin-kpi").last(),
+      lastBlock: () => page.locator(".skuup-admin-main-cockpit .skuup-admin-bottom-grid > section").last(),
     },
     {
       path: "/admin/announcements",
       slug: "announcements",
       ready: () => page.locator(".skuup-announcements-page"),
+      lastContent: () => page.locator(".skuup-announcements-record-list .skuup-announcement-record").last(),
+      lastBlock: undefined,
     },
     {
       path: "/admin/users",
       slug: "users",
-      ready: () => page.getByRole("button", { name: /Viewer QA/ }),
+      ready: () => page.getByRole("button", { name: /Viewer QA/ }).first(),
+      lastContent: () => page.locator(".skuup-users-table-wrap tbody tr").last(),
+      lastBlock: undefined,
     },
     {
       path: "/admin/raffles",
       slug: "raffles",
-      ready: () => page.getByRole("row", { name: /Tirage QA/ }),
+      ready: () => page.getByRole("row", { name: /Tirage QA/ }).first(),
+      lastContent: () => page.locator(".skuup-raffles-table-wrap tbody tr").last(),
+      lastBlock: undefined,
     },
     {
       path: "/admin/shop",
       slug: "shop",
       ready: () => page.getByRole("region", { name: "Catalogue numérique" }),
+      lastContent: () => page.locator(".skuup-admin-shop-catalog .skuup-admin-shop-table-wrap tbody tr").last(),
+      lastBlock: undefined,
+    },
+    {
+      path: "/admin/partners",
+      slug: "partners",
+      ready: () => page.locator(".skuup-admin-partners-page"),
+      lastContent: () => page.locator(".skuup-admin-partner-row").last(),
+      lastBlock: undefined,
+    },
+    {
+      path: "/admin/moderation",
+      slug: "moderation",
+      ready: () => page.locator(".skuup-moderation-admin-v3"),
+      lastContent: () => page.locator(".skuup-moderation-records > button").last(),
+      lastBlock: undefined,
+    },
+    {
+      path: "/admin/lots",
+      slug: "lots-redirect",
+      ready: () => page.getByRole("region", { name: "Catalogue numérique" }),
+      lastContent: () => page.locator(".skuup-admin-shop-catalog .skuup-admin-shop-table-wrap tbody tr").last(),
+      lastBlock: undefined,
     },
   ];
   const viewports = [
     { width: 1920, height: 1080 },
     { width: 1920, height: 953 },
+    { width: 1920, height: 963 },
+    { width: 1024, height: 768 },
+    { width: 768, height: 900 },
     { width: 390, height: 844 },
+    { width: 390, height: 600 },
   ];
 
   for (const surface of surfaces) {
@@ -154,14 +242,128 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
     for (const viewport of viewports) {
       await page.setViewportSize(viewport);
       await expect(surface.ready()).toBeVisible();
+      await page.evaluate(() => {
+        document.querySelectorAll<HTMLElement>("*").forEach((element) => {
+          if (element.scrollHeight > element.clientHeight) element.scrollTop = 0;
+          if (element.scrollWidth > element.clientWidth) element.scrollLeft = 0;
+        });
+        window.scrollTo(0, 0);
+      });
       const layout = await page.evaluate(() => ({
         viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
         documentWidth: document.documentElement.scrollWidth,
         documentHeight: document.documentElement.scrollHeight,
+        scrollY: window.scrollY,
+        main: (() => {
+          const main = document.querySelector(".skuup-premium-dashboard-content");
+          if (!main) return null;
+          const style = getComputedStyle(main);
+          return { clientHeight: main.clientHeight, scrollHeight: main.scrollHeight, overflowY: style.overflowY, scrollTop: main.scrollTop };
+        })(),
       }));
+      const pageRoot = await surface.ready().evaluate((root) => {
+        const rect = root.getBoundingClientRect();
+        const style = getComputedStyle(root);
+        return { className: root.className, top: Math.round(rect.top), bottom: Math.round(rect.bottom), clientHeight: root.clientHeight, scrollHeight: root.scrollHeight, overflowY: style.overflowY };
+      });
       expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
       expect(layout.documentHeight).toBeLessThanOrEqual(viewport.height);
-      console.log(`${surface.slug} layout`, JSON.stringify({ ...viewport, ...layout }));
+      expect(layout.scrollY).toBe(0);
+      expect(layout.main, `${surface.slug} dashboard main was not found`).not.toBeNull();
+      if (viewport.height === 953 || viewport.height === 600 || viewport.width === 1024 || (viewport.width === 390 && viewport.height === 844)) {
+        await page.screenshot({
+          path: testInfo.outputPath(`${surface.slug}-${viewport.width}x${viewport.height}.png`),
+          animations: "disabled",
+        });
+      }
+      if (surface.slug === "raffles" && viewport.width === 390) {
+        const layoutBoxes = await page.evaluate(() => [
+          ".skuup-raffle-page-toolbar",
+          ".skuup-raffle-filters",
+          ".skuup-raffle-status-filters",
+          ".skuup-raffle-admin-grid-wide",
+          ".skuup-raffle-admin-list",
+          ".skuup-raffles-scroll-hint",
+        ].map((selector) => {
+          const element = document.querySelector<HTMLElement>(selector);
+          if (!element) return { selector, missing: true };
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return { selector, top: rect.top, bottom: rect.bottom, height: rect.height, display: style.display, position: style.position, flex: style.flex, minHeight: style.minHeight };
+        }));
+        const [hint, search] = await Promise.all([
+          page.locator(".skuup-raffles-scroll-hint").evaluate((element) => {
+            const rect = element.getBoundingClientRect();
+            return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+          }),
+          page.locator(".skuup-raffle-filters input").evaluate((element) => {
+            const rect = element.getBoundingClientRect();
+            return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+          }),
+        ]);
+        const overlaps = hint.left < search.right && hint.right > search.left && hint.top < search.bottom && hint.bottom > search.top;
+        console.log(`raffles mobile hint/search ${viewport.height}`, JSON.stringify({ hint, search, overlaps, layoutBoxes }));
+        expect(overlaps, `le texte d’aide ne doit pas recouvrir la recherche en 390×${viewport.height}`).toBe(false);
+      }
+      if (surface.lastContent) {
+        const lastContent = surface.lastContent();
+        await expect(lastContent).toBeVisible();
+        await lastContent.scrollIntoViewIfNeeded();
+        const lastContentBounds = await lastContent.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), viewportHeight: window.innerHeight };
+        });
+        expect(lastContentBounds.top, `${surface.slug} dernier élément en haut du viewport`).toBeGreaterThanOrEqual(0);
+        expect(lastContentBounds.bottom, `${surface.slug} dernier élément dans le viewport`).toBeLessThanOrEqual(viewport.height);
+        expect(await page.evaluate(() => window.scrollY), `${surface.slug} ne doit pas faire défiler le document`).toBe(0);
+      }
+      if (surface.lastBlock) {
+        const lastBlock = surface.lastBlock();
+        await expect(lastBlock).toBeVisible();
+        await lastBlock.evaluate((element) => element.scrollIntoView({ block: "end", inline: "nearest", behavior: "instant" }));
+        const blockBounds = await lastBlock.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), viewportHeight: window.innerHeight };
+        });
+        const scrollState = await page.locator(".skuup-premium-dashboard-content").evaluate((element) => ({ scrollTop: element.scrollTop, scrollHeight: element.scrollHeight, clientHeight: element.clientHeight }));
+        expect(blockBounds.top, "dernier panneau du cockpit dans le viewport").toBeGreaterThanOrEqual(0);
+        expect(blockBounds.bottom, "dernier panneau du cockpit dans le viewport").toBeLessThanOrEqual(viewport.height);
+        expect(await page.evaluate(() => window.scrollY), "cockpit sans défilement du document").toBe(0);
+        if (viewport.width === 390 && viewport.height === 600) {
+          expect(scrollState.scrollTop, "le scroll du cockpit atteint les derniers panneaux").toBeGreaterThan(0);
+          await page.screenshot({
+            path: testInfo.outputPath("dashboard-390x600-bottom-reached.png"),
+            animations: "disabled",
+          });
+        }
+        console.log("dashboard final block", JSON.stringify({ ...viewport, blockBounds, scrollState }));
+      }
+      if (surface.slug === "dashboard" && viewport.width === 390) {
+        for (const [sectionName, title] of [
+          ["Lots", page.locator('section[aria-labelledby="lots-title"]')],
+          ["Annonces", page.locator('section[aria-labelledby="announcements-title"]')],
+        ] as const) {
+          const heading = title.locator(".skuup-admin-panel-heading h2");
+          const actions = title.locator(".skuup-admin-panel-actions");
+          const geometry = await Promise.all([
+            heading.evaluate((element) => {
+              const rect = element.getBoundingClientRect();
+              return { top: rect.top, bottom: rect.bottom, width: rect.width, scrollWidth: element.scrollWidth, whiteSpace: getComputedStyle(element).whiteSpace };
+            }),
+            actions.evaluate((element) => {
+              const rect = element.getBoundingClientRect();
+              return { top: rect.top, bottom: rect.bottom, width: rect.width };
+            }),
+          ]);
+          const [headingBounds, actionsBounds] = geometry;
+          expect(headingBounds.whiteSpace, `${sectionName} titre sans coupure interne à 390×${viewport.height}`).toBe("nowrap");
+          expect(headingBounds.scrollWidth, `${sectionName} titre entièrement visible à 390×${viewport.height}`).toBeLessThanOrEqual(headingBounds.width + 1);
+          expect(actionsBounds.top, `${sectionName} actions sous le titre à 390×${viewport.height}`).toBeGreaterThanOrEqual(headingBounds.bottom);
+          console.log(`dashboard mobile ${sectionName} heading`, JSON.stringify({ ...viewport, headingBounds, actionsBounds }));
+        }
+      }
+      console.log(`${surface.slug} layout`, JSON.stringify({ ...viewport, ...layout, pageRoot }));
     }
   }
 

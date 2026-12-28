@@ -147,6 +147,12 @@ describe("Admin shared visual foundations", () => {
     expect(cockpitCss).toContain('section[aria-labelledby="operations-title"] .skuup-admin-panel-heading > div {\n    width: 100%;');
     expect(cockpitCss).toContain('section[aria-labelledby="operations-title"] .skuup-admin-panel-link {\n    align-self: flex-end;');
   });
+  it("keeps Lots and Announcements titles intact above their actions on narrow phones", () => {
+    expect(cockpitCss).toContain(':is(section[aria-labelledby="lots-title"], section[aria-labelledby="announcements-title"])');
+    expect(cockpitCss).toContain(".skuup-admin-panel-heading {\n    align-items: flex-start;\n    flex-direction: column;");
+    expect(cockpitCss).toContain(".skuup-admin-panel-heading h2 {\n    flex: 1 1 auto;\n    white-space: nowrap;");
+    expect(cockpitCss).toContain(".skuup-admin-panel-actions {\n    display: flex;\n    width: 100%;");
+  });
   it("caps cockpit data scrollers and separates moderation and user row content", () => {
     expect(cockpitCss).toContain("block-size: clamp(8rem, 20vh, 12rem);");
     expect(sharedCss).toContain(".skuup-premium-admin-shell .skuup-admin-dashboard-home .skuup-admin-flag > span:nth-child(2)");
