@@ -75,13 +75,16 @@ test("affiche les textes officiels français dans le dashboard viewer", async ({
     expect(box!.height).toBeLessThanOrEqual(52);
   }
   await expect(documents.getByRole("button", { name: "Règlement des récompenses" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("heading", { name: "3. Visionnage éligible" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Visionnage éligible" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "3. Visionnage éligible" })).toHaveCount(0);
   await expect(page.getByText(/Seul le visionnage volontaire et actif sur Twitch ou Kick/)).toBeVisible();
   const termsButton = documents.getByRole("button", { name: "Conditions générales d’utilisation" });
   await termsButton.click();
   await expect(termsButton).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Conditions générales d’utilisation" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "1. Objet, gratuité et financement du service" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Objet, gratuité et financement du service" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1. Objet, gratuité et financement du service" })).toHaveCount(0);
+  await expect(page.getByText(/article 1 du règlement/)).toBeVisible();
   const content = page.locator(".skuup-reglement-article-content");
   await expect.poll(() => content.evaluate((panel) => panel.scrollHeight > panel.clientHeight)).toBe(true);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBe(true);
@@ -108,8 +111,10 @@ test("garde les originaux français dans le dashboard anglais sans inventer de t
     expect(box!.height).toBeLessThanOrEqual(52);
   }
   await expect(page.getByText("Original language: French")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "3. Visionnage éligible" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Visionnage éligible" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "3. Visionnage éligible" })).toHaveCount(0);
   await documents.getByRole("button", { name: "Terms of Use" }).click();
   await expect(page.getByRole("heading", { name: "Conditions générales d’utilisation" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "1. Objet, gratuité et financement du service" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Objet, gratuité et financement du service" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1. Objet, gratuité et financement du service" })).toHaveCount(0);
 });
