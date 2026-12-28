@@ -136,7 +136,8 @@ describe('ScratchCardsService', () => {
 
     expect(preparation.carte.gainType).toBe('rien');
     await expect(service.gratter('user-1', 'carte-1')).resolves.toMatchObject({
-      pointsCredites: 0,
+      ticketCree: false,
+      carteAGratterCree: false,
     });
     expect(prisma.scratchCard.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ id: 'carte-1' }) }),
