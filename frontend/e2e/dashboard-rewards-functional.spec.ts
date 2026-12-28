@@ -308,7 +308,7 @@ test("contient le libellé Ticket de tirage dans la plaque Premium et garde le r
       expect(placement.text).toBe(variant.expected);
       expect(placement.textWidth).toBeGreaterThan(0);
       expect(placement.textHeight).toBeGreaterThan(0);
-      if (variant.gainType === "TICKET") expect(placement.insidePlaque).toBe(true);
+      expect(placement.insidePlaque).toBe(true);
       await page.screenshot({ path: testInfo.outputPath(`scratch-${variant.filename}-${viewport.width}x${viewport.height}.png`), fullPage: false });
       await modal.locator(".skuup-scratch-modal-close").click();
     }
