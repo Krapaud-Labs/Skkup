@@ -775,24 +775,25 @@ résumé; aucune ligne de ledger à zéro n'est créée et `soldePoints` ne chan
 ### Cartes à gratter en deux phases
 
 Le gate fail-closed `SKKUP_LEGAL_RAFFLE_APPROVED` reste fermé si la variable
-est absente ou différente de `true`. Il masque les cartes et tirages non
-terminés, désactive les opérations de grattage, d'achat/inscription de ticket
-et empêche le worker de tirer. Les check-ins continuent de mettre à jour le
-streak, mais ne créditent ni points ni cartes lorsque le gate est fermé. Quand
-il est ouvert, chaque check-in donne une carte à gratter classique. Les jours
-3 et 7 ajoutent respectivement une et deux cartes classiques; le jour 14 ajoute
-deux classiques et une premium. Le bonus mensuel remplace l'ancien palier
-autonome du 30e jour : au dernier jour civil du mois, il donne deux cartes
-classiques et deux premium supplémentaires si le streak couvre sans interruption
-tous les jours de ce mois. Le total du dernier jour est donc trois classiques
-et deux premium, carte quotidienne incluse. Cela couvre les fins de mois de 28,
-29, 30 ou 31 jours. Au premier check-in, le backend mémorise le fuseau IANA
-envoyé par le navigateur du compte. Les check-ins suivants utilisent ce fuseau
-mémorisé même si un autre appareil transmet une zone différente. Si la valeur
-est absente ou invalide, le compte reçoit `Europe/Paris`. La comparaison du
-jour précédent et la fin du mois utilisent les dates civiles de cette zone,
-sans supposer que deux minuits sont séparés de 24 heures; les changements
-d'heure sont donc pris en compte.
+est absente ou différente de `true`. Il bloque les cartes Premium, les gains
+d'accès au concours, les achats/inscriptions de ticket et les tirages publics;
+le worker planifié ne tire pas. Les cartes Classic du check-in et leurs gains
+restent visibles et utilisables quand le gate est fermé. Chaque check-in donne
+une carte Classic; les jours 3 et 7 ajoutent respectivement une et deux cartes
+Classic, et le jour 14 ajoute deux cartes Classic. Les bonus Premium du jour 14
+et du dernier jour du mois sont attribués seulement si le gate est ouvert. Le
+bonus mensuel remplace l'ancien palier autonome du 30e jour : au dernier jour
+civil du mois, il donne deux cartes Classic et deux Premium supplémentaires si
+le streak couvre sans interruption tous les jours de ce mois. Le total du
+dernier jour est donc trois cartes Classic et deux Premium quand le gate est
+ouvert, et trois Classic quand il est fermé, carte quotidienne incluse. Cela
+couvre les fins de mois de 28, 29, 30 ou 31 jours. Au premier check-in, le
+backend mémorise le fuseau IANA envoyé par le navigateur du compte. Les
+check-ins suivants utilisent ce fuseau mémorisé même si un autre appareil
+transmet une zone différente. Si la valeur est absente ou invalide, le compte
+reçoit `Europe/Paris`. La comparaison du jour précédent et la fin du mois
+utilisent les dates civiles de cette zone, sans supposer que deux minuits sont
+séparés de 24 heures; les changements d'heure sont donc pris en compte.
 
 Les cartes de streak premium sont enregistrées comme cartes à gratter premium,
 sans gain `TICKET` préassigné. Leur résultat est déterminé par les probabilités
