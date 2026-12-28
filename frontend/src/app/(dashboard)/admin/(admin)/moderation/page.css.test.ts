@@ -143,6 +143,11 @@ test("empile les panneaux de modération sous 900 px sans positionnement superpo
   expect(css).toContain(".skuup-moderation-record > span {\n    min-inline-size: 0;\n    overflow: visible;");
 });
 
+test("garde la prévisualisation modération défilable à 390 px de large", () => {
+  expect(css).toMatch(/\.skuup-premium-admin-shell \.skuup-moderation-preview\s*\{[^}]*overflow: auto;[^}]*overscroll-behavior: contain;/);
+  expect(css).not.toContain(".skuup-premium-admin-shell .skuup-moderation-preview {\n    display: flex;\n    flex-direction: column;\n    gap: var(--dashboard-content-gap);\n    overflow: hidden;");
+});
+
 test("affiche l’icône du titre avec son libellé et conserve le statut au format tablette", () => {
   expect(css).toContain(".skuup-premium-admin-shell .skuup-moderation-list-title > :is(img, svg) {\n    flex: 0 0 auto;");
   expect(css).toContain("grid-template-columns: minmax(2.5rem, .4fr) minmax(0, 1.3fr) minmax(0, .9fr) minmax(4.5rem, .65fr);");

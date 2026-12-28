@@ -61,4 +61,13 @@ describe("Admin announcement compact filters", () => {
     expect(css).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-table-panel .skuup-announcements-table-head {");
     expect(css).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-table-panel .skuup-announcement-record-select {");
   });
+
+  it("keeps all six announcement KPI tabs visible above the toolbar on medium desktop", () => {
+    expect(css).toContain("@media (min-width: 901px) and (max-width: 1599px)");
+    expect(css).toContain(".skuup-premium-dashboard-content > .skuup-announcements-page > .skuup-admin-collection {");
+    expect(css).toContain("display: flex;\n    flex: 1 1 0;\n    min-block-size: 0;\n    flex-direction: column;");
+    expect(css).toContain(".skuup-announcements-page .skuup-announcement-tabs {");
+    expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr));");
+    expect(css).toContain(".skuup-announcement-tabs [role=\"tab\"]:nth-child(n + 4)");
+  });
 });

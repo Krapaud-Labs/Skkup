@@ -249,7 +249,7 @@ export function ModerationAdminV3() {
                   ["EXAMINEE", statusLabel("EXAMINEE", en), counts.examined],
                   ["IGNOREE", statusLabel("IGNOREE", en), counts.ignored],
                 ] as [StatusTab, string, number][]).map(([value, label, count]) => (
-                  <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}>
+                  <button key={value} type="button" className={`skuup-admin-neon-filter ${tab === value ? "is-active" : ""}`} aria-pressed={tab === value} onClick={() => setTab(value)}>
                     {label} <span>({loadingReports || !reportsLoaded ? "…" : count})</span>
                   </button>
                 ))}

@@ -33,12 +33,14 @@ const raffle = {
   lots: [{ id: "lot-1", nom: "Console", valeurEstimee: "499 €", quantite: 1, fournisseur: "Sponsor", imageUrl: null }], winners: [], audits: [], _count: { tickets: 12, winners: 0 },
 };
 
-test("borne le tableau desktop à huit lignes tout en gardant son scroll interne", () => {
-  expect(raffleRouteStyles).toContain("block-size: calc(3.5rem + 8 * 4.55rem + .5rem);");
-  expect(raffleRouteStyles).toContain("max-block-size: calc(3.5rem + 8 * 4.55rem + .5rem);");
-  expect(raffleRouteStyles).toContain("overflow: auto;");
-  expect(raffleRouteStyles).toContain("overscroll-behavior: contain;");
-  expect(raffleRouteStyles).toContain(".skuup-premium-admin-shell .skuup-raffles-table tbody tr");
+test("étend le tableau dans la hauteur du panneau tout en gardant son scroll interne", () => {
+  const desktopStyles = raffleRouteStyles.slice(raffleRouteStyles.indexOf("@media (min-width: 901px)"));
+  expect(desktopStyles).toContain("grid-template-rows: auto auto minmax(0, 1fr);");
+  expect(desktopStyles).toContain(".skuup-premium-admin-shell .skuup-raffle-admin-list {");
+  expect(desktopStyles).toContain("flex: 1 1 0;\n    min-block-size: 0;\n    block-size: auto;");
+  expect(desktopStyles).toContain(".skuup-premium-admin-shell .skuup-raffles-table-wrap {");
+  expect(desktopStyles).toContain("flex: 1 1 0;\n    block-size: auto;\n    max-block-size: none;\n    min-block-size: 0;\n    overflow: auto;\n    overscroll-behavior: contain;");
+  expect(desktopStyles).not.toContain("8 * 4.55rem");
 });
 
 test("conserve le pied des formulaires de tirage dans le dialogue scrollable", () => {

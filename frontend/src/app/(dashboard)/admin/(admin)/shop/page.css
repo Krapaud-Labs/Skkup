@@ -91,9 +91,10 @@
 
   .skuup-premium-admin-shell .skuup-admin-shop-page {
     display: flex;
-    flex: 0 1 calc(100dvh - 10.8rem);
-    max-block-size: calc(100dvh - 10.8rem);
+    flex: 1 1 0;
+    max-block-size: none;
     min-height: 0;
+    min-block-size: 0;
     flex-direction: column;
     row-gap: var(--dashboard-section-row-gap);
     column-gap: var(--dashboard-section-column-gap);

@@ -173,6 +173,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
       path: "/admin",
       slug: "dashboard",
       ready: () => page.locator(".skuup-admin-main-cockpit"),
+      layoutRoot: () => page.locator(".skuup-admin-main-cockpit"),
       lastContent: () => page.locator(".skuup-admin-kpi-grid .skuup-admin-kpi").last(),
       lastBlock: () => page.locator(".skuup-admin-main-cockpit .skuup-admin-bottom-grid > section").last(),
     },
@@ -180,6 +181,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
       path: "/admin/announcements",
       slug: "announcements",
       ready: () => page.locator(".skuup-announcements-page"),
+      layoutRoot: () => page.locator(".skuup-announcements-page"),
       lastContent: () => page.locator(".skuup-announcements-record-list .skuup-announcement-record").last(),
       lastBlock: undefined,
     },
@@ -187,6 +189,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
       path: "/admin/users",
       slug: "users",
       ready: () => page.getByRole("button", { name: /Viewer QA/ }).first(),
+      layoutRoot: () => page.locator(".skuup-users-admin-v3"),
       lastContent: () => page.locator(".skuup-users-table-wrap tbody tr").last(),
       lastBlock: undefined,
     },
@@ -194,6 +197,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
       path: "/admin/raffles",
       slug: "raffles",
       ready: () => page.getByRole("row", { name: /Tirage QA/ }).first(),
+      layoutRoot: () => page.locator(".skuup-raffle-admin-v3"),
       lastContent: () => page.locator(".skuup-raffles-table-wrap tbody tr").last(),
       lastBlock: undefined,
     },
@@ -201,6 +205,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
       path: "/admin/shop",
       slug: "shop",
       ready: () => page.getByRole("region", { name: "Catalogue numérique" }),
+      layoutRoot: () => page.locator(".skuup-admin-shop-page"),
       lastContent: () => page.locator(".skuup-admin-shop-catalog .skuup-admin-shop-table-wrap tbody tr").last(),
       lastBlock: undefined,
     },
@@ -208,6 +213,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
       path: "/admin/partners",
       slug: "partners",
       ready: () => page.locator(".skuup-admin-partners-page"),
+      layoutRoot: () => page.locator(".skuup-admin-partners-page"),
       lastContent: () => page.locator(".skuup-admin-partner-row").last(),
       lastBlock: undefined,
     },
@@ -215,6 +221,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
       path: "/admin/moderation",
       slug: "moderation",
       ready: () => page.locator(".skuup-moderation-admin-v3"),
+      layoutRoot: () => page.locator(".skuup-moderation-admin-v3"),
       lastContent: () => page.locator(".skuup-moderation-records > button").last(),
       lastBlock: undefined,
     },
@@ -222,6 +229,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
       path: "/admin/lots",
       slug: "lots-redirect",
       ready: () => page.getByRole("region", { name: "Catalogue numérique" }),
+      layoutRoot: () => page.locator(".skuup-admin-shop-page"),
       lastContent: () => page.locator(".skuup-admin-shop-catalog .skuup-admin-shop-table-wrap tbody tr").last(),
       lastBlock: undefined,
     },
@@ -262,7 +270,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
           return { clientHeight: main.clientHeight, scrollHeight: main.scrollHeight, overflowY: style.overflowY, scrollTop: main.scrollTop };
         })(),
       }));
-      const pageRoot = await surface.ready().evaluate((root) => {
+      const pageRoot = await surface.layoutRoot().evaluate((root) => {
         const rect = root.getBoundingClientRect();
         const style = getComputedStyle(root);
         return { className: root.className, top: Math.round(rect.top), bottom: Math.round(rect.bottom), clientHeight: root.clientHeight, scrollHeight: root.scrollHeight, overflowY: style.overflowY };
@@ -317,6 +325,86 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
         expect(lastContentBounds.top, `${surface.slug} dernier élément en haut du viewport`).toBeGreaterThanOrEqual(0);
         expect(lastContentBounds.bottom, `${surface.slug} dernier élément dans le viewport`).toBeLessThanOrEqual(viewport.height);
         expect(await page.evaluate(() => window.scrollY), `${surface.slug} ne doit pas faire défiler le document`).toBe(0);
+      }
+      if (surface.slug === "announcements" && viewport.width === 1024) {
+        const kpis = page.locator(".skuup-announcement-tabs [role=tab]");
+        await expect(kpis).toHaveCount(6);
+        for (const kpi of await kpis.all()) await expect(kpi).toBeVisible();
+        const kpiBounds = await page.locator(".skuup-announcement-tabs").evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom, height: rect.height };
+        });
+        expect(kpiBounds.height).toBeGreaterThan(100);
+        console.log("announcements KPI block", JSON.stringify({ ...viewport, kpiBounds }));
+      }
+      if (surface.slug === "partners" && viewport.width >= 901) {
+        const partnersList = page.locator(".skuup-admin-partners-list");
+        const [panelWidth, rootWidth] = await Promise.all([
+          page.locator(".skuup-admin-partners-panel").first().evaluate((element) => element.getBoundingClientRect().width),
+          surface.layoutRoot().evaluate((element) => element.getBoundingClientRect().width),
+        ]);
+        expect(panelWidth).toBeGreaterThanOrEqual(rootWidth * 0.94);
+        await partnersList.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+        const scrollState = await partnersList.evaluate((element) => {
+          const last = element.lastElementChild?.getBoundingClientRect();
+          const bounds = element.getBoundingClientRect();
+          return {
+            scrollTop: element.scrollTop,
+            scrollHeight: element.scrollHeight,
+            clientHeight: element.clientHeight,
+            lastTop: last?.top ?? null,
+            lastBottom: last?.bottom ?? null,
+            panelTop: bounds.top,
+            panelBottom: bounds.bottom,
+          };
+        });
+        expect(scrollState.scrollTop).toBeGreaterThan(0);
+        expect(scrollState.lastTop).toBeGreaterThanOrEqual(scrollState.panelTop - 1);
+        expect(scrollState.lastBottom).toBeLessThanOrEqual(scrollState.panelBottom + 1);
+        expect(await page.evaluate(() => window.scrollY), "partenaires sans défilement du document").toBe(0);
+        if (viewport.width === 1024 && viewport.height === 768) {
+          await page.getByRole("button", { name: "Modifier" }).first().click();
+          const editPanel = page.locator(".skuup-admin-partners-form-panel");
+          await expect(editPanel).toBeVisible();
+          const cancelButton = editPanel.getByRole("button", { name: "Annuler" });
+          await expect(cancelButton).toBeVisible();
+          const [panelBounds, cancelBounds] = await Promise.all([
+            editPanel.evaluate((element) => {
+              const rect = element.getBoundingClientRect();
+              return { top: rect.top, bottom: rect.bottom };
+            }),
+            cancelButton.evaluate((element) => {
+              const rect = element.getBoundingClientRect();
+              return { top: rect.top, bottom: rect.bottom };
+            }),
+          ]);
+          expect(cancelBounds.top).toBeGreaterThanOrEqual(panelBounds.top);
+          expect(cancelBounds.bottom).toBeLessThanOrEqual(panelBounds.bottom);
+          await cancelButton.click();
+        }
+      }
+      if (surface.slug === "moderation" && viewport.width === 390 && viewport.height === 600) {
+        const workspace = page.locator(".skuup-moderation-workspace-master-detail");
+        await workspace.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+        const preview = page.locator(".skuup-moderation-preview");
+        await expect(preview).toBeVisible();
+        const beforeScroll = await preview.evaluate((element) => ({ scrollHeight: element.scrollHeight, clientHeight: element.clientHeight }));
+        expect(beforeScroll.scrollHeight).toBeGreaterThan(beforeScroll.clientHeight);
+        await preview.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+        const actions = page.locator(".skuup-moderation-preview-actions");
+        await expect(actions).toBeVisible();
+        const actionBounds = await actions.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom };
+        });
+        const previewBounds = await preview.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom, scrollTop: element.scrollTop };
+        });
+        expect(actionBounds.top).toBeGreaterThanOrEqual(previewBounds.top);
+        expect(actionBounds.bottom).toBeLessThanOrEqual(previewBounds.bottom);
+        expect(await page.evaluate(() => window.scrollY), "modération sans défilement du document").toBe(0);
+        console.log("moderation mobile preview reachability", JSON.stringify({ beforeScroll, previewBounds, actionBounds }));
       }
       if (surface.lastBlock) {
         const lastBlock = surface.lastBlock();

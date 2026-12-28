@@ -8,6 +8,11 @@ const shopCss = readFileSync(
 );
 
 describe("Admin Shop desktop row density", () => {
+  test("fills the desktop content viewport before splitting space equally between panels", () => {
+    expect(shopCss).toContain(".skuup-premium-admin-shell .skuup-admin-shop-page {\n    display: flex;\n    flex: 1 1 0;\n    max-block-size: none;");
+    expect(shopCss).toContain(".skuup-premium-admin-shell .skuup-admin-shop-page > .skuup-admin-shop-catalog,\n  .skuup-premium-admin-shell .skuup-admin-shop-page > .skuup-admin-shop-purchases {\n    display: flex;\n    flex: 1 1 0;");
+  });
+
   test("keeps catalogue and purchase table headers sticky inside their scroll regions", () => {
     expect(shopCss).toContain(".skuup-premium-admin-shell .skuup-admin-shop-table-wrap > .skuup-admin-shop-table thead th {\n  position: sticky;\n  z-index: 4;\n  inset-block-start: 0;\n  background: var(--dashboard-table-header-surface);");
   });

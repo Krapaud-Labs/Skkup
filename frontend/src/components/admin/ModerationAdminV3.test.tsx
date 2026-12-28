@@ -74,6 +74,8 @@ test("expose les statuts comme des boutons de filtre exclusifs", async () => {
   const examined = within(filters).getByRole("button", { name: /^Examiné/ });
   const ignored = within(filters).getByRole("button", { name: /^Ignoré/ });
 
+  expect(all.classList.contains("skuup-admin-neon-filter")).toBe(true);
+  expect(open.classList.contains("skuup-admin-neon-filter")).toBe(true);
   expect(all.getAttribute("aria-pressed")).toBe("true");
   expect(ignored.getAttribute("aria-pressed")).toBe("false");
   expect(screen.queryByRole("tablist")).toBeNull();

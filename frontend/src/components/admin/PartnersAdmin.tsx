@@ -76,7 +76,7 @@ export function PartnersAdmin() {
   return <Shell section="partners">
     <div className="skuup-admin-partners-page">
       <AdminPageHeader kicker={t.kicker} title={t.title} icon="giftVoucher" description={t.intro} aside={<button type="button" className="skuup-button skuup-button-primary" onClick={openCreate}>{t.add}</button>} />
-      <section className="skuup-admin-partners-panel" aria-labelledby="partners-admin-list-title">
+      <section className="skuup-dashboard-panel skuup-admin-partners-panel" aria-labelledby="partners-admin-list-title">
         <div className="skuup-admin-panel-heading">
           <h2 id="partners-admin-list-title">{t.status}</h2>
           {!loading && <span className="skuup-admin-count">{items.length}</span>}
@@ -94,7 +94,7 @@ export function PartnersAdmin() {
           </li>)}
         </ul>}
       </section>
-      {formOpen && <section className="skuup-admin-partners-panel skuup-admin-partners-form-panel" aria-labelledby="partners-admin-form-title">
+      {formOpen && <section className="skuup-dashboard-panel skuup-admin-partners-panel skuup-admin-partners-form-panel" aria-labelledby="partners-admin-form-title">
         <h2 id="partners-admin-form-title">{t.edit}</h2>
         <form className="skuup-admin-partners-form" onSubmit={(event) => void save(event)}>
           <label><span>{t.name}</span><input className="skuup-admin-input" required maxLength={160} value={name} onChange={(event) => setName(event.target.value)} /></label>

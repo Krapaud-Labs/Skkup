@@ -1,12 +1,15 @@
 .skuup-premium-admin-shell .skuup-admin-partners-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: start;
+  align-items: stretch;
+  min-block-size: 0;
   gap: var(--dashboard-section-row-gap);
   min-inline-size: 0;
 }
 
 .skuup-admin-partners-panel {
+  align-self: stretch;
+  inline-size: 100%;
   min-inline-size: 0;
   padding: var(--dashboard-panel-content-inset);
   border: 1px solid var(--dashboard-border-panel);
@@ -42,6 +45,7 @@
 
 .skuup-admin-partners-list {
   display: grid;
+  min-block-size: 0;
   gap: .75rem;
   margin: 0;
   padding: 0;
@@ -87,4 +91,45 @@
   .skuup-premium-admin-shell .skuup-admin-partners-page { grid-template-columns: minmax(0, 1fr); }
   .skuup-admin-partner-row { flex-wrap: wrap; }
   .skuup-admin-partner-actions { inline-size: 100%; padding-inline-start: 4.25rem; }
+}
+
+@media (min-width: 901px) {
+  .skuup-premium-admin-shell .skuup-premium-dashboard-content:has(.skuup-admin-partners-page) {
+    display: flex;
+    min-block-size: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .skuup-premium-admin-shell .skuup-premium-dashboard-content > .skuup-admin-partners-page {
+    display: flex;
+    flex: 1 1 0;
+    min-block-size: 0;
+    flex-direction: column;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-partners-page > .skuup-admin-partners-panel:first-of-type {
+    display: flex;
+    flex: 1 1 0;
+    min-block-size: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-partners-list {
+    flex: 1 1 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--dashboard-scrollbar-thumb) var(--dashboard-scrollbar-track);
+    scrollbar-width: thin;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-partners-empty {
+    flex: 1 1 0;
+    align-content: center;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-partners-form-panel {
+    flex: 0 0 auto;
+  }
 }
