@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ScratchCardsService } from './scratch-cards.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -126,13 +127,29 @@ describe('ScratchCardsService', () => {
   });
 
   // ─── Cas de test : contrôle d'accès ────────────────────────────────────────
-  it('refuse toute action de grattage tant que le gate juridique est fermé', async () => {
+  it('permet de préparer et gratter une carte Classic quand le gate des tirages est fermé', async () => {
     delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+    mockCarte({ ...carteDeBase, streakPalier: 1 });
+    randomIntSimule.mockReturnValue(10);
+
+    const preparation = await service.preparer('user-1', 'carte-1');
+
+    expect(preparation.carte.gainType).toBe('rien');
+    await expect(service.gratter('user-1', 'carte-1')).resolves.toMatchObject({
+      ticketCree: false,
+      carteAGratterCree: false,
+    });
+    expect(prisma.scratchCard.updateMany).toHaveBeenCalled();
+  });
+
+  it('bloque une carte Premium quand le gate des tirages est fermé', async () => {
+    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+    mockCarte({ ...carteDeBase, streakPalier: 14 });
 
     await expect(service.preparer('user-1', 'carte-1')).rejects.toThrow(
-      'Les cartes à gratter sont temporairement suspendues.',
+      ServiceUnavailableException,
     );
-    expect(prisma.scratchCard.findUnique).not.toHaveBeenCalled();
+    expect(prisma.scratchCard.updateMany).not.toHaveBeenCalled();
   });
 
   it('refuse de gratter une carte introuvable', async () => {
@@ -420,11 +437,24 @@ describe('ScratchCardsService', () => {
     );
   });
 
-  it('ne présente aucune carte tant que le gate juridique est fermé', async () => {
+  it('liste les cartes Classic et masque les Premium quand le gate des tirages est fermé', async () => {
     delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+    prisma.scratchCard.findMany.mockResolvedValue([
+      { ...carteDeBase, streakPalier: 1 },
+    ]);
 
-    await expect(service.lister('user-1')).resolves.toEqual([]);
+    await expect(service.lister('user-1')).resolves.toEqual([
+      { ...carteDeBase, streakPalier: 1 },
+    ]);
 
-    expect(prisma.scratchCard.findMany).not.toHaveBeenCalled();
+    expect(prisma.scratchCard.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: 'user-1',
+          grattee: false,
+          streakPalier: { lt: 14 },
+        },
+      }),
+    );
   });
 });

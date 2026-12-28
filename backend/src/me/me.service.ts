@@ -552,44 +552,48 @@ export class MeService {
       });
 
       const cartesDebloquees: Array<{ id: string; streakPalier: number }> = [];
-      if (tiragesAutorisesParApprobationJuridique()) {
-        const dernierJourDuMois = new Date(
-          Date.UTC(jourAujourdhui.annee, jourAujourdhui.mois, 0),
-        ).getUTCDate();
-        const palierMensuelAtteint =
-          jourAujourdhui.jour === dernierJourDuMois &&
-          nouveauStreak >= dernierJourDuMois;
-        const cartesClassicSupplementaires =
-          nouveauStreak === 3
+      const dernierJourDuMois = new Date(
+        Date.UTC(jourAujourdhui.annee, jourAujourdhui.mois, 0),
+      ).getUTCDate();
+      const palierMensuelAtteint =
+        jourAujourdhui.jour === dernierJourDuMois &&
+        nouveauStreak >= dernierJourDuMois;
+      const cartesClassicSupplementaires =
+        nouveauStreak === 3
+          ? 1
+          : nouveauStreak === 7 ||
+              nouveauStreak === 14 ||
+              palierMensuelAtteint
+            ? 2
+            : 0;
+      const cartesPremiumSupplementaires =
+        tiragesAutorisesParApprobationJuridique()
+          ? nouveauStreak === 14
             ? 1
-            : nouveauStreak === 7 ||
-                nouveauStreak === 14 ||
-                palierMensuelAtteint
+            : palierMensuelAtteint
               ? 2
-              : 0;
-        const cartesPremiumSupplementaires =
-          nouveauStreak === 14 ? 1 : palierMensuelAtteint ? 2 : 0;
-        const nombreCartesClassic = 1 + cartesClassicSupplementaires;
-        for (let index = 0; index < nombreCartesClassic; index += 1) {
-          cartesDebloquees.push(
-            await tx.scratchCard.create({
-              data: {
-                userId,
-                streakPalier: Math.min(nouveauStreak, 13),
-              },
-            }),
-          );
-        }
-        for (let index = 0; index < cartesPremiumSupplementaires; index += 1) {
-          cartesDebloquees.push(
-            await tx.scratchCard.create({
-              data: {
-                userId,
-                streakPalier: nouveauStreak,
-              },
-            }),
-          );
-        }
+              : 0
+          : 0;
+      const nombreCartesClassic = 1 + cartesClassicSupplementaires;
+      for (let index = 0; index < nombreCartesClassic; index += 1) {
+        cartesDebloquees.push(
+          await tx.scratchCard.create({
+            data: {
+              userId,
+              streakPalier: Math.min(nouveauStreak, 13),
+            },
+          }),
+        );
+      }
+      for (let index = 0; index < cartesPremiumSupplementaires; index += 1) {
+        cartesDebloquees.push(
+          await tx.scratchCard.create({
+            data: {
+              userId,
+              streakPalier: nouveauStreak,
+            },
+          }),
+        );
       }
       const carteDebloquee = cartesDebloquees[0] ?? null;
 

@@ -764,16 +764,41 @@ describe('MeService', () => {
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 
-  it('ne crédite aucun point et n’attribue aucune carte si le gate juridique est fermé', async () => {
+  it('attribue la carte Classic quotidienne sans points quand le gate des tirages est fermé', async () => {
     delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
     prisma.user.findUnique.mockResolvedValue({ ...utilisateurDeBase });
 
     const resultat = await service.checkinQuotidien('user-1');
 
     expect(resultat.pointsCredites).toBe(0);
-    expect(resultat.cartesDebloquees).toEqual([]);
-    expect(prisma.scratchCard.create).not.toHaveBeenCalled();
+    expect(resultat.cartesDebloquees).toHaveLength(1);
+    expect(resultat.cartesDebloquees[0]).toMatchObject({ streakPalier: 1 });
+    expect(prisma.scratchCard.create).toHaveBeenCalledWith({
+      data: { userId: 'user-1', streakPalier: 1 },
+    });
     expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
+  });
+
+  it('attribue les bonus Classic du 14e jour sans carte Premium quand le gate des tirages est fermé', async () => {
+    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-14T12:00:00.000Z'));
+    prisma.user.findUnique.mockResolvedValue({
+      ...utilisateurDeBase,
+      streakActuel: 13,
+      streakMax: 13,
+      derniereVisiteAt: new Date('2026-12-13T12:00:00.000Z'),
+      timeZone: 'Europe/Paris',
+    });
+
+    const resultat = await service.checkinQuotidien('user-1');
+
+    expect(resultat.streakActuel).toBe(14);
+    expect(resultat.cartesDebloquees).toHaveLength(3);
+    expect(prisma.scratchCard.create).toHaveBeenCalledTimes(3);
+    expect(
+      (prisma.scratchCard.create.mock.calls as Array<[{ data: { streakPalier: number } }]>)
+        .map(([appel]) => appel.data.streakPalier),
+    ).toEqual([13, 13, 13]);
   });
 
   it('refuse l’inscription directe à un tirage tant que le gate juridique est fermé', async () => {

@@ -51,9 +51,13 @@ export class ScratchCardsService {
   ) {}
 
   async lister(userId: string) {
-    if (!tiragesAutorisesParApprobationJuridique()) return [];
+    const gateOuvert = tiragesAutorisesParApprobationJuridique();
     const cartes = await this.prisma.scratchCard.findMany({
-      where: { userId, grattee: false },
+      where: {
+        userId,
+        grattee: false,
+        ...(gateOuvert ? {} : { streakPalier: { lt: PALIER_CLASSIC_MAX } }),
+      },
       orderBy: { createdAt: 'asc' },
     });
     // A reserved result is returned only to the prepare request that opened
@@ -67,11 +71,6 @@ export class ScratchCardsService {
   }
 
   async preparer(userId: string, cardId: string) {
-    if (!tiragesAutorisesParApprobationJuridique()) {
-      throw new ServiceUnavailableException(
-        'Les cartes à gratter sont temporairement suspendues.',
-      );
-    }
     const carte = await this.prisma.scratchCard.findUnique({
       where: { id: cardId },
     });
@@ -85,6 +84,14 @@ export class ScratchCardsService {
     }
     if (carte.grattee) {
       throw new ConflictException('Cette carte a déjà été grattée.');
+    }
+    if (
+      !tiragesAutorisesParApprobationJuridique() &&
+      !estCarteClassic(carte.streakPalier)
+    ) {
+      throw new ServiceUnavailableException(
+        'Les cartes Premium sont temporairement suspendues.',
+      );
     }
     if (carte.gainPrepareAt) {
       const gainType =

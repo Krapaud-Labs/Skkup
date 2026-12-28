@@ -119,13 +119,11 @@ Résultats d'une carte Premium :
 
 Le prix produit du ticket d'accès au concours est de 2 500 points. Cette
 décision remplace l'interdiction précédente d'échanger des points contre ce
-ticket. Les règles de récompense constituent le barème cible. Le grattage, les
-achats de tickets et la participation aux tirages restent fermés par défaut
-derrière `SKKUP_LEGAL_RAFFLE_APPROVED=true` et ne peuvent être activés qu'après
-validation juridique écrite; l'absence de cette preuve maintient la porte
-fermée. Quand le garde-fou est fermé, le check-in et le streak restent
-enregistrés, mais aucune carte publique ni aucun bonus de points de visite
-n'est attribué.
+ticket. Les cartes à gratter Classic du check-in quotidien et des paliers de
+streak restent attribuées et utilisables même quand le garde-fou des tirages
+est fermé. Le garde-fou `SKKUP_LEGAL_RAFFLE_APPROVED=true` reste requis pour
+les cartes Premium, leurs gains d'accès au concours, les achats de tickets et
+les participations aux tirages.
 
 ## 3. Points de visionnage (watch time)
 
