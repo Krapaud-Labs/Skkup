@@ -47,6 +47,8 @@ for (const langue of [
 ]) {
   for (const viewport of [
     { name: 'desktop-1920', width: 1920, height: 1080 },
+    { name: 'desktop-1920-short-963', width: 1920, height: 963 },
+    { name: 'desktop-1920-short-953', width: 1920, height: 953 },
     { name: 'desktop-1280', width: 1280, height: 900 },
     { name: 'mobile-390', width: 390, height: 844 },
   ]) {
@@ -138,6 +140,64 @@ for (const langue of [
       expect(stepGeometry.cards[2].right).toBeLessThan(stepGeometry.panel.right);
       const stepWidths = stepGeometry.cards.map((card) => card.width);
       expect(Math.max(...stepWidths) - Math.min(...stepWidths)).toBeLessThanOrEqual(1);
+
+      if (viewport.name.startsWith('desktop-1920-short-')) {
+        const heightLayout = await page.evaluate(() => {
+          const root = document.querySelector<HTMLElement>('.skuup-extension-page')!;
+          const grid = root.querySelector<HTMLElement>('.skuup-extension-reference-grid')!;
+          const box = (element: Element) => {
+            const rect = element.getBoundingClientRect();
+            return { top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left };
+          };
+          const within = (outer: ReturnType<typeof box>, inner: ReturnType<typeof box>) =>
+            inner.top >= outer.top - 1 && inner.left >= outer.left - 1 && inner.bottom <= outer.bottom + 1 && inner.right <= outer.right + 1;
+          const rootBox = box(root);
+          const gridBox = box(grid);
+          const cards = Array.from(grid.querySelectorAll<HTMLElement>(':scope > .skuup-extension-reference-card'));
+          const cardBounds = cards.map((card) => {
+            const cardBox = box(card);
+            const title = card.querySelector(':scope > h2');
+            const description = card.querySelector(':scope > p');
+            const action = card.querySelector('.skuup-extension-install-button, [data-testid="extension-pairing-panel"] .skuup-button');
+            const artwork = card.querySelector<HTMLElement>('.skuup-extension-browser-art, .skuup-extension-install-art');
+            const artworkImage = artwork?.querySelector('img');
+            const stepRow = card.querySelector<HTMLElement>('[data-testid="extension-step-row"]');
+            const steps = stepRow ? Array.from(stepRow.children) : [];
+            const content = [title, description, action, stepRow, ...steps].filter((element): element is Element => Boolean(element));
+            return {
+              withinGrid: within(gridBox, cardBox),
+              contentWithinCard: content.every((element) => within(cardBox, box(element))),
+              artworkWithinCard: !artwork || within(cardBox, box(artwork)),
+              imageWithinArt: !artworkImage || within(box(artwork!), box(artworkImage)),
+              stepsWithinRow: !stepRow || steps.every((step) => within(box(stepRow), box(step))),
+            };
+          });
+          const rows = getComputedStyle(root).gridTemplateRows.trim().split(/\s+/);
+          return {
+            viewport: { width: window.innerWidth, height: window.innerHeight },
+            scrollY: window.scrollY,
+            documentHeight: document.documentElement.scrollHeight,
+            root: rootBox,
+            grid: gridBox,
+            trackCount: rows.length,
+            gridFillsHeight: gridBox.bottom >= rootBox.bottom - 48,
+            cardBounds,
+          };
+        });
+        expect(heightLayout.viewport).toEqual({ width: 1920, height: viewport.height });
+        expect(heightLayout.scrollY).toBe(0);
+        expect(heightLayout.documentHeight).toBeLessThanOrEqual(heightLayout.viewport.height + 1);
+        expect(heightLayout.trackCount, `Short Extension root must have one content track: ${JSON.stringify(heightLayout)}`).toBe(1);
+        expect(heightLayout.gridFillsHeight, `Short Extension grid must use the available height: ${JSON.stringify(heightLayout)}`).toBe(true);
+        expect(heightLayout.cardBounds).toHaveLength(4);
+        for (const card of heightLayout.cardBounds) {
+          expect(card.withinGrid, `Short Extension card must fit its grid: ${JSON.stringify(card)}`).toBe(true);
+          expect(card.contentWithinCard, `Short Extension text and actions must fit their card: ${JSON.stringify(card)}`).toBe(true);
+          expect(card.artworkWithinCard, `Short Extension artwork must fit its card: ${JSON.stringify(card)}`).toBe(true);
+          expect(card.imageWithinArt, `Short Extension illustration must fit its artwork region: ${JSON.stringify(card)}`).toBe(true);
+          expect(card.stepsWithinRow, `Short Extension steps must fit their row: ${JSON.stringify(card)}`).toBe(true);
+        }
+      }
 
       const pairingPanels = page.getByTestId('extension-pairing-grid').locator(':scope > [data-testid$="-panel"]');
       await expect(pairingPanels).toHaveCount(2);
