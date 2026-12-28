@@ -1054,7 +1054,7 @@ describe("TableauDeBord", () => {
     render(<><DashboardToastHost langue="fr" /><TableauDeBord /></>);
 
     expect(await screen.findByText(
-      "Visite confirmée. Ton check-in est enregistré, mais les cartes à gratter sont temporairement suspendues.",
+      "Visite confirmée. Aucune carte n’a été retournée. Actualise l’inventaire des cartes.",
     )).toBeTruthy();
   });
 
@@ -1071,7 +1071,7 @@ describe("TableauDeBord", () => {
     render(<><DashboardToastHost langue="en" /><TableauDeBord /></>);
 
     expect(await screen.findByText(
-      "Daily visit confirmed. Your check-in is recorded, but scratch cards are temporarily suspended.",
+      "Daily visit confirmed. No card was returned. Refresh your card inventory.",
     )).toBeTruthy();
   });
 
