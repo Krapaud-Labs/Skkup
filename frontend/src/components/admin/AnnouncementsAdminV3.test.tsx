@@ -470,7 +470,8 @@ test("expose une erreur d’autorisation explicite lors de l’enregistrement", 
     screen.getByRole("button", { name: "Enregistrer les modifications" }),
   );
 
-  expect((await screen.findByRole("alert")).textContent).toContain(
+  const dialog = screen.getByRole("dialog", { name: "Modifier l’annonce" });
+  expect(within(dialog).getByRole("alert").textContent).toContain(
     "réservée aux comptes administrateurs",
   );
 });
@@ -489,7 +490,161 @@ test("enregistre une modification d’annonce et affiche le succès distinct", a
 
   await waitFor(() => expect(modifierAnnonce).toHaveBeenCalledWith("announcement-1", expect.objectContaining({ titre: updated.titre })));
   expect(await screen.findByText("Annonce mise à jour depuis le contrat administrateur.")).toBeTruthy();
-  expect(screen.getByLabelText("Titre")).toHaveProperty("value", updated.titre);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(await screen.findByRole("button", { name: `Ouvrir l’annonce ${updated.titre}` })).toBeTruthy();
+});
+
+test("refuse un titre composé d’espaces et annonce l’erreur près du champ", async () => {
+  const user = userEvent.setup();
+  render(<AnnouncementsAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: "Nouvelle annonce" }));
+  const title = screen.getByLabelText("Titre");
+  await user.type(title, "   ");
+  await user.type(screen.getByLabelText("Message"), "Un message valide.");
+  await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
+
+  expect(creerAnnonce).not.toHaveBeenCalled();
+  expect(title.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByText("Saisis un titre avant d’enregistrer.")).toBeTruthy();
+});
+
+test("soumet les validations localisées pour les deux champs vides", async () => {
+  const user = userEvent.setup();
+  render(<AnnouncementsAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: "Nouvelle annonce" }));
+  const title = screen.getByLabelText("Titre");
+  const message = screen.getByLabelText("Message");
+  expect(title.hasAttribute("required")).toBe(true);
+  expect(message.hasAttribute("required")).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
+
+  expect(creerAnnonce).not.toHaveBeenCalled();
+  expect(title.getAttribute("aria-invalid")).toBe("true");
+  expect(message.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByText("Saisis un titre avant d’enregistrer.")).toBeTruthy();
+  expect(screen.getByText("Saisis un message avant d’enregistrer.")).toBeTruthy();
+  expect(document.activeElement).toBe(title);
+});
+
+test("place le focus et le message localisé sur le titre vide uniquement", async () => {
+  const user = userEvent.setup();
+  render(<AnnouncementsAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: "Nouvelle annonce" }));
+  const title = screen.getByLabelText("Titre");
+  const message = screen.getByLabelText("Message");
+  await user.type(message, "Message renseigné.");
+  await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
+
+  expect(creerAnnonce).not.toHaveBeenCalled();
+  expect(title.getAttribute("aria-invalid")).toBe("true");
+  expect(message.getAttribute("aria-invalid")).toBeNull();
+  expect(screen.getByText("Saisis un titre avant d’enregistrer.")).toBeTruthy();
+  expect(screen.queryByText("Saisis un message avant d’enregistrer.")).toBeNull();
+  expect(document.activeElement).toBe(title);
+});
+
+test("place le focus et le message localisé sur le message vide uniquement", async () => {
+  const user = userEvent.setup();
+  render(<AnnouncementsAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: "Nouvelle annonce" }));
+  const title = screen.getByLabelText("Titre");
+  const message = screen.getByLabelText("Message");
+  await user.type(title, "Titre renseigné");
+  await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
+
+  expect(creerAnnonce).not.toHaveBeenCalled();
+  expect(title.getAttribute("aria-invalid")).toBeNull();
+  expect(message.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.queryByText("Saisis un titre avant d’enregistrer.")).toBeNull();
+  expect(screen.getByText("Saisis un message avant d’enregistrer.")).toBeTruthy();
+  expect(document.activeElement).toBe(message);
+});
+
+test("refuse une fin de publication antérieure au début", async () => {
+  const user = userEvent.setup();
+  render(<AnnouncementsAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: "Nouvelle annonce" }));
+  await user.type(screen.getByLabelText("Titre"), "Annonce planifiée");
+  await user.type(screen.getByLabelText("Message"), "Message planifié.");
+  await user.type(screen.getByLabelText("Publication"), "2026-10-10T12:00");
+  await user.type(screen.getByLabelText("Fin de publication"), "2026-10-10T11:00");
+  await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
+
+  expect(creerAnnonce).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Fin de publication").getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByText("La fin de publication ne peut pas précéder le début.")).toBeTruthy();
+  await user.clear(screen.getByLabelText("Fin de publication"));
+  expect(screen.queryByText("La fin de publication ne peut pas précéder le début.")).toBeNull();
+});
+
+test("accepte une fenêtre dont la fin est égale au début", async () => {
+  const user = userEvent.setup();
+  const draft = { ...announcement, titre: "Instantané", texte: "Publication immédiate.", status: "DRAFT" as const, actif: false };
+  listerAnnonces.mockResolvedValueOnce([]);
+  creerAnnonce.mockResolvedValueOnce(draft);
+  render(<AnnouncementsAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: "Nouvelle annonce" }));
+  await user.type(screen.getByLabelText("Titre"), draft.titre);
+  await user.type(screen.getByLabelText("Message"), draft.texte);
+  await user.type(screen.getByLabelText("Publication"), "2026-10-10T12:00");
+  await user.type(screen.getByLabelText("Fin de publication"), "2026-10-10T12:00");
+  await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
+
+  await waitFor(() => expect(creerAnnonce).toHaveBeenCalledTimes(1));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("normalise les espaces de titre et de message avant la création", async () => {
+  const user = userEvent.setup();
+  const draft = { ...announcement, titre: "Annonce nette", texte: "Message nettoyé.", status: "DRAFT" as const, actif: false };
+  listerAnnonces.mockResolvedValueOnce([]);
+  creerAnnonce.mockResolvedValueOnce(draft);
+  render(<AnnouncementsAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: "Nouvelle annonce" }));
+  await user.type(screen.getByLabelText("Titre"), "  Annonce nette  ");
+  await user.type(screen.getByLabelText("Message"), "  Message nettoyé.  ");
+  await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
+
+  await waitFor(() => expect(creerAnnonce).toHaveBeenCalledWith("Annonce nette", "Message nettoyé.", {}));
+});
+
+test("empêche une seconde soumission pendant l’enregistrement", async () => {
+  const user = userEvent.setup();
+  const draft = { ...announcement, titre: "Annonce en cours", texte: "Sauvegarde en cours.", status: "DRAFT" as const, actif: false };
+  listerAnnonces.mockResolvedValueOnce([]);
+  let resolveCreate!: (value: typeof draft) => void;
+  creerAnnonce.mockImplementationOnce(() => new Promise((resolve) => { resolveCreate = resolve; }));
+  render(<AnnouncementsAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: "Nouvelle annonce" }));
+  await user.type(screen.getByLabelText("Titre"), "Annonce en cours");
+  await user.type(screen.getByLabelText("Message"), "Sauvegarde en cours.");
+  const submit = screen.getByRole("button", { name: "Créer l’annonce" });
+  await user.click(submit);
+  expect((submit as HTMLButtonElement).disabled).toBe(true);
+  await user.click(submit);
+  expect(creerAnnonce).toHaveBeenCalledTimes(1);
+
+  resolveCreate(draft);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("expose les limites de saisie et le compteur de caractères", async () => {
+  const user = userEvent.setup();
+  render(<AnnouncementsAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: "Nouvelle annonce" }));
+  expect(screen.getByLabelText("Titre").getAttribute("maxLength")).toBe("160");
+  expect(screen.getByLabelText("Message").getAttribute("maxLength")).toBe("2000");
+  expect(screen.getByText(/0 \/ 160/)).toBeTruthy();
+  expect(screen.getByText(/0 \/ 2 000/)).toBeTruthy();
 });
 
 test("affiche l’état vide du filtre des annonces expirées", async () => {
@@ -544,9 +699,8 @@ test("conserve le brouillon sans répéter l’échec dans la modale", async () 
   await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
 
   const dialog = screen.getByRole("dialog", { name: "Créer une annonce" });
-  expect(dialog.querySelector('[role="alert"]')).toBeNull();
-  expect(dialog.getAttribute("aria-describedby")).toBeNull();
-  expect(within(dialog).queryByText("Enregistrement impossible.")).toBeNull();
+  expect(within(dialog).getByRole("alert").textContent).toBe("Enregistrement impossible.");
+  expect(dialog.getAttribute("aria-describedby")).toBe("announcement-editor-error");
   expect(dialog.parentElement?.classList.contains("skuup-admin-modal-backdrop")).toBe(true);
   expect(title.value).toBe("Brouillon conservé");
   expect(message.value).toBe("Le contenu reste présent après le refus.");
@@ -583,7 +737,7 @@ test("permet de reprendre après une erreur de chargement", async () => {
 });
 test("crée une annonce en brouillon puis la publie par action explicite", async () => {
   const user = userEvent.setup();
-  const draft = { ...announcement, status: "DRAFT" as const, actif: false };
+  const draft = { ...announcement, titre: "Nouvelle règle", texte: "Le texte de la règle.", status: "DRAFT" as const, actif: false };
   const createdEvent: EvenementAnnonceAdmin = {
     id: "created-event-1",
     action: "ANNOUNCEMENT_CREATED",
@@ -609,7 +763,9 @@ test("crée une annonce en brouillon puis la publie par action explicite", async
   creerAnnonce.mockResolvedValueOnce(draft);
   await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
   expect((await screen.findAllByText("Brouillon")).length).toBeGreaterThan(0);
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(creerAnnonce).toHaveBeenCalledWith("Nouvelle règle", "Le texte de la règle.", {});
+  await user.click(screen.getByRole("button", { name: "Ouvrir l’annonce Nouvelle règle" }));
   expect(screen.getByRole("button", { name: "Publier" })).toBeTruthy();
   await waitFor(() => expect(historiqueAnnonce).toHaveBeenNthCalledWith(1, draft.id));
   await user.click(screen.getByRole("tab", { name: "Historique" }));

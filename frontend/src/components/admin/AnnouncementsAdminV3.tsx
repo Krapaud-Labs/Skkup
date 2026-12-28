@@ -68,6 +68,14 @@ const copy = {
     createAnnouncement: "Créer une annonce",
     titleField: "Titre",
     messageField: "Message",
+    titleGuidance: "1 à 160 caractères.",
+    messageGuidance: "1 à 2 000 caractères.",
+    titleRequired: "Saisis un titre avant d’enregistrer.",
+    titleTooLong: "Le titre ne peut pas dépasser 160 caractères.",
+    messageRequired: "Saisis un message avant d’enregistrer.",
+    messageTooLong: "Le message ne peut pas dépasser 2 000 caractères.",
+    invalidWindow: "La fin de publication ne peut pas précéder le début.",
+    dateOptional: "Facultatif. Sans date, l’annonce n’a pas de limite sur ce côté.",
     start: "Publication",
     end: "Fin de publication",
     saving: "Enregistrement…",
@@ -156,6 +164,14 @@ const copy = {
     createAnnouncement: "Create announcement",
     titleField: "Title",
     messageField: "Message",
+    titleGuidance: "1 to 160 characters.",
+    messageGuidance: "1 to 2,000 characters.",
+    titleRequired: "Enter a title before saving.",
+    titleTooLong: "The title cannot exceed 160 characters.",
+    messageRequired: "Enter a message before saving.",
+    messageTooLong: "The message cannot exceed 2,000 characters.",
+    invalidWindow: "The publication end cannot be before its start.",
+    dateOptional: "Optional. Leave either date empty to keep that side unrestricted.",
     start: "Publication",
     end: "End of publication",
     saving: "Saving…",
@@ -204,6 +220,33 @@ const copy = {
   },
 } as const;
 type AnnouncementCopy = typeof copy.fr | typeof copy.en;
+type AnnouncementFormErrors = Partial<
+  Record<"title" | "message" | "window", string>
+>;
+
+function validateAnnouncementForm(
+  title: string,
+  text: string,
+  start: string,
+  end: string,
+  t: AnnouncementCopy,
+): AnnouncementFormErrors {
+  const errors: AnnouncementFormErrors = {};
+  const normalizedTitle = title.trim();
+  const normalizedText = text.trim();
+
+  if (!normalizedTitle) errors.title = t.titleRequired;
+  else if (normalizedTitle.length > 160) errors.title = t.titleTooLong;
+
+  if (!normalizedText) errors.message = t.messageRequired;
+  else if (normalizedText.length > 2000) errors.message = t.messageTooLong;
+
+  if (start && end && new Date(end).getTime() < new Date(start).getTime()) {
+    errors.window = t.invalidWindow;
+  }
+
+  return errors;
+}
 
 function formatDate(
   value: string | null,
@@ -446,6 +489,12 @@ export function AnnouncementsAdminV3() {
   const [dataLoaded, setDataLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [formErrors, setFormErrors] = useState<AnnouncementFormErrors>({});
+  const savingRef = useRef(false);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const messageInputRef = useRef<HTMLTextAreaElement>(null);
+  const startInputRef = useRef<HTMLInputElement>(null);
+  const endInputRef = useRef<HTMLInputElement>(null);
   const historyRequestId = useRef(0);
 
   const chargerHistorique = useCallback(async (id: string) => {
@@ -463,7 +512,7 @@ export function AnnouncementsAdminV3() {
         publierNotificationDashboard(t.title, message, "error");
       }
     }
-  }, [setError, setHistory, t.forbidden, t.historyError]);
+  }, [setError, setHistory, t.forbidden, t.historyError, t.title]);
 
   const selectAnnouncement = useCallback(async (item: AnnonceAdmin) => {
     setSelected(item);
@@ -472,6 +521,8 @@ export function AnnouncementsAdminV3() {
     setDebutAt(dateTimeLocalValue(item.debutAt));
     setFinAt(dateTimeLocalValue(item.finAt));
     setTab("edition");
+    setFormErrors({});
+    setError(null);
     setHistory([]);
     setViewOpen(false);
     setEditorOpen(true);
@@ -499,7 +550,7 @@ export function AnnouncementsAdminV3() {
     } finally {
       setLoading(false);
     }
-  }, [setDataLoaded, setError, setHistory, setItems, setLoading, setSelected, t.forbidden, t.loadError]);
+  }, [setDataLoaded, setError, setHistory, setItems, setLoading, setSelected, t.forbidden, t.loadError, t.title]);
 
   useEffect(() => {
     void Promise.resolve().then(charger);
@@ -513,6 +564,8 @@ export function AnnouncementsAdminV3() {
     historyRequestId.current += 1;
     setHistory([]);
     setTab("edition");
+    setFormErrors({});
+    setError(null);
     setViewOpen(false);
     setEditorOpen(true);
   }
@@ -527,6 +580,22 @@ export function AnnouncementsAdminV3() {
   }
   async function save(event: FormEvent) {
     event.preventDefault();
+    if (savingRef.current) return;
+    setError(null);
+    const validationErrors = validateAnnouncementForm(title, text, debutAt, finAt, t);
+    setFormErrors(validationErrors);
+    const firstInvalid = validationErrors.title
+      ? titleInputRef.current
+      : validationErrors.message
+        ? messageInputRef.current
+        : validationErrors.window
+          ? endInputRef.current
+          : null;
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return;
+    }
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -536,11 +605,11 @@ export function AnnouncementsAdminV3() {
       };
       const next = selected
         ? await modifierAnnonce(selected.id, {
-            titre: title,
-            texte: text,
+            titre: title.trim(),
+            texte: text.trim(),
             ...dates,
           })
-        : ((await creerAnnonce(title, text, dates)) as AnnonceAdmin);
+        : ((await creerAnnonce(title.trim(), text.trim(), dates)) as AnnonceAdmin);
       setItems((all) =>
         selected
           ? all.map((item) => (item.id === next.id ? next : item))
@@ -548,7 +617,7 @@ export function AnnouncementsAdminV3() {
       );
       setSelected(next);
       publierNotificationDashboard(t.title, selected ? t.updatedMessage : t.createdMessage);
-      await chargerHistorique(next.id);
+      setEditorOpen(false);
     } catch (exception: unknown) {
       const message = exception instanceof ErreurApi && exception.statut === 403
         ? t.forbidden
@@ -556,10 +625,13 @@ export function AnnouncementsAdminV3() {
       setError(message);
       publierNotificationDashboard(t.title, message, "error");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
   async function toggle(item: AnnonceAdmin) {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -598,6 +670,7 @@ export function AnnouncementsAdminV3() {
       setError(message);
       publierNotificationDashboard(t.title, message, "error");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
@@ -882,7 +955,9 @@ export function AnnouncementsAdminV3() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="announcement-editor-title"
-          aria-describedby={undefined}
+          aria-describedby={error ? "announcement-editor-error" : undefined}
+          aria-busy={saving}
+          noValidate
           onSubmit={save}
         >
           <button type="button" className="skuup-admin-modal-close" aria-label={t.closeDialog} onClick={() => !saving && setEditorOpen(false)} disabled={saving}>×</button>
@@ -949,36 +1024,76 @@ export function AnnouncementsAdminV3() {
                   {selected ? t.editAnnouncement : t.createAnnouncement}
                 </h2>
                 <div className="skuup-announcement-editor-fields">
-                <label className="skuup-admin-field">
-                  {t.titleField}
+                <div className="skuup-admin-field">
+                  <label htmlFor="announcement-title">{t.titleField}</label>
                   <input
+                    ref={titleInputRef}
                     className="skuup-admin-input"
+                    id="announcement-title"
+                    name="titre"
                     required
+                    maxLength={160}
+                    autoComplete="off"
+                    aria-invalid={formErrors.title ? true : undefined}
+                    aria-describedby={formErrors.title ? "announcement-title-error announcement-title-count" : "announcement-title-count"}
                     value={title}
-                    onChange={(event) => setTitle(event.target.value)}
+                    disabled={saving}
+                    onChange={(event) => {
+                      setTitle(event.target.value);
+                      setError(null);
+                      setFormErrors((current) => ({ ...current, title: undefined }));
+                    }}
                   />
-                </label>
-                <label className="skuup-admin-field">
-                  {t.messageField}
+                  <span className="skuup-announcement-field-meta">
+                    <span id="announcement-title-count">{title.length} / 160 · {t.titleGuidance}</span>
+                    {formErrors.title && <span className="skuup-announcement-field-error" id="announcement-title-error">{formErrors.title}</span>}
+                  </span>
+                </div>
+                <div className="skuup-admin-field">
+                  <label htmlFor="announcement-message">{t.messageField}</label>
                   <textarea
+                    ref={messageInputRef}
                     className="skuup-admin-input min-h-40"
+                    id="announcement-message"
+                    name="texte"
                     required
+                    maxLength={2000}
+                    aria-invalid={formErrors.message ? true : undefined}
+                    aria-describedby={formErrors.message ? "announcement-message-error announcement-message-count" : "announcement-message-count"}
                     value={text}
-                    onChange={(event) => setText(event.target.value)}
+                    disabled={saving}
+                    onChange={(event) => {
+                      setText(event.target.value);
+                      setError(null);
+                      setFormErrors((current) => ({ ...current, message: undefined }));
+                    }}
                   />
-                </label>
+                  <span className="skuup-announcement-field-meta">
+                    <span id="announcement-message-count">{text.length} / 2 000 · {t.messageGuidance}</span>
+                    {formErrors.message && <span className="skuup-announcement-field-error" id="announcement-message-error">{formErrors.message}</span>}
+                  </span>
+                </div>
                 <div className="skuup-announcement-date-grid">
+                  <p className="skuup-announcement-date-guidance">{t.dateOptional}</p>
                   <label className="skuup-admin-field">
                     {t.start}
                     <span className="skuup-admin-input skuup-admin-datetime-display">
                       <span aria-hidden="true">{displayDateTimeLocal(debutAt, t.locale)}</span>
                       <input
+                        ref={startInputRef}
                         className="skuup-admin-datetime-native"
                         type="datetime-local"
                         lang={t.locale}
                         value={debutAt}
                         aria-label={t.start}
-                        onChange={(event) => setDebutAt(event.target.value)}
+                        aria-invalid={formErrors.window ? true : undefined}
+                        aria-describedby={formErrors.window ? "announcement-window-error" : undefined}
+                        disabled={saving}
+                        onChange={(event) => {
+                          setDebutAt(event.target.value);
+                          setError(null);
+                          setFormErrors((current) => ({ ...current, window: undefined }));
+                        }}
                       />
                     </span>
                   </label>
@@ -987,15 +1102,24 @@ export function AnnouncementsAdminV3() {
                     <span className="skuup-admin-input skuup-admin-datetime-display">
                       <span aria-hidden="true">{displayDateTimeLocal(finAt, t.locale)}</span>
                       <input
+                        ref={endInputRef}
                         className="skuup-admin-datetime-native"
                         type="datetime-local"
                         lang={t.locale}
                         value={finAt}
                         aria-label={t.end}
-                        onChange={(event) => setFinAt(event.target.value)}
+                        aria-invalid={formErrors.window ? true : undefined}
+                        aria-describedby={formErrors.window ? "announcement-window-error" : undefined}
+                        disabled={saving}
+                        onChange={(event) => {
+                          setFinAt(event.target.value);
+                          setError(null);
+                          setFormErrors((current) => ({ ...current, window: undefined }));
+                        }}
                       />
                     </span>
                   </label>
+                  {formErrors.window && <p className="skuup-announcement-field-error skuup-announcement-window-error" id="announcement-window-error">{formErrors.window}</p>}
                 </div>
                 </div>
               </>
@@ -1071,6 +1195,7 @@ export function AnnouncementsAdminV3() {
               </section>
             )}
           </div>
+          {tab === "edition" && error && <p className="skuup-admin-alert skuup-admin-alert-error skuup-announcement-editor-error" role="alert" id="announcement-editor-error">{error}</p>}
           {tab === "edition" && <div className="skuup-announcement-editor-actions">
             <button type="button" className="skuup-button skuup-button-outline" onClick={() => !saving && setEditorOpen(false)} disabled={saving}>{t.cancel}</button>
             {selected && selected.status !== "ARCHIVED" && (

@@ -12,6 +12,14 @@ const sharedCss = readFileSync(
 );
 
 describe("Admin announcement compact filters", () => {
+  it("keeps editor guidance, validation messages and dates readable on narrow screens", () => {
+    expect(css).toContain(".skuup-announcement-field-meta {");
+    expect(css).toContain(".skuup-announcement-editor-error {");
+    expect(css).toContain(".skuup-announcement-date-guidance,");
+    expect(css).toContain("@media (max-width: 560px)");
+    expect(css).toMatch(/@media \(max-width: 560px\)[\s\S]*?\.skuup-premium-admin-shell \.skuup-announcement-date-grid\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
+  });
+
   it("keeps the announcement header on the shared opaque table style", () => {
     expect(css).toMatch(/\.skuup-premium-admin-shell \.skuup-announcements-page \.skuup-announcements-table-panel \.skuup-announcements-table-head\s*\{[^}]*background: var\(--dashboard-table-header-surface\);[^}]*color: var\(--dashboard-table-header-ink\);[^}]*text-transform: none;/);
     expect(css).toMatch(/\.skuup-premium-admin-shell \.skuup-announcements-page \.skuup-announcements-table-panel \.skuup-announcements-table-head\s*\{[^}]*border-block-end: 1px solid var\(--dashboard-table-divider\);/);
