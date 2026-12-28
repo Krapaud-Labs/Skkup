@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-23
+last_updated: 2026-12-28
 ---
 
 # Parcours utilisateur
@@ -9,9 +9,9 @@ last_updated: 2026-11-23
 | ID       | Déclencheur                                                          | Acteur             | Résultat attendu                                                                                                                                 | Échecs et reprises                                                                                                                                                  | Stories liées   |
 | -------- | -------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
 | FLOW-001 | inscription puis visionnage                                          | viewer             | points au barème horaire; à l'inscription via code, +15 points au parrain et au filleul; tickets Classic/Premium selon ADR-025                   | session, stream ou heartbeat invalide; reprise par reconnexion; crédit de parrainage atomique et unique; code inconnu ou auto-parrainage refusé.                    | US-002 à US-005 |
-| FLOW-002 | préparer un tirage                                                   | admin              | après validation juridique écrite, préparation, sélection manuelle et publication auditable selon les permissions                                | gate serveur fermé par défaut; anomalie bloque la publication; reprise après contrôle                                                                               | US-006          |
+| FLOW-002 | préparer un tirage                                                   | admin              | préparation, sélection manuelle et publication auditable selon les permissions et conditions métier                                             | anomalie bloque la publication; reprise après contrôle; disponibilité indépendante de `SKKUP_LEGAL_RAFFLE_APPROVED`                                                 | US-006          |
 | FLOW-003 | créer puis gérer une annonce                                         | admin, puis viewer | annonce publiée explicitement visible aux viewers; brouillon et archive exclus                                                                   | transition invalide sans mutation; aucun passage implicite en publication                                                                                           | US-008          |
-| FLOW-004 | consulter ses récompenses et les opérations disponibles              | viewer             | cartes Classic/Premium quotidiennes et de streak, points du visionnage et du parrainage selon ADR-027; opérations de hasard exposées seulement après validation juridique     | gate serveur fail-closed; gains et participations confirmés par l'API; prix RAFFLE_TICKET 2 500 points; accès concours générique reste à implémenter                | US-009          |
+| FLOW-004 | consulter ses récompenses et les opérations disponibles              | viewer             | cartes Classic/Premium quotidiennes et de streak, points du visionnage et du parrainage selon ADR-027; tickets et tirages accessibles selon les autres conditions métier | gains et participations confirmés par l'API; prix RAFFLE_TICKET 2 500 points; accès concours générique reste à implémenter                                         | US-009          |
 | FLOW-005 | gérer les lots et le contenu éditorial                               | admin habilité     | Lot de hasard : brouillon, publication explicite, clôture, résultat audité et archivage; contenu : brouillon, publication explicite et archivage | champs requis, instantané des conditions, permissions et historique des transitions; règles dans la [baseline readiness](../delivery/readiness-decision-request.md) | US-010          |
 | FLOW-006 | notifier un gagnant et traiter sa demande de support                 | gagnant, support   | notification privée sous sept jours après validation journalisée; réponse sous quatorze jours après réception                                    | réclamation privée; aucun pseudo publié par défaut; pseudo publié seulement sur choix facultatif, distinct                                                          | US-011          |
 | FLOW-007 | consulter le service public, la FAQ et les informations légales      | visiteur           | vitrine, FAQ et légal accessibles                                                                                                                | revue complète de navigation, contenu et provenance des médias à produire                                                                                           | US-001          |
@@ -59,9 +59,10 @@ flowchart TD
   E -->|Non| G[Résultat publié]
 ```
 
-- Règles de travail : quand le gate juridique est ouvert, tirage lancé
-  manuellement par l'admin; liste figée, aléatoire sûr, audit et publication
-  après contrôle (US-006). Le gate ADR-018 reste fermé par défaut.
+- Règles de travail : tirage lancé manuellement par l'admin; liste figée,
+  aléatoire sûr, audit et publication après contrôle (US-006). ADR-029 retire
+  la dépendance d'exécution à l'ancien gate sans constituer une validation
+  juridique.
 - État : preuve de la source d'entropie, des permissions, de l'immutabilité,
   de la persistance et du parcours intégré reste `needs-review`.
 
@@ -97,11 +98,10 @@ flowchart TD
   points restent non achetables/non transférables. Les cartes de série suivent
   les chances ADR-025. Le modèle d'accès générique non expirant d'ADR-022
   reste à implémenter; le code courant rattache le ticket au tirage choisi.
-- Les opérations restent suspendues côté serveur tant que le gate juridique
-  n'est pas ouvert : inscription explicite du viewer et tirage manuel par
-  l'admin, avec historique des résultats, ne sont alors pas disponibles.
-- État : le gate juridique fermé par défaut est une porte de livraison; les
-  critères de réalisation technique, QA et traçabilité restent à vérifier.
+- L'inscription du viewer et le tirage manuel par l'admin suivent les
+  conditions métier et ne dépendent plus de `SKKUP_LEGAL_RAFFLE_APPROVED`.
+- État : les critères de réalisation technique, QA et traçabilité restent à
+  vérifier; cette disponibilité ne constitue pas une validation juridique.
 
 ### FLOW-005 — lots et contenus éditoriaux
 

@@ -9,7 +9,6 @@ import {
   RaffleStatus,
 } from '../../generated/prisma/enums';
 import { RealtimeService } from '../realtime/realtime.service';
-import { tiragesAutorisesParApprobationJuridique } from '../raffles/raffle-legal-gate';
 
 // Pagination par défaut de l'historique de points.
 const HISTORIQUE_LIMITE_PAR_DEFAUT = 20;
@@ -442,11 +441,6 @@ export class MeService {
   }
 
   async inscrireTirage(userId: string, raffleId: string) {
-    if (!tiragesAutorisesParApprobationJuridique()) {
-      throw new ConflictException(
-        'Les participations aux tirages sont suspendues.',
-      );
-    }
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId + raffleId}, 0))::text`;
       // Serialize registration with the draw transaction, which conditionally
@@ -561,19 +555,11 @@ export class MeService {
       const cartesClassicSupplementaires =
         nouveauStreak === 3
           ? 1
-          : nouveauStreak === 7 ||
-              nouveauStreak === 14 ||
-              palierMensuelAtteint
+          : nouveauStreak === 7 || nouveauStreak === 14 || palierMensuelAtteint
             ? 2
             : 0;
       const cartesPremiumSupplementaires =
-        tiragesAutorisesParApprobationJuridique()
-          ? nouveauStreak === 14
-            ? 1
-            : palierMensuelAtteint
-              ? 2
-              : 0
-          : 0;
+        nouveauStreak === 14 ? 1 : palierMensuelAtteint ? 2 : 0;
       const nombreCartesClassic = 1 + cartesClassicSupplementaires;
       for (let index = 0; index < nombreCartesClassic; index += 1) {
         cartesDebloquees.push(

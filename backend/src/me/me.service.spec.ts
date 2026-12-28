@@ -43,6 +43,7 @@ function premierArgument<T>(mock: jest.Mock): T {
 // ─── Mise en place du module de test ─────────────────────────────────────────
 describe('MeService', () => {
   const approvalBefore = process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+  const approvalStates = [undefined, 'false', 'true'] as const;
   let service: MeService;
 
   const utilisateurDeBase = {
@@ -69,7 +70,13 @@ describe('MeService', () => {
       count: jest.Mock;
       groupBy: jest.Mock;
     };
-    raffleTicket: { findMany: jest.Mock; count: jest.Mock };
+    raffleTicket: {
+      findMany: jest.Mock;
+      count: jest.Mock;
+      findFirst: jest.Mock;
+      create: jest.Mock;
+    };
+    raffle: { findUnique: jest.Mock };
     watchSession: { aggregate: jest.Mock; findMany: jest.Mock };
     shopPurchase: { count: jest.Mock };
     $queryRaw: jest.Mock;
@@ -82,7 +89,6 @@ describe('MeService', () => {
   let realtime: Record<string, jest.Mock>;
 
   beforeEach(async () => {
-    process.env.SKKUP_LEGAL_RAFFLE_APPROVED = 'true';
     prisma = {
       user: {
         findUnique: jest.fn(),
@@ -111,7 +117,12 @@ describe('MeService', () => {
       raffleTicket: {
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest
+          .fn()
+          .mockResolvedValue({ id: 'ticket-1', raffleId: 'raffle-1' }),
       },
+      raffle: { findUnique: jest.fn() },
       watchSession: {
         aggregate: jest.fn().mockResolvedValue({
           _sum: { dureeValideeSecondes: 0 },
@@ -764,7 +775,7 @@ describe('MeService', () => {
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 
-  it('attribue la carte Classic quotidienne sans points quand le gate des tirages est fermé', async () => {
+  it('attribue la carte Classic quotidienne sans points', async () => {
     delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
     prisma.user.findUnique.mockResolvedValue({ ...utilisateurDeBase });
 
@@ -779,37 +790,55 @@ describe('MeService', () => {
     expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
   });
 
-  it('attribue les bonus Classic du 14e jour sans carte Premium quand le gate des tirages est fermé', async () => {
-    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
-    jest.useFakeTimers().setSystemTime(new Date('2026-12-14T12:00:00.000Z'));
-    prisma.user.findUnique.mockResolvedValue({
-      ...utilisateurDeBase,
-      streakActuel: 13,
-      streakMax: 13,
-      derniereVisiteAt: new Date('2026-12-13T12:00:00.000Z'),
-      timeZone: 'Europe/Paris',
-    });
+  it.each(approvalStates)(
+    'attribue les cartes Premium du 14e jour quel que soit le gate (%s)',
+    async (approvalState) => {
+      if (approvalState === undefined)
+        delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+      else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalState;
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-14T12:00:00.000Z'));
+      prisma.user.findUnique.mockResolvedValue({
+        ...utilisateurDeBase,
+        streakActuel: 13,
+        streakMax: 13,
+        derniereVisiteAt: new Date('2026-12-13T12:00:00.000Z'),
+        timeZone: 'Europe/Paris',
+      });
 
-    const resultat = await service.checkinQuotidien('user-1');
+      const resultat = await service.checkinQuotidien('user-1');
 
-    expect(resultat.streakActuel).toBe(14);
-    expect(resultat.cartesDebloquees).toHaveLength(3);
-    expect(prisma.scratchCard.create).toHaveBeenCalledTimes(3);
-    expect(
-      (prisma.scratchCard.create.mock.calls as Array<[{ data: { streakPalier: number } }]>)
-        .map(([appel]) => appel.data.streakPalier),
-    ).toEqual([13, 13, 13]);
-  });
+      expect(resultat.streakActuel).toBe(14);
+      expect(resultat.cartesDebloquees).toHaveLength(4);
+      expect(prisma.scratchCard.create).toHaveBeenCalledTimes(4);
+      expect(
+        (
+          prisma.scratchCard.create.mock.calls as Array<
+            [{ data: { streakPalier: number } }]
+          >
+        ).map(([appel]) => appel.data.streakPalier),
+      ).toEqual([13, 13, 13, 14]);
+    },
+  );
 
-  it('refuse l’inscription directe à un tirage tant que le gate juridique est fermé', async () => {
-    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+  it.each(approvalStates)(
+    'autorise l’inscription à un tirage quel que soit le gate (%s)',
+    async (approvalState) => {
+      if (approvalState === undefined)
+        delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+      else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalState;
+      prisma.raffle.findUnique.mockResolvedValue({
+        id: 'raffle-1',
+        statut: 'OUVERT',
+        dateOuverture: new Date(Date.now() - 60_000),
+        dateTirage: new Date(Date.now() + 60_000),
+      });
 
-    await expect(service.inscrireTirage('user-1', 'raffle-1')).rejects.toThrow(
-      'Les participations aux tirages sont suspendues.',
-    );
-
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-  });
+      await expect(
+        service.inscrireTirage('user-1', 'raffle-1'),
+      ).resolves.toMatchObject({ ticketId: 'ticket-1', raffleId: 'raffle-1' });
+      expect(prisma.raffleTicket.create).toHaveBeenCalled();
+    },
+  );
 
   it('verrouille le compte avant de lire le check-in', async () => {
     prisma.user.findUnique.mockResolvedValue({ ...utilisateurDeBase });

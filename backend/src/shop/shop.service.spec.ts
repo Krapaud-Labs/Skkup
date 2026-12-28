@@ -16,6 +16,7 @@ import { chiffrerCode, dechiffrerCode } from './shop-code-crypto';
 
 describe('ShopService', () => {
   const approvalBefore = process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+  const approvalStates = [undefined, 'false', 'true'] as const;
   const raffleEnCours = {
     id: 'raffle-1',
     statut: RaffleStatus.OUVERT,
@@ -68,7 +69,6 @@ describe('ShopService', () => {
   let tx: TransactionMocks;
 
   beforeEach(() => {
-    process.env.SKKUP_LEGAL_RAFFLE_APPROVED = 'true';
     jest.clearAllMocks();
     tx = {
       shopPurchase: {
@@ -300,22 +300,34 @@ describe('ShopService', () => {
     expect(tx.raffle.findUnique).not.toHaveBeenCalled();
   });
 
-  it('refuse un achat de ticket de concours tant que le gate juridique est fermé', async () => {
-    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
-    tx.shopItem.findUnique.mockResolvedValue({
-      ...itemNumerique,
-      type: ShopItemType.RAFFLE_TICKET,
-      raffleId: raffleEnCours.id,
-      raffle: raffleEnCours,
-    });
+  it.each(approvalStates)(
+    'permet l’achat d’un ticket de concours quel que soit le gate (%s)',
+    async (approvalState) => {
+      if (approvalState === undefined)
+        delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+      else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalState;
+      tx.shopItem.findUnique.mockResolvedValue({
+        ...itemNumerique,
+        type: ShopItemType.RAFFLE_TICKET,
+        costPoints: 2500,
+        raffleId: raffleEnCours.id,
+        raffle: raffleEnCours,
+      });
+      tx.user.findUniqueOrThrow.mockResolvedValue({ soldePoints: 2500 });
 
-    await expect(
-      service.acheter('user-1', 'item-1', 'idempotency-key-001'),
-    ).rejects.toBeInstanceOf(ConflictException);
+      await expect(
+        service.acheter('user-1', 'item-1', 'idempotency-key-001'),
+      ).resolves.toMatchObject({
+        purchase: {
+          itemType: ShopItemType.RAFFLE_TICKET,
+          raffleTicketId: 'ticket-1',
+        },
+      });
 
-    expect(tx.user.updateMany).not.toHaveBeenCalled();
-    expect(tx.raffleTicket.create).not.toHaveBeenCalled();
-  });
+      expect(tx.user.updateMany).toHaveBeenCalled();
+      expect(tx.raffleTicket.create).toHaveBeenCalled();
+    },
+  );
 
   it('refuse les tickets liés à un tirage clôturé sans débiter', async () => {
     tx.shopItem.findUnique.mockResolvedValue({

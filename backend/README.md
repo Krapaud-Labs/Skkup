@@ -274,10 +274,11 @@ l'achat et l'attribution du code ou du ticket. La clé d'idempotence par compte
 tirage sont revérifiés côté serveur.
 Le prix de l'article `RAFFLE_TICKET` est exactement 2 500 points et le backend
 le valide à la création, à la modification et avant débit. Les tickets
-concours ne sont pas visibles ou achetables tant que
-`SKKUP_LEGAL_RAFFLE_APPROVED` n'est pas explicitement `true`. L'article courant
-crée un ticket attaché au tirage, tandis que le droit générique non expirant
-décrit par ADR-022 reste à implémenter.
+concours sont visibles et achetables quand l'article est actif, disponible et
+lié à un tirage ouvert. L'article courant crée un ticket attaché au tirage,
+tandis que le droit générique non expirant décrit par ADR-022 reste à
+implémenter. Leur disponibilité ne dépend pas d'une variable d'approbation
+juridique; ce comportement ne constitue pas une validation de conformité.
 Les endpoints de boutique personnelle `GET /shop/items`, `POST /shop/purchase`,
 `GET /me/shop/purchases` et `GET /me/shop/purchases/:id/code` utilisent
 `ShopAccessGuard`, qui relit le rôle en base et autorise uniquement `VIEWER` et
@@ -298,9 +299,8 @@ il faut donc prévoir sauvegarde et rotation contrôlée. Seul l'acheteur peut
 consulter son code via `/me/shop/purchases/:id/code`; la réponse est marquée
 `no-store`. Les listes Viewer et Admin n'exposent jamais les valeurs secrètes.
 L'envoi email est hors de cette version: les codes sont consultables dans Mes
-achats. Les articles de ticket et la qualification du jeu ne constituent pas
-une validation juridique; ne pas les activer publiquement sans la revue et la
-décision de release requises.
+achats. La disponibilité technique des tickets et tirages ne constitue pas
+une validation juridique.
 
 Les tests ciblés du domaine sont dans `src/shop/shop.service.spec.ts`. Pour le
 plafond quotidien, les points consommés en boutique ne diminuent pas le cumul
@@ -440,8 +440,8 @@ intervalle et la vérification qu'un seul crédit est inscrit. Il ne prouve pas
 Le scénario `daily-checkin` relit aussi `GET /me/points/history` après les
 check-ins et compare les identifiants et montants exposés par HTTP au ledger
 PostgreSQL synthétique. Le check-in ne crédite plus de points : son montant
-`pointsCredites` vaut `0` et la récompense est une carte à gratter classique
-quand le gate juridique est ouvert.
+`pointsCredites` vaut `0` et la récompense est une carte à gratter classique,
+indépendamment de la variable d'approbation historique.
 Le scénario `raffle-admin-draw` inclut un scénario déterministe et test-only
 qui retarde l'insertion d'un ticket dans la base jetable afin d'exercer la
 course entre inscription et clôture du tirage. L'inscription verrouille la
@@ -774,20 +774,18 @@ résumé; aucune ligne de ledger à zéro n'est créée et `soldePoints` ne chan
 
 ### Cartes à gratter en deux phases
 
-Le gate fail-closed `SKKUP_LEGAL_RAFFLE_APPROVED` reste fermé si la variable
-est absente ou différente de `true`. Il bloque les cartes Premium, les gains
-d'accès au concours, les achats/inscriptions de ticket et les tirages publics;
-le worker planifié ne tire pas. Les cartes Classic du check-in et leurs gains
-restent visibles et utilisables quand le gate est fermé. Chaque check-in donne
-une carte Classic; les jours 3 et 7 ajoutent respectivement une et deux cartes
-Classic, et le jour 14 ajoute deux cartes Classic. Les bonus Premium du jour 14
-et du dernier jour du mois sont attribués seulement si le gate est ouvert. Le
-bonus mensuel remplace l'ancien palier autonome du 30e jour : au dernier jour
-civil du mois, il donne deux cartes Classic et deux Premium supplémentaires si
-le streak couvre sans interruption tous les jours de ce mois. Le total du
-dernier jour est donc trois cartes Classic et deux Premium quand le gate est
-ouvert, et trois Classic quand il est fermé, carte quotidienne incluse. Cela
-couvre les fins de mois de 28, 29, 30 ou 31 jours. Au premier check-in, le
+Les cartes Classic et Premium, leurs gains, achats/tickets, participations et
+tirages ne dépendent plus de `SKKUP_LEGAL_RAFFLE_APPROVED`; la variable est
+retirée de Compose et le worker planifié exécute les tirages selon leurs
+conditions métier. Cette décision technique ne constitue pas une validation
+juridique. Chaque check-in donne une carte Classic; les jours 3 et 7 ajoutent
+respectivement une et deux cartes Classic, et le jour 14 ajoute deux cartes
+Classic et une Premium. Le bonus mensuel remplace l'ancien palier autonome du
+30e jour : au dernier jour civil du mois, il donne deux cartes Classic et deux
+Premium supplémentaires si le streak couvre sans interruption tous les jours
+de ce mois. Le total du dernier jour est donc trois cartes Classic et deux
+Premium, carte quotidienne incluse. Cela couvre les fins de mois de 28, 29, 30
+ou 31 jours. Au premier check-in, le
 backend mémorise le fuseau IANA envoyé par le navigateur du compte. Les
 check-ins suivants utilisent ce fuseau mémorisé même si un autre appareil
 transmet une zone différente. Si la valeur est absente ou invalide, le compte
@@ -800,9 +798,9 @@ sans gain `TICKET` préassigné. Leur résultat est déterminé par les probabil
 du tableau premium au grattage. Elles ne créent pas de `RaffleTicket` lors de
 l'attribution; un ticket de concours n'existe que si le résultat du grattage
 l'accorde. Les `ScratchCard` et `RaffleTicket` restent des modèles et des
-récompenses distincts. N'activer le gate qu'après validation juridique écrite.
-Le gate est réglé à `true` uniquement dans les suites de tests qui exercent les
-règles métier.
+récompenses distincts. Les tests vérifient que l'ancienne variable
+`SKKUP_LEGAL_RAFFLE_APPROVED` ne change pas la disponibilité quand elle est
+absente, `false` ou `true`.
 
 `POST /me/scratch-cards/:id/prepare` réserve de façon idempotente le résultat
 aléatoire d'une carte sans créditer les points ni créer de ticket. Le résultat
