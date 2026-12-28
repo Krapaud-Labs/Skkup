@@ -376,6 +376,64 @@ test('Chrome keeps dashboard pages fixed at real short content viewports with th
             ? page.locator('.skuup-admin-main-cockpit')
             : page.locator('.skuup-extension-page');
         await expect(primary, `${route} primary content`).toBeVisible();
+        let extensionShortViewportLayout: Record<string, unknown> | null = null;
+        if (route === '/dashboard/extension') {
+          extensionShortViewportLayout = await page.evaluate(() => {
+            const pageRoot = document.querySelector<HTMLElement>('.skuup-extension-page');
+            const grid = pageRoot?.querySelector<HTMLElement>('.skuup-extension-reference-grid');
+            if (!pageRoot || !grid) return null;
+            const box = (element: Element) => {
+              const rect = element.getBoundingClientRect();
+              return { top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left, width: rect.width, height: rect.height };
+            };
+            const within = (outer: ReturnType<typeof box>, inner: ReturnType<typeof box>) =>
+              inner.top >= outer.top - 1 && inner.left >= outer.left - 1 && inner.bottom <= outer.bottom + 1 && inner.right <= outer.right + 1;
+            const pageBox = box(pageRoot);
+            const gridBox = box(grid);
+            const cards = Array.from(grid.querySelectorAll<HTMLElement>(':scope > .skuup-extension-reference-card'));
+            const cardMeasurements = cards.map((card) => {
+              const cardBox = box(card);
+              const title = card.querySelector<HTMLElement>(':scope > h2');
+              const description = card.querySelector<HTMLElement>(':scope > p');
+              const artwork = card.querySelector<HTMLElement>('.skuup-extension-browser-art, .skuup-extension-install-art');
+              const artworkImage = artwork?.querySelector('img');
+              const installAction = card.querySelector<HTMLElement>('.skuup-extension-install-button');
+              const pairingAction = card.querySelector<HTMLElement>('[data-testid="extension-pairing-panel"] .skuup-button');
+              const steps = card.querySelector<HTMLElement>('[data-testid="extension-step-row"]');
+              const stepCards = steps ? Array.from(steps.children) : [];
+              const visibleContent = [title, description, installAction, pairingAction, steps, ...stepCards].filter((element): element is HTMLElement => Boolean(element));
+              return {
+                className: card.className,
+                bounds: cardBox,
+                cardWithinGrid: within(gridBox, cardBox),
+                contentWithinCard: visibleContent.every((element) => within(cardBox, box(element))),
+                artworkWithinCard: !artwork || within(cardBox, box(artwork)),
+                artworkImageWithinArt: !artworkImage || within(box(artwork!), box(artworkImage)),
+                stepCardsWithinStepRow: stepCards.every((element) => within(box(steps!), box(element))),
+              };
+            });
+            return {
+              page: pageBox,
+              grid: gridBox,
+              viewport: { width: window.innerWidth, height: window.innerHeight, scrollY: window.scrollY, documentHeight: document.documentElement.scrollHeight },
+              computedGridRows: getComputedStyle(pageRoot).gridTemplateRows,
+              gridUsesSingleAvailableTrack: getComputedStyle(pageRoot).gridTemplateRows.trim().split(/\s+/).length === 1,
+              gridFillsPageHeight: gridBox.bottom >= pageBox.bottom - 48,
+              cards: cardMeasurements,
+            };
+          });
+          expect(extensionShortViewportLayout, 'Extension must render its page grid in the short Chrome viewport').not.toBeNull();
+          expect((extensionShortViewportLayout!.cards as Array<Record<string, unknown>>), 'Extension must keep all four panels in the available page grid').toHaveLength(4);
+          expect(extensionShortViewportLayout!.gridUsesSingleAvailableTrack, `Extension page must use one full-height content track: ${JSON.stringify(extensionShortViewportLayout)}`).toBe(true);
+          expect(extensionShortViewportLayout!.gridFillsPageHeight, `Extension panels must use the available page height: ${JSON.stringify(extensionShortViewportLayout)}`).toBe(true);
+          for (const card of extensionShortViewportLayout!.cards as Array<Record<string, unknown>>) {
+            expect(card.cardWithinGrid, `Extension card must stay inside the page grid: ${JSON.stringify(card)}`).toBe(true);
+            expect(card.contentWithinCard, `Extension card text and actions must stay inside the card: ${JSON.stringify(card)}`).toBe(true);
+            expect(card.artworkWithinCard, `Extension artwork must stay inside its card: ${JSON.stringify(card)}`).toBe(true);
+            expect(card.artworkImageWithinArt, `Extension illustration must fit its artwork region: ${JSON.stringify(card)}`).toBe(true);
+            expect(card.stepCardsWithinStepRow, `Extension steps must stay inside their own row: ${JSON.stringify(card)}`).toBe(true);
+          }
+        }
         await expect.poll(() => announcementResponses.length, { message: `${route} announcement fixture response` }).toBeGreaterThan(routeRequestStart.announcementResponses);
         await expect.poll(() => unreadCountResponses.length, { message: `${route} unread-count fixture response` }).toBeGreaterThan(routeRequestStart.unreadCountResponses);
         await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -790,7 +848,7 @@ test('Chrome keeps dashboard pages fixed at real short content viewports with th
           path: testInfo.outputPath(`dashboard-height-${screenshotRoute}-viewport-${targetViewport.height}-post-scroll.png`),
           animations: 'disabled',
         });
-        probes.push({ ...geometry, bookmarkBarEvidence, userScroll, keyContent: keyContentMeasurement, panelReachability, extensionArtwork, shortViewportStyles, errorToasts, imageCount, strictContentImageCount: contentImageMetrics.length, excludedDecorations, firstViewportImages, deferredInitialImages, images: imageMetrics, unreadCountRequests, unreadCountResponses, announcementRequests, announcementResponses, imageRequests, imageResponses, stylesheetResponses, failedImageResponses, unexpectedHttpErrors: unexpectedHttpErrors.slice(routeRequestStart.unexpectedHttpErrors), consoleErrors, expectedConsoleNoise, pageErrors });
+        probes.push({ ...geometry, bookmarkBarEvidence, userScroll, keyContent: keyContentMeasurement, panelReachability, extensionArtwork, extensionShortViewportLayout, shortViewportStyles, errorToasts, imageCount, strictContentImageCount: contentImageMetrics.length, excludedDecorations, firstViewportImages, deferredInitialImages, images: imageMetrics, unreadCountRequests, unreadCountResponses, announcementRequests, announcementResponses, imageRequests, imageResponses, stylesheetResponses, failedImageResponses, unexpectedHttpErrors: unexpectedHttpErrors.slice(routeRequestStart.unexpectedHttpErrors), consoleErrors, expectedConsoleNoise, pageErrors });
       }
 
       activeProfile = admin;
