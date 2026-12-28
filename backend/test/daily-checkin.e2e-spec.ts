@@ -112,7 +112,6 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
   }
 
   beforeAll(async () => {
-    process.env.SKKUP_LEGAL_RAFFLE_APPROVED = 'true';
     assertSafeE2eDatabase(process.env.DATABASE_URL);
     process.env.JWT_SECRET = JWT_SECRET;
     await createHttpApplication();

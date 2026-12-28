@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -12,7 +11,6 @@ import {
 } from '../../generated/prisma/enums';
 import { RealtimeService } from '../realtime/realtime.service';
 import { randomInt } from 'node:crypto';
-import { tiragesAutorisesParApprobationJuridique } from '../raffles/raffle-legal-gate';
 
 type TypeGain = 'points' | 'ticket' | 'scratch_card' | 'rien';
 
@@ -51,12 +49,10 @@ export class ScratchCardsService {
   ) {}
 
   async lister(userId: string) {
-    const gateOuvert = tiragesAutorisesParApprobationJuridique();
     const cartes = await this.prisma.scratchCard.findMany({
       where: {
         userId,
         grattee: false,
-        ...(gateOuvert ? {} : { streakPalier: { lt: PALIER_CLASSIC_MAX } }),
       },
       orderBy: { createdAt: 'asc' },
     });
@@ -84,14 +80,6 @@ export class ScratchCardsService {
     }
     if (carte.grattee) {
       throw new ConflictException('Cette carte a déjà été grattée.');
-    }
-    if (
-      !tiragesAutorisesParApprobationJuridique() &&
-      !estCarteClassic(carte.streakPalier)
-    ) {
-      throw new ServiceUnavailableException(
-        'Les cartes Premium sont temporairement suspendues.',
-      );
     }
     if (carte.gainPrepareAt) {
       const gainType =

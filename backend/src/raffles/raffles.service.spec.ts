@@ -7,11 +7,14 @@ import { RaffleStatus } from '../../generated/prisma/enums';
 // ─── Mise en place du module de test ─────────────────────────────────────────
 describe('RafflesService', () => {
   const approvalBefore = process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+  const approvalStates = [undefined, 'false', 'true'] as const;
   let service: RafflesService;
   let prisma: {
-    raffle: { findMany: jest.Mock; findUnique: jest.Mock };
+    raffle: { create: jest.Mock; findMany: jest.Mock; findUnique: jest.Mock };
     raffleTicket: { findMany: jest.Mock };
     raffleWinner: { findUnique: jest.Mock; updateMany: jest.Mock };
+    announcement: { create: jest.Mock; update: jest.Mock };
+    contentAuditEvent: { create: jest.Mock };
     $transaction: jest.Mock;
   };
 
@@ -39,11 +42,35 @@ describe('RafflesService', () => {
   };
 
   beforeEach(async () => {
-    process.env.SKKUP_LEGAL_RAFFLE_APPROVED = 'true';
     prisma = {
-      raffle: { findMany: jest.fn(), findUnique: jest.fn() },
+      raffle: {
+        create: jest.fn().mockResolvedValue(raffleDeBase),
+        findMany: jest.fn(),
+        findUnique: jest.fn(),
+      },
       raffleTicket: { findMany: jest.fn().mockResolvedValue([]) },
       raffleWinner: { findUnique: jest.fn(), updateMany: jest.fn() },
+      announcement: {
+        create: jest.fn().mockResolvedValue({
+          id: 'announcement-1',
+          titre: 'Nouveau tirage',
+          texte: 'Annonce du tirage',
+          status: 'DRAFT',
+          actif: false,
+          debutAt: raffleDeBase.dateOuverture,
+          finAt: raffleDeBase.dateTirage,
+        }),
+        update: jest.fn().mockResolvedValue({
+          id: 'announcement-1',
+          titre: 'Nouveau tirage',
+          texte: 'Annonce du tirage',
+          status: 'PUBLISHED',
+          actif: true,
+          debutAt: raffleDeBase.dateOuverture,
+          finAt: raffleDeBase.dateTirage,
+        }),
+      },
+      contentAuditEvent: { create: jest.fn() },
       $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
         callback(prisma),
       ),
@@ -102,39 +129,83 @@ describe('RafflesService', () => {
     });
   });
 
-  it('refuse le tirage administrateur si le gate juridique est fermé', async () => {
-    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+  it.each(approvalStates)(
+    'crée un tirage avec une configuration d’approbation %s',
+    async (approvalState) => {
+      if (approvalState === undefined)
+        delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+      else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalState;
 
-    await expect(
-      service.tirer('raffle-1', 'admin-1', {
-        graineExploitant: 'seed',
-      } as never),
-    ).rejects.toThrow(new ConflictException('Les tirages sont suspendus.'));
-    expect(prisma.raffle.findUnique).not.toHaveBeenCalled();
-  });
+      const resultat = await service.creer(
+        {
+          titre: 'Tirage hebdomadaire',
+          description: 'Lots de la semaine',
+          dateOuverture: '2026-08-05T00:00:00.000Z',
+          dateTirage: '2026-08-12T18:00:00.000Z',
+          lots: [
+            {
+              nom: 'Lot',
+              valeurEstimee: 10,
+              quantite: 1,
+              fournisseur: 'Partenaire',
+            },
+          ],
+          engagementGraine: '0'.repeat(64),
+        } as never,
+        'admin-1',
+      );
 
-  it('refuse la création admin d’un tirage avant validation juridique', async () => {
-    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+      expect(resultat).toEqual(raffleDeBase);
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.raffle.create).toHaveBeenCalledTimes(1);
+      expect(prisma.announcement.create).toHaveBeenCalledTimes(1);
+    },
+  );
 
-    await expect(service.creer({} as never, 'admin-1')).rejects.toThrow(
-      new ConflictException('Les tirages sont suspendus.'),
-    );
-    expect(prisma.raffle.findUnique).not.toHaveBeenCalled();
-  });
+  it.each(approvalStates)(
+    'ne suspend pas le contrôle d’un tirage selon le gate (%s)',
+    async (approvalState) => {
+      if (approvalState === undefined)
+        delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+      else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalState;
+      prisma.raffle.findUnique.mockResolvedValue({
+        engagementGraine: '0'.repeat(64),
+      });
+
+      await expect(
+        service.tirer('raffle-1', 'admin-1', {
+          graineExploitant: 'seed',
+        } as never),
+      ).rejects.toThrow(
+        new ConflictException(
+          'La graine ne correspond pas à l’engagement publié.',
+        ),
+      );
+      expect(prisma.raffle.findUnique).toHaveBeenCalledWith({
+        where: { id: 'raffle-1' },
+        select: { engagementGraine: true },
+      });
+    },
+  );
 
   // ─── GET /raffles ──────────────────────────────────────────────────────────
   describe('lister', () => {
-    it('masque les tirages non terminés si le gate juridique est fermé', async () => {
-      delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
-      prisma.raffle.findMany.mockResolvedValue([
-        { ...raffleDeBase, statut: RaffleStatus.OUVERT },
-        { ...raffleDeBase, id: 'drawn', statut: RaffleStatus.TIRE },
-      ]);
+    it.each(approvalStates)(
+      'expose les tirages ouverts quel que soit le gate (%s)',
+      async (approvalState) => {
+        if (approvalState === undefined)
+          delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+        else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalState;
+        prisma.raffle.findMany.mockResolvedValue([
+          { ...raffleDeBase, statut: RaffleStatus.OUVERT },
+          { ...raffleDeBase, id: 'drawn', statut: RaffleStatus.TIRE },
+        ]);
 
-      const resultat = await service.lister();
+        const resultat = await service.lister();
 
-      expect(resultat.map(({ id }) => id)).toEqual(['drawn']);
-    });
+        expect(resultat.map(({ id }) => id)).toEqual(['raffle-1', 'drawn']);
+      },
+    );
 
     it('renvoie les tirages avec leurs lots et le nombre de tickets', async () => {
       prisma.raffle.findMany.mockResolvedValue([raffleDeBase]);

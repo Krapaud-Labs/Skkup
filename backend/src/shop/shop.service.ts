@@ -19,7 +19,6 @@ import { CreateShopItemDto } from './dto/create-shop-item.dto';
 import { ImportShopCodesDto } from './dto/import-shop-codes.dto';
 import { UpdateShopItemDto } from './dto/update-shop-item.dto';
 import { chiffrerCode, dechiffrerCode } from './shop-code-crypto';
-import { tiragesAutorisesParApprobationJuridique } from '../raffles/raffle-legal-gate';
 
 const LIMITE_PAGE_DEFAUT = 20;
 const LIMITE_PAGE_MAX = 100;
@@ -104,21 +103,19 @@ export class ShopService {
     const maintenant = new Date();
     const where: PrismaTypes.ShopItemWhereInput = {
       active: true,
-      OR: tiragesAutorisesParApprobationJuridique()
-        ? [
-            { type: { not: ShopItemType.RAFFLE_TICKET } },
-            {
-              type: ShopItemType.RAFFLE_TICKET,
-              raffle: {
-                is: {
-                  statut: RaffleStatus.OUVERT,
-                  dateOuverture: { lte: maintenant },
-                  dateTirage: { gt: maintenant },
-                },
-              },
+      OR: [
+        { type: { not: ShopItemType.RAFFLE_TICKET } },
+        {
+          type: ShopItemType.RAFFLE_TICKET,
+          raffle: {
+            is: {
+              statut: RaffleStatus.OUVERT,
+              dateOuverture: { lte: maintenant },
+              dateTirage: { gt: maintenant },
             },
-          ]
-        : [{ type: { not: ShopItemType.RAFFLE_TICKET } }],
+          },
+        },
+      ],
     };
     const [itemsBruts, total] = await Promise.all([
       this.prisma.shopItem.findMany({
@@ -226,14 +223,6 @@ export class ShopService {
             });
             if (!item || !item.active) {
               throw new NotFoundException('Article indisponible.');
-            }
-            if (
-              item.type === ShopItemType.RAFFLE_TICKET &&
-              !tiragesAutorisesParApprobationJuridique()
-            ) {
-              throw new ConflictException(
-                'Les achats de tickets concours sont temporairement suspendus.',
-              );
             }
             if (
               item.type === ShopItemType.RAFFLE_TICKET &&

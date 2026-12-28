@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-23
+last_updated: 2026-12-28
 ---
 
 # 01. Spécifications fonctionnelles V1
@@ -12,8 +12,10 @@ Elles remplacent les valeurs antérieures uniquement pour leur périmètre. Leur
 transcription ne vaut pas validation juridique. Par décision produit du
 propriétaire le 2026-11-24, les cartes gratuites obtenues par la série de
 connexion peuvent être grattées sans blocage d'interface; aucun paiement n'est
-en jeu selon le propriétaire. Cette décision n'active pas les inscriptions aux
-tirages ni les achats de tickets.
+en jeu selon le propriétaire. ADR-029 retire ensuite la dépendance technique à
+`SKKUP_LEGAL_RAFFLE_APPROVED` pour les cartes Premium, tickets et opérations de
+tirage. Cette décision ne constitue pas un avis juridique ni une validation de
+conformité.
 
 ## Périmètre V1.0 (MVP, objectif environ 1 mois) vs V1.1 (juste après)
 
@@ -117,13 +119,10 @@ Résultats d'une carte Premium :
 | +50 points        |         4 % |
 | Accès au concours |         1 % |
 
-Le prix produit du ticket d'accès au concours est de 2 500 points. Cette
-décision remplace l'interdiction précédente d'échanger des points contre ce
-ticket. Les cartes à gratter Classic du check-in quotidien et des paliers de
-streak restent attribuées et utilisables même quand le garde-fou des tirages
-est fermé. Le garde-fou `SKKUP_LEGAL_RAFFLE_APPROVED=true` reste requis pour
-les cartes Premium, leurs gains d'accès au concours, les achats de tickets et
-les participations aux tirages.
+Le prix produit du ticket d'accès au concours est de 2 500 points. Les cartes
+Classic et Premium, leurs gains, achats/tickets, participations et tirages ne
+dépendent plus de `SKKUP_LEGAL_RAFFLE_APPROVED`, conformément à ADR-029. La
+disponibilité technique ne constitue pas une validation juridique.
 
 ## 3. Points de visionnage (watch time)
 
@@ -225,8 +224,7 @@ ne constitue pas une validation juridique. Voir
   boutique.
 - Les tickets d'accès au concours peuvent aussi être obtenus pour 2 500 points
   selon ADR-022; le droit est lié à un tirage ouvert à son utilisation. Cet
-  échange peut être développé mais reste désactivé publiquement jusqu'à la
-  validation juridique écrite requise.
+  échange est disponible lorsque l'article actif est lié à un tirage ouvert.
 - Chaque tirage affiche : les lots en jeu, la date de tirage, le nombre de
   tickets déjà distribués, les règles de participation.
 - Le tirage lui-même doit être vérifiable (graine aléatoire et algorithme
@@ -321,5 +319,6 @@ les endpoints `/admin/*` dans
 - Programme d'affiliation streamer.
 - Récompenses physiques (repoussées en Phase 2).
 - Les règles produit de streak, cartes Classic/Premium et parrainage sont
-  définies à la section 2 et dans ADR-025. Le gate juridique ADR-018 reste
-  une porte serveur séparée avant l'activation publique du hasard.
+  définies à la section 2 et dans ADR-025. ADR-029 supprime la dépendance
+  d'exécution à l'ancien gate `SKKUP_LEGAL_RAFFLE_APPROVED`; cela n'affirme pas
+  la conformité juridique du mécanisme.

@@ -15,7 +15,6 @@ import type { NotificationResultatTirage } from './realtime/realtime.service';
 import { nettoyerEtatsTemporaires } from './maintenance/maintenance-cleanup';
 import { requireRedisUrl } from './common/redis-config';
 import { erreurWorker } from './common/worker-error';
-import { tiragesAutorisesParApprobationJuridique } from './raffles/raffle-legal-gate';
 import { HostingerMailTransport } from './mail/hostinger-mail.transport';
 
 const NOM_FILE_TIRAGES = 'raffles';
@@ -54,9 +53,6 @@ const fileMaintenance = new Queue(NOM_FILE_MAINTENANCE, {
 const workerTirages = new Worker(
   NOM_FILE_TIRAGES,
   async () => {
-    if (!tiragesAutorisesParApprobationJuridique()) {
-      return { tiragesExecutes: 0, suspended: true };
-    }
     try {
       const resultats = await executerTiragesDus(prisma, {
         onTirageTermine: async (resultat) => {

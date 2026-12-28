@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-27
+last_updated: 2026-12-28
 ---
 
 # 04. Contrat API (V1)
@@ -277,12 +277,12 @@ qu'il ouvre.
 
 ## Cartes à gratter et tickets concours
 
-- Gate public fail-closed: `SKKUP_LEGAL_RAFFLE_APPROVED` absent ou différent de `true` bloque les cartes Premium, leurs gains d'accès au concours, les achats de ticket concours, l'inscription aux tirages, les tirages admin et le worker planifié. Les cartes Classic et leurs gains restent utilisables. La levée du gate pour les opérations de tirage suit ADR-018.
-- `GET /me/scratch-cards` : liste les cartes non utilisées du compte courant; quand le gate est fermé, seules les cartes Classic sont exposées. Chaque carte expose `classe` (`CLASSIC` ou `PREMIUM`), `streakPalier`, `grattee` et ses dates. Un résultat réservé reste masqué dans la liste.
-- `POST /me/scratch-cards/:id/prepare` : réserve idempotemment le résultat pour la classe et le barème de `docs/01-features.md`. Classic: perdu 30 %, +5 15 %, +10 10 %, +15 5 %, carte Classic 40 %. Premium: +30 90 %, +40 5 %, +50 4 %, accès concours 1 %. La préparation Classic reste possible quand le gate est fermé; Premium est suspendu.
+- ADR-029 retire le gate `SKKUP_LEGAL_RAFFLE_APPROVED`: cartes Classic et Premium, leurs gains, achats/tickets, participations, tirages admin et worker planifié suivent les autres conditions métier, quelle que soit la valeur historique de cette variable. Cette décision technique ne constitue pas une validation juridique.
+- `GET /me/scratch-cards` : liste les cartes non utilisées du compte courant, Classic et Premium. Chaque carte expose `classe` (`CLASSIC` ou `PREMIUM`), `streakPalier`, `grattee` et ses dates. Un résultat réservé reste masqué dans la liste.
+- `POST /me/scratch-cards/:id/prepare` : réserve idempotemment le résultat pour la classe et le barème de `docs/01-features.md`. Classic: perdu 30 %, +5 15 %, +10 10 %, +15 5 %, carte Classic 40 %. Premium: +30 90 %, +40 5 %, +50 4 %, accès concours 1 %.
 - `POST /me/scratch-cards/:id/scratch` : valide atomiquement le résultat préparé et crédite les points, crée une carte Classic supplémentaire pour le gain Classic à 40 %, ou attribue le ticket au premier tirage ouvert pour le gain Premium d'accès concours. Si aucun tirage n'est ouvert, le gain reste préparé et la carte n'est pas consommée; le serveur ne convertit pas l'accès concours en points.
 - `POST /me/daily-checkin` accepte `timeZone` (fuseau IANA du navigateur). Le premier check-in mémorise ce fuseau sur le compte; les suivants le réutilisent, même depuis un autre appareil. La valeur de repli est `Europe/Paris`. Le profil `/me` expose `timeZone` ou `null` avant le premier check-in.
-- Chaque check-in valide attribue une carte à gratter Classic. Le 3e jour consécutif ajoute 1 Classic; le 7e ajoute 2 Classic; le 14e ajoute 2 Classic. Les bonus Premium associés restent suspendus quand le gate est fermé. Le dernier jour civil du mois ajoute 2 Classic et, quand le gate est ouvert, 2 Premium si chaque jour du mois a été validé sans interruption. Le total de fin de mois est 3 Classic et 2 Premium lorsque le gate est ouvert, carte quotidienne incluse, ou 3 Classic lorsque le gate est fermé. Ce jalon remplace l'ancien palier autonome du 30e jour. Les lignes sont créées dans la transaction du check-in; aucune ne crée de `RaffleTicket`.
+- Chaque check-in valide attribue une carte à gratter Classic. Le 3e jour consécutif ajoute 1 Classic; le 7e ajoute 2 Classic; le 14e ajoute 2 Classic et 1 Premium. Le dernier jour civil du mois ajoute 2 Classic et 2 Premium si chaque jour du mois a été validé sans interruption. Le total de fin de mois est 3 Classic et 2 Premium, carte quotidienne incluse. Ce jalon remplace l'ancien palier autonome du 30e jour. Les lignes sont créées dans la transaction du check-in; aucune ne crée de `RaffleTicket`.
 
 Le parrainage crédite dans la transaction d'inscription 15 points au parrain
 et 15 points au filleul. La relation unique du filleul et l'unicité de compte
@@ -292,10 +292,9 @@ d'ADR-022.
 
 ### Limites du modèle courant et contrat ADR-022
 
-Le gate juridique s'applique maintenant côté serveur. Les tests de règles
-internes activent explicitement `SKKUP_LEGAL_RAFFLE_APPROVED=true`; l'absence
-de preuve runtime ne permet pas de déduire une activation de production. La
-table d'accès générique non expirant d'ADR-022 et la route
+ADR-029 supprime la dépendance d'exécution à l'ancien gate juridique; les tests
+vérifient les états absent, `false` et `true`. Cette suppression ne constitue
+pas une validation juridique. La table d'accès générique non expirant d'ADR-022 et la route
 `POST /me/contest-access/:id/redeem` ne sont pas implémentées. Le code courant
 associe encore un `RaffleTicket` au tirage ouvert lors du gain/achat; cette
 limite est à résoudre avant d'affirmer que le droit générique d'ADR-022 est
@@ -311,9 +310,9 @@ livré.
   l'article boutique à 2 500 points créent le même droit d'accès, non expirant
   et à usage unique. Il n'est pas rattaché à un tirage à l'émission/achat;
   `POST /me/contest-access/:id/redeem` vérifie un tirage ouvert, consomme le
-  droit et crée atomiquement un `RaffleTicket` avec son `raffleId`. L'achat,
-  le grattage, la consommation du droit et les tirages demeurent fermés par
-  défaut jusqu'au gate de conception et à la validation juridique écrite.
+  droit et crée atomiquement un `RaffleTicket` avec son `raffleId`. La route
+  de droit générique n'est pas implémentée; le modèle courant rattache le
+  ticket au tirage ouvert lors du gain ou de l'achat.
 - La décision du propriétaire du 2026-12-21 remplace ADR-022 pour le bonus de
   parrainage: +15 points chacun dans la transaction de création du filleul;
   code unique, code inconnu et auto-parrainage refusés. La vérification
@@ -337,10 +336,10 @@ livré.
   vérification et parrainage restent fermés. Le `409` actuel de
   `/auth/register` demeure un risque distinct d'énumération; le présent work
   item ne le modifie pas.
-- La politique serveur de disponibilité des cartes, du grattage, des droits
-  concours et des tirages doit échouer en mode fermé. Les paramètres de
-  configuration proposés ont par défaut `false`; le check-in continue de
-  créditer les points et le streak même quand les cartes sont désactivées.
+- La disponibilité des cartes, du grattage, des droits concours et des tirages
+  suit les autres règles métier; elle ne dépend pas de
+  `SKKUP_LEGAL_RAFFLE_APPROVED`. Le check-in continue de créditer les points et
+  le streak selon son contrat.
 - Les cartes et résultats existants sont `LEGACY` sans conversion; chaque
   attribution nouvelle porte une clé unique et une version de règles. Solde,
   ledger, carte enfant ou droit concours sont persistés dans la même
@@ -354,8 +353,8 @@ points en argent, ni cash-out, ni conversion points → valeur monétaire. Les
 prix et limites éventuelles sont configurés par article dans l'administration.
 Le prix produit du ticket d'accès au concours est fixé à 2 500 points par
 ADR-022 et imposé par le backend pour un article `RAFFLE_TICKET`. Son achat
-public reste bloqué jusqu'à la validation juridique écrite du mécanisme et du
-règlement. Le type actuel débite pour attribuer directement un ticket au
+public est disponible quand l'article est actif, en stock et lié à un tirage
+ouvert. Le type actuel débite pour attribuer directement un ticket au
 tirage de l'article; le droit générique non expirant d'ADR-022 reste à
 implémenter.
 
@@ -365,8 +364,7 @@ Routes Viewer authentifiées par session web et `ViewerGuard` :
   disponibles. La réponse comprend `items`, `total`, `page`, `limit`, chaque
   article exposant `id`, `type`, `nom`, `description`, `imageUrl`, `costPoints`,
   `maxPerUser`, `raffleId`, `availableQuantity` et `remainingForUser`. Les
-  offres de ticket ne sont visibles que pendant la période ouverte du tirage
-  et quand la porte juridique est ouverte.
+  offres de ticket ne sont visibles que pendant la période ouverte du tirage.
   Aucun code clair, détail d'achat ou stock interne n'est renvoyé.
 - `POST /shop/purchase` avec `{ "itemId": string, "idempotencyKey": string }` :
   achète une unité au prix et au type relus en base. La réponse contient

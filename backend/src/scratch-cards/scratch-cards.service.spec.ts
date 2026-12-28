@@ -3,7 +3,6 @@ import {
   ConflictException,
   ForbiddenException,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ScratchCardsService } from './scratch-cards.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -20,6 +19,7 @@ const randomIntSimule = randomInt as unknown as jest.MockedFunction<
 // ─── Mise en place du module de test ─────────────────────────────────────────
 describe('ScratchCardsService', () => {
   const approvalBefore = process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+  const approvalStates = [undefined, 'false', 'true'] as const;
   let service: ScratchCardsService;
 
   const carteDeBase = {
@@ -63,7 +63,6 @@ describe('ScratchCardsService', () => {
   };
 
   beforeEach(async () => {
-    process.env.SKKUP_LEGAL_RAFFLE_APPROVED = 'true';
     carteCourante = { ...carteDeBase };
     prisma = {
       scratchCard: {
@@ -127,7 +126,7 @@ describe('ScratchCardsService', () => {
   });
 
   // ─── Cas de test : contrôle d'accès ────────────────────────────────────────
-  it('permet de préparer et gratter une carte Classic quand le gate des tirages est fermé', async () => {
+  it('permet de préparer et gratter une carte Classic', async () => {
     delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
     mockCarte({ ...carteDeBase, streakPalier: 1 });
     randomIntSimule.mockReturnValue(10);
@@ -142,15 +141,23 @@ describe('ScratchCardsService', () => {
     expect(prisma.scratchCard.updateMany).toHaveBeenCalled();
   });
 
-  it('bloque une carte Premium quand le gate des tirages est fermé', async () => {
-    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
-    mockCarte({ ...carteDeBase, streakPalier: 14 });
+  it.each(approvalStates)(
+    'permet de préparer une carte Premium quel que soit le gate (%s)',
+    async (approvalState) => {
+      if (approvalState === undefined)
+        delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+      else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalState;
+      mockCarte({ ...carteDeBase, streakPalier: 14 });
+      randomIntSimule.mockReturnValue(0);
 
-    await expect(service.preparer('user-1', 'carte-1')).rejects.toThrow(
-      ServiceUnavailableException,
-    );
-    expect(prisma.scratchCard.updateMany).not.toHaveBeenCalled();
-  });
+      await expect(
+        service.preparer('user-1', 'carte-1'),
+      ).resolves.toMatchObject({
+        carte: { streakPalier: 14, gainType: 'points', gainMontant: 30 },
+      });
+      expect(prisma.scratchCard.updateMany).toHaveBeenCalled();
+    },
+  );
 
   it('refuse de gratter une carte introuvable', async () => {
     mockCarte(null);
@@ -437,24 +444,27 @@ describe('ScratchCardsService', () => {
     );
   });
 
-  it('liste les cartes Classic et masque les Premium quand le gate des tirages est fermé', async () => {
-    delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
-    prisma.scratchCard.findMany.mockResolvedValue([
-      { ...carteDeBase, streakPalier: 1 },
-    ]);
+  it.each(approvalStates)(
+    'liste les cartes Classic et Premium quel que soit le gate (%s)',
+    async (approvalState) => {
+      if (approvalState === undefined)
+        delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
+      else process.env.SKKUP_LEGAL_RAFFLE_APPROVED = approvalState;
+      prisma.scratchCard.findMany.mockResolvedValue([
+        { ...carteDeBase, streakPalier: 1 },
+        { ...carteDeBase, id: 'carte-premium', streakPalier: 14 },
+      ]);
 
-    await expect(service.lister('user-1')).resolves.toEqual([
-      { ...carteDeBase, streakPalier: 1 },
-    ]);
+      await expect(service.lister('user-1')).resolves.toEqual([
+        { ...carteDeBase, streakPalier: 1 },
+        { ...carteDeBase, id: 'carte-premium', streakPalier: 14 },
+      ]);
 
-    expect(prisma.scratchCard.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          userId: 'user-1',
-          grattee: false,
-          streakPalier: { lt: 14 },
-        },
-      }),
-    );
-  });
+      expect(prisma.scratchCard.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: 'user-1', grattee: false },
+        }),
+      );
+    },
+  );
 });
