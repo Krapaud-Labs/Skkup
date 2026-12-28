@@ -769,6 +769,45 @@
   .skuup-premium-admin-shell .skuup-admin-dashboard-home section[aria-labelledby="operations-title"] .skuup-admin-panel-link {
     align-self: flex-end;
   }
+
+  .skuup-premium-admin-shell .skuup-admin-dashboard-home
+    :is(section[aria-labelledby="lots-title"], section[aria-labelledby="announcements-title"])
+    .skuup-admin-panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: .65rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-dashboard-home
+    :is(section[aria-labelledby="lots-title"], section[aria-labelledby="announcements-title"])
+    .skuup-admin-panel-heading > div {
+    width: 100%;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-dashboard-home
+    :is(section[aria-labelledby="lots-title"], section[aria-labelledby="announcements-title"])
+    .skuup-admin-panel-heading h2 {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-dashboard-home
+    :is(section[aria-labelledby="lots-title"], section[aria-labelledby="announcements-title"])
+    .skuup-admin-panel-actions {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+  }
+
+  .skuup-premium-admin-shell .skuup-admin-dashboard-home
+    :is(section[aria-labelledby="lots-title"], section[aria-labelledby="announcements-title"])
+    .skuup-admin-panel-actions > .skuup-button {
+    flex: 0 1 auto;
+    white-space: nowrap;
+  }
 }
 
 @media (min-width: 901px) and (max-width: 1599px) {

@@ -29,8 +29,10 @@ describe("Admin Raffles shared dashboard tokens", () => {
   });
 
   it("stacks compact controls and gives the raffle table its own scroll region", () => {
-    expect(routeCss).toContain("@media (max-width: 900px)");
+    expect(routeCss).toContain("@media (max-width: 1100px)");
     expect(routeCss).toContain("flex-direction: column;");
+    expect(routeCss).toContain(".skuup-raffle-page-toolbar {\n    display: flex;");
+    expect(routeCss).toContain(".skuup-raffle-page-toolbar {\n    display: flex;\n    flex: 0 0 auto;");
     expect(routeCss).toContain(".skuup-raffle-admin-grid-wide {");
     expect(routeCss).toContain("display: block;");
     expect(routeCss).toContain(".skuup-raffle-admin-list {");
@@ -44,5 +46,9 @@ describe("Admin Raffles shared dashboard tokens", () => {
     expect(routeCss).toContain("scrollbar-width: auto;");
     expect(routeCss).toContain("height: .75rem;");
     expect(routeCss).toContain(".skuup-raffles-table-wrap {\n    min-inline-size: 0;\n    min-block-size: 0;\n    block-size: clamp(12rem, 36dvh, 22rem);");
+  });
+  it("keeps compact desktop raffle content reachable while the toolbar wraps", () => {
+    expect(routeCss).toContain("@media (min-width: 901px) and (max-width: 1100px)");
+    expect(routeCss).toContain("overflow-y: auto;");
   });
 });

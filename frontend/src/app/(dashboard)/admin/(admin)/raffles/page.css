@@ -45,7 +45,7 @@
   padding: .5rem .85rem;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .skuup-premium-admin-shell .skuup-raffle-admin-v3 .skuup-raffles-scroll-hint {
     display: flex;
     min-inline-size: 0;
@@ -78,6 +78,8 @@
   }
 
   .skuup-premium-admin-shell .skuup-raffle-admin-v3 .skuup-raffle-page-toolbar {
+    display: flex;
+    flex: 0 0 auto;
     min-inline-size: 0;
     min-block-size: 0;
     flex-wrap: wrap;
@@ -148,6 +150,15 @@
 
   .skuup-premium-admin-shell .skuup-raffle-admin-v3 .skuup-raffles-table {
     min-inline-size: 48rem;
+  }
+}
+
+/* The fixed admin shell still needs a scrollable content viewport at compact
+   desktop widths where the raffle toolbar wraps into multiple rows. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .skuup-premium-dashboard-shell.skuup-dashboard-shared-frame.skuup-premium-admin-shell > .skuup-premium-dashboard-content:has(.skuup-raffle-admin-v3) {
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 }
 
