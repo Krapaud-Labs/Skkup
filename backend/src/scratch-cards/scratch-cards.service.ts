@@ -171,25 +171,19 @@ export class ScratchCardsService {
       let soldePoints: number | null = null;
       let pointsCredites = 0;
       const typeGain = typeGainReserve;
-      let raffleOuvert: { id: string } | null = null;
-      if (typeGain === 'ticket') {
-        raffleOuvert = await tx.raffle.findFirst({
-          where: {
-            statut: RaffleStatus.OUVERT,
-            dateTirage: { gt: new Date() },
-          },
-          select: { id: true },
-          orderBy: { dateTirage: 'asc' },
-        });
-        // A Premium contest-access result is not converted into points if a
-        // raffle closes. Leave the card unconsumed so it can be finalized once
-        // a new raffle opens.
-        if (!raffleOuvert) {
-          throw new ConflictException(
-            'Aucun tirage ouvert : ce ticket concours reste en attente.',
-          );
-        }
-      }
+      const maintenant = new Date();
+      const raffleOuvert =
+        typeGain === 'ticket'
+          ? await tx.raffle.findFirst({
+              where: {
+                statut: RaffleStatus.OUVERT,
+                dateOuverture: { lte: maintenant },
+                dateTirage: { gt: maintenant },
+              },
+              select: { id: true },
+              orderBy: { dateTirage: 'asc' },
+            })
+          : null;
 
       const misAJour = await tx.scratchCard.updateMany({
         where: { id: cardId, grattee: false },
@@ -233,36 +227,17 @@ export class ScratchCardsService {
       let ticketCree = false;
       let carteAGratterCree = false;
       if (typeGain === 'ticket') {
-        // `dateTirage` encore à venir en plus du statut OUVERT : un
-        // tirage dont l'heure est dépassée est sur le point d'être
-        // exécuté par le job planifié. Y ajouter un ticket ferait entrer
-        // le porteur dans un tirage déjà en cours de clôture, ticket qui
-        // ne serait jamais tiré et qui ferait diverger la liste des
-        // participants de l'empreinte publiée avec le résultat.
-        // Aucun tirage ouvert pour l'instant (le back-office qui les crée
-        // n'existe pas encore à ce stade du projet) : le ticket ne peut
-        // pas être attribué, on retombe sur un bonus de points équivalent
-        // plutôt que de perdre le gain de l'utilisateur.
-        if (raffleOuvert) {
-          await tx.raffleTicket.create({
-            data: { raffleId: raffleOuvert.id, userId },
-          });
-          ticketCree = true;
-        } else {
-          await tx.pointsTransaction.create({
-            data: {
-              userId,
-              type: PointsTransactionType.CARTE_A_GRATTER,
-              montant: pointsGain,
-            },
-          });
-          const utilisateur = await tx.user.update({
-            where: { id: userId },
-            data: { soldePoints: { increment: pointsGain } },
-          });
-          soldePoints = utilisateur.soldePoints;
-          pointsCredites = pointsGain;
-        }
+        // Un gain Premium est une entrée additionnelle. S'il n'y a pas de
+        // tirage ouvert, il reste dans l'inventaire pour une affectation
+        // explicite ultérieure. Il n'est jamais converti en points.
+        await tx.raffleTicket.create({
+          data: {
+            raffleId: raffleOuvert?.id ?? null,
+            userId,
+            sourceScratchCardId: carte.id,
+          },
+        });
+        ticketCree = true;
       } else if (typeGain === 'scratch_card') {
         await tx.scratchCard.create({
           data: { userId, streakPalier: carte.streakPalier },

@@ -241,10 +241,10 @@ describe("CentreRecompenses - preuve de rendu contractuel", () => {
     vi.mocked(recupererCartesAGratter).mockResolvedValue([carte(0)]);
     vi.mocked(recupererTicketsTirage).mockResolvedValue({
       tickets: [
-        { ticketId: "latest", raffleId: "r1", raffleTitre: "Tirage récent", raffleStatut: "TIRE", obtenuLe: "2026-11-08T10:15:00.000Z", gagnant: true, lot: { id: "prize-1", nom: "Console réelle" } },
-        { ticketId: "closed", raffleId: "r2", raffleTitre: "Tirage clôturé", raffleStatut: "CLOTURE", obtenuLe: "2026-11-07T10:15:00.000Z", gagnant: false, lot: null },
-        { ticketId: "open", raffleId: "r3", raffleTitre: "Tirage ouvert", raffleStatut: "OUVERT", obtenuLe: "2026-11-06T10:15:00.000Z", gagnant: false, lot: null },
-        { ticketId: "lost", raffleId: "r4", raffleTitre: "Tirage perdu", raffleStatut: "TIRE", obtenuLe: "2026-11-05T10:15:00.000Z", gagnant: false, lot: null },
+        { ticketId: "latest", raffleId: "r1", raffleTitre: "Tirage récent", raffleStatut: "TIRE", enAttente: false, obtenuLe: "2026-11-08T10:15:00.000Z", gagnant: true, lot: { id: "prize-1", nom: "Console réelle" } },
+        { ticketId: "closed", raffleId: "r2", raffleTitre: "Tirage clôturé", raffleStatut: "CLOTURE", enAttente: false, obtenuLe: "2026-11-07T10:15:00.000Z", gagnant: false, lot: null },
+        { ticketId: "open", raffleId: "r3", raffleTitre: "Tirage ouvert", raffleStatut: "OUVERT", enAttente: false, obtenuLe: "2026-11-06T10:15:00.000Z", gagnant: false, lot: null },
+        { ticketId: "lost", raffleId: "r4", raffleTitre: "Tirage perdu", raffleStatut: "TIRE", enAttente: false, obtenuLe: "2026-11-05T10:15:00.000Z", gagnant: false, lot: null },
       ],
       page: 1,
       limit: 6,
@@ -263,7 +263,7 @@ describe("CentreRecompenses - preuve de rendu contractuel", () => {
   test("n'affiche aucun lot sans résultat gagnant confirmé par le contrat", async () => {
     vi.mocked(recupererCartesAGratter).mockResolvedValue([carte(0)]);
     vi.mocked(recupererTicketsTirage).mockResolvedValue({
-      tickets: [{ ticketId: "open", raffleId: "r1", raffleTitre: "Tirage ouvert", raffleStatut: "OUVERT", obtenuLe: "2026-11-08T10:15:00.000Z", gagnant: false, lot: { id: "unconfirmed", nom: "Lot non confirmé" } }],
+      tickets: [{ ticketId: "open", raffleId: "r1", raffleTitre: "Tirage ouvert", raffleStatut: "OUVERT", enAttente: false, obtenuLe: "2026-11-08T10:15:00.000Z", gagnant: false, lot: { id: "unconfirmed", nom: "Lot non confirmé" } }],
       page: 1,
       limit: 6,
       total: 1,

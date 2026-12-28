@@ -363,6 +363,10 @@
 .skuup-viewer-dashboard-home .skuup-viewer-v3-activity-copy small,
 .skuup-viewer-dashboard-home .skuup-viewer-v3-participation-list li small { overflow: hidden; color: var(--home-muted); font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
 .skuup-viewer-dashboard-home .skuup-viewer-v3-activity-value { display: inline-flex; align-items: center; gap: .25rem; color: #55d9e9; font-size: .7rem; font-weight: 750; white-space: nowrap; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-participation-list li.is-pending { grid-template-columns: 1.75rem minmax(0, 1fr) auto; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-pending-ticket-actions { display: flex; justify-content: flex-end; min-inline-size: 0; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-pending-ticket-actions select { max-inline-size: 12rem; min-block-size: 2.25rem; border: 1px solid var(--dashboard-border-selected); border-radius: .55rem; background: var(--dashboard-surface-raised); color: var(--dashboard-ink); padding-inline: .55rem; }
+.skuup-viewer-dashboard-home .skuup-viewer-v3-pending-ticket-actions .skuup-button { min-block-size: 2.25rem; padding: .4rem .65rem; font-size: .72rem; }
 
 /* Desktop layout: reference proportions and stacked activity rows. */
 @media (min-width: 901px) {

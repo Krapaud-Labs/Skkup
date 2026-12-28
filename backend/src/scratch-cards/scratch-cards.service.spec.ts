@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { RaffleStatus } from '../../generated/prisma/enums';
 import {
   ConflictException,
   ForbiddenException,
@@ -7,7 +8,6 @@ import {
 import { ScratchCardsService } from './scratch-cards.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeService } from '../realtime/realtime.service';
-import { RaffleStatus } from '../../generated/prisma/enums';
 import { randomInt } from 'node:crypto';
 
 jest.mock('node:crypto', () => ({ randomInt: jest.fn() }));
@@ -391,7 +391,7 @@ describe('ScratchCardsService', () => {
     expect(resultat.carteAGratterCree).toBe(true);
   });
 
-  it('conserve le ticket de tirage pour une carte Premium quand un tirage est ouvert', async () => {
+  it('attribue le ticket de tirage Premium au tirage ouvert sans le convertir en points', async () => {
     mockCarte({ ...carteDeBase, streakPalier: 14 });
     prisma.raffle.findFirst.mockResolvedValue({
       id: 'raffle-1',
@@ -402,35 +402,64 @@ describe('ScratchCardsService', () => {
     const resultat = await service.gratter('user-1', 'carte-1');
 
     expect(prisma.raffleTicket.create).toHaveBeenCalledWith({
-      data: { raffleId: 'raffle-1', userId: 'user-1' },
+      data: {
+        raffleId: 'raffle-1',
+        userId: 'user-1',
+        sourceScratchCardId: 'carte-1',
+      },
     });
+    expect(prisma.raffle.findFirst).toHaveBeenCalled();
     expect(resultat.ticketCree).toBe(true);
     expect(resultat.carteAGratterCree).toBe(false);
     expect(prisma.scratchCard.create).not.toHaveBeenCalled();
     expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
   });
 
-  it('préserve l’accès concours Premium si aucun tirage est ouvert et garde la carte intacte', async () => {
+  it('valide le grattage Premium même si aucun tirage n’est ouvert', async () => {
     mockCarte({ ...carteDeBase, streakPalier: 14 });
     prisma.raffle.findFirst.mockResolvedValue(null);
     randomIntSimule.mockReturnValue(99);
 
-    const preparation = await service.preparer('user-1', 'carte-1');
-
-    expect(preparation.carte.gainType).toBe('ticket');
-    expect(preparation.carte.gainMontant).toBe(1);
-    await expect(service.gratter('user-1', 'carte-1')).rejects.toThrow(
-      'Aucun tirage ouvert : ce ticket concours reste en attente.',
-    );
-    expect(prisma.raffleTicket.create).not.toHaveBeenCalled();
+    await expect(service.gratter('user-1', 'carte-1')).resolves.toMatchObject({
+      ticketCree: true,
+      carteAGratterCree: false,
+    });
+    expect(prisma.raffleTicket.create).toHaveBeenCalledWith({
+      data: {
+        raffleId: null,
+        userId: 'user-1',
+        sourceScratchCardId: 'carte-1',
+      },
+    });
     expect(prisma.pointsTransaction.create).not.toHaveBeenCalled();
+    expect(prisma.raffle.findFirst).toHaveBeenCalledTimes(1);
+    const recherche = (
+      prisma.raffle.findFirst.mock.calls as unknown as Array<
+        [
+          {
+            where: {
+              statut: RaffleStatus;
+              dateOuverture: { lte: Date };
+              dateTirage: { gt: Date };
+            };
+            select: { id: true };
+            orderBy: { dateTirage: 'asc' };
+          },
+        ]
+      >
+    )[0]?.[0];
+    expect(recherche?.where.statut).toBe(RaffleStatus.OUVERT);
+    expect(recherche?.where.dateOuverture.lte).toBeInstanceOf(Date);
+    expect(recherche?.where.dateTirage.gt).toBeInstanceOf(Date);
+    expect(recherche?.select.id).toBe(true);
+    expect(recherche?.orderBy.dateTirage).toBe('asc');
     expect(
       (
         prisma.scratchCard.updateMany.mock.calls as unknown as Array<
           [{ data: { grattee?: boolean } }]
         >
       ).some(([args]) => args.data.grattee === true),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   // ─── Cas de test : liste des cartes disponibles ────────────────────────────

@@ -21,6 +21,7 @@ describe('MeController', () => {
     historiquePoints: jest.fn(),
     resumeRecompenses: jest.fn(),
     mesTicketsTirage: jest.fn(),
+    affecterTicketTirage: jest.fn(),
     checkinQuotidien: jest.fn(),
   };
 
@@ -82,5 +83,17 @@ describe('MeController', () => {
     void controller.mesTicketsTirage(requete, { page: 1, limit: 5 });
 
     expect(meService.mesTicketsTirage).toHaveBeenCalledWith('user-1', 1, 5);
+  });
+
+  it('affecte un ticket au tirage choisi avec le propriétaire issu du JWT', () => {
+    void controller.affecterTicketTirage(requete, 'ticket-premium', {
+      raffleId: 'raffle-1',
+    });
+
+    expect(meService.affecterTicketTirage).toHaveBeenCalledWith(
+      'user-1',
+      'ticket-premium',
+      'raffle-1',
+    );
   });
 });

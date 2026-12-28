@@ -258,6 +258,63 @@ test("aligne le masque et le gain dans les plaques Classic et Premium", async ({
   }
 });
 
+test("contient le libellé Ticket de tirage dans la plaque Premium et garde le rendu Classic", async ({ page }, testInfo) => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+    await page.setViewportSize(viewport);
+    for (const variant of [
+      { tier: 7, filename: "classic", gainType: "POINTS", gainMontant: 15, expected: "+15 points" },
+      { tier: 14, filename: "premium", gainType: "TICKET", gainMontant: 1, expected: "Ticket de tirage" },
+    ] as const) {
+      const selectedCard = {
+        ...card,
+        id: `qa-${variant.filename}-${viewport.width}`,
+        streakPalier: variant.tier,
+        gainType: variant.gainType,
+        gainMontant: variant.gainMontant,
+      };
+      await openPage(page, "fr", [selectedCard], selectedCard);
+      await page.route(`**/me/scratch-cards/${selectedCard.id}/scratch`, (route) => route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ carte: { ...selectedCard, grattee: true, gratteeAt: "2026-10-11T18:00:00.000Z" }, ticketCree: variant.gainType === "TICKET" }),
+      }));
+
+      await page.getByRole("button", { name: "Gratter la carte" }).click();
+      const modal = page.getByRole("dialog", { name: "Gratte pour découvrir" });
+      await expect(modal).toBeVisible();
+      await page.getByRole("button", { name: "Gratter automatiquement" }).click();
+      const reward = modal.locator(".skuup-scratch-modal-reveal span");
+      await expect(modal.locator(".skuup-scratch-modal-reveal")).toHaveAttribute("aria-hidden", "false");
+      await expect(reward).toHaveText(variant.expected);
+      const placement = await modal.evaluate((dialog) => {
+        const ticket = dialog.querySelector(".skuup-scratch-modal-card");
+        const text = dialog.querySelector(".skuup-scratch-modal-reveal span");
+        if (!ticket || !text) throw new Error("Carte ou libellé révélé absent");
+        const ticketRect = ticket.getBoundingClientRect();
+        const textRect = text.getBoundingClientRect();
+        const plaque = {
+          left: ticketRect.left + ticketRect.width * (656 / 1664),
+          right: ticketRect.left + ticketRect.width * (1351 / 1664),
+          top: ticketRect.top + ticketRect.height * (370 / 945),
+          bottom: ticketRect.top + ticketRect.height * (593 / 945),
+        };
+        return {
+          text: text.textContent,
+          textWidth: textRect.width,
+          textHeight: textRect.height,
+          insidePlaque: textRect.left >= plaque.left && textRect.right <= plaque.right && textRect.top >= plaque.top && textRect.bottom <= plaque.bottom,
+        };
+      });
+      expect(placement.text).toBe(variant.expected);
+      expect(placement.textWidth).toBeGreaterThan(0);
+      expect(placement.textHeight).toBeGreaterThan(0);
+      expect(placement.insidePlaque).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath(`scratch-${variant.filename}-${viewport.width}x${viewport.height}.png`), fullPage: false });
+      await modal.locator(".skuup-scratch-modal-close").click();
+    }
+  }
+});
+
 test("aligne la collection sur le détail desktop sans perdre son scroll avec 18 cartes", async ({ page }) => {
   const cards = Array.from({ length: 18 }, (_, index) => ({
     ...card,
