@@ -27,6 +27,7 @@ import {
   recupererTiragesPublics,
   recupererTicketsTirage,
   inscrireTirage,
+  affecterTicketTirage,
   type Profil,
   type ResumeDashboard,
   type TypeTransactionPoints,
@@ -176,6 +177,7 @@ export function TableauDeBord() {
   const [erreurTiragesPublics, setErreurTiragesPublics] = useState(false);
   const [inscriptionsTirage, setInscriptionsTirage] = useState<Record<string, "pending" | "confirmed" | "already" | "error">>({});
   const [inscriptionTirageEnCours, setInscriptionTirageEnCours] = useState<string | null>(null);
+  const [affectationTicketEnCours, setAffectationTicketEnCours] = useState<string | null>(null);
   const [cartes, setCartes] = useState<CarteAGratter[] | null>(null);
   const [carteAGratter, setCarteAGratter] = useState<CarteAGratter | null>(null);
   const [erreursSections, setErreursSections] = useState<ErreursSections>({});
@@ -288,6 +290,7 @@ export function TableauDeBord() {
             raffleId: tirage.id,
             raffleTitre: tirage.titre,
             raffleStatut: "OUVERT" as const,
+            enAttente: false,
             obtenuLe: new Date().toISOString(),
             gagnant: false,
             lot: null,
@@ -312,6 +315,25 @@ export function TableauDeBord() {
       setInscriptionTirageEnCours(null);
     }
   }, [inscriptionTirageEnCours, router]);
+
+  const affecterTicketEnAttente = useCallback(async (ticketId: string, tirage: TiragePublic) => {
+    if (affectationTicketEnCours) return;
+    setAffectationTicketEnCours(ticketId);
+    try {
+      await affecterTicketTirage(ticketId, tirage.id);
+      setTickets((actuels) => actuels ? {
+        ...actuels,
+        tickets: actuels.tickets.map((ticket) => ticket.ticketId === ticketId
+          ? { ...ticket, raffleId: tirage.id, raffleTitre: tirage.titre, raffleStatut: "OUVERT", enAttente: false }
+          : ticket),
+      } : actuels);
+      publierNotificationDashboard(langueCourante.current === "en" ? "Draw ticket" : "Ticket de tirage", langueCourante.current === "en" ? "Your ticket was added to the draw." : "Ton ticket a été ajouté au tirage.");
+    } catch {
+      publierNotificationDashboard(langueCourante.current === "en" ? "Draw ticket" : "Ticket de tirage", langueCourante.current === "en" ? "The ticket could not be added to this draw." : "Le ticket n’a pas pu être ajouté à ce tirage.", "error");
+    } finally {
+      setAffectationTicketEnCours(null);
+    }
+  }, [affectationTicketEnCours]);
 
   // ─── Chargement initial ────────────────────────────────────────────────────
 
@@ -616,7 +638,7 @@ export function TableauDeBord() {
           libelleReessai={langue === "en" ? "Retry" : "Réessayer"}
           surReessai={() => setCleRechargement((cle) => cle + 1)}
         />
-        <SectionParticipations tickets={tickets?.tickets ?? []} chargement={tickets === null} erreur={erreursSections.tickets} surReessai={() => setCleRechargement((cle) => cle + 1)} />
+        <SectionParticipations tickets={tickets?.tickets ?? []} tiragesOuverts={(tiragesPublics ?? []).filter((tirage) => tirage.statut === "OUVERT")} ticketEnCours={affectationTicketEnCours} surAffecter={affecterTicketEnAttente} chargement={tickets === null} erreur={erreursSections.tickets} surReessai={() => setCleRechargement((cle) => cle + 1)} />
 
       </motion.div>
 
@@ -749,7 +771,7 @@ function SectionTirageOuvert({
   );
 }
 
-function SectionParticipations({ tickets, chargement, erreur, surReessai }: { tickets: TicketsTirage["tickets"]; chargement: boolean; erreur?: string; surReessai: () => void }) {
+function SectionParticipations({ tickets, tiragesOuverts, ticketEnCours, surAffecter, chargement, erreur, surReessai }: { tickets: TicketsTirage["tickets"]; tiragesOuverts: TiragePublic[]; ticketEnCours: string | null; surAffecter: (ticketId: string, tirage: TiragePublic) => void; chargement: boolean; erreur?: string; surReessai: () => void }) {
   const { langue } = useLanguage();
   const title = dashboardCopy[langue].participations;
   const gererDefilementClavier = (event: KeyboardEvent<HTMLUListElement>) => {
@@ -774,7 +796,7 @@ function SectionParticipations({ tickets, chargement, erreur, surReessai }: { ti
       {erreur && <button className="skuup-button skuup-button-outline" type="button" onClick={surReessai}>{langue === "en" ? "Try again" : "Réessayer"}</button>}
       {chargement && !erreur ? <p role="status">{langue === "en" ? "Loading entries…" : "Chargement des participations…"}</p> : tickets.length ? (
         <ul className="skuup-viewer-v3-participation-list" tabIndex={0} aria-label={title} onKeyDown={gererDefilementClavier}>
-          {tickets.map((ticket) => <li key={ticket.ticketId}><SkkupIcon name="ticket" size={24} aria-hidden="true" /><span><strong>{ticket.raffleTitre}</strong><small>{new Date(ticket.obtenuLe).toLocaleDateString(langue === "en" ? "en-GB" : "fr-FR")} · {ticket.raffleStatut}</small></span>{ticket.gagnant && <b>{langue === "en" ? "Won" : "Gagné"}</b>}</li>)}
+          {tickets.map((ticket) => <li key={ticket.ticketId} className={ticket.enAttente ? "is-pending" : undefined}><SkkupIcon name="ticket" size={24} aria-hidden="true" /><span><strong>{ticket.enAttente ? langue === "en" ? "Draw ticket waiting" : "Ticket de tirage en attente" : ticket.raffleTitre}</strong><small>{new Date(ticket.obtenuLe).toLocaleDateString(langue === "en" ? "en-GB" : "fr-FR")} · {ticket.enAttente ? langue === "en" ? "Not assigned to a draw" : "Pas encore affecté à un tirage" : ticket.raffleStatut && dashboardCopy[langue].drawStatusLabels[ticket.raffleStatut]}</small></span>{ticket.enAttente && tiragesOuverts.length > 0 && <div className="skuup-viewer-v3-pending-ticket-actions">{tiragesOuverts.length === 1 ? <button className="skuup-button skuup-button-outline" type="button" disabled={ticketEnCours !== null} onClick={() => surAffecter(ticket.ticketId, tiragesOuverts[0])}>{ticketEnCours === ticket.ticketId ? langue === "en" ? "Adding…" : "Ajout…" : langue === "en" ? "Add to open draw" : "Ajouter au tirage ouvert"}</button> : <select aria-label={langue === "en" ? "Choose a draw" : "Choisir un tirage"} defaultValue="" onChange={(event) => { const selected = tiragesOuverts.find((tirage) => tirage.id === event.target.value); if (selected) surAffecter(ticket.ticketId, selected); }} disabled={ticketEnCours !== null}><option value="" disabled>{langue === "en" ? "Choose a draw" : "Choisir un tirage"}</option>{tiragesOuverts.map((tirage) => <option key={tirage.id} value={tirage.id}>{tirage.titre}</option>)}</select>}</div>}{ticket.gagnant && <b>{langue === "en" ? "Won" : "Gagné"}</b>}</li>)}
         </ul>
       ) : !erreur ? <div className="skuup-viewer-v3-empty-panel" role="status"><strong>{dashboardCopy[langue].noTickets}</strong><p>{dashboardCopy[langue].participationEmptyDescription}</p></div> : null}
     </CarteGlow>

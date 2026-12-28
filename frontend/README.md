@@ -2414,6 +2414,11 @@ inférieur redondant ni mention « obtenus » dans la pastille.
 Dans Récompenses, un gain Classic de type ticket crée une nouvelle carte à
 gratter Classic. Le centre recharge alors l’inventaire pour afficher la carte
 bonus immédiatement; les tickets de tirage Premium gardent leur parcours dédié.
+Le libellé Premium « Ticket de tirage » est centré dans la plaque dorée, avec
+une largeur et une taille adaptées afin de rester entièrement visible sur
+mobile et desktop. Le scénario Playwright vérifie le résultat après révélation,
+mesure son encadrement dans la plaque à 390×844 et 1280×900, et garde un contrôle
+de présence sur le libellé Classic.
 
 Sur le Viewer desktop, le titre localisé de la route courante est affiché à
 gauche dans la barre supérieure, tandis que les notifications et le menu du

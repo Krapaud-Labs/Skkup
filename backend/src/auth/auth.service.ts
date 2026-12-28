@@ -867,6 +867,9 @@ export class AuthService {
           where: { userId },
           data: { userId: null, retentionExpiresAt: echeanceRetention },
         });
+        await tx.raffleTicket.deleteMany({
+          where: { userId, raffleId: null },
+        });
         await tx.raffleTicket.updateMany({
           where: { userId },
           data: { userId: null },

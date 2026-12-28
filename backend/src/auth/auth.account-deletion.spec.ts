@@ -16,7 +16,7 @@ function creerFixture() {
   const tx = {
     user: creerModele(['findUnique', 'updateMany', 'delete']),
     fraudFlag: creerModele(['findFirst', 'updateMany']),
-    raffleTicket: creerModele(['findFirst', 'updateMany']),
+    raffleTicket: creerModele(['findFirst', 'updateMany', 'deleteMany']),
     raffleWinner: creerModele(['findFirst', 'updateMany']),
     announcement: creerModele(['findFirst']),
     managedContent: creerModele(['findFirst']),
@@ -44,6 +44,7 @@ function creerFixture() {
   tx.user.delete.mockResolvedValue({ id: 'viewer-test' });
   tx.fraudFlag.updateMany.mockResolvedValue({ count: 0 });
   tx.raffleTicket.updateMany.mockResolvedValue({ count: 0 });
+  tx.raffleTicket.deleteMany.mockResolvedValue({ count: 0 });
   tx.raffleWinner.updateMany.mockResolvedValue({ count: 0 });
   tx.watchSession.updateMany.mockResolvedValue({ count: 0 });
   tx.pointsTransaction.updateMany.mockResolvedValue({ count: 0 });
@@ -101,6 +102,12 @@ describe('AuthService.supprimerCompteViewer', () => {
       where: { userId: 'viewer-test' },
       data: { userId: null, retentionExpiresAt: retention },
     });
+    expect(tx.raffleTicket.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'viewer-test', raffleId: null },
+    });
+    expect(tx.raffleTicket.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.raffleTicket.updateMany.mock.invocationCallOrder[0],
+    );
     expect(tx.fraudFlag.updateMany).toHaveBeenCalledWith({
       where: { userId: 'viewer-test' },
       data: {

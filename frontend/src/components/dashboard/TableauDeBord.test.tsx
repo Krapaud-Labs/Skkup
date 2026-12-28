@@ -51,6 +51,7 @@ vi.mock("@/lib/dashboard", async (importOriginal) => {
     recupererAnnoncesViewer: vi.fn().mockResolvedValue({ items: [], nextCursor: null }),
     recupererTiragesPublics: vi.fn(),
     inscrireTirage: vi.fn(),
+    affecterTicketTirage: vi.fn(),
   };
 });
 
@@ -85,6 +86,7 @@ const {
   recupererAnnoncesViewer,
   recupererTiragesPublics,
   inscrireTirage,
+  affecterTicketTirage,
 } = await import("@/lib/dashboard");
 
 const profilDeBase = {
@@ -123,6 +125,7 @@ function preparerReponsesParDefaut() {
   vi.mocked(recupererAnnoncesActives).mockResolvedValue([]);
   vi.mocked(recupererTiragesPublics).mockResolvedValue([]);
   vi.mocked(inscrireTirage).mockResolvedValue({ ticketId: "ticket-new", raffleId: "draw-current" });
+  vi.mocked(affecterTicketTirage).mockResolvedValue({ ticketId: "ticket-pending", raffleId: "draw-current" });
 }
 
 beforeEach(() => {
@@ -711,6 +714,7 @@ describe("TableauDeBord", () => {
         raffleId: `raffle-${index + 1}`,
         raffleTitre: `Tirage ${index + 1}`,
         raffleStatut: "OUVERT",
+        enAttente: false,
         obtenuLe: "2026-10-02T10:00:00.000Z",
         gagnant: false,
         lot: null,
@@ -742,8 +746,8 @@ describe("TableauDeBord", () => {
   test("affiche les participations personnelles et les données du tirage courant", async () => {
     vi.mocked(recupererTicketsTirage).mockResolvedValue({
       tickets: [
-        { ticketId: "ticket-current", raffleId: "draw-current", raffleTitre: "Tirage octobre · simulation", raffleStatut: "OUVERT", obtenuLe: "2026-10-02T10:00:00.000Z", gagnant: false, lot: null },
-        { ticketId: "ticket-archive", raffleId: "draw-archive", raffleTitre: "Tirage septembre · archive", raffleStatut: "TIRE", obtenuLe: "2026-09-02T10:00:00.000Z", gagnant: false, lot: null },
+        { ticketId: "ticket-current", raffleId: "draw-current", raffleTitre: "Tirage octobre · simulation", raffleStatut: "OUVERT", enAttente: false, obtenuLe: "2026-10-02T10:00:00.000Z", gagnant: false, lot: null },
+        { ticketId: "ticket-archive", raffleId: "draw-archive", raffleTitre: "Tirage septembre · archive", raffleStatut: "TIRE", enAttente: false, obtenuLe: "2026-09-02T10:00:00.000Z", gagnant: false, lot: null },
       ], page: 1, limit: 10, total: 4, totalPages: 1,
     });
     vi.mocked(recupererTiragesPublics).mockResolvedValue([{
@@ -761,6 +765,44 @@ describe("TableauDeBord", () => {
     expect(screen.getByText(/1 × Carte cadeau/)).toBeDefined();
     expect(screen.getByText("1 ticket pour ce tirage")).toBeDefined();
     expect(recupererTiragesPublics).toHaveBeenCalledOnce();
+  });
+
+  test("affiche un ticket en attente séparément et permet de l’affecter explicitement à un tirage ouvert", async () => {
+    vi.mocked(recupererTicketsTirage).mockResolvedValue({
+      tickets: [{ ticketId: "ticket-pending", raffleId: null, raffleTitre: null, raffleStatut: null, enAttente: true, obtenuLe: "2026-12-28T10:00:00.000Z", gagnant: false, lot: null }],
+      page: 1, limit: 10, total: 1, totalPages: 1,
+    });
+    vi.mocked(recupererTiragesPublics).mockResolvedValue([{
+      id: "draw-open", titre: "Tirage ouvert", description: "", dateOuverture: "2026-12-01T00:00:00.000Z", dateTirage: "2027-01-15T20:00:00.000Z", statut: "OUVERT", lots: [], ticketsDistribues: 0,
+    }]);
+
+    render(<TableauDeBord />);
+
+    expect(await screen.findByText("Ticket de tirage en attente")).toBeDefined();
+    expect(screen.getByText(/Pas encore affecté à un tirage/)).toBeDefined();
+    await userEvent.click(screen.getByRole("button", { name: "Ajouter au tirage ouvert" }));
+
+    expect(affecterTicketTirage).toHaveBeenCalledWith("ticket-pending", "draw-open");
+    await waitFor(() => expect(screen.queryByText("Ticket de tirage en attente")).toBeNull());
+    expect(screen.getAllByText("Tirage ouvert")).toHaveLength(2);
+  });
+
+  test("demande le choix du tirage lorsque plusieurs tirages sont ouverts", async () => {
+    vi.mocked(recupererTicketsTirage).mockResolvedValue({
+      tickets: [{ ticketId: "ticket-pending", raffleId: null, raffleTitre: null, raffleStatut: null, enAttente: true, obtenuLe: "2026-12-28T10:00:00.000Z", gagnant: false, lot: null }],
+      page: 1, limit: 10, total: 1, totalPages: 1,
+    });
+    vi.mocked(recupererTiragesPublics).mockResolvedValue([
+      { id: "draw-one", titre: "Premier tirage", description: "", dateOuverture: "2026-12-01T00:00:00.000Z", dateTirage: "2027-01-15T20:00:00.000Z", statut: "OUVERT", lots: [], ticketsDistribues: 0 },
+      { id: "draw-two", titre: "Second tirage", description: "", dateOuverture: "2026-12-01T00:00:00.000Z", dateTirage: "2027-02-15T20:00:00.000Z", statut: "OUVERT", lots: [], ticketsDistribues: 0 },
+    ]);
+
+    render(<TableauDeBord />);
+
+    const select = await screen.findByRole("combobox", { name: "Choisir un tirage" });
+    expect(affecterTicketTirage).not.toHaveBeenCalled();
+    await userEvent.selectOptions(select, "draw-two");
+    expect(affecterTicketTirage).toHaveBeenCalledWith("ticket-pending", "draw-two");
   });
 
   test("ignore les tirages fermés dans la carte Prochain tirage", async () => {

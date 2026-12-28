@@ -4,13 +4,13 @@ export type DispositionIllustrationCarte = {
   fichier: "classic" | "premium";
   largeur: number;
   hauteur: number;
-  reveal: { left: number; top: number; fontSize: string };
+  reveal: { left: number; top: number; fontSize: string; maxWidth: string };
 };
 
 const FORMAT_CARTE = { largeur: 1664, hauteur: 945 };
 const FORMAT_RECOMPENSES: Record<DispositionIllustrationCarte["fichier"], DispositionIllustrationCarte["reveal"]> = {
-  classic: { left: 60.306, top: 50.952, fontSize: "clamp(1.15rem, 4.7vw, 2.1rem)" },
-  premium: { left: 60.306, top: 50.952, fontSize: "clamp(1.15rem, 4.7vw, 2.1rem)" },
+  classic: { left: 60.306, top: 50.952, fontSize: "clamp(1.15rem, 4.7vw, 2.1rem)", maxWidth: "78%" },
+  premium: { left: 60.306, top: 50.952, fontSize: "clamp(.85rem, 2.8vw, 1.35rem)", maxWidth: "27%" },
 };
 
 export function dispositionIllustrationCarteParPalier(palier: number): DispositionIllustrationCarte {

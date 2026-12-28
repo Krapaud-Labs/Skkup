@@ -635,6 +635,10 @@ gagnants, achats, cartes et signalements, puis supprime le compte, ses sessions,
 appareils et jetons. Les transactions de points restent anonymisées pendant 12
 mois après la clôture du compte avant leur purge. Les commandes et codes
 numériques sont conservés 12 mois après anonymisation du compte. Les comptes
+Le traitement supprime les tickets Premium encore en attente, sans raffleId,
+avant de détacher les tickets de tirage déjà attribués. Ces entrées en attente ne sont
+pas des participations et ne deviennent jamais réaffectables sans propriétaire.
+Les comptes
 avec fraude ouverte, ticket dans un tirage ouvert ou clôturé, gagnant dont la
 remise n'est pas clôturée depuis 12 mois, session active ou récente, sont
 exclus de la suppression du compte. L'admin peut clôturer la remise uniquement
@@ -811,20 +815,26 @@ pas de relancer le tirage. Un gain `TICKET` sur une carte Classic (`streakPalier
 inférieur à 14) est exposé comme `scratch_card`; sur une carte Premium, il
 reste un `ticket` de tirage. Une carte Classic gagnée crée, dans la transaction
 du grattage, une nouvelle carte non préparée au même palier Classic. La réponse
-retourne `carteAGratterCree: true` pour ce gain, tandis que `ticketCree` reste
-réservé aux participations aux tirages. La répartition Classic suit
+retourne `carteAGratterCree: true` pour ce gain. Un gain Premium `TICKET` crée
+un `RaffleTicket` relié à sa carte source; si aucun tirage n'est ouvert, ce
+ticket reste en attente avec `raffleId` nul. La répartition Classic suit
 `docs/01-features.md`: 30 % sans gain, 15 % à +5 points, 10 % à +10 points,
 5 % à +15 points et 40 % pour une nouvelle carte Classic. Premium suit 90 %
 +30, 5 % +40, 4 % +50 et 1 % accès concours.
 
 `POST /me/scratch-cards/:id/scratch` valide atomiquement la carte préparée,
-crédite le gain, crée une carte Classic supplémentaire ou attribue le ticket
-de tirage, puis marque la carte comme utilisée. Les clients
+crédite le gain, crée une carte Classic supplémentaire ou conserve le ticket
+de tirage Premium, puis marque la carte comme utilisée. Les clients
 qui appellent directement l'ancienne route sans préparation gardent le même
 comportement en une requête. Le seuil visuel de 90 % est appliqué par
 l'interface; les gains et leur attribution restent calculés et validés par
-l'API. Si aucun tirage n'est ouvert, un résultat Premium « accès concours »
-reste en attente et la carte n'est pas consommée; il ne se transforme pas en
+l'API. Si aucun tirage n'est ouvert, le grattage est tout de même validé et
+l'entrée reste visible dans l'inventaire des tickets comme « en attente d'un
+tirage ouvert ». Le viewer peut l'affecter explicitement avec
+`POST /me/raffle-tickets/:ticketId/assign` et `{ raffleId }`; l'affectation
+ajoute une entrée au tirage, même si le compte y est déjà inscrit. La route est
+idempotente pour la même destination et refuse un ticket d'un autre compte,
+déjà affecté ailleurs, ou un tirage fermé. Le gain ne se transforme pas en
 points. Une carte Classic
 gagnée est créée dans la même transaction que la validation de sa carte source;
 une nouvelle tentative sur la carte déjà utilisée ne peut donc pas créer une

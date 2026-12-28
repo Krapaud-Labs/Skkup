@@ -554,6 +554,12 @@ describe('nettoyerEtatsTemporaires', () => {
       where: { userId: { in: ['viewer-2'] } },
       data: { userId: null },
     });
+    expect(tx.raffleTicket.deleteMany).toHaveBeenCalledWith({
+      where: { userId: { in: ['viewer-2'] }, raffleId: null },
+    });
+    expect(tx.raffleTicket.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.raffleTicket.updateMany.mock.invocationCallOrder[0],
+    );
     expect(tx.raffleTicket.updateMany).toHaveBeenCalledWith({
       where: { userId: { in: ['viewer-2'] } },
       data: { userId: null },

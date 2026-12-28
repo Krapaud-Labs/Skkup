@@ -261,10 +261,17 @@ erDiagram
 
 ### RaffleTicket
 
-- id, raffle_id, user_id, shop_purchase_id optionnel unique, created_at
+- id, raffle_id nullable, user_id, shop_purchase_id optionnel unique,
+  source_scratch_card_id optionnel unique, created_at
 - Un ticket peut provenir d'un gain de `ScratchCard` ou de l'achat d'une offre
   liée au tirage ouvert. Pour un ticket acheté, l'inscription au tirage et le
   débit de points sont atomiques.
+- ADR-030: un gain Premium sans tirage ouvert crée un ticket de tirage en
+  attente, avec `raffle_id = null` et une source `ScratchCard` unique. Un
+  viewer peut ensuite affecter explicitement ce ticket à un tirage ouvert;
+  l'affectation est atomique et crée une entrée additionnelle. Une suppression
+  du tirage continue de supprimer les entrées qui lui sont affectées, et ne
+  transforme jamais celles-ci en récompenses en attente.
 - Contrat d'accès ADR-022, baseline réversible: accès Premium gagné ou acquis
   pour 2 500 points enregistré comme droit générique, non expirant et à usage
   unique. Le droit est lié au tirage ouvert au moment de sa consommation, qui

@@ -20,7 +20,7 @@ API REST exposée par le backend NestJS. Les schémas de requête/réponse déta
 - `POST /auth/email-change/confirm` : reçoit `{ token }`, applique atomiquement le nouvel e-mail si le jeton est valide; réponse `204`
 - `POST /auth/email-change/resend` : renouvelle le lien de la demande en attente du compte connecté; réponse `204`
 - `DELETE /auth/email-change/cancel` : annule la demande en attente du compte connecté; réponse `204`
-- `DELETE /auth/account` : réservé à un viewer authentifié; limite de 3 tentatives par heure; réponse `204` après suppression du compte et effacement du cookie courant. La transaction renvoie `409` sans changement si un signalement de fraude est ouvert, si un ticket dépend d'un tirage `OUVERT` ou `CLOTURE`, si une remise de gagnant est en attente ou si des références d'administration restreignent la suppression. En cas de succès, les sessions de visionnage actives sont invalidées, les liens vers l'historique, tickets tirés, gagnants livrés, achats, transactions et signalements clos sont détachés; `FraudFlag.details` est neutralisé; les cartes à gratter sont supprimées. Les transactions de points et achats sont conservés sans lien au compte jusqu'à l'échéance de 12 mois, après quoi l'achat et son code numérique associé sont supprimés. Les jetons, appareils d'extension et comptes de plateforme attachés sont supprimés avec le compte. Les preuves de tirage et les dossiers de sécurité restent soumis à leur durée propre.
+- `DELETE /auth/account` : réservé à un viewer authentifié; limite de 3 tentatives par heure; réponse `204` après suppression du compte et effacement du cookie courant. La transaction renvoie `409` sans changement si un signalement de fraude est ouvert, si un ticket dépend d'un tirage `OUVERT` ou `CLOTURE`, si une remise de gagnant est en attente ou si des références d'administration restreignent la suppression. En cas de succès, les sessions de visionnage actives sont invalidées, les liens vers l'historique, tickets tirés, gagnants livrés, achats, transactions et signalements clos sont détachés; les tickets Premium encore en attente, sans tirage, sont supprimés avant anonymisation; `FraudFlag.details` est neutralisé; les cartes à gratter sont supprimées. Les transactions de points et achats sont conservés sans lien au compte jusqu'à l'échéance de 12 mois, après quoi l'achat et son code numérique associé sont supprimés. Les jetons, appareils d'extension et comptes de plateforme attachés sont supprimés avec le compte. Les preuves de tirage et les dossiers de sécurité restent soumis à leur durée propre.
 
 L'authentification est volontairement limitée au formulaire natif du site
 (email, mot de passe et, à l'inscription, pseudo). Aucun endpoint de
@@ -128,10 +128,22 @@ d'utilisateur n'est accepté en paramètre.
 `limit`, mêmes bornes que `GET /me/points/history`). La réponse contient
 `tickets` (les plus récents d'abord), `page`, `limit`, `total` et
 `totalPages`. Chaque ticket expose `ticketId`, `raffleId`, `raffleTitre`,
-`raffleStatut` (`OUVERT`, `CLOTURE` ou `TIRE`), `obtenuLe` et `gagnant`
-(booléen). Si `gagnant` vaut `true`, `lot` contient `{ id, nom }` du lot
+`raffleStatut` (`OUVERT`, `CLOTURE` ou `TIRE`), `enAttente`, `obtenuLe` et
+`gagnant` (booléen). Pour un ticket en attente, les trois champs liés au
+tirage sont `null` et `enAttente` vaut `true`. Si `gagnant` vaut `true`,
+`lot` contient `{ id, nom }` du lot
 remporté, sinon `lot` vaut `null`. Comme pour l'historique de points, le
 filtre porte toujours sur l'utilisateur authentifié.
+
+`POST /me/raffle-tickets/:ticketId/assign` accepte `{ raffleId }` pour
+affecter un ticket Premium en attente à un tirage ouvert. Le ticket doit
+appartenir au compte authentifié et ne pas être déjà assigné. L'opération
+vérifie l'ouverture du tirage et l'absence de double affectation dans une
+transaction; elle ajoute une entrée au tirage, même si le compte y possède
+déjà son inscription ordinaire. Une répétition après affectation ne crée pas
+une nouvelle entrée. Sans tirage ouvert, le grattage reste validé et le ticket
+reste en attente; aucun point n'est crédité à sa place. Les tickets liés à la
+boutique restent assignés au tirage choisi lors de l'achat.
 
 ## Visionnage
 
@@ -280,7 +292,7 @@ qu'il ouvre.
 - ADR-029 retire le gate `SKKUP_LEGAL_RAFFLE_APPROVED`: cartes Classic et Premium, leurs gains, achats/tickets, participations, tirages admin et worker planifié suivent les autres conditions métier, quelle que soit la valeur historique de cette variable. Cette décision technique ne constitue pas une validation juridique.
 - `GET /me/scratch-cards` : liste les cartes non utilisées du compte courant, Classic et Premium. Chaque carte expose `classe` (`CLASSIC` ou `PREMIUM`), `streakPalier`, `grattee` et ses dates. Un résultat réservé reste masqué dans la liste.
 - `POST /me/scratch-cards/:id/prepare` : réserve idempotemment le résultat pour la classe et le barème de `docs/01-features.md`. Classic: perdu 30 %, +5 15 %, +10 10 %, +15 5 %, carte Classic 40 %. Premium: +30 90 %, +40 5 %, +50 4 %, accès concours 1 %.
-- `POST /me/scratch-cards/:id/scratch` : valide atomiquement le résultat préparé et crédite les points, crée une carte Classic supplémentaire pour le gain Classic à 40 %, ou attribue le ticket au premier tirage ouvert pour le gain Premium d'accès concours. Si aucun tirage n'est ouvert, le gain reste préparé et la carte n'est pas consommée; le serveur ne convertit pas l'accès concours en points.
+- `POST /me/scratch-cards/:id/scratch` : valide atomiquement le résultat préparé et crédite les points, crée une carte Classic supplémentaire pour le gain Classic à 40 %, ou conserve une entrée de tirage Premium. Si un tirage est ouvert, l'entrée garde l'affectation immédiate actuelle; sinon, l'entrée reste en attente et peut être affectée explicitement depuis l'inventaire. Le grattage est validé dans les deux cas, sans conversion en points.
 - `POST /me/daily-checkin` accepte `timeZone` (fuseau IANA du navigateur). Le premier check-in mémorise ce fuseau sur le compte; les suivants le réutilisent, même depuis un autre appareil. La valeur de repli est `Europe/Paris`. Le profil `/me` expose `timeZone` ou `null` avant le premier check-in.
 - Chaque check-in valide attribue une carte à gratter Classic. Le 3e jour consécutif ajoute 1 Classic; le 7e ajoute 2 Classic; le 14e ajoute 2 Classic et 1 Premium. Le dernier jour civil du mois ajoute 2 Classic et 2 Premium si chaque jour du mois a été validé sans interruption. Le total de fin de mois est 3 Classic et 2 Premium, carte quotidienne incluse. Ce jalon remplace l'ancien palier autonome du 30e jour. Les lignes sont créées dans la transaction du check-in; aucune ne crée de `RaffleTicket`.
 

@@ -374,9 +374,10 @@ export class MeService {
       transactions,
       tickets: tickets.map((ticket) => ({
         ticketId: ticket.id,
-        raffleId: ticket.raffle.id,
-        raffleTitre: ticket.raffle.titre,
-        raffleStatut: ticket.raffle.statut,
+        raffleId: ticket.raffle?.id ?? null,
+        raffleTitre: ticket.raffle?.titre ?? null,
+        raffleStatut: ticket.raffle?.statut ?? null,
+        enAttente: ticket.raffleId === null,
         obtenuLe: ticket.createdAt,
         gagnant: ticket.winner !== null,
         lot: ticket.winner
@@ -424,9 +425,10 @@ export class MeService {
     return {
       tickets: tickets.map((ticket) => ({
         ticketId: ticket.id,
-        raffleId: ticket.raffle.id,
-        raffleTitre: ticket.raffle.titre,
-        raffleStatut: ticket.raffle.statut,
+        raffleId: ticket.raffle?.id ?? null,
+        raffleTitre: ticket.raffle?.titre ?? null,
+        raffleStatut: ticket.raffle?.statut ?? null,
+        enAttente: ticket.raffleId === null,
         obtenuLe: ticket.createdAt,
         gagnant: ticket.winner !== null,
         lot: ticket.winner
@@ -483,6 +485,76 @@ export class MeService {
         data: { raffleId, userId },
       });
       return { ticketId: ticket.id, raffleId: ticket.raffleId };
+    });
+  }
+
+  async affecterTicketTirage(
+    userId: string,
+    ticketId: string,
+    raffleId: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))::text`;
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "raffle_tickets" WHERE "id" = ${ticketId} FOR UPDATE
+      `;
+
+      const ticket = await tx.raffleTicket.findUnique({
+        where: { id: ticketId },
+        select: {
+          id: true,
+          userId: true,
+          raffleId: true,
+          sourceScratchCardId: true,
+        },
+      });
+      if (!ticket || ticket.userId !== userId || !ticket.sourceScratchCardId) {
+        throw new NotFoundException('Pending raffle ticket not found.');
+      }
+      if (ticket.raffleId === raffleId) {
+        return { ticketId: ticket.id, raffleId, affecte: true };
+      }
+      if (ticket.raffleId !== null) {
+        throw new ConflictException('This ticket is already assigned.');
+      }
+
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "raffles" WHERE "id" = ${raffleId} FOR UPDATE
+      `;
+      const raffle = await tx.raffle.findUnique({
+        where: { id: raffleId },
+        select: {
+          id: true,
+          statut: true,
+          dateOuverture: true,
+          dateTirage: true,
+        },
+      });
+      if (!raffle) throw new NotFoundException('Raffle not found.');
+      const maintenant = new Date();
+      if (
+        raffle.statut !== RaffleStatus.OUVERT ||
+        raffle.dateOuverture > maintenant ||
+        raffle.dateTirage <= maintenant
+      ) {
+        throw new ConflictException(
+          'This raffle is not open for registration.',
+        );
+      }
+
+      const affectation = await tx.raffleTicket.updateMany({
+        where: {
+          id: ticketId,
+          userId,
+          raffleId: null,
+          sourceScratchCardId: { not: null },
+        },
+        data: { raffleId },
+      });
+      if (affectation.count !== 1) {
+        throw new ConflictException('This ticket is no longer available.');
+      }
+      return { ticketId, raffleId, affecte: true };
     });
   }
 

@@ -16,6 +16,7 @@ import { MeService } from './me.service';
 import { HistoriquePointsDto } from './dto/historique-points.dto';
 import { MesTicketsTirageDto } from './dto/mes-tickets-tirage.dto';
 import { DailyCheckinDto } from './dto/daily-checkin.dto';
+import { AssignRaffleTicketDto } from './dto/assign-raffle-ticket.dto';
 
 interface RequeteAuthentifiee extends Request {
   user: { userId: string; email: string };
@@ -87,6 +88,19 @@ export class MeController {
     @Param('raffleId') raffleId: string,
   ) {
     return this.meService.inscrireTirage(req.user.userId, raffleId);
+  }
+
+  @Post('raffle-tickets/:ticketId/assign')
+  affecterTicketTirage(
+    @Req() req: RequeteAuthentifiee,
+    @Param('ticketId') ticketId: string,
+    @Body() body: AssignRaffleTicketDto,
+  ) {
+    return this.meService.affecterTicketTirage(
+      req.user.userId,
+      ticketId,
+      body.raffleId,
+    );
   }
 
   @Post('daily-checkin')

@@ -303,7 +303,7 @@ export function ScratchCardModal({ card, english, artwork, onClose, onPrepare, o
           <Image ref={maskSourceRef} className="skuup-scratch-modal-mask-source" src={foilMask} alt="" aria-hidden="true" width={illustration.largeur} height={illustration.hauteur} unoptimized loading="eager" onLoad={paintCover} onError={handleMaskError} />
           <div className="skuup-scratch-zone" style={{ left: 0, top: 0, width: "100%", height: "100%", maskImage: `url("${foilMask}")`, WebkitMaskImage: `url("${foilMask}")`, maskSize: "100% 100%", WebkitMaskSize: "100% 100%", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }}>
             <div className="skuup-scratch-modal-reveal" aria-live={phase === "revealed" ? "polite" : undefined} aria-hidden={phase !== "revealed"}>
-              <span style={{ left: `${revealCentre.left}%`, top: `${revealCentre.top}%`, fontSize: illustration.reveal.fontSize }}>{reward ?? rewardPreview ?? ""}</span>
+              <span style={{ left: `${revealCentre.left}%`, top: `${revealCentre.top}%`, width: illustration.reveal.maxWidth, maxWidth: illustration.reveal.maxWidth, fontSize: illustration.reveal.fontSize }}>{reward ?? rewardPreview ?? ""}</span>
             </div>
             <div className="skuup-scratch-canvas-wrap" ref={wrapperRef}>
               {phase !== "revealed" && <canvas ref={canvasRef} aria-label={copy.hint} role="img" className={phase === "preparing" || phase === "validating" || phase === "error" || !maskReady || !prepared.current ? "is-disabled" : ""} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />}

@@ -598,6 +598,9 @@ export async function nettoyerEtatsTemporaires(
           where: { userId: { in: comptesEchusIds } },
           data: { userId: null },
         });
+        await tx.raffleTicket.deleteMany({
+          where: { userId: { in: comptesEchusIds }, raffleId: null },
+        });
         await tx.raffleTicket.updateMany({
           where: { userId: { in: comptesEchusIds } },
           data: { userId: null },

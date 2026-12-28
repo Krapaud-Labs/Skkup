@@ -74,7 +74,9 @@ describe('MeService', () => {
       findMany: jest.Mock;
       count: jest.Mock;
       findFirst: jest.Mock;
+      findUnique: jest.Mock;
       create: jest.Mock;
+      updateMany: jest.Mock;
     };
     raffle: { findUnique: jest.Mock };
     watchSession: { aggregate: jest.Mock; findMany: jest.Mock };
@@ -118,9 +120,11 @@ describe('MeService', () => {
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
         findFirst: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn().mockResolvedValue(null),
         create: jest
           .fn()
           .mockResolvedValue({ id: 'ticket-1', raffleId: 'raffle-1' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       raffle: { findUnique: jest.fn() },
       watchSession: {
@@ -680,6 +684,7 @@ describe('MeService', () => {
     prisma.raffleTicket.findMany.mockResolvedValue([
       {
         id: 'ticket-1',
+        raffleId: 'raffle-1',
         createdAt: new Date('2026-01-01'),
         raffle: { id: 'raffle-1', titre: 'Tirage hebdo', statut: 'OUVERT' },
         winner: null,
@@ -705,6 +710,7 @@ describe('MeService', () => {
         raffleId: 'raffle-1',
         raffleTitre: 'Tirage hebdo',
         raffleStatut: 'OUVERT',
+        enAttente: false,
         obtenuLe: new Date('2026-01-01'),
         gagnant: false,
         lot: null,
@@ -729,6 +735,30 @@ describe('MeService', () => {
     expect(resultat.tickets[0]).toMatchObject({
       gagnant: true,
       lot: { id: 'lot-1', nom: 'Casque gaming' },
+    });
+  });
+
+  it('expose un ticket Premium sans tirage comme ticket en attente', async () => {
+    prisma.raffleTicket.findMany.mockResolvedValue([
+      {
+        id: 'ticket-pending',
+        raffleId: null,
+        createdAt: new Date('2026-01-03'),
+        raffle: null,
+        winner: null,
+      },
+    ]);
+    prisma.raffleTicket.count.mockResolvedValue(1);
+
+    const resultat = await service.mesTicketsTirage('user-1');
+
+    expect(resultat.tickets[0]).toMatchObject({
+      ticketId: 'ticket-pending',
+      raffleId: null,
+      raffleTitre: null,
+      raffleStatut: null,
+      enAttente: true,
+      gagnant: false,
     });
   });
 
@@ -819,6 +849,108 @@ describe('MeService', () => {
       ).toEqual([13, 13, 13, 14]);
     },
   );
+
+  it('affecte un ticket premium en attente comme entrée additionnelle', async () => {
+    prisma.raffleTicket.findFirst.mockResolvedValue({ id: 'ticket-normal' });
+    prisma.raffleTicket.findUnique.mockResolvedValue({
+      id: 'ticket-premium',
+      userId: 'user-1',
+      raffleId: null,
+      sourceScratchCardId: 'scratch-1',
+    });
+    prisma.raffle.findUnique.mockResolvedValue({
+      id: 'raffle-1',
+      statut: 'OUVERT',
+      dateOuverture: new Date(Date.now() - 60_000),
+      dateTirage: new Date(Date.now() + 60_000),
+    });
+
+    await expect(
+      service.affecterTicketTirage('user-1', 'ticket-premium', 'raffle-1'),
+    ).resolves.toEqual({
+      ticketId: 'ticket-premium',
+      raffleId: 'raffle-1',
+      affecte: true,
+    });
+    expect(prisma.raffleTicket.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'ticket-premium',
+        userId: 'user-1',
+        raffleId: null,
+        sourceScratchCardId: { not: null },
+      },
+      data: { raffleId: 'raffle-1' },
+    });
+    expect(prisma.raffleTicket.create).not.toHaveBeenCalled();
+    expect(prisma.raffleTicket.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('rend idempotente la répétition de la même affectation', async () => {
+    prisma.raffleTicket.findUnique.mockResolvedValue({
+      id: 'ticket-premium',
+      userId: 'user-1',
+      raffleId: 'raffle-1',
+      sourceScratchCardId: 'scratch-1',
+    });
+
+    await expect(
+      service.affecterTicketTirage('user-1', 'ticket-premium', 'raffle-1'),
+    ).resolves.toEqual({
+      ticketId: 'ticket-premium',
+      raffleId: 'raffle-1',
+      affecte: true,
+    });
+    expect(prisma.raffle.findUnique).not.toHaveBeenCalled();
+    expect(prisma.raffleTicket.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('refuse l’affectation du ticket premium d’un autre compte', async () => {
+    prisma.raffleTicket.findUnique.mockResolvedValue({
+      id: 'ticket-premium',
+      userId: 'user-2',
+      raffleId: null,
+      sourceScratchCardId: 'scratch-1',
+    });
+
+    await expect(
+      service.affecterTicketTirage('user-1', 'ticket-premium', 'raffle-1'),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.raffleTicket.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('refuse de réaffecter un ticket déjà lié à un autre tirage', async () => {
+    prisma.raffleTicket.findUnique.mockResolvedValue({
+      id: 'ticket-premium',
+      userId: 'user-1',
+      raffleId: 'raffle-2',
+      sourceScratchCardId: 'scratch-1',
+    });
+
+    await expect(
+      service.affecterTicketTirage('user-1', 'ticket-premium', 'raffle-1'),
+    ).rejects.toThrow(ConflictException);
+    expect(prisma.raffleTicket.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('refuse d’affecter un ticket premium à un tirage fermé', async () => {
+    prisma.raffleTicket.findUnique.mockResolvedValue({
+      id: 'ticket-premium',
+      userId: 'user-1',
+      raffleId: null,
+      sourceScratchCardId: 'scratch-1',
+    });
+    prisma.raffle.findUnique.mockResolvedValue({
+      id: 'raffle-1',
+      statut: 'CLOTURE',
+      dateOuverture: new Date(Date.now() - 60_000),
+      dateTirage: new Date(Date.now() - 1),
+    });
+
+    await expect(
+      service.affecterTicketTirage('user-1', 'ticket-premium', 'raffle-1'),
+    ).rejects.toThrow(ConflictException);
+    expect(prisma.raffleTicket.updateMany).not.toHaveBeenCalled();
+  });
 
   it.each(approvalStates)(
     'autorise l’inscription à un tirage quel que soit le gate (%s)',

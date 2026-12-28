@@ -502,16 +502,18 @@ model ShopDigitalCode {
 }
 
 model RaffleTicket {
-  id             String   @id @default(cuid())
-  raffleId       String
-  userId         String?
-  shopPurchaseId String?  @unique
-  createdAt      DateTime @default(now())
+  id                  String   @id @default(cuid())
+  raffleId            String?
+  userId              String?
+  shopPurchaseId      String?  @unique
+  sourceScratchCardId String?  @unique
+  createdAt           DateTime @default(now())
 
-  raffle       Raffle        @relation(fields: [raffleId], references: [id], onDelete: Cascade)
-  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
-  winner       RaffleWinner?
-  shopPurchase ShopPurchase? @relation(fields: [shopPurchaseId], references: [id], onDelete: SetNull)
+  raffle            Raffle?       @relation(fields: [raffleId], references: [id], onDelete: Cascade)
+  user              User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  winner            RaffleWinner?
+  shopPurchase      ShopPurchase? @relation(fields: [shopPurchaseId], references: [id], onDelete: SetNull)
+  sourceScratchCard ScratchCard?  @relation(fields: [sourceScratchCardId], references: [id], onDelete: SetNull)
 
   @@index([raffleId])
   @@index([userId])
@@ -569,6 +571,7 @@ model ScratchCard {
   gratteeAt     DateTime?
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  raffleTicket RaffleTicket?
 
   @@index([userId])
   @@map("scratch_cards")

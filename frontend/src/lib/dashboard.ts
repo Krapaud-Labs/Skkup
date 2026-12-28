@@ -60,9 +60,10 @@ export type StatutTirage = "OUVERT" | "CLOTURE" | "TIRE";
 
 export interface TicketTirage {
   ticketId: string;
-  raffleId: string;
-  raffleTitre: string;
-  raffleStatut: StatutTirage;
+  raffleId: string | null;
+  raffleTitre: string | null;
+  raffleStatut: StatutTirage | null;
+  enAttente: boolean;
   obtenuLe: string;
   gagnant: boolean;
   lot: { id: string; nom: string } | null;
@@ -316,6 +317,14 @@ export function inscrireTirage(
     `/me/raffles/${encodeURIComponent(raffleId)}/register`,
     { method: "POST" },
   );
+}
+
+export function affecterTicketTirage(ticketId: string, raffleId: string): Promise<{ ticketId: string; raffleId: string }> {
+  return fetchAuthentifie(`/me/raffle-tickets/${encodeURIComponent(ticketId)}/assign`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ raffleId }),
+  });
 }
 
 // ─── Libellés d'affichage ────────────────────────────────────────────────────
