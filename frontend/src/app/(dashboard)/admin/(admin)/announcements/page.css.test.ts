@@ -20,6 +20,12 @@ describe("Admin announcement compact filters", () => {
     expect(css).toMatch(/@media \(max-width: 560px\)[\s\S]*?\.skuup-premium-admin-shell \.skuup-announcement-date-grid\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
   });
 
+  it("keeps native announcement date inputs visible and directly editable", () => {
+    expect(css).toMatch(/\.skuup-premium-admin-shell \.skuup-admin-datetime-native\s*\{[^}]*color-scheme:\s*dark;/);
+    expect(css).not.toMatch(/\.skuup-premium-admin-shell \.skuup-admin-datetime-native\s*\{[^}]*opacity:\s*0;/);
+    expect(css).not.toContain(".skuup-admin-datetime-display");
+  });
+
   it("keeps the announcement header on the shared opaque table style", () => {
     expect(css).toMatch(/\.skuup-premium-admin-shell \.skuup-announcements-page \.skuup-announcements-table-panel \.skuup-announcements-table-head\s*\{[^}]*background: var\(--dashboard-table-header-surface\);[^}]*color: var\(--dashboard-table-header-ink\);[^}]*text-transform: none;/);
     expect(css).toMatch(/\.skuup-premium-admin-shell \.skuup-announcements-page \.skuup-announcements-table-panel \.skuup-announcements-table-head\s*\{[^}]*border-block-end: 1px solid var\(--dashboard-table-divider\);/);

@@ -267,17 +267,6 @@ function dateTimeLocalValue(value: string | null) {
   const local = new Date(instant.getTime() - instant.getTimezoneOffset() * 60_000);
   return local.toISOString().slice(0, 16);
 }
-function displayDateTimeLocal(value: string, locale: string) {
-  if (!value) return locale === "fr-FR" ? "JJ/MM/AAAA · HH:MM" : "MM/DD/YYYY · HH:MM AM/PM";
-  return new Intl.DateTimeFormat(locale, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: locale === "fr-FR" ? "h23" : "h12",
-  }).format(new Date(value));
-}
 function publication(
   item: AnnonceAdmin,
   langue: "fr" | "en",
@@ -1077,47 +1066,41 @@ export function AnnouncementsAdminV3() {
                   <p className="skuup-announcement-date-guidance">{t.dateOptional}</p>
                   <label className="skuup-admin-field">
                     {t.start}
-                    <span className="skuup-admin-input skuup-admin-datetime-display">
-                      <span aria-hidden="true">{displayDateTimeLocal(debutAt, t.locale)}</span>
-                      <input
-                        ref={startInputRef}
-                        className="skuup-admin-datetime-native"
-                        type="datetime-local"
-                        lang={t.locale}
-                        value={debutAt}
-                        aria-label={t.start}
-                        aria-invalid={formErrors.window ? true : undefined}
-                        aria-describedby={formErrors.window ? "announcement-window-error" : undefined}
-                        disabled={saving}
-                        onChange={(event) => {
-                          setDebutAt(event.target.value);
-                          setError(null);
-                          setFormErrors((current) => ({ ...current, window: undefined }));
-                        }}
-                      />
-                    </span>
+                    <input
+                      ref={startInputRef}
+                      className="skuup-admin-input skuup-admin-datetime-native"
+                      type="datetime-local"
+                      lang={t.locale}
+                      value={debutAt}
+                      aria-label={t.start}
+                      aria-invalid={formErrors.window ? true : undefined}
+                      aria-describedby={formErrors.window ? "announcement-window-error" : undefined}
+                      disabled={saving}
+                      onChange={(event) => {
+                        setDebutAt(event.target.value);
+                        setError(null);
+                        setFormErrors((current) => ({ ...current, window: undefined }));
+                      }}
+                    />
                   </label>
                   <label className="skuup-admin-field">
                     {t.end}
-                    <span className="skuup-admin-input skuup-admin-datetime-display">
-                      <span aria-hidden="true">{displayDateTimeLocal(finAt, t.locale)}</span>
-                      <input
-                        ref={endInputRef}
-                        className="skuup-admin-datetime-native"
-                        type="datetime-local"
-                        lang={t.locale}
-                        value={finAt}
-                        aria-label={t.end}
-                        aria-invalid={formErrors.window ? true : undefined}
-                        aria-describedby={formErrors.window ? "announcement-window-error" : undefined}
-                        disabled={saving}
-                        onChange={(event) => {
-                          setFinAt(event.target.value);
-                          setError(null);
-                          setFormErrors((current) => ({ ...current, window: undefined }));
-                        }}
-                      />
-                    </span>
+                    <input
+                      ref={endInputRef}
+                      className="skuup-admin-input skuup-admin-datetime-native"
+                      type="datetime-local"
+                      lang={t.locale}
+                      value={finAt}
+                      aria-label={t.end}
+                      aria-invalid={formErrors.window ? true : undefined}
+                      aria-describedby={formErrors.window ? "announcement-window-error" : undefined}
+                      disabled={saving}
+                      onChange={(event) => {
+                        setFinAt(event.target.value);
+                        setError(null);
+                        setFormErrors((current) => ({ ...current, window: undefined }));
+                      }}
+                    />
                   </label>
                   {formErrors.window && <p className="skuup-announcement-field-error skuup-announcement-window-error" id="announcement-window-error">{formErrors.window}</p>}
                 </div>

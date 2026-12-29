@@ -69,7 +69,10 @@ describe("Admin announcements consumes shared dashboard tokens", () => {
     expect(announcements).toContain(".skuup-premium-dashboard-content:has(.skuup-announcement-editor) {");
     expect(announcements).toContain("opacity: 1 !important;");
     expect(announcements).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
-    expect(announcements).toContain(".skuup-admin-datetime-display:focus-within {");
+    expect(announcementsComponent).toContain('className="skuup-admin-input skuup-admin-datetime-native"');
+    expect(announcements).toContain(".skuup-premium-admin-shell .skuup-admin-datetime-native {");
+    expect(announcements).toContain("color-scheme: dark;");
+    expect(adminShared).toContain(".skuup-premium-admin-shell .skuup-admin-input:focus-visible,");
     expect(announcements).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
   });
 });
