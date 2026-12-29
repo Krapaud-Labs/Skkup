@@ -45,6 +45,7 @@ const profil = {
   soldePoints: 1250,
   streakActuel: 3,
   streakMax: 7,
+  dernierCheckinAt: null,
   derniereVisiteAt: null,
   createdAt: "2026-01-01T00:00:00.000Z",
 };

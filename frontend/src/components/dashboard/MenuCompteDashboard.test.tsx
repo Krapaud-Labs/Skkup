@@ -24,6 +24,7 @@ const profil = {
   soldePoints: 120,
   streakActuel: 3,
   streakMax: 7,
+  dernierCheckinAt: null,
   derniereVisiteAt: null,
   createdAt: "2026-01-01T00:00:00.000Z",
   role: "VIEWER" as const,

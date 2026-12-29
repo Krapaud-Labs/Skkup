@@ -15,6 +15,7 @@ export interface Profil {
   soldePoints: number;
   streakActuel: number;
   streakMax: number;
+  dernierCheckinAt: string | null;
   derniereVisiteAt: string | null;
   timeZone?: string | null;
   createdAt: string;
@@ -144,6 +145,7 @@ export interface ResumeDashboard {
     | "soldePoints"
     | "streakActuel"
     | "streakMax"
+    | "dernierCheckinAt"
     | "derniereVisiteAt"
   >;
   visionnage: { secondesValidees: number; sessions: number };

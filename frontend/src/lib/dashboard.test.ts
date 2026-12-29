@@ -5,7 +5,7 @@ import { recupererAnnoncesViewer, sessionsDepuisResume, type ResumeDashboard } f
 vi.mock("./auth", () => ({ fetchAuthentifie: vi.fn() }));
 
 const resume: ResumeDashboard = {
-  profil: { id: "u1", pseudo: "viewer", soldePoints: 12, streakActuel: 2, streakMax: 4, derniereVisiteAt: null },
+  profil: { id: "u1", pseudo: "viewer", soldePoints: 12, streakActuel: 2, streakMax: 4, dernierCheckinAt: null, derniereVisiteAt: null },
   visionnage: { secondesValidees: 90, sessions: 1 },
   activite: { ticketsTirage: 0, cartesAGratterDisponibles: 0 },
   transactionsRecentes: [

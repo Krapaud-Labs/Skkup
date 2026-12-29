@@ -51,6 +51,7 @@ describe('MeService', () => {
     email: 'test@example.com',
     streakActuel: 0,
     streakMax: 0,
+    dernierCheckinAt: null as Date | null,
     derniereVisiteAt: null as Date | null,
     timeZone: null as string | null,
     soldePoints: 0,
@@ -805,6 +806,25 @@ describe('MeService', () => {
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 
+  it('attribue le premier ticket malgré une activité de connexion le même jour', async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      ...utilisateurDeBase,
+      dernierCheckinAt: null,
+      derniereVisiteAt: new Date(),
+    });
+
+    const resultat = await service.checkinQuotidien('user-1');
+
+    expect(resultat.cartesDebloquees).toHaveLength(1);
+    expect(prisma.scratchCard.create).toHaveBeenCalledWith({
+      data: { userId: 'user-1', streakPalier: 1 },
+    });
+    expect(
+      premierArgument<{ data: Record<string, unknown> }>(prisma.user.update)
+        .data.dernierCheckinAt,
+    ).toBeInstanceOf(Date);
+  });
+
   it('attribue la carte Classic quotidienne sans points', async () => {
     delete process.env.SKKUP_LEGAL_RAFFLE_APPROVED;
     prisma.user.findUnique.mockResolvedValue({ ...utilisateurDeBase });
@@ -831,7 +851,7 @@ describe('MeService', () => {
         ...utilisateurDeBase,
         streakActuel: 13,
         streakMax: 13,
-        derniereVisiteAt: new Date('2026-12-13T12:00:00.000Z'),
+        dernierCheckinAt: new Date('2026-12-13T12:00:00.000Z'),
         timeZone: 'Europe/Paris',
       });
 
@@ -1008,7 +1028,7 @@ describe('MeService', () => {
       ...utilisateurDeBase,
       streakActuel: 1,
       streakMax: 1,
-      derniereVisiteAt: hier,
+      dernierCheckinAt: hier,
     });
 
     const resultat = await service.checkinQuotidien('user-1');
@@ -1033,7 +1053,7 @@ describe('MeService', () => {
       ...utilisateurDeBase,
       streakActuel: streak - 1,
       streakMax: streak - 1,
-      derniereVisiteAt: hier,
+      dernierCheckinAt: hier,
     });
 
     await service.checkinQuotidien('user-1');
@@ -1061,7 +1081,7 @@ describe('MeService', () => {
         ...utilisateurDeBase,
         streakActuel: jourFinal - 1,
         streakMax: jourFinal - 1,
-        derniereVisiteAt: veille,
+        dernierCheckinAt: veille,
       });
 
       const resultat = await service.checkinQuotidien('user-1', 'Europe/Paris');
@@ -1100,7 +1120,7 @@ describe('MeService', () => {
       ...utilisateurDeBase,
       streakActuel: 29,
       streakMax: 29,
-      derniereVisiteAt: new Date(Date.UTC(2025, 0, 29, 12)),
+      dernierCheckinAt: new Date(Date.UTC(2025, 0, 29, 12)),
     });
 
     const resultat = await service.checkinQuotidien('user-1', 'Europe/Paris');
@@ -1118,7 +1138,7 @@ describe('MeService', () => {
       ...utilisateurDeBase,
       streakActuel: 3,
       streakMax: 3,
-      derniereVisiteAt: new Date(Date.UTC(2025, 1, 27, 12)),
+      dernierCheckinAt: new Date(Date.UTC(2025, 1, 27, 12)),
     });
 
     const resultat = await service.checkinQuotidien('user-1', 'Europe/Paris');
@@ -1135,7 +1155,7 @@ describe('MeService', () => {
     prisma.user.findUnique.mockResolvedValue({
       ...utilisateurDeBase,
       timeZone: 'Europe/Paris',
-      derniereVisiteAt: new Date('2025-04-30T12:00:00.000Z'),
+      dernierCheckinAt: new Date('2025-04-30T12:00:00.000Z'),
     });
 
     await expect(
@@ -1177,7 +1197,7 @@ describe('MeService', () => {
       timeZone: 'Europe/Paris',
       streakActuel: 8,
       streakMax: 8,
-      derniereVisiteAt: new Date('2025-03-29T22:30:00.000Z'),
+      dernierCheckinAt: new Date('2025-03-29T22:30:00.000Z'),
     });
 
     const resultat = await service.checkinQuotidien('user-1');
@@ -1191,7 +1211,7 @@ describe('MeService', () => {
       ...utilisateurDeBase,
       streakActuel: 29,
       streakMax: 29,
-      derniereVisiteAt: new Date('2025-04-30T03:30:00.000Z'),
+      dernierCheckinAt: new Date('2025-04-30T03:30:00.000Z'),
     });
 
     const resultat = await service.checkinQuotidien(
@@ -1216,7 +1236,7 @@ describe('MeService', () => {
       ...utilisateurDeBase,
       streakActuel: 4,
       streakMax: 4,
-      derniereVisiteAt: hier,
+      dernierCheckinAt: hier,
     });
 
     const resultat = await service.checkinQuotidien('user-1');
@@ -1234,7 +1254,7 @@ describe('MeService', () => {
       ...utilisateurDeBase,
       streakActuel: 10,
       streakMax: 10,
-      derniereVisiteAt: avantHier,
+      dernierCheckinAt: avantHier,
     });
 
     const resultat = await service.checkinQuotidien('user-1');
@@ -1250,7 +1270,7 @@ describe('MeService', () => {
     prisma.user.findUnique.mockResolvedValue({
       ...utilisateurDeBase,
       streakActuel: 2,
-      derniereVisiteAt: ceMatin,
+      dernierCheckinAt: ceMatin,
     });
 
     await expect(service.checkinQuotidien('user-1')).rejects.toThrow(

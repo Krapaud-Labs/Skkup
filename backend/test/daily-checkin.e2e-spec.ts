@@ -172,6 +172,7 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
       data: {
         streakActuel: streak,
         streakMax: Math.max(streak, 0),
+        dernierCheckinAt: localDayOffset(-1),
         derniereVisiteAt: localDayOffset(-1),
       },
     });
@@ -191,8 +192,66 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
     expect(user.soldePoints).toBe(ledger._sum.montant ?? 0);
   }
 
+  it('grants the first classic scratch card after login activity on the same day', async () => {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { derniereVisiteAt: new Date(), dernierCheckinAt: null },
+    });
+    const bearer = await bearerForViewer();
+    const profile = await request(app.getHttpServer())
+      .get('/me')
+      .set('Authorization', `Bearer ${bearer}`)
+      .expect(200);
+    const profileBody = profile.body as {
+      derniereVisiteAt: string | null;
+      dernierCheckinAt: string | null;
+    };
+    expect(profileBody.derniereVisiteAt).not.toBeNull();
+    expect(profileBody.dernierCheckinAt).toBeNull();
+
+    const response = await checkin(bearer).expect(201);
+    const result = response.body as CheckinResponse;
+    expect(result.streakActuel).toBe(1);
+    expect(result.cartesDebloquees).toHaveLength(1);
+    const storedCards = await prisma.scratchCard.findMany({
+      where: { userId },
+      select: { id: true, streakPalier: true },
+    });
+    expect(storedCards).toHaveLength(1);
+    expect(storedCards[0]).toMatchObject({ streakPalier: 1 });
+    expect(storedCards[0]?.id).toBe(result.cartesDebloquees[0]?.id);
+    expect(
+      (
+        await prisma.user.findUniqueOrThrow({
+          where: { id: userId },
+          select: { dernierCheckinAt: true },
+        })
+      ).dernierCheckinAt,
+    ).toBeInstanceOf(Date);
+
+    await checkin(bearer).expect(409);
+    expect(await prisma.scratchCard.count({ where: { userId } })).toBe(1);
+    await prisma.scratchCard.deleteMany({ where: { userId } });
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        dernierCheckinAt: null,
+        derniereVisiteAt: null,
+        streakActuel: 0,
+        streakMax: 0,
+      },
+    });
+  });
+
   it('tracks milestones, rejects same-day replay, resets after a missed day, and preserves earned cards', async () => {
-    const earnedCardIds = new Set<string>();
+    const earnedCardIds = new Set(
+      (
+        await prisma.scratchCard.findMany({
+          where: { userId },
+          select: { id: true },
+        })
+      ).map(({ id }) => id),
+    );
 
     for (const milestone of STREAK_MILESTONES) {
       await seedPreviousDayStreak(milestone - 1);
@@ -250,7 +309,7 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
         select: {
           soldePoints: true,
           streakActuel: true,
-          derniereVisiteAt: true,
+          dernierCheckinAt: true,
         },
       }),
       prisma.pointsTransaction.count({ where: { userId } }),
@@ -268,7 +327,7 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
         select: {
           soldePoints: true,
           streakActuel: true,
-          derniereVisiteAt: true,
+          dernierCheckinAt: true,
         },
       }),
       prisma.pointsTransaction.count({ where: { userId } }),
@@ -287,6 +346,7 @@ describe('daily check-in (HTTP + PostgreSQL integration)', () => {
       data: {
         streakActuel: 30,
         streakMax: 30,
+        dernierCheckinAt: localDayOffset(-2),
         derniereVisiteAt: localDayOffset(-2),
       },
     });
