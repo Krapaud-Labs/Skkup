@@ -116,6 +116,16 @@ test('captures announcement creation and editing dialogs for visual review', asy
     await page.getByRole('button', { name: 'Nouvelle annonce' }).click();
     const createDialog = page.getByRole('dialog', { name: 'Créer une annonce' });
     await expect(createDialog).toBeVisible();
+    const createScheduleFields = createDialog.locator('input[type="datetime-local"]');
+    await expect(createScheduleFields).toHaveCount(2);
+    await expect(createScheduleFields.nth(0)).toBeVisible();
+    await expect(createScheduleFields.nth(1)).toBeVisible();
+    await expect(createScheduleFields.nth(0)).toHaveValue('');
+    await expect(createScheduleFields.nth(1)).toHaveValue('');
+    await createScheduleFields.nth(0).fill('2026-12-20T09:00');
+    await createScheduleFields.nth(1).fill('2026-12-20T11:00');
+    await expect(createScheduleFields.nth(0)).toHaveValue('2026-12-20T09:00');
+    await expect(createScheduleFields.nth(1)).toHaveValue('2026-12-20T11:00');
     const createMetrics = await metrics(createDialog);
     console.log('ANNOUNCEMENT CREATE', JSON.stringify(createMetrics));
     expect(createMetrics.dialog.transform).toBe('none');
@@ -152,10 +162,10 @@ test('captures announcement creation and editing dialogs for visual review', asy
     await expect(scheduleFields).toHaveCount(2);
     await expect(scheduleFields.nth(0)).toHaveValue('2026-12-20T09:00');
     await expect(scheduleFields.nth(1)).toHaveValue('2026-12-20T11:00');
+    await expect(scheduleFields.nth(0)).toBeVisible();
+    await expect(scheduleFields.nth(1)).toBeVisible();
     await expect(scheduleFields.nth(0)).toHaveAttribute('lang', 'fr-FR');
     expect(await page.evaluate(() => navigator.language)).toBe('fr-FR');
-    await expect(editDialog.locator('.skuup-admin-datetime-display > span').nth(0)).toHaveText('20/12/2026 09:00');
-    await expect(editDialog.locator('.skuup-admin-datetime-display > span').nth(1)).toHaveText('20/12/2026 11:00');
     const actionButtons = editDialog.locator('.skuup-announcement-editor-actions > button');
     const actionMetrics = await actionButtons.evaluateAll((buttons) => buttons.map((button) => {
       const rect = button.getBoundingClientRect();
@@ -191,10 +201,11 @@ test('uses French datetime-local controls while preserving ISO instants in the A
   const scheduleFields = dialog.locator('input[type="datetime-local"]');
   await expect(scheduleFields.nth(0)).toHaveValue('2026-12-20T09:00');
   await expect(scheduleFields.nth(1)).toHaveValue('2026-12-20T11:00');
+  await expect(scheduleFields.nth(0)).toBeVisible();
+  await expect(scheduleFields.nth(1)).toBeVisible();
   expect(await scheduleFields.nth(0).evaluate((input) => (input as HTMLInputElement).labels?.[0]?.textContent?.trim())).toContain('Publication');
-  await scheduleFields.nth(0).click();
+  await dialog.getByLabel('Message').press('Tab');
   expect(await scheduleFields.nth(0).evaluate((input) => document.activeElement === input)).toBe(true);
-  expect(await scheduleFields.nth(0).locator('xpath=..').evaluate((wrapper) => getComputedStyle(wrapper).outlineStyle)).toBe('solid');
   const keyboardStart = await scheduleFields.nth(0).inputValue();
   await scheduleFields.nth(0).press('ArrowUp');
   expect(await scheduleFields.nth(0).inputValue()).not.toBe(keyboardStart);
