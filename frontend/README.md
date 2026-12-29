@@ -1613,8 +1613,9 @@ lots physiques ne font pas partie de ce catalogue.
 L'éditeur `/admin/announcements` expose également les fenêtres réelles de
 publication (`debutAt` et `finAt`) contrôlées par le backend. Les dates sont
 envoyées sur les créations et modifications, puis rechargées depuis le contrat
-lorsqu'une annonce est sélectionnée ; aucune planification locale ne contourne
-la validation serveur.
+lorsqu'une annonce est sélectionnée. Les champs natifs date/heure restent
+visibles et directement modifiables à la création comme à l'édition ; aucune
+planification locale ne contourne la validation serveur.
 
 Pour la recette visuelle admin, une fixture locale explicitement préfixée
 `qa_dashv3_` peut être chargée dans la base Docker. Elle sert uniquement à

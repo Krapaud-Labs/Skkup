@@ -596,7 +596,14 @@ test("accepte une fenêtre dont la fin est égale au début", async () => {
   await user.type(screen.getByLabelText("Fin de publication"), "2026-10-10T12:00");
   await user.click(screen.getByRole("button", { name: "Créer l’annonce" }));
 
-  await waitFor(() => expect(creerAnnonce).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(creerAnnonce).toHaveBeenCalledWith(
+    draft.titre,
+    draft.texte,
+    {
+      debutAt: new Date("2026-10-10T12:00").toISOString(),
+      finAt: new Date("2026-10-10T12:00").toISOString(),
+    },
+  ));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

@@ -124,53 +124,9 @@
   resize: vertical;
 }
 
-.skuup-premium-admin-shell .skuup-admin-datetime-display {
-  position: relative;
-  display: flex;
-  min-block-size: var(--control-min-size);
-  align-items: center;
-  overflow: hidden;
-  color: var(--dashboard-ink);
-}
-
-.skuup-premium-admin-shell .skuup-admin-datetime-display > span {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-  pointer-events: none;
-}
-
 .skuup-premium-admin-shell .skuup-admin-datetime-native {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  box-sizing: border-box;
-  inline-size: 100%;
-  block-size: 100%;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.skuup-premium-admin-shell .skuup-admin-datetime-display:focus-within {
-  outline: var(--dashboard-focus-outline);
-  outline-offset: var(--dashboard-focus-outline-offset);
-}
-
-@media (forced-colors: active) {
-  .skuup-premium-admin-shell .skuup-admin-datetime-native {
-    position: static;
-    block-size: auto;
-    border: 1px solid CanvasText;
-    background: Canvas;
-    padding: .6rem .75rem;
-    opacity: 1;
-  }
-
-  .skuup-premium-admin-shell .skuup-admin-datetime-display > span {
-    display: none;
-  }
+  color-scheme: dark;
+  cursor: text;
 }
 
 .skuup-premium-admin-shell .skuup-announcement-date-grid {
