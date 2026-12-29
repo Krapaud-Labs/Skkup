@@ -13,7 +13,7 @@ import { PostAuthThrottlerGuard } from '../common/throttler.guards';
 import { AdminGuard } from '../auth/guards/admin.guard';
 import {
   CreateRaffleDto,
-  DrawRaffleDto,
+  EmptyDrawRaffleDto,
   UpdateRaffleDto,
 } from './dto/create-raffle.dto';
 import { Patch } from '@nestjs/common';
@@ -53,11 +53,12 @@ export class AdminRafflesController {
   @Throttle({ default: { limit: 5, ttl: 60 * 60_000 } })
   tirer(
     @Param('id') id: string,
-    @Body() dto: DrawRaffleDto,
+    @Body() body: EmptyDrawRaffleDto,
     @Req() request: Request,
   ) {
+    void body;
     const userId = (request.user as { userId: string }).userId;
-    return this.rafflesService.tirer(id, userId, dto);
+    return this.rafflesService.tirer(id, userId);
   }
 
   @Patch(':id')

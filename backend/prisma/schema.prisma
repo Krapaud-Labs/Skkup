@@ -74,8 +74,10 @@ enum ShopDigitalCodeStatus {
 
 enum RaffleStatus {
   OUVERT
+  EN_ATTENTE_BEACON
   CLOTURE
   TIRE
+  RONDE_MANQUEE
 }
 
 enum FraudFlagStatus {
@@ -390,14 +392,54 @@ model Raffle {
   nombreParticipants    Int?
   engagementGraine      String?
   entropiePublique      String?
+  // Version d'origine des preuves. Les valeurs legacy ne sont jamais
+  // présentées comme des tirages drand vérifiés.
+  randomnessProtocolVersion String?
+  legacySeedCommitment       String?
+  drandChainHash             String?
+  drandRound                 String?
+  drandScheduledAt           DateTime?
+  participantsFrozenAt       DateTime?
+  beaconRandomness           String?
+  beaconSignature            String?
+  drawAlgorithmVersion       String?
 
-  lots      RaffleLot[]
-  tickets   RaffleTicket[]
-  winners   RaffleWinner[]
-  audits    RaffleDrawAudit[]
-  shopItems ShopItem[]
+  lots               RaffleLot[]
+  tickets            RaffleTicket[]
+  winners            RaffleWinner[]
+  audits             RaffleDrawAudit[]
+  shopItems          ShopItem[]
+  serverSeed         RaffleServerSeed?
+  drawParticipants   RaffleDrawParticipant[]
 
   @@map("raffles")
+}
+
+// Le seed reste séparé des requêtes Prisma qui chargent un Raffle avec ses
+// champs scalaires; il n'est lu que par le service de tirage et révélé après.
+model RaffleServerSeed {
+  raffleId  String   @id
+  seed      String
+  createdAt DateTime @default(now())
+
+  raffle Raffle @relation(fields: [raffleId], references: [id], onDelete: Cascade)
+
+  @@map("raffle_server_seeds")
+}
+
+// Instantané ordonné autonome: il survit à la purge/anonymisation des tickets
+// opérationnels et ne conserve aucune relation vers un compte utilisateur.
+model RaffleDrawParticipant {
+  raffleId String
+  ticketId String
+  position Int
+
+  raffle Raffle @relation(fields: [raffleId], references: [id], onDelete: Cascade)
+
+  @@id([raffleId, ticketId])
+  @@unique([raffleId, position])
+  @@index([raffleId, position])
+  @@map("raffle_draw_participants")
 }
 
 model RaffleLot {

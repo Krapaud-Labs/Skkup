@@ -248,36 +248,133 @@ contrat API dédié et d'une revue de sécurité.
 
 **Scénario** : contestation d'un tirage jugé non équitable.
 
-**Mitigations en place** :
+**Protocole conçu** :
 
-- Algorithme de tirage déterministe à partir d'une graine de 256 bits issue de `crypto.randomBytes` (CSPRNG). `Math.random` est interdit dans toute logique de gain.
-- Sélection sans remise avec rejection sampling : pas de biais de modulo, un ticket ne peut pas gagner deux lots.
-- Les cartes à gratter utilisent également le CSPRNG Node.js
-  (`crypto.randomInt`) pour sélectionner leur gain. `Math.random` est interdit
-  dans toute logique attribuant des points, tickets ou lots.
-- Graine journalisée dans `Raffle.graineAleatoire`, publiée uniquement une fois le statut `TIRE` atteint (`404` avant), pour qu'elle ne puisse pas fuiter pendant que les tickets sont encore distribués.
-- Liste des participants figée au moment du tirage : empreinte SHA-256 dans `Raffle.empreinteParticipants` et volume dans `Raffle.nombreParticipants`, écrits dans la même transaction que le résultat. La liste ordonnée est publiée après le tirage sur `GET /raffles/:id/participants`. C'est ce qui rend l'audit réellement praticable : avec la seule graine, personne ne peut rejouer le tirage. Tout ajout ou retrait de ticket postérieur à la publication devient détectable.
-- Clôture atomique : `updateMany` conditionné au statut `OUVERT` dans la transaction de tirage, plus contrainte unique sur `RaffleWinner.ticketId`. Deux exécutions concurrentes ne peuvent pas tirer deux fois le même tirage.
-- Aucune attribution de ticket à un tirage dont la `dateTirage` est dépassée : la liste des participants ne peut pas diverger de l'empreinte publiée du fait d'un gain de carte à gratter arrivant pendant la clôture.
-- Aucune donnée personnelle dans les endpoints publics de tirage : pseudo et identifiant de ticket uniquement, jamais d'email ni d'identifiant utilisateur.
+- À la création, le backend génère un seed secret de 32 octets par le CSPRNG
+  Node.js (`crypto.randomBytes`) et publie `SHA-256(seed)`. Le seed reste dans
+  `RaffleServerSeed`, distinct des lectures Prisma usuelles, et n'est révélé
+  que par le résultat publié après `TIRE`. Aucun endpoint admin n'accepte de
+  seed, d'engagement saisi, de beacon ou de numéro de ronde.
+- Le serveur fixe une ronde future de drand quicknet avec au moins 15 minutes
+  de marge après la fermeture prévue. Le hash de chaîne épinglé est
+  `52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971`, la clé
+  publique est
+  `83cf0f2896adee7eb8b5f01fcad3912212c437e0073e911fb90022d3e760183c8c4b450b6a0a6c3ac6a5776a2d1064510d1fec758c921cc22b0e17e63aaf4bcb5ed66304de9cf809bd274ca73bab4af5a6e9c76a4bc09e76eae8991ef5ece45a`,
+  le genesis Unix est `1692803367` et la période est de 3 secondes. La
+  vérification se fait avec le client officiel
+  [`drand-client@1.4.2`](https://github.com/drand/drand-client), signature
+  active et paramètres de chaîne épinglés. Voir la publication
+  [quicknet](https://docs.drand.love/blog/2023/10/16/quicknet-is-live/), la
+  [spécification](https://docs.drand.love/docs/specification/) et l'
+  [API HTTP drand](https://docs.drand.love/developer/API-v2/drand-http-api/).
+- À la fermeture, les participants sont copiés dans un manifeste ordonné
+  immuable, puis son empreinte et son nombre sont publiés avant que la ronde
+  prévue ne soit disponible. Le gel passe le tirage de `OUVERT` à
+  `EN_ATTENTE_BEACON`
+  dans la transaction qui fixe `participantsFrozenAt` et écrit le snapshot;
+  `TIRE` ne survient qu'à la publication finale des gagnants et preuves.
+- Les participations par inscription, achat, gain Premium en attente ou
+  affectation de ticket verrouillent la ligne du tirage et vérifient son statut
+  et ses dates avant d'écrire. Le gel prend la même ligne dans une transaction,
+  ce qui sérialise ces écritures autour de la fermeture et empêche qu'un ticket
+  validé avant la clôture soit ajouté après le snapshot.
+- Admin et worker passent par le même traitement idempotent. Il ne consulte
+  que la ronde préengagée, vérifie le hash, le numéro exact et la signature,
+  puis dérive les gagnants avec la séparation de domaine versionnée
+  `skkup/raffle/v1` et un encodage canonique. La sélection sans remise utilise
+  rejection sampling, pas un modulo biaisé.
+- Si la ronde est absente, indisponible ou invalide, l'API répond `409` sans
+  passer à `TIRE` et sans créer de gagnant ni d'audit. Après gel, le statut
+  `EN_ATTENTE_BEACON` et le snapshot persistent; le système peut réessayer la
+  même ronde. Si le round fixe est déjà passé avant le gel, il enregistre
+  `RONDE_MANQUEE`, supprime le seed brut dans la même transaction, et ne publie
+  aucun snapshot. L'engagement, la version et la date restent pour expliquer
+  l'état terminal, sans permettre une vérification publique. Aucun cas ne
+  choisit une ronde de secours, une nouvelle graine ou un fallback non vérifié.
+- Les anciens tirages terminés restent marqués comme historiques legacy. Le
+  worker balaie aussi les tirages ouverts préexistants et les adopte au
+  protocole serveur avec un nouveau seed et une ronde future; leur ancien
+  engagement est copié en historique, jamais présenté comme preuve drand
+  rétroactive.
+- `AdminGuard` protège la création et le déclenchement admin, limités en
+  débit. L'audit et le résultat sont transactionnels et la contrainte unique
+  sur le ticket gagnant empêche les doubles attributions concurrentes. La
+  copie publique ordonnée des participants et le seed serveur brut sont gardés
+  jusqu'à 365 jours après publication, puis supprimés par la maintenance. Le
+  commitment SHA-256 et la graine finale dérivée restent dans l'historique. Les
+  réponses publiques n'exposent jamais l'email ni l'identifiant utilisateur.
 
-**Engagement avant révélation** : les tirages administratifs exigent un
-engagement SHA-256 de la graine dès leur création (`Raffle.engagementGraine`).
-Après la date de clôture, l'administrateur fournit la graine secrète et une
-entropie publique postérieure. La graine effective est
-`SHA-256(graine_exploitant || entropie_publique)` et la graine secrète est
-révélée avec le résultat. Le worker ignore explicitement les tirages portant un
-engagement : il ne peut pas devancer l'administrateur avec une graine aléatoire
-différente. L'entropie publique doit provenir d'une source datée postérieure et
-non contrôlée par l'exploitant, par exemple un bloc Bitcoin ou un round drand.
+**Limite de garantie** : une signature drand vérifiée rend la valeur de la
+ronde correspondante vérifiable selon la chaîne quicknet épinglée. Elle ne
+prouve pas à elle seule qu'un opérateur Skkup a publié le seed commitment et
+le manifeste avant la ronde. L'exploitant peut censurer, retarder ou omettre la
+publication, et un accès privilégié à la base peut permettre de réécrire des
+preuves applicatives. Un journal append-only indépendant ou un horodatage
+extérieur serait nécessaire pour renforcer la preuve temporelle. La
+disponibilité et l'indépendance du réseau drand ne sont pas une garantie
+absolue contre l'exploitant.
 
-**Administration et audit** : `AdminGuard` protège la création et le tirage,
-qui sont limités en débit. La clôture conditionnelle interdit toute nouvelle
-exécution après le premier tirage. `RaffleDrawAudit` est écrit dans la même
-transaction que le résultat avec l'administrateur, l'engagement utilisé et
-l'empreinte du résultat. Aucune route de modification ou suppression de cet
-audit n'est exposée. Les endpoints publics sont limités et la liste des
-participants reste paginée à 2000 identifiants maximum par page.
+**Disponibilité du beacon** : le client `drand-client@1.4.2` effectue son
+fetch HTTP sans timeout applicatif configuré par l'intégration actuelle. Une
+requête réseau bloquée peut donc retarder la réponse du worker ou de l'API et
+le retry de la ronde prévue. Cela ne permet pas de substituer une autre ronde
+ni de produire un résultat sans preuve valide; c'est une limite de disponibilité
+et de délai de reprise, sans durée maximale chiffrée établie.
+
+**Rejeu indépendant `skkup/raffle/v1`** : les champs hexadécimaux sont décodés
+en octets avant le calcul. La graine finale est
+`SHA-256(UTF8("skkup/raffle/v1\\0") || uint32BE(longueur_octets(raffleId)) ||
+UTF8(raffleId) || seedServeur[32] || chainHash[32] || uint64BE(round) ||
+randomness[32] || empreinteParticipants[32])`. Le préfixe de domaine inclut
+l'octet NUL final; `raffleId` est encodé UTF-8 et sa longueur est un entier
+non signé 32 bits big-endian. `round` est un entier non signé 64 bits
+big-endian. Les quatre champs cryptographiques sont exactement 32 octets.
+
+L'empreinte du manifeste est le SHA-256 de la chaîne UTF-8
+`N:id1Length:id1id2Length:id2...`, où les IDs sont triés lexicographiquement
+selon l'ordre des chaînes JavaScript, `N` est le nombre d'IDs en décimal ASCII
+et chaque `idLength` est sa longueur JavaScript (unités UTF-16) en décimal
+ASCII. Chaque longueur est suivie de `:`; les IDs ne sont pas séparés entre
+eux. Cette précision décrit l'encodage réellement utilisé par
+`calculerEmpreinteParticipants`, distinct du préfixage binaire du `raffleId`.
+
+Pour tirer, trier les tickets et les lots par ID lexicographique. Pour chaque
+lot, dans cet ordre, effectuer `max(0, trunc(quantite))` sélections. Une
+sélection consomme le flux `SHA-256(UTF8(hexGraineFinale + ":" + compteur))`,
+avec compteur initial 0, décimal ASCII sans zéros initiaux, incrémenté après
+chaque bloc. Lire les 8 premiers octets en entier big-endian, décaler de 11
+bits à droite pour obtenir les 53 bits de poids fort. Pour une borne `n`,
+calculer `limite = 2^53 - (2^53 mod n)`; rejeter et consommer le prochain bloc
+tant que la valeur est supérieure ou égale à `limite`, sinon choisir
+`valeur mod n`. Retirer le ticket choisi du chapeau avant le tirage suivant.
+Un lot à quantité non positive n'attribue rien; si le chapeau est vide, le
+tirage s'arrête. Les IDs égaux ne sont pas départagés autrement: la contrainte
+d'unicité des IDs est une précondition du snapshot.
+
+**Vecteur de référence** (entrée fixe, calculée indépendamment avec Python
+`hashlib`/`struct` puis comparée au module TypeScript compilé):
+
+| Champ               | Valeur                                                              |
+| ------------------- | ------------------------------------------------------------------- |
+| `raffleId`          | `raffle-vector-001`                                                 |
+| seed serveur        | `11` répété 32 octets                                               |
+| chain hash          | `52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971`  |
+| round               | `1234567`                                                           |
+| randomness          | `ab` répété 32 octets                                               |
+| IDs tickets fournis | `ticket-c`, `ticket-a`, `ticket-b`                                  |
+| IDs canoniques      | `ticket-a`, `ticket-b`, `ticket-c`                                  |
+| lots                | `lot-a` quantité 2; `lot-b` quantité 1                              |
+| empreinte manifeste | `07852f0893a3de086260772044d4a1424a3a3825fc548a6c769eaa0b7fa1cec1`  |
+| graine finale       | `c8076d2becced514f699e5af1eed0d6d1c3083096ec0f3af6bdb0e3c3e9589b3`  |
+| gagnants successifs | (`lot-a`, `ticket-c`), (`lot-a`, `ticket-b`), (`lot-b`, `ticket-a`) |
+
+Il n'existe pas de script CLI autonome livré pour vérifier ces résultats. Le
+rejeu nécessite donc une implémentation indépendante de cette spécification ou
+un environnement de développement; le vecteur fixe permet de contrôler
+l'encodage et les résultats sans appeler la fonction de production.
+
+Les cartes à gratter utilisent aussi le CSPRNG Node.js (`crypto.randomInt`)
+pour leur gain. `Math.random` est interdit dans toute logique de gain.
 
 ## Session et cookie
 

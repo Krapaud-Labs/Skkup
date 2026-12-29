@@ -1,4 +1,5 @@
 import { nettoyerEtatsTemporaires } from './maintenance-cleanup';
+import { RaffleStatus } from '../../generated/prisma/enums';
 
 describe('nettoyerEtatsTemporaires', () => {
   function creerPrisma(acquired = true) {
@@ -38,6 +39,14 @@ describe('nettoyerEtatsTemporaires', () => {
       raffleTicket: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         findMany: ticketFindMany,
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      raffleDrawParticipant: {
+        findMany: jest.fn().mockResolvedValue([]),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      raffleServerSeed: {
+        findMany: jest.fn().mockResolvedValue([]),
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       contentAuditEvent: {
@@ -193,6 +202,62 @@ describe('nettoyerEtatsTemporaires', () => {
     });
   });
 
+  it('purge par lots le manifeste après 365 jours de publication du résultat', async () => {
+    const { prisma, tx } = creerPrisma();
+    const now = new Date('2026-12-23T00:00:00.000Z');
+    tx.raffleDrawParticipant.findMany.mockResolvedValue([
+      { raffleId: 'raffle-old', ticketId: 'ticket-old' },
+    ]);
+    tx.raffleDrawParticipant.deleteMany.mockResolvedValue({ count: 1 });
+    tx.raffleServerSeed.findMany.mockResolvedValue([
+      { raffleId: 'raffle-old' },
+    ]);
+    tx.raffleServerSeed.deleteMany.mockResolvedValue({ count: 1 });
+
+    const result = await nettoyerEtatsTemporaires(prisma as never, now);
+
+    expect(result.participantsTirageSupprimes).toBe(1);
+    expect(result.grainesServeurSupprimees).toBe(1);
+    expect(tx.raffleDrawParticipant.findMany).toHaveBeenCalledWith({
+      where: {
+        raffle: {
+          is: {
+            statut: RaffleStatus.TIRE,
+            resultatPublieAt: {
+              lte: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000),
+            },
+          },
+        },
+      },
+      orderBy: [{ raffleId: 'asc' }, { position: 'asc' }],
+      take: 500,
+      select: { raffleId: true, ticketId: true },
+    });
+    expect(tx.raffleServerSeed.findMany).toHaveBeenCalledWith({
+      where: {
+        raffle: {
+          is: {
+            statut: RaffleStatus.TIRE,
+            resultatPublieAt: {
+              lte: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000),
+            },
+          },
+        },
+      },
+      orderBy: { raffleId: 'asc' },
+      take: 500,
+      select: { raffleId: true },
+    });
+    expect(tx.raffleServerSeed.deleteMany).toHaveBeenCalledWith({
+      where: { raffleId: { in: ['raffle-old'] } },
+    });
+    expect(tx.raffleDrawParticipant.deleteMany).toHaveBeenCalledWith({
+      where: {
+        OR: [{ raffleId: 'raffle-old', ticketId: 'ticket-old' }],
+      },
+    });
+  });
+
   it('purge seulement les annonces archivées depuis 365 jours par lots', async () => {
     const { prisma, tx } = creerPrisma();
     const now = new Date('2026-12-23T00:00:00.000Z');
@@ -268,6 +333,8 @@ describe('nettoyerEtatsTemporaires', () => {
       annoncesArchiveesSupprimees: 1,
       sponsorsSupprimes: 1,
       gagnantsAnonymises: 0,
+      participantsTirageSupprimes: 0,
+      grainesServeurSupprimees: 0,
       achatsExpires: 0,
       dryRun: false,
       jetonsEmailSupprimes: 3,
@@ -368,7 +435,7 @@ describe('nettoyerEtatsTemporaires', () => {
         createdAt: { lt: new Date('2026-06-07T20:00:00.000Z') },
         winner: { is: null },
         raffle: {
-          statut: 'TIRE',
+          statut: { in: [RaffleStatus.TIRE, RaffleStatus.RONDE_MANQUEE] },
           dateTirage: { lt: new Date('2026-06-07T20:00:00.000Z') },
         },
       },
@@ -520,7 +587,7 @@ describe('nettoyerEtatsTemporaires', () => {
     });
     expect(
       avertissementQuery.where.raffleTickets.none.raffle.is.statut.in,
-    ).toEqual(['OUVERT', 'CLOTURE']);
+    ).toEqual(['OUVERT', 'EN_ATTENTE_BEACON', 'CLOTURE']);
     expect(avertissementQuery.where.raffleWinners).toEqual({ none: {} });
   });
 

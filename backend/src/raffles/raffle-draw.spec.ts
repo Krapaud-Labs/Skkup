@@ -1,250 +1,384 @@
 import type { ResultatTirage } from './raffle-draw';
 import { executerTirage, executerTiragesDus } from './raffle-draw';
 import { RaffleStatus } from '../../generated/prisma/enums';
-import { calculerEmpreinteParticipants, tirerGagnants } from './tirage';
+import { calculerEmpreinteParticipants } from './tirage';
+import { DRAND_QUICKNET, programmerRondeDrand } from './drand-beacon';
+import { createHash } from 'node:crypto';
 
-// ─── Double de test prisma ───────────────────────────────────────────────────
-type PrismaSimule = {
-  raffle: {
-    findMany: jest.Mock;
-    updateMany: jest.Mock;
-    update: jest.Mock;
-  };
-  raffleTicket: { findMany: jest.Mock };
-  raffleLot: { findMany: jest.Mock };
-  raffleWinner: { createMany: jest.Mock };
-  $transaction: jest.Mock;
+const ROUND_AT = new Date('2026-08-12T10:15:00.000Z');
+const ROUND = '123';
+const CHAIN = DRAND_QUICKNET.chainHash;
+const SEED = '12'.repeat(32);
+const HASH = calculerEmpreinteParticipants(['ticket-1', 'ticket-2']);
+const BEACON = {
+  chainHash: CHAIN,
+  round: ROUND,
+  randomness: 'ab'.repeat(32),
+  signature: 'cd'.repeat(48),
 };
 
 function creerPrisma(options?: {
+  statut?: RaffleStatus;
+  dateTirage?: Date;
+  drandScheduledAt?: Date;
+  participantsFrozenAt?: Date | null;
+  engagementGraine?: string;
+  legacySeedCommitment?: string | null;
+  legacy?: boolean;
+  freezeCount?: number;
+  finalizeCount?: number;
   tickets?: Array<{ id: string; userId: string | null }>;
-  lots?: Array<{ id: string; quantite: number }>;
-  clotureEffective?: boolean;
-}): PrismaSimule {
-  const tickets = options?.tickets ?? [
+  participants?: Array<{ ticketId: string; position: number }>;
+}) {
+  const raffle = {
+    id: 'raffle-1',
+    statut: options?.statut ?? RaffleStatus.OUVERT,
+    dateTirage: options?.dateTirage ?? new Date('2026-08-12T09:00:00.000Z'),
+    randomnessProtocolVersion: options?.legacy
+      ? 'legacy-manual-v1'
+      : 'drand-quicknet-v1',
+    legacySeedCommitment:
+      options?.legacySeedCommitment ??
+      (options?.legacy ? 'old-commitment' : null),
+    drandRound: options?.legacy ? null : ROUND,
+    drandChainHash: CHAIN,
+    drandScheduledAt: options?.drandScheduledAt ?? ROUND_AT,
+    participantsFrozenAt: options?.participantsFrozenAt ?? null,
+    empreinteParticipants: HASH,
+    nombreParticipants: 2,
+    engagementGraine:
+      options?.engagementGraine ??
+      createHash('sha256').update(Buffer.from(SEED, 'hex')).digest('hex'),
+  };
+  const ticketRows = options?.tickets ?? [
     { id: 'ticket-1', userId: 'user-1' },
-    { id: 'ticket-2', userId: 'user-2' },
-    { id: 'ticket-3', userId: 'user-3' },
-    { id: 'ticket-4', userId: 'user-4' },
+    { id: 'ticket-2', userId: null },
   ];
-  const lots = options?.lots ?? [
-    { id: 'lot-a', quantite: 1 },
-    { id: 'lot-b', quantite: 2 },
+  const frozen = options?.participants ?? [
+    { ticketId: 'ticket-1', position: 0 },
+    { ticketId: 'ticket-2', position: 1 },
   ];
-
-  const prisma: PrismaSimule = {
+  const tx = {
     raffle: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'raffle-1' }]),
-      updateMany: jest.fn().mockResolvedValue({
-        count: options?.clotureEffective === false ? 0 : 1,
-      }),
-      update: jest.fn().mockResolvedValue({}),
+      findUnique: jest.fn().mockImplementation(() => raffle),
+      findMany: jest.fn().mockResolvedValue([]),
+      updateMany: jest
+        .fn()
+        .mockImplementation(({ data }: { data: { statut: RaffleStatus } }) => {
+          const isFreeze = data.statut === RaffleStatus.EN_ATTENTE_BEACON;
+          const count = isFreeze
+            ? (options?.freezeCount ?? 1)
+            : (options?.finalizeCount ?? 1);
+          if (count === 1) Object.assign(raffle, data);
+          return { count };
+        }),
+      update: jest
+        .fn()
+        .mockImplementation(({ data }: { data: Record<string, unknown> }) => {
+          Object.assign(raffle, data);
+          return raffle;
+        }),
     },
-    raffleTicket: { findMany: jest.fn().mockResolvedValue(tickets) },
-    raffleLot: { findMany: jest.fn().mockResolvedValue(lots) },
-    raffleWinner: { createMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    raffleServerSeed: {
+      findUnique: jest.fn().mockResolvedValue({ seed: SEED }),
+      create: jest.fn().mockResolvedValue({}),
+      deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    raffleDrawParticipant: {
+      createMany: jest.fn().mockResolvedValue({ count: frozen.length }),
+      findMany: jest.fn().mockResolvedValue(frozen),
+    },
+    raffleTicket: { findMany: jest.fn().mockResolvedValue(ticketRows) },
+    raffleLot: {
+      findMany: jest.fn().mockResolvedValue([{ id: 'lot-a', quantite: 1 }]),
+    },
+    raffleWinner: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    raffleDrawAudit: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(),
   };
-  prisma.$transaction.mockImplementation(
-    (callback: (tx: PrismaSimule) => unknown) => callback(prisma),
+  tx.$transaction.mockImplementation(
+    (callback: (client: typeof tx) => unknown) => callback(tx),
   );
-  return prisma;
+  return tx;
 }
 
-// Le module attend un client Prisma réel ; le double couvre la surface
-// utilisée.
-const commeClient = (prisma: PrismaSimule) => prisma as never;
+const commeClient = (prisma: ReturnType<typeof creerPrisma>) => prisma as never;
+const beaconValide = { lireRonde: jest.fn().mockResolvedValue(BEACON) };
 
 describe('executerTirage', () => {
-  it('clôture, tire et publie le résultat dans une seule transaction', async () => {
-    const prisma = creerPrisma();
-    const maintenant = new Date('2026-08-12T10:00:00.000Z');
+  beforeEach(() => jest.clearAllMocks());
+
+  it('gèle les participants avant la ronde et publie le résultat vérifiable', async () => {
+    const prisma = creerPrisma({
+      participantsFrozenAt: new Date('2026-08-12T09:59:00.000Z'),
+      statut: RaffleStatus.EN_ATTENTE_BEACON,
+    });
+    const onTirageTermine = jest.fn<void, [ResultatTirage]>();
 
     const resultat = await executerTirage(commeClient(prisma), 'raffle-1', {
-      maintenant,
+      maintenant: ROUND_AT,
+      beacon: beaconValide,
+      onTirageTermine,
+      adminUserId: 'admin-1',
     });
 
-    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(resultat).not.toBeNull();
-    expect(resultat!.nombreTickets).toBe(4);
-    expect(resultat!.gagnants).toHaveLength(3);
-    expect(resultat!.graineAleatoire).toMatch(/^[0-9a-f]{64}$/);
-    expect(prisma.raffle.update).toHaveBeenCalledWith({
-      where: { id: 'raffle-1' },
-      data: {
-        statut: RaffleStatus.TIRE,
-        graineAleatoire: resultat!.graineAleatoire,
-        empreinteParticipants: resultat!.empreinteParticipants,
-        nombreParticipants: 4,
-        resultatPublieAt: maintenant,
-      },
+    expect(resultat?.nombreTickets).toBe(2);
+    expect(resultat?.gagnants).toHaveLength(1);
+    expect(prisma.raffle.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.raffle.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'raffle-1', statut: RaffleStatus.EN_ATTENTE_BEACON },
+        // Jest's matcher typings use `any` for nested asymmetric matchers.
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        data: expect.objectContaining({ statut: RaffleStatus.TIRE }),
+      }),
+    );
+    expect(prisma.raffleDrawAudit.create).toHaveBeenCalledWith({
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      data: expect.objectContaining({
+        raffleId: 'raffle-1',
+        adminUserId: 'admin-1',
+      }),
+    });
+    expect(onTirageTermine).toHaveBeenCalledTimes(1);
+  });
+
+  it('crée aussi une preuve d’audit pour le worker sans utilisateur admin', async () => {
+    const prisma = creerPrisma({
+      participantsFrozenAt: new Date('2026-08-12T09:59:00.000Z'),
+      statut: RaffleStatus.EN_ATTENTE_BEACON,
+    });
+
+    await executerTirage(commeClient(prisma), 'raffle-1', {
+      maintenant: ROUND_AT,
+      beacon: beaconValide,
+    });
+
+    expect(prisma.raffleDrawAudit.create).toHaveBeenCalledWith({
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      data: expect.objectContaining({
+        raffleId: 'raffle-1',
+        adminUserId: null,
+      }),
     });
   });
 
-  it("fige et publie l'empreinte de la liste des participants", async () => {
-    const prisma = creerPrisma();
+  it.each([
+    ['round différent', { ...BEACON, round: '124' }],
+    ['chaîne différente', { ...BEACON, chainHash: 'ee'.repeat(32) }],
+    ['randomness mal formée', { ...BEACON, randomness: 'xyz' }],
+    ['signature mal formée', { ...BEACON, signature: '00' }],
+  ])(
+    'refuse une preuve drand invalide (%s) sans résultat',
+    async (_label, proof) => {
+      const prisma = creerPrisma({
+        participantsFrozenAt: new Date('2026-08-12T09:59:00.000Z'),
+        statut: RaffleStatus.EN_ATTENTE_BEACON,
+      });
+      const beacon = { lireRonde: jest.fn().mockResolvedValue(proof) };
 
-    const resultat = await executerTirage(commeClient(prisma), 'raffle-1');
+      await expect(
+        executerTirage(commeClient(prisma), 'raffle-1', {
+          maintenant: ROUND_AT,
+          beacon,
+        }),
+      ).rejects.toThrow();
+      expect(prisma.raffleWinner.createMany).not.toHaveBeenCalled();
+      expect(prisma.raffleDrawAudit.create).not.toHaveBeenCalled();
+    },
+  );
 
-    expect(resultat!.empreinteParticipants).toBe(
-      calculerEmpreinteParticipants([
-        'ticket-1',
-        'ticket-2',
-        'ticket-3',
-        'ticket-4',
-      ]),
-    );
+  it('ne lit pas le beacon si le manifeste a été gelé à la ronde ou après', async () => {
+    const prisma = creerPrisma({
+      statut: RaffleStatus.EN_ATTENTE_BEACON,
+      participantsFrozenAt: ROUND_AT,
+    });
+
+    await expect(
+      executerTirage(commeClient(prisma), 'raffle-1', {
+        maintenant: ROUND_AT,
+        beacon: beaconValide,
+      }),
+    ).rejects.toThrow('Le manifeste de participants a été gelé après l’heure');
+    expect(beaconValide.lireRonde).not.toHaveBeenCalled();
+    expect(prisma.raffleWinner.createMany).not.toHaveBeenCalled();
   });
 
-  it("détecte l'ajout d'un ticket après publication du résultat", async () => {
-    const prisma = creerPrisma();
+  it('marque explicitement un tirage dont la ronde est manquée avant le gel', async () => {
+    const prisma = creerPrisma({
+      statut: RaffleStatus.OUVERT,
+      dateTirage: new Date('2026-08-12T08:00:00.000Z'),
+      drandScheduledAt: new Date('2026-08-12T08:15:00.000Z'),
+    });
 
-    const resultat = await executerTirage(commeClient(prisma), 'raffle-1');
-
-    // Un ticket glissé après coup ne peut pas passer inaperçu : la liste
-    // publiée ne redonne plus l'empreinte figée au moment du tirage.
-    const empreinteApresAjout = calculerEmpreinteParticipants([
-      'ticket-1',
-      'ticket-2',
-      'ticket-3',
-      'ticket-4',
-      'ticket-5',
-    ]);
-    expect(empreinteApresAjout).not.toBe(resultat!.empreinteParticipants);
-  });
-
-  it('ne clôture que les tirages ouverts dont la date est dépassée', async () => {
-    const prisma = creerPrisma();
-    const maintenant = new Date('2026-08-12T10:00:00.000Z');
-
-    await executerTirage(commeClient(prisma), 'raffle-1', { maintenant });
-
+    await expect(
+      executerTirage(commeClient(prisma), 'raffle-1', {
+        maintenant: new Date('2026-08-12T08:15:01.000Z'),
+        beacon: beaconValide,
+      }),
+    ).rejects.toThrow('a manqué la ronde préengagée');
     expect(prisma.raffle.updateMany).toHaveBeenCalledWith({
       where: {
         id: 'raffle-1',
         statut: RaffleStatus.OUVERT,
-        dateTirage: { lte: maintenant },
+        participantsFrozenAt: null,
       },
-      data: { statut: RaffleStatus.CLOTURE },
+      data: { statut: RaffleStatus.RONDE_MANQUEE },
     });
+    expect(prisma.raffleServerSeed.deleteMany).toHaveBeenCalledWith({
+      where: { raffleId: 'raffle-1' },
+    });
+    expect(beaconValide.lireRonde).not.toHaveBeenCalled();
   });
 
-  it('refuse de tirer un raffle déjà clôturé (protection double tirage)', async () => {
-    const prisma = creerPrisma({ clotureEffective: false });
-
-    const resultat = await executerTirage(commeClient(prisma), 'raffle-1');
-
-    expect(resultat).toBeNull();
-    expect(prisma.raffleWinner.createMany).not.toHaveBeenCalled();
-    expect(prisma.raffle.update).not.toHaveBeenCalled();
-  });
-
-  it('refuse un tirage qui contient un ticket sans compte rattaché', async () => {
+  it('ne révèle aucune graine côté code de préparation', async () => {
     const prisma = creerPrisma({
-      tickets: [{ id: 'ticket-anonyme', userId: null }],
+      statut: RaffleStatus.EN_ATTENTE_BEACON,
+      participantsFrozenAt: new Date('2026-08-12T09:59:00.000Z'),
+    });
+    const result = await executerTirage(commeClient(prisma), 'raffle-1', {
+      maintenant: ROUND_AT,
+      beacon: beaconValide,
+    });
+    expect(result?.graineAleatoire).toMatch(/^[a-f0-9]{64}$/);
+    expect(result).not.toHaveProperty('graineServeurRevelee');
+  });
+
+  it('ne finalise pas deux fois un tirage déjà gagné par une exécution concurrente', async () => {
+    const prisma = creerPrisma({
+      statut: RaffleStatus.EN_ATTENTE_BEACON,
+      participantsFrozenAt: new Date('2026-08-12T09:59:00.000Z'),
+      finalizeCount: 0,
     });
 
-    await expect(
-      executerTirage(commeClient(prisma), 'raffle-1'),
-    ).rejects.toThrow('Un ticket du tirage ne possède plus de compte actif.');
-    expect(prisma.raffleWinner.createMany).not.toHaveBeenCalled();
-  });
-
-  it('associe chaque gagnant au propriétaire de son ticket, une seule fois', async () => {
-    const prisma = creerPrisma();
-
-    const resultat = await executerTirage(commeClient(prisma), 'raffle-1');
-
-    const ticketIds = resultat!.gagnants.map((gagnant) => gagnant.ticketId);
-    expect(new Set(ticketIds).size).toBe(ticketIds.length);
-    for (const gagnant of resultat!.gagnants) {
-      expect(gagnant.userId).toBe(gagnant.ticketId.replace('ticket', 'user'));
-    }
-  });
-
-  it('reste rejouable : graine et liste publiées redonnent les mêmes gagnants', async () => {
-    const prisma = creerPrisma();
-
-    const resultat = await executerTirage(commeClient(prisma), 'raffle-1');
-
-    // Reproduction d'un audit externe : on part uniquement du matériel
-    // publié (graine + liste des participants vérifiée par l'empreinte).
-    const participantsPublies = [
-      'ticket-1',
-      'ticket-2',
-      'ticket-3',
-      'ticket-4',
-    ];
-    expect(calculerEmpreinteParticipants(participantsPublies)).toBe(
-      resultat!.empreinteParticipants,
-    );
-    const rejoue = tirerGagnants(
-      resultat!.graineAleatoire,
-      participantsPublies,
-      [
-        { id: 'lot-a', quantite: 1 },
-        { id: 'lot-b', quantite: 2 },
-      ],
-    );
-    expect(rejoue).toEqual(
-      resultat!.gagnants.map(({ lotId, ticketId }) => ({ lotId, ticketId })),
-    );
-  });
-
-  it("publie un tirage sans gagnant quand aucun ticket n'a été distribué", async () => {
-    const prisma = creerPrisma({ tickets: [] });
-
-    const resultat = await executerTirage(commeClient(prisma), 'raffle-1');
-
-    expect(resultat!.gagnants).toEqual([]);
-    expect(prisma.raffleWinner.createMany).not.toHaveBeenCalled();
-    expect(prisma.raffle.update).toHaveBeenCalled();
-  });
-
-  it("notifie le point d'extension après écriture du résultat", async () => {
-    const prisma = creerPrisma();
-    const onTirageTermine = jest.fn<void, [ResultatTirage]>();
-
-    await executerTirage(commeClient(prisma), 'raffle-1', { onTirageTermine });
-
-    expect(onTirageTermine).toHaveBeenCalledTimes(1);
-    expect(onTirageTermine.mock.calls[0][0]).toMatchObject({
-      raffleId: 'raffle-1',
+    const result = await executerTirage(commeClient(prisma), 'raffle-1', {
+      maintenant: ROUND_AT,
+      beacon: beaconValide,
     });
+
+    expect(result).toBeNull();
+    expect(prisma.raffleWinner.createMany).not.toHaveBeenCalled();
+    expect(prisma.raffleDrawAudit.create).not.toHaveBeenCalled();
   });
 });
 
 describe('executerTiragesDus', () => {
-  it('exécute tous les tirages ouverts dont la date est passée', async () => {
-    const prisma = creerPrisma();
-    const maintenant = new Date('2026-08-25T09:00:00.000Z');
-    prisma.raffle.findMany.mockResolvedValue([
-      { id: 'raffle-1' },
-      { id: 'raffle-2' },
-    ]);
+  beforeEach(() => jest.clearAllMocks());
+
+  it('adopte proactivement un tirage legacy futur sans le geler ni le tirer', async () => {
+    const prisma = creerPrisma({
+      legacy: true,
+      legacySeedCommitment: null,
+      engagementGraine: 'old-commitment',
+      dateTirage: new Date('2026-08-12T10:00:00.000Z'),
+    });
+    prisma.raffle.findMany
+      .mockResolvedValueOnce([{ id: 'raffle-1' }])
+      .mockResolvedValueOnce([]);
+    const now = new Date('2026-08-12T09:00:00.000Z');
 
     const resultats = await executerTiragesDus(commeClient(prisma), {
-      maintenant,
+      maintenant: now,
+      beacon: beaconValide,
     });
 
-    expect(resultats).toHaveLength(2);
-    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
-    expect(prisma.raffle.findMany).toHaveBeenCalledWith({
-      where: {
-        statut: RaffleStatus.OUVERT,
-        dateTirage: { lte: maintenant },
-        engagementGraine: null,
+    expect(resultats).toEqual([]);
+    expect(prisma.raffleServerSeed.create).toHaveBeenCalledWith({
+      data: {
+        raffleId: 'raffle-1',
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        seed: expect.stringMatching(/^[a-f0-9]{64}$/),
       },
-      select: { id: true },
-      orderBy: { dateTirage: 'asc' },
     });
+    expect(prisma.raffleDrawParticipant.createMany).not.toHaveBeenCalled();
+    expect(beaconValide.lireRonde).not.toHaveBeenCalled();
+    expect(prisma.raffle.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.raffle.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        data: expect.objectContaining({
+          randomnessProtocolVersion: 'drand-quicknet-v1',
+          legacySeedCommitment: 'old-commitment',
+          drandChainHash: CHAIN,
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          drawAlgorithmVersion: expect.any(String),
+        }),
+      }),
+    );
+    expect(prisma.raffle.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          statut: RaffleStatus.OUVERT,
+          OR: [
+            { dateTirage: { lte: now } },
+            { randomnessProtocolVersion: null },
+            { drandRound: null },
+          ],
+        },
+      }),
+    );
   });
 
-  it("ne fait rien quand aucun tirage n'est dû", async () => {
-    const prisma = creerPrisma();
-    prisma.raffle.findMany.mockResolvedValue([]);
+  it('traite les tirages ouverts dus et retente leur ronde fixe', async () => {
+    const prisma = creerPrisma({
+      statut: RaffleStatus.EN_ATTENTE_BEACON,
+      participantsFrozenAt: new Date('2026-08-12T09:59:00.000Z'),
+    });
+    prisma.raffle.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'raffle-1' }]);
+    const resultats = await executerTiragesDus(commeClient(prisma), {
+      maintenant: ROUND_AT,
+      beacon: beaconValide,
+    });
+    expect(resultats).toHaveLength(1);
+    expect(beaconValide.lireRonde).toHaveBeenCalledWith(ROUND);
+  });
 
-    expect(await executerTiragesDus(commeClient(prisma))).toEqual([]);
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+  it('journalise une panne de beacon sans écrire la preuve ni la graine', async () => {
+    const prisma = creerPrisma({
+      statut: RaffleStatus.EN_ATTENTE_BEACON,
+      participantsFrozenAt: new Date('2026-08-12T09:59:00.000Z'),
+    });
+    prisma.raffle.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'raffle-1' }]);
+    const beacon = {
+      lireRonde: jest
+        .fn()
+        .mockRejectedValue(new Error('secret payload must stay private')),
+    };
+    const warn = jest
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+
+    try {
+      await executerTiragesDus(commeClient(prisma), {
+        maintenant: ROUND_AT,
+        beacon,
+      });
+
+      expect(warn).toHaveBeenCalledWith(
+        '[raffle-draw] worker could not complete raffle',
+        { raffleId: 'raffle-1', category: 'beacon-unavailable-or-invalid' },
+      );
+      expect(JSON.stringify(warn.mock.calls)).not.toContain(
+        'secret payload must stay private',
+      );
+      expect(prisma.raffle.updateMany).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('détermine toujours un round futur après la fermeture avec marge', () => {
+    const programme = programmerRondeDrand(
+      new Date('2026-08-12T10:00:00.000Z'),
+      new Date('2026-08-12T09:00:00.000Z'),
+    );
+    expect(programme.scheduledAt.getTime()).toBeGreaterThan(
+      new Date('2026-08-12T10:15:00.000Z').getTime(),
+    );
   });
 });

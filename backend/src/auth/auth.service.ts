@@ -784,7 +784,11 @@ export class AuthService {
             tx.raffleTicket.findFirst({
               where: {
                 userId,
-                raffle: { statut: { in: ['OUVERT', 'CLOTURE'] } },
+                raffle: {
+                  statut: {
+                    in: ['OUVERT', 'EN_ATTENTE_BEACON', 'CLOTURE'],
+                  },
+                },
               },
               select: { id: true },
             }),

@@ -160,6 +160,27 @@ describe('AuthService.supprimerCompteViewer', () => {
     expect(realtime.notifierNombreUtilisateurs).not.toHaveBeenCalled();
   });
 
+  it('refuse la suppression tant qu’un ticket gelé attend le beacon', async () => {
+    const { service, tx, sessionRevocation } = creerFixture();
+    tx.raffleTicket.findFirst.mockResolvedValue({ id: 'ticket-frozen' });
+
+    await expect(service.supprimerCompteViewer('viewer-test')).rejects.toThrow(
+      new ConflictException(
+        'La suppression attend la clôture du signalement, du tirage ou de la remise de lot en cours.',
+      ),
+    );
+
+    expect(tx.raffleTicket.findFirst).toHaveBeenCalledWith({
+      where: {
+        userId: 'viewer-test',
+        raffle: { statut: { in: ['OUVERT', 'EN_ATTENTE_BEACON', 'CLOTURE'] } },
+      },
+      select: { id: true },
+    });
+    expect(tx.user.delete).not.toHaveBeenCalled();
+    expect(sessionRevocation.revoquer).not.toHaveBeenCalled();
+  });
+
   it('refuse un compte absent avant de modifier ou de supprimer des données', async () => {
     const { service, tx, sessionRevocation, realtime } = creerFixture();
     tx.user.findUnique.mockResolvedValue(null);

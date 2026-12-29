@@ -172,7 +172,7 @@ export class ScratchCardsService {
       let pointsCredites = 0;
       const typeGain = typeGainReserve;
       const maintenant = new Date();
-      const raffleOuvert =
+      const raffleCandidat =
         typeGain === 'ticket'
           ? await tx.raffle.findFirst({
               where: {
@@ -184,6 +184,31 @@ export class ScratchCardsService {
               orderBy: { dateTirage: 'asc' },
             })
           : null;
+      let raffleOuvert: { id: string } | null = null;
+      if (raffleCandidat) {
+        // Sérialise le ticket de grattage avec la fermeture et le snapshot.
+        await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id" FROM "raffles" WHERE "id" = ${raffleCandidat.id} FOR UPDATE
+        `;
+        const raffleVerifie = await tx.raffle.findUnique({
+          where: { id: raffleCandidat.id },
+          select: {
+            id: true,
+            statut: true,
+            dateOuverture: true,
+            dateTirage: true,
+          },
+        });
+        const verifieAt = new Date();
+        if (
+          raffleVerifie &&
+          raffleVerifie.statut === RaffleStatus.OUVERT &&
+          raffleVerifie.dateOuverture <= verifieAt &&
+          raffleVerifie.dateTirage > verifieAt
+        ) {
+          raffleOuvert = { id: raffleVerifie.id };
+        }
+      }
 
       const misAJour = await tx.scratchCard.updateMany({
         where: { id: cardId, grattee: false },

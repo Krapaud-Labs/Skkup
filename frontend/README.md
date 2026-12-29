@@ -1482,10 +1482,18 @@ comme nouveau brouillon.
 Après chargement, le premier contenu réel est sélectionné automatiquement afin
 que l’aperçu admin ne retombe pas sur un bloc générique lorsqu’une page existe.
 
-Le back-office expose aussi l’exécution contrôlée d’un tirage : l’administrateur
-fournit la graine et l’entropie publique, confirme l’opération irréversible, puis
-retrouve le statut et l’empreinte dans l’historique. Aucun bouton de tirage ne
-doit être affiché sans ces données et cette confirmation.
+Le back-office affiche en lecture seule l'engagement du seed créé côté serveur,
+la chaîne et la ronde drand prévues, puis l'état du gel et l'empreinte des
+participants. L'administrateur peut déclencher le tirage sans saisir de seed,
+d'entropie ni de ronde; l'API et le worker partagent le même traitement. Une
+ronde drand absente ou invalide ne crée aucun gagnant; après le gel, le tirage
+reste en statut `EN_ATTENTE_BEACON` pour permettre une nouvelle tentative.
+Si le round fixe est déjà passé avant le gel, l'interface indique l'état
+terminal `RONDE_MANQUEE`; aucun snapshot n'est publié et aucun fallback n'est
+proposé. La date du tirage ne peut pas être modifiée après son engagement.
+Les tirages issus de l'ancien protocole sont identifiés comme legacy
+et ne sont pas présentés comme vérifiés par drand. Le seed révélé et les
+preuves complètes ne sont affichés qu'après la publication du résultat.
 
 Lors de la première ouverture du module, les pages déjà présentes dans la
 vitrine ont été importées comme brouillons éditoriaux. Ces anciens contenus

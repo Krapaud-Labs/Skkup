@@ -56,7 +56,7 @@ export interface HistoriquePoints extends ReponsePaginee {
   transactions: TransactionPoints[];
 }
 
-export type StatutTirage = "OUVERT" | "CLOTURE" | "TIRE";
+export type StatutTirage = "OUVERT" | "CLOTURE" | "EN_ATTENTE_BEACON" | "RONDE_MANQUEE" | "TIRE";
 
 export interface TicketTirage {
   ticketId: string;
@@ -341,6 +341,8 @@ export const libellesTypeTransaction: Record<TypeTransactionPoints, string> = {
 export const libellesStatutTirage: Record<StatutTirage, string> = {
   OUVERT: "En cours",
   CLOTURE: "Clôturé",
+  EN_ATTENTE_BEACON: "En attente du beacon",
+  RONDE_MANQUEE: "Ronde prévue manquée",
   TIRE: "Résultat publié",
 };
 

@@ -573,14 +573,14 @@ test('/admin/raffles confirme l’exécution dans une modale sans mutation avant
 
   await page.goto('/admin/raffles', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Gérer/ }).click();
-  await page.getByLabel('Graine exploitant').fill('seed-fixture');
-  await page.getByLabel('Entropie publique').fill('entropy-fixture');
-  const trigger = page.getByRole('button', { name: 'Exécuter le tirage' });
+  await expect(page.getByLabel(/Graine|Seed|Entropie|Entropy/)).toHaveCount(0);
+  const trigger = page.getByRole('button', { name: 'Exécuter le tirage vérifié' });
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Confirmer l’exécution du tirage' });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('Tirage QA');
-  await expect(dialog).toContainText('Cette action publiera un résultat et ne peut pas être annulée.');
+  await expect(dialog).toContainText('Le serveur vérifie la signature de la ronde prévue. Aucune graine ni entropie n’est saisie ici.');
+  await expect(dialog).toContainText('Aucune graine ni entropie n’est saisie ici.');
   await expect(dialog.getByRole('button', { name: 'Annuler' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Confirmer l’exécution' })).toBeVisible();
   const geometry = await dialog.evaluate((element) => {

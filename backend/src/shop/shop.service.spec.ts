@@ -107,7 +107,7 @@ describe('ShopService', () => {
       pointsTransaction: {
         create: jest.fn().mockResolvedValue({ id: 'tx-1' }),
       },
-      raffle: { findUnique: jest.fn() },
+      raffle: { findUnique: jest.fn().mockResolvedValue(raffleEnCours) },
       contentAuditEvent: { create: jest.fn() },
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'item-1' }]),
     };
@@ -257,6 +257,16 @@ describe('ShopService', () => {
       },
       select: { id: true },
     });
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(tx.raffle.findUnique).toHaveBeenCalledWith({
+      where: { id: raffleEnCours.id },
+      select: {
+        id: true,
+        statut: true,
+        dateOuverture: true,
+        dateTirage: true,
+      },
+    });
     expect(result.purchase).toMatchObject({
       status: ShopPurchaseStatus.FULFILLED,
       raffleTicketId: 'ticket-1',
@@ -334,7 +344,11 @@ describe('ShopService', () => {
       ...itemNumerique,
       type: ShopItemType.RAFFLE_TICKET,
       raffleId: raffleEnCours.id,
-      raffle: { ...raffleEnCours, statut: RaffleStatus.CLOTURE },
+      raffle: raffleEnCours,
+    });
+    tx.raffle.findUnique.mockResolvedValue({
+      ...raffleEnCours,
+      statut: RaffleStatus.CLOTURE,
     });
     await expect(
       service.acheter('user-1', 'item-1', 'idempotency-key-001'),

@@ -153,8 +153,6 @@ function Raffles() {
   >([]);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [seed, setSeed] = useState("");
-  const [entropy, setEntropy] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("TOUS");
   const selected =
@@ -179,22 +177,32 @@ function Raffles() {
   async function draw(item: TirageAdmin) {
     setError(null);
     setMessage(null);
-    if (!seed.trim() || !entropy.trim())
-      return setError(
-        "La graine exploitant et l’entropie publique sont obligatoires.",
-      );
-    if (!window.confirm(`Exécuter le tirage « ${item.titre} » ?`)) return;
+    if (item.statut !== "OUVERT" || item.randomnessProtocolVersion !== "drand-quicknet-v1") return;
+    if (!window.confirm(`Exécuter le tirage « ${item.titre} » avec la ronde déjà engagée ?`)) return;
     try {
-      const result = await executerTirage(item.id, seed, entropy);
-      setItems((all) =>
-        all.map((x) => (x.id === item.id ? { ...x, statut: "TIRE" } : x)),
-      );
+      const result = await executerTirage(item.id);
+      try {
+        setItems(await listerTiragesAdmin());
+      } catch {
+        setItems((all) => all.map((x) => x.id === item.id ? { ...x, statut: "TIRE" } : x));
+      }
       setMessage(
         `Tirage exécuté${result.resultHash ? ` · hash ${result.resultHash}` : ""}.`,
       );
       setHistory(await historiqueTirage(item.id));
-    } catch {
-      setError("Exécution du tirage impossible.");
+    } catch (exception) {
+      if (exception instanceof ErreurApi && exception.statut === 409) {
+        try {
+          setItems(await listerTiragesAdmin());
+        } catch {
+          // Garder le dernier état chargé si l’API ne répond pas au rafraîchissement.
+        }
+        setError("La ronde drand prévue n’est pas encore vérifiable. Le tirage reste en attente.");
+        return;
+      }
+      setError(exception instanceof ErreurApi && exception.statut === 403
+        ? "L’exécution est réservée aux tirages ouverts et aux comptes autorisés."
+        : "Exécution du tirage impossible.");
     }
   }
 
@@ -387,36 +395,28 @@ function Raffles() {
                     Contrôle cryptographique
                   </h3>
                   <p className="mt-2 text-sm text-foreground-muted">
-                    Les valeurs sont transmises au contrat d’exécution et les
-                    preuves proviennent de l’historique API.
+                    Le serveur prépare et engage les paramètres avant le tirage. L’exécution vérifie la ronde drand prévue.
                   </p>
-                  <label className="skuup-admin-field mt-5">
-                    Graine exploitant
-                    <input
-                      aria-label="Graine exploitant"
-                      className="skuup-admin-input"
-                      value={seed}
-                      onChange={(e) => setSeed(e.target.value)}
-                      placeholder="Saisie requise à l’exécution"
-                    />
-                  </label>
-                  <label className="skuup-admin-field mt-3">
-                    Entropie publique
-                    <input
-                      aria-label="Entropie publique"
-                      className="skuup-admin-input"
-                      value={entropy}
-                      onChange={(e) => setEntropy(e.target.value)}
-                      placeholder="Saisie requise à l’exécution"
-                    />
-                  </label>
+                  {selected.randomnessProtocolVersion === "drand-quicknet-v1" ? (
+                    <dl className="mt-5 grid gap-3 text-sm">
+                      <div><dt className="text-foreground-muted">Engagement SHA-256 du serveur</dt><dd className="break-all font-mono">{selected.engagementGraine ?? "—"}</dd></div>
+                      <div><dt className="text-foreground-muted">Chaîne drand</dt><dd className="break-all font-mono">{selected.drandChainHash ?? "—"}</dd></div>
+                      <div><dt className="text-foreground-muted">Ronde préengagée</dt><dd>{selected.drandRound ?? "—"}</dd></div>
+                      <div><dt className="text-foreground-muted">Participants figés</dt><dd>{selected.participantsFrozenAt ? `${selected.nombreParticipants ?? "—"} · ${selected.empreinteParticipants ?? "—"}` : "En attente de la clôture des participations"}</dd></div>
+                      {selected.statut === "TIRE" && <>
+                        <div><dt className="text-foreground-muted">Randomness drand vérifiée</dt><dd className="break-all font-mono">{selected.beaconRandomness ?? "—"}</dd></div>
+                        <div><dt className="text-foreground-muted">Signature du beacon</dt><dd className="break-all font-mono">{selected.beaconSignature ?? "—"}</dd></div>
+                        <div><dt className="text-foreground-muted">Version de l’algorithme</dt><dd>{selected.drawAlgorithmVersion ?? "—"}</dd></div>
+                      </>}
+                    </dl>
+                  ) : <p className="mt-5 text-sm text-foreground-muted">Ancien tirage · preuve drand indisponible</p>}
                   <button
                     className="skuup-button skuup-button-primary mt-5 w-full"
-                    disabled={selected.statut !== "OUVERT"}
+                    disabled={selected.statut !== "OUVERT" || selected.randomnessProtocolVersion !== "drand-quicknet-v1"}
                     onClick={() => void draw(selected)}
                   >
-                    {selected.statut === "OUVERT"
-                      ? "Exécuter le tirage"
+                    {selected.statut === "OUVERT" && selected.randomnessProtocolVersion === "drand-quicknet-v1"
+                      ? "Exécuter le tirage vérifié"
                       : "Tirage non exécutable"}
                   </button>
                 </article>

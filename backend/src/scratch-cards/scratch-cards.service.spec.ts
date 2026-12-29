@@ -44,8 +44,9 @@ describe('ScratchCardsService', () => {
     };
     pointsTransaction: { create: jest.Mock };
     user: { update: jest.Mock };
-    raffle: { findFirst: jest.Mock };
+    raffle: { findFirst: jest.Mock; findUnique: jest.Mock };
     raffleTicket: { create: jest.Mock };
+    $queryRaw: jest.Mock;
     $transaction: jest.Mock;
   };
 
@@ -91,8 +92,17 @@ describe('ScratchCardsService', () => {
       },
       pointsTransaction: { create: jest.fn() },
       user: { update: jest.fn().mockResolvedValue({ soldePoints: 100 }) },
-      raffle: { findFirst: jest.fn().mockResolvedValue(null) },
+      raffle: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'raffle-open',
+          statut: RaffleStatus.OUVERT,
+          dateOuverture: new Date(Date.now() - 60_000),
+          dateTirage: new Date(Date.now() + 60_000),
+        }),
+      },
       raffleTicket: { create: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'raffle-open' }]),
       $transaction: jest.fn((cb: (tx: typeof prisma) => unknown) => cb(prisma)),
     };
 
@@ -397,6 +407,12 @@ describe('ScratchCardsService', () => {
       id: 'raffle-1',
       statut: RaffleStatus.OUVERT,
     });
+    prisma.raffle.findUnique.mockResolvedValue({
+      id: 'raffle-1',
+      statut: RaffleStatus.OUVERT,
+      dateOuverture: new Date(Date.now() - 60_000),
+      dateTirage: new Date(Date.now() + 60_000),
+    });
     randomIntSimule.mockReturnValue(99); // >= 95 -> ticket
 
     const resultat = await service.gratter('user-1', 'carte-1');
@@ -409,6 +425,16 @@ describe('ScratchCardsService', () => {
       },
     });
     expect(prisma.raffle.findFirst).toHaveBeenCalled();
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.raffle.findUnique).toHaveBeenCalledWith({
+      where: { id: 'raffle-1' },
+      select: {
+        id: true,
+        statut: true,
+        dateOuverture: true,
+        dateTirage: true,
+      },
+    });
     expect(resultat.ticketCree).toBe(true);
     expect(resultat.carteAGratterCree).toBe(false);
     expect(prisma.scratchCard.create).not.toHaveBeenCalled();
@@ -460,6 +486,28 @@ describe('ScratchCardsService', () => {
         >
       ).some(([args]) => args.data.grattee === true),
     ).toBe(true);
+  });
+
+  it('garde le ticket en attente si le tirage ferme pendant l’attente du verrou', async () => {
+    mockCarte({ ...carteDeBase, streakPalier: 14 });
+    prisma.raffle.findFirst.mockResolvedValue({ id: 'raffle-1' });
+    prisma.raffle.findUnique.mockResolvedValue({
+      id: 'raffle-1',
+      statut: RaffleStatus.CLOTURE,
+      dateOuverture: new Date(Date.now() - 60_000),
+      dateTirage: new Date(Date.now() - 1),
+    });
+    randomIntSimule.mockReturnValue(99);
+
+    await service.gratter('user-1', 'carte-1');
+
+    expect(prisma.raffleTicket.create).toHaveBeenCalledWith({
+      data: {
+        raffleId: null,
+        userId: 'user-1',
+        sourceScratchCardId: 'carte-1',
+      },
+    });
   });
 
   // ─── Cas de test : liste des cartes disponibles ────────────────────────────

@@ -3,6 +3,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { RafflesService } from './raffles.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RaffleStatus } from '../../generated/prisma/enums';
+import { DRAND_QUICKNET } from './drand-beacon';
 
 // ─── Mise en place du module de test ─────────────────────────────────────────
 describe('RafflesService', () => {
@@ -10,11 +11,21 @@ describe('RafflesService', () => {
   const approvalStates = [undefined, 'false', 'true'] as const;
   let service: RafflesService;
   let prisma: {
-    raffle: { create: jest.Mock; findMany: jest.Mock; findUnique: jest.Mock };
+    raffle: {
+      create: jest.Mock;
+      update: jest.Mock;
+      updateMany: jest.Mock;
+      findMany: jest.Mock;
+      findUnique: jest.Mock;
+    };
+    raffleLot: { deleteMany: jest.Mock };
     raffleTicket: { findMany: jest.Mock };
+    raffleServerSeed: { findUnique: jest.Mock };
+    raffleDrawParticipant: { findMany: jest.Mock };
     raffleWinner: { findUnique: jest.Mock; updateMany: jest.Mock };
     announcement: { create: jest.Mock; update: jest.Mock };
     contentAuditEvent: { create: jest.Mock };
+    $queryRaw: jest.Mock;
     $transaction: jest.Mock;
   };
 
@@ -45,10 +56,17 @@ describe('RafflesService', () => {
     prisma = {
       raffle: {
         create: jest.fn().mockResolvedValue(raffleDeBase),
+        update: jest.fn().mockResolvedValue(raffleDeBase),
+        updateMany: jest.fn(),
         findMany: jest.fn(),
         findUnique: jest.fn(),
       },
+      raffleLot: { deleteMany: jest.fn() },
       raffleTicket: { findMany: jest.fn().mockResolvedValue([]) },
+      raffleServerSeed: {
+        findUnique: jest.fn().mockResolvedValue({ seed: 'c'.repeat(64) }),
+      },
+      raffleDrawParticipant: { findMany: jest.fn().mockResolvedValue([]) },
       raffleWinner: { findUnique: jest.fn(), updateMany: jest.fn() },
       announcement: {
         create: jest.fn().mockResolvedValue({
@@ -71,6 +89,7 @@ describe('RafflesService', () => {
         }),
       },
       contentAuditEvent: { create: jest.fn() },
+      $queryRaw: jest.fn(),
       $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
         callback(prisma),
       ),
@@ -162,6 +181,47 @@ describe('RafflesService', () => {
     },
   );
 
+  it.each(['indisponible', 'signature invalide'])(
+    'renvoie 409 et conserve EN_ATTENTE_BEACON si le beacon est %s',
+    async (etatBeacon) => {
+      const manifesteAt = new Date(Date.now() - 60_000);
+      prisma.raffle.findUnique.mockResolvedValue({
+        ...raffleDeBase,
+        statut: RaffleStatus.EN_ATTENTE_BEACON,
+        randomnessProtocolVersion: 'drand-quicknet-v1',
+        drandRound: '13335',
+        drandChainHash: DRAND_QUICKNET.chainHash,
+        drandScheduledAt: new Date(Date.now() - 1_000),
+        participantsFrozenAt: manifesteAt,
+        empreinteParticipants: 'a'.repeat(64),
+        nombreParticipants: 0,
+        engagementGraine: 'b'.repeat(64),
+      });
+      const beacon = {
+        lireRonde:
+          etatBeacon === 'indisponible'
+            ? jest.fn().mockRejectedValue(new Error('fetch failed'))
+            : jest.fn().mockResolvedValue({
+                chainHash: DRAND_QUICKNET.chainHash,
+                round: '13335',
+                randomness: 'c'.repeat(64),
+                signature: 'invalid',
+              }),
+      };
+      const serviceAvecBeacon = new RafflesService(
+        prisma as never,
+        undefined,
+        beacon,
+      );
+
+      await expect(
+        serviceAvecBeacon.tirer('raffle-1', 'admin-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.raffle.updateMany).not.toHaveBeenCalled();
+      expect(prisma.raffle.findUnique).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it.each(approvalStates)(
     'ne suspend pas le contrôle d’un tirage selon le gate (%s)',
     async (approvalState) => {
@@ -172,19 +232,12 @@ describe('RafflesService', () => {
         engagementGraine: '0'.repeat(64),
       });
 
-      await expect(
-        service.tirer('raffle-1', 'admin-1', {
-          graineExploitant: 'seed',
-        } as never),
-      ).rejects.toThrow(
+      await expect(service.tirer('raffle-1', 'admin-1')).rejects.toThrow(
         new ConflictException(
-          'La graine ne correspond pas à l’engagement publié.',
+          'Le tirage est déjà effectué, ou sa ronde drand fixe n’est pas encore disponible.',
         ),
       );
-      expect(prisma.raffle.findUnique).toHaveBeenCalledWith({
-        where: { id: 'raffle-1' },
-        select: { engagementGraine: true },
-      });
+      expect(prisma.raffle.findUnique).toHaveBeenCalledTimes(2);
     },
   );
 
@@ -267,6 +320,82 @@ describe('RafflesService', () => {
         service.modifier('raffle-1', { titre: 'Tentative' }, 'admin-1'),
       ).rejects.toThrow('Published or closed raffles cannot be modified.');
     });
+
+    it('refuse de déplacer la date après engagement de la ronde', async () => {
+      prisma.raffle.findUnique.mockResolvedValue({
+        ...raffleDeBase,
+        randomnessProtocolVersion: 'drand-quicknet-v1',
+        _count: { tickets: 0 },
+        participantsFrozenAt: null,
+      });
+
+      await expect(
+        service.modifier(
+          'raffle-1',
+          { dateTirage: '2026-08-13T18:00:00.000Z' },
+          'admin-1',
+        ),
+      ).rejects.toThrow('La date de tirage est immuable');
+      expect(prisma.$queryRaw).toHaveBeenCalled();
+      expect(prisma.raffle.update).not.toHaveBeenCalled();
+    });
+
+    it('refuse de modifier les lots après une participation', async () => {
+      prisma.raffle.findUnique.mockResolvedValue({
+        ...raffleDeBase,
+        _count: { tickets: 1 },
+        participantsFrozenAt: null,
+      });
+
+      await expect(
+        service.modifier(
+          'raffle-1',
+          {
+            lots: [
+              {
+                nom: 'Autre lot',
+                valeurEstimee: '10',
+                quantite: 1,
+                fournisseur: 'Fournisseur',
+              },
+            ],
+          },
+          'admin-1',
+        ),
+      ).rejects.toThrow('après la première participation');
+      expect(prisma.$queryRaw).toHaveBeenCalled();
+      expect(prisma.raffleLot.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.raffle.update).not.toHaveBeenCalled();
+    });
+
+    it('autorise les lots avant la première participation sous verrou', async () => {
+      prisma.raffle.findUnique.mockResolvedValue({
+        ...raffleDeBase,
+        _count: { tickets: 0 },
+        participantsFrozenAt: null,
+      });
+
+      await service.modifier(
+        'raffle-1',
+        {
+          lots: [
+            {
+              nom: 'Autre lot',
+              valeurEstimee: '10',
+              quantite: 1,
+              fournisseur: 'Fournisseur',
+            },
+          ],
+        },
+        'admin-1',
+      );
+
+      expect(prisma.$queryRaw).toHaveBeenCalled();
+      expect(prisma.raffleLot.deleteMany).toHaveBeenCalledWith({
+        where: { raffleId: 'raffle-1' },
+      });
+      expect(prisma.raffle.update).toHaveBeenCalled();
+    });
   });
 
   // ─── GET /raffles/:id/result ───────────────────────────────────────────────
@@ -289,10 +418,14 @@ describe('RafflesService', () => {
 
     it('renvoie les gagnants et la graine une fois le tirage effectué', async () => {
       prisma.raffle.findUnique.mockResolvedValue(raffleTire);
+      prisma.raffleServerSeed.findUnique.mockResolvedValue({
+        seed: 'c'.repeat(64),
+      });
 
       const resultat = await service.resultat('raffle-1');
 
       expect(resultat.graineAleatoire).toBe('a'.repeat(64));
+      expect(resultat.graineServeurRevelee).toBe('c'.repeat(64));
       expect(resultat.gagnants).toEqual([
         {
           lotId: 'lot-a',
@@ -327,7 +460,8 @@ describe('RafflesService', () => {
     it('refuse de publier le résultat tant que le tirage est seulement clôturé', async () => {
       prisma.raffle.findUnique.mockResolvedValue({
         ...raffleTire,
-        statut: RaffleStatus.CLOTURE,
+        statut: RaffleStatus.EN_ATTENTE_BEACON,
+        participantsFrozenAt: null,
       });
 
       await expect(service.resultat('raffle-1')).rejects.toBeInstanceOf(
@@ -390,18 +524,20 @@ describe('RafflesService', () => {
   // ─── GET /raffles/:id/participants ─────────────────────────────────────────
   describe('participants', () => {
     const raffleTire = {
+      id: 'raffle-1',
       statut: RaffleStatus.TIRE,
       resultatPublieAt: new Date('2026-08-12T18:00:05.000Z'),
+      participantsFrozenAt: new Date('2026-08-12T18:00:00.000Z'),
       empreinteParticipants: 'b'.repeat(64),
       nombreParticipants: 3,
     };
 
     it("renvoie la liste ordonnée des tickets et l'empreinte publiée", async () => {
       prisma.raffle.findUnique.mockResolvedValue(raffleTire);
-      prisma.raffleTicket.findMany.mockResolvedValue([
-        { id: 'ticket-3' },
-        { id: 'ticket-1' },
-        { id: 'ticket-2' },
+      prisma.raffleDrawParticipant.findMany.mockResolvedValue([
+        { ticketId: 'ticket-1' },
+        { ticketId: 'ticket-2' },
+        { ticketId: 'ticket-3' },
       ]);
 
       const resultat = await service.participants('raffle-1');
@@ -417,12 +553,14 @@ describe('RafflesService', () => {
 
     it("n'expose aucune identité derrière les tickets", async () => {
       prisma.raffle.findUnique.mockResolvedValue(raffleTire);
-      prisma.raffleTicket.findMany.mockResolvedValue([{ id: 'ticket-1' }]);
+      prisma.raffleDrawParticipant.findMany.mockResolvedValue([
+        { ticketId: 'ticket-1' },
+      ]);
 
       await service.participants('raffle-1');
 
-      expect(prisma.raffleTicket.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ select: { id: true } }),
+      expect(prisma.raffleDrawParticipant.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ select: { ticketId: true } }),
       );
     });
 
@@ -432,7 +570,7 @@ describe('RafflesService', () => {
         resultatPublieAt: null,
       });
       expect((await service.participants('raffle-1')).participants).toEqual([]);
-      expect(prisma.raffleTicket.findMany).not.toHaveBeenCalled();
+      expect(prisma.raffleDrawParticipant.findMany).not.toHaveBeenCalled();
       prisma.raffle.findUnique.mockResolvedValue({
         ...raffleTire,
         resultatPublieAt: new Date(Date.now() - 366 * 24 * 60 * 60 * 1000),
@@ -455,12 +593,32 @@ describe('RafflesService', () => {
     it('refuse de publier la liste sur un tirage seulement clôturé', async () => {
       prisma.raffle.findUnique.mockResolvedValue({
         ...raffleTire,
-        statut: RaffleStatus.CLOTURE,
+        statut: RaffleStatus.EN_ATTENTE_BEACON,
+        participantsFrozenAt: null,
       });
 
       await expect(service.participants('raffle-1')).rejects.toBeInstanceOf(
         NotFoundException,
       );
+    });
+
+    it('publie le manifeste dès son gel, avant la réponse drand', async () => {
+      prisma.raffle.findUnique.mockResolvedValue({
+        ...raffleTire,
+        statut: RaffleStatus.EN_ATTENTE_BEACON,
+        resultatPublieAt: null,
+        engagementGraine: 'a'.repeat(64),
+        drandRound: '123',
+      });
+      prisma.raffleDrawParticipant.findMany.mockResolvedValue([
+        { ticketId: 'ticket-1' },
+      ]);
+
+      const resultat = await service.participants('raffle-1');
+
+      expect(resultat.participants).toEqual(['ticket-1']);
+      expect(resultat.empreinteParticipants).toBe('b'.repeat(64));
+      expect(resultat.drandRound).toBe('123');
     });
 
     it('renvoie 404 pour un tirage inconnu', async () => {
@@ -473,36 +631,36 @@ describe('RafflesService', () => {
 
     it('borne la taille de page demandée', async () => {
       prisma.raffle.findUnique.mockResolvedValue(raffleTire);
-      prisma.raffleTicket.findMany.mockResolvedValue([]);
+      prisma.raffleDrawParticipant.findMany.mockResolvedValue([]);
 
       const resultat = await service.participants('raffle-1', 0, 1_000_000);
 
       expect(resultat.taillePage).toBe(2000);
-      expect(prisma.raffleTicket.findMany).toHaveBeenCalledWith(
+      expect(prisma.raffleDrawParticipant.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ take: 2000 }),
       );
     });
 
     it('neutralise une pagination négative ou fractionnaire', async () => {
       prisma.raffle.findUnique.mockResolvedValue(raffleTire);
-      prisma.raffleTicket.findMany.mockResolvedValue([]);
+      prisma.raffleDrawParticipant.findMany.mockResolvedValue([]);
 
       const resultat = await service.participants('raffle-1', -5, -10);
 
       expect(resultat.page).toBe(0);
       expect(resultat.taillePage).toBe(1);
-      expect(prisma.raffleTicket.findMany).toHaveBeenCalledWith(
+      expect(prisma.raffleDrawParticipant.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ skip: 0, take: 1 }),
       );
     });
 
     it('applique le décalage de page demandé', async () => {
       prisma.raffle.findUnique.mockResolvedValue(raffleTire);
-      prisma.raffleTicket.findMany.mockResolvedValue([]);
+      prisma.raffleDrawParticipant.findMany.mockResolvedValue([]);
 
       await service.participants('raffle-1', 2, 100);
 
-      expect(prisma.raffleTicket.findMany).toHaveBeenCalledWith(
+      expect(prisma.raffleDrawParticipant.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ skip: 200, take: 100 }),
       );
     });

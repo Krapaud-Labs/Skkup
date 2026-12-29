@@ -1,5 +1,6 @@
 import {
   calculerEmpreinteParticipants,
+  deriverGraineTirage,
   genererGraine,
   ordreCanonique,
   tirerGagnants,
@@ -146,5 +147,39 @@ describe('genererGraine', () => {
     for (const graine of graines) {
       expect(graine).toMatch(/^[0-9a-f]{64}$/);
     }
+  });
+});
+
+describe('vecteur indépendant raffle-vector-001', () => {
+  it('reproduit les empreintes, la graine et les gagnants documentés', () => {
+    const participants = ['ticket-c', 'ticket-a', 'ticket-b'];
+    const empreinteManifeste =
+      '07852f0893a3de086260772044d4a1424a3a3825fc548a6c769eaa0b7fa1cec1';
+    const graineFinale =
+      'c8076d2becced514f699e5af1eed0d6d1c3083096ec0f3af6bdb0e3c3e9589b3';
+    const derivee = deriverGraineTirage({
+      raffleId: 'raffle-vector-001',
+      graineServeur: '11'.repeat(32),
+      drandChainHash:
+        '52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971',
+      drandRound: '1234567',
+      randomness: 'ab'.repeat(32),
+      empreinteParticipants: empreinteManifeste,
+    });
+
+    expect(calculerEmpreinteParticipants(participants)).toBe(
+      '07852f0893a3de086260772044d4a1424a3a3825fc548a6c769eaa0b7fa1cec1',
+    );
+    expect(derivee).toBe(graineFinale);
+    expect(
+      tirerGagnants(derivee, participants, [
+        { id: 'lot-a', quantite: 2 },
+        { id: 'lot-b', quantite: 1 },
+      ]),
+    ).toEqual([
+      { lotId: 'lot-a', ticketId: 'ticket-c' },
+      { lotId: 'lot-a', ticketId: 'ticket-b' },
+      { lotId: 'lot-b', ticketId: 'ticket-a' },
+    ]);
   });
 });
