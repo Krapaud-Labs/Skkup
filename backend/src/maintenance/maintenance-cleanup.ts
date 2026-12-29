@@ -21,6 +21,7 @@ export const DELAI_INACTIVITE_COMPTE_MOIS = 24;
 export const DELAI_PREAVIS_INACTIVITE_JOURS = 30;
 export const RETENTION_LEDGER_APRES_CLOTURE_MOIS = 12;
 export const RETENTION_GAGNANT_APRES_REMISE_MS = 365 * 24 * 60 * 60 * 1000;
+export const RETENTION_MANIFESTE_TIRAGE_MS = 365 * 24 * 60 * 60 * 1000;
 export const RETENTION_ACHAT_APRES_CLOTURE_MOIS = 12;
 export const RETENTION_CONTENT_AUDIT_MS = 365 * 24 * 60 * 60 * 1000;
 export const RETENTION_CONTENT_VERSION_MS = 365 * 24 * 60 * 60 * 1000;
@@ -66,6 +67,8 @@ export type ResultatNettoyage = {
   sponsorsSupprimes: number;
   auditsTirageAnonymises: number;
   gagnantsAnonymises: number;
+  participantsTirageSupprimes: number;
+  grainesServeurSupprimees: number;
   achatsExpires: number;
   dryRun: boolean;
   jetonsEmailSupprimes: number;
@@ -132,7 +135,7 @@ export async function nettoyerEtatsTemporaires(
     maintenant.getTime() - RETENTION_CONTENT_VERSION_MS,
   );
   const retentionAuditTirage = new Date(
-    maintenant.getTime() - 365 * 24 * 60 * 60 * 1000,
+    maintenant.getTime() - RETENTION_MANIFESTE_TIRAGE_MS,
   );
   const echeanceCompte = reculerMois(maintenant, DELAI_INACTIVITE_COMPTE_MOIS);
   const seuilPreavis = new Date(
@@ -164,6 +167,8 @@ export async function nettoyerEtatsTemporaires(
         sponsorsSupprimes: 0,
         auditsTirageAnonymises: 0,
         gagnantsAnonymises: 0,
+        participantsTirageSupprimes: 0,
+        grainesServeurSupprimees: 0,
         achatsExpires: 0,
         dryRun,
         jetonsEmailSupprimes: 0,
@@ -334,7 +339,10 @@ export async function nettoyerEtatsTemporaires(
       where: {
         createdAt: { lt: retentionTickets },
         winner: { is: null },
-        raffle: { statut: 'TIRE', dateTirage: { lt: retentionTickets } },
+        raffle: {
+          statut: { in: [RaffleStatus.TIRE, RaffleStatus.RONDE_MANQUEE] },
+          dateTirage: { lt: retentionTickets },
+        },
       },
       orderBy: { createdAt: 'asc' },
       take: LIMITE_PURGE_DONNEES_METIER,
@@ -342,6 +350,41 @@ export async function nettoyerEtatsTemporaires(
     });
     const ticketIds = candidatesTickets.map(({ id }) => id);
     const ticketWhere = { id: { in: ticketIds } };
+    const participantsTirageExpires = await tx.raffleDrawParticipant.findMany({
+      where: {
+        raffle: {
+          is: {
+            statut: RaffleStatus.TIRE,
+            resultatPublieAt: { lte: retentionAuditTirage },
+          },
+        },
+      },
+      orderBy: [{ raffleId: 'asc' }, { position: 'asc' }],
+      take: LIMITE_PURGE_DONNEES_METIER,
+      select: { raffleId: true, ticketId: true },
+    });
+    const participantsTirageExpiresWhere = {
+      OR: participantsTirageExpires.map(({ raffleId, ticketId }) => ({
+        raffleId,
+        ticketId,
+      })),
+    };
+    const grainesServeurExpirees = await tx.raffleServerSeed.findMany({
+      where: {
+        raffle: {
+          is: {
+            statut: RaffleStatus.TIRE,
+            resultatPublieAt: { lte: retentionAuditTirage },
+          },
+        },
+      },
+      orderBy: { raffleId: 'asc' },
+      take: LIMITE_PURGE_DONNEES_METIER,
+      select: { raffleId: true },
+    });
+    const grainesServeurExpireesWhere = {
+      raffleId: { in: grainesServeurExpirees.map(({ raffleId }) => raffleId) },
+    };
     const gagnantsAnonymisesCandidates = await tx.raffleWinner.findMany({
       where: {
         remiseClotureeAt: { lte: seuilRemiseGagnant },
@@ -367,7 +410,13 @@ export async function nettoyerEtatsTemporaires(
         none: {
           raffle: {
             is: {
-              statut: { in: [RaffleStatus.OUVERT, RaffleStatus.CLOTURE] },
+              statut: {
+                in: [
+                  RaffleStatus.OUVERT,
+                  RaffleStatus.EN_ATTENTE_BEACON,
+                  RaffleStatus.CLOTURE,
+                ],
+              },
             },
           },
         },
@@ -440,6 +489,8 @@ export async function nettoyerEtatsTemporaires(
         sponsorsSupprimes: vieuxSponsorIds.length,
         auditsTirageAnonymises: auditsTirageIds.length,
         gagnantsAnonymises: gagnantsAnonymisesCandidates.length,
+        participantsTirageSupprimes: participantsTirageExpires.length,
+        grainesServeurSupprimees: grainesServeurExpirees.length,
         achatsExpires: await tx.shopPurchase.count({ where: purchaseWhere }),
         dryRun: true,
         jetonsEmailSupprimes:
@@ -525,6 +576,16 @@ export async function nettoyerEtatsTemporaires(
     const achatsExpires = await tx.shopPurchase.deleteMany({
       where: purchaseWhere,
     });
+    const participantsTirageSupprimes = participantsTirageExpires.length
+      ? await tx.raffleDrawParticipant.deleteMany({
+          where: participantsTirageExpiresWhere,
+        })
+      : { count: 0 };
+    const grainesServeurSupprimees = grainesServeurExpirees.length
+      ? await tx.raffleServerSeed.deleteMany({
+          where: grainesServeurExpireesWhere,
+        })
+      : { count: 0 };
     let avertissementsInactiviteEnvoyes = 0;
     if (options.mail) {
       for (const compte of comptesApreavis) {
@@ -699,6 +760,8 @@ export async function nettoyerEtatsTemporaires(
       sponsorsSupprimes: sponsorsSupprimes.count,
       auditsTirageAnonymises: auditsTirage.count,
       gagnantsAnonymises: gagnantsAnonymisesCandidates.length,
+      participantsTirageSupprimes: participantsTirageSupprimes.count,
+      grainesServeurSupprimees: grainesServeurSupprimees.count,
       achatsExpires: achatsExpires.count,
       dryRun: false,
       jetonsEmailSupprimes: emailTokenResults.reduce(

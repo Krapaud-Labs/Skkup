@@ -1,6 +1,6 @@
 import { requeteApi } from "@/lib/api";
 
-export type StatutTirage = "OUVERT" | "CLOTURE" | "TIRE";
+export type StatutTirage = "OUVERT" | "CLOTURE" | "EN_ATTENTE_BEACON" | "RONDE_MANQUEE" | "TIRE";
 
 export interface LotTirage {
   id: string;
@@ -19,6 +19,14 @@ export interface Tirage {
   dateTirage: string;
   statut: StatutTirage;
   resultatPublieAt: string | null;
+  randomnessProtocolVersion?: string | null;
+  drandChainHash?: string | null;
+  drandRound?: string | null;
+  drandScheduledAt?: string | null;
+  participantsFrozenAt?: string | null;
+  empreinteParticipants?: string | null;
+  nombreParticipants?: number | null;
+  drawAlgorithmVersion?: string | null;
   lots: LotTirage[];
   ticketsDistribues: number;
 }

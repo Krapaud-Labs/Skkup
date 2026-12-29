@@ -125,7 +125,7 @@ async function expectDialogKeyboardContainment(page: Page, dialog: Locator, labe
   await expect(first, `${label}: Tab depuis le dernier contrôle boucle au premier`).toBeFocused();
 }
 
-async function expectRaffleActionsAndHelpReachable(page: Page, dialog: Locator, withHashHelp = false) {
+async function expectRaffleActionsReachable(page: Page, dialog: Locator) {
   const backgroundPosition = await page.evaluate(() => ({
     windowY: window.scrollY,
     documentY: document.documentElement.scrollTop,
@@ -158,15 +158,6 @@ async function expectRaffleActionsAndHelpReachable(page: Page, dialog: Locator, 
       return hit === element || element.contains(hit);
     });
     expect(receivesPointer, 'bouton du pied de dialogue non masqué').toBe(true);
-  }
-
-  if (withHashHelp) {
-    const help = dialog.getByText(/64 caractères hexadécimaux/u);
-    await expect(help).toBeVisible();
-    const helpBox = await help.boundingBox();
-    expect(helpBox, 'aide du hash visible après le scroll du formulaire').not.toBeNull();
-    expect(helpBox!.y).toBeGreaterThanOrEqual(dialogBox!.y);
-    expect(helpBox!.y + helpBox!.height).toBeLessThanOrEqual(actionsBox!.y);
   }
 
   expect(await page.evaluate(() => ({
@@ -369,7 +360,7 @@ for (const viewport of viewports) {
     const createRaffleTrigger = page.getByRole('button', { name: 'Nouveau tirage' });
     await expectDialogKeyboardContainment(page, createRaffle, 'création tirage Admin');
     await screenshotDialog(page, createRaffle, `${viewport.name}-admin-raffle-create`, testInfo);
-    await expectRaffleActionsAndHelpReachable(page, createRaffle, true);
+    await expectRaffleActionsReachable(page, createRaffle);
     await createRaffle.screenshot({ path: testInfo.outputPath(`${viewport.name}-admin-raffle-create-scrolled.png`), animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(createRaffle).toHaveCount(0);
@@ -384,7 +375,7 @@ for (const viewport of viewports) {
     const editRaffle = page.getByRole('dialog', { name: 'Modifier le tirage' });
     await expectDialogKeyboardContainment(page, editRaffle, 'édition tirage Admin');
     await screenshotDialog(page, editRaffle, `${viewport.name}-admin-raffle-edit`, testInfo);
-    await expectRaffleActionsAndHelpReachable(page, editRaffle);
+    await expectRaffleActionsReachable(page, editRaffle);
     await editRaffle.screenshot({ path: testInfo.outputPath(`${viewport.name}-admin-raffle-edit-scrolled.png`), animations: 'disabled' });
     await editRaffle.getByRole('button', { name: 'Annuler' }).click();
     await expect(editRaffle).toHaveCount(0);

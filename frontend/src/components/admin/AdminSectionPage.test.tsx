@@ -230,11 +230,9 @@ test.skip("ancienne vue de détail et d’exécution des tirages remplacée par 
   expect(screen.getAllByText("Tirage partenaire").length).toBe(2);
   expect(screen.getAllByText("Console")).toHaveLength(2);
   expect(screen.getByRole("dialog").textContent).toContain("12");
-  await user.type(screen.getByLabelText("Graine exploitant"), "seed");
-  await user.type(screen.getByLabelText("Entropie publique"), "entropy");
   await user.click(screen.getByRole("button", { name: /Exécuter le tirage/ }));
   await waitFor(() =>
-    expect(executerTirage).toHaveBeenCalledWith("raffle-1", "seed", "entropy"),
+    expect(executerTirage).toHaveBeenCalledWith("raffle-1"),
   );
   expect(
     await screen.findByText(/Tirage exécuté · hash hash-real/),

@@ -378,6 +378,18 @@
     color: #fff4ff;
   }
 
+  .skuup-premium-admin-shell .skuup-raffles-table .skuup-raffle-status-beacon-pending {
+    border-color: rgb(255 198 92 / 62%);
+    background: rgb(158 99 18 / 30%);
+    color: #fff5dc;
+  }
+
+  .skuup-premium-admin-shell .skuup-raffles-table .skuup-raffle-status-beacon-missed {
+    border-color: rgb(255 120 135 / 62%);
+    background: rgb(152 42 65 / 30%);
+    color: #fff0f2;
+  }
+
   .skuup-premium-admin-shell .skuup-raffles-table .skuup-raffle-status-closed {
     border-color: rgb(190 191 211 / 42%);
     background: rgb(117 119 142 / 28%);

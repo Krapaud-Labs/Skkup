@@ -553,6 +553,56 @@ la requête crée un nouveau tirage et une nouvelle annonce, chacun atomiquement
 la garantie d'une seule paire par tentative logique demanderait une clé
 d'idempotence ou une relation unique persistée.
 
+## Aléa auditable des tirages
+
+Le protocole `drand-quicknet-v1` retire à l'administration la saisie de toute graine,
+valeur d'entropie, commitment ou ronde. À la création, le backend génère un
+seed de 32 octets avec `crypto.randomBytes`, enregistre le secret dans
+`RaffleServerSeed`, publie son engagement SHA-256 et épingle une ronde future
+drand quicknet avec 15 minutes de marge après la clôture. Les métadonnées
+quicknet (chain hash, clé publique, genesis et période) et leur documentation
+sont détaillées dans [02-architecture.md](../docs/02-architecture.md#modèle-de-tirage-au-sort).
+
+À l'échéance, le worker passe le tirage de `OUVERT` à `EN_ATTENTE_BEACON` et
+persiste le gel et le snapshot ordonné des participants. Il publie l'empreinte
+et le volume avant le beacon. L'endpoint
+`POST /admin/raffles/:id/draw` ne prend pas de corps et utilise le même chemin
+idempotent que le worker. Le client officiel `drand-client@1.4.2` vérifie la
+signature et les paramètres de chaîne épinglés, puis l'application contrôle le
+numéro exact de ronde. Une preuve absente ou invalide après le gel entraîne
+`409`, sans résultat `TIRE`, gagnant ou audit; le statut `EN_ATTENTE_BEACON`
+et le snapshot restent pour une nouvelle tentative. Si le round fixe est déjà
+passé avant le gel, le statut terminal `RONDE_MANQUEE` est posé et la graine
+brute est supprimée dans la même transaction. Aucun snapshot, gagnant ni audit
+n'est créé; seul le commitment historique reste. Le worker journalise seulement l'ID du
+tirage et la catégorie d'erreur, sans secret. La date de tirage est immuable
+après l'engagement de la ronde; les lots sont modifiables seulement avant la
+première participation et avant le gel. Aucune ronde ou seed de secours n'est
+choisie. Le seed
+reste caché jusqu'à `GET /raffles/:id/result` après `TIRE`.
+
+L'algorithme `skkup/raffle/v1` lie le seed, la chaîne, la ronde, le beacon
+vérifié et le snapshot canonique, puis tire sans remise par rejection
+sampling. Les IDs ordonnés du snapshot et le seed brut sont conservés jusqu'à
+365 jours après publication, afin de reproduire les gagnants sans exposer de
+lien vers un compte. La maintenance supprime alors le snapshot et le seed brut;
+l'engagement SHA-256 et la graine finale restent dans l'historique. Les tirages
+terminés sous l'ancien protocole restent des historiques legacy; un tirage
+legacy encore ouvert reçoit une adoption serveur, sans attribution rétroactive
+d'une preuve drand. Cette preuve applicative ne peut empêcher l'exploitant de
+censurer ou d'omettre une publication; un journal append-only indépendant ou
+un horodatage extérieur renforcerait l'engagement temporel. Les tirages
+préexistants encore ouverts sont adoptés lors du balayage worker : le seed et
+le round serveur sont alors créés et leur ancien commitment est conservé comme
+historique legacy.
+
+Validation backend locale rapportée pour ce changement : `prisma generate`,
+`tsc --noEmit -p tsconfig.json`, compilation E2E dédiée, ESLint ciblé sur 15
+fichiers et 7 suites unitaires (144 tests) passent. Le parcours E2E avec base
+réelle n'a pas été exécuté : il requiert une base locale isolée `*_test` ou
+`*_qa` et `RAFFLE_DRAW_E2E_ALLOW_DATABASE=1`. Aucun statut de CI distante ou de
+déploiement n'est revendiqué ici.
+
 ## Sessions web et déconnexion par appareil
 
 Chaque inscription ou connexion crée une ligne `auth_sessions` avec un UUID

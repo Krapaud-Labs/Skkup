@@ -1,8 +1,34 @@
 ---
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 ---
 
 # Journal qualité, bugs et risques
+
+### QJ-038 — protocole d'aléa auditable des tirages / 2026-12-29
+
+- Les sources canoniques et les README décrivent maintenant le contrat cible
+  `drand-quicknet-v1`: seed serveur de 32 octets préengagé à la création, ronde quicknet
+  épinglée, passage `EN_ATTENTE_BEACON` avec gel préalable du manifeste, vérification
+  de signature et refus sans gagnant si la preuve attendue est absente ou
+  invalide.
+- Le backend rapporte `prisma generate`, `tsc --noEmit -p tsconfig.json`, la
+  compilation E2E dédiée, ESLint ciblé sur 15 fichiers et 7 suites unitaires
+  (144 tests) PASS. La suite E2E avec base réelle reste non exécutée, car elle
+  exige une base locale isolée `*_test`/`*_qa` et
+  `RAFFLE_DRAW_E2E_ALLOW_DATABASE=1`, indisponible dans cette session.
+- La suppression de compte est bloquée pendant `EN_ATTENTE_BEACON`, afin de
+  préserver les tickets référencés par le snapshot; `RONDE_MANQUEE` reste
+  terminal et permet le chemin standard d'anonymisation. Le seed brut est
+  purgé immédiatement à `RONDE_MANQUEE` ou 365 jours après `TIRE`.
+- Pour les fichiers Markdown de ce lot, `git diff --check` passe et l'audit
+  structurel termine avec un avertissement existant sur `.DS_Store`. Prettier
+  ne peut pas démarrer (`env: node: No such file or directory`) et aucun
+  exécutable markdownlint n'est installé dans la session.
+- La signature drand ne rend pas la publication applicative inviolable. La
+  censure et l'omission par l'exploitant restent possibles; l'horodatage ou le
+  journal append-only indépendant sont hors périmètre.
+- Statut: `in-progress`, jusqu'à l'E2E backend avec base isolée, la relecture
+  complète du diff et la CI requise de livraison vers `dev`.
 
 ### Addendum QJ-037 - espace et thème des pages Admin / 2026-12-28
 

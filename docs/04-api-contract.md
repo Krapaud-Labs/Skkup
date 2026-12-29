@@ -20,7 +20,7 @@ API REST exposée par le backend NestJS. Les schémas de requête/réponse déta
 - `POST /auth/email-change/confirm` : reçoit `{ token }`, applique atomiquement le nouvel e-mail si le jeton est valide; réponse `204`
 - `POST /auth/email-change/resend` : renouvelle le lien de la demande en attente du compte connecté; réponse `204`
 - `DELETE /auth/email-change/cancel` : annule la demande en attente du compte connecté; réponse `204`
-- `DELETE /auth/account` : réservé à un viewer authentifié; limite de 3 tentatives par heure; réponse `204` après suppression du compte et effacement du cookie courant. La transaction renvoie `409` sans changement si un signalement de fraude est ouvert, si un ticket dépend d'un tirage `OUVERT` ou `CLOTURE`, si une remise de gagnant est en attente ou si des références d'administration restreignent la suppression. En cas de succès, les sessions de visionnage actives sont invalidées, les liens vers l'historique, tickets tirés, gagnants livrés, achats, transactions et signalements clos sont détachés; les tickets Premium encore en attente, sans tirage, sont supprimés avant anonymisation; `FraudFlag.details` est neutralisé; les cartes à gratter sont supprimées. Les transactions de points et achats sont conservés sans lien au compte jusqu'à l'échéance de 12 mois, après quoi l'achat et son code numérique associé sont supprimés. Les jetons, appareils d'extension et comptes de plateforme attachés sont supprimés avec le compte. Les preuves de tirage et les dossiers de sécurité restent soumis à leur durée propre.
+- `DELETE /auth/account` : réservé à un viewer authentifié; limite de 3 tentatives par heure; réponse `204` après suppression du compte et effacement du cookie courant. La transaction renvoie `409` sans changement si un signalement de fraude est ouvert, si un ticket dépend d'un tirage `OUVERT`, `EN_ATTENTE_BEACON` ou `CLOTURE`, si une remise de gagnant est en attente ou si des références d'administration restreignent la suppression. Les tickets liés à un tirage `RONDE_MANQUEE` ne bloquent pas la suppression, car aucun manifeste ni gagnant n'a été publié. En cas de succès, les sessions de visionnage actives sont invalidées, les liens vers l'historique, tickets tirés, gagnants livrés, achats, transactions et signalements clos sont détachés; les tickets Premium encore en attente, sans tirage, sont supprimés avant anonymisation; `FraudFlag.details` est neutralisé; les cartes à gratter sont supprimées. Les transactions de points et achats sont conservés sans lien au compte jusqu'à l'échéance de 12 mois, après quoi l'achat et son code numérique associé sont supprimés. Les jetons, appareils d'extension et comptes de plateforme attachés sont supprimés avec le compte. Les preuves de tirage et les dossiers de sécurité restent soumis à leur durée propre.
 
 L'authentification est volontairement limitée au formulaire natif du site
 (email, mot de passe et, à l'inscription, pseudo). Aucun endpoint de
@@ -128,7 +128,8 @@ d'utilisateur n'est accepté en paramètre.
 `limit`, mêmes bornes que `GET /me/points/history`). La réponse contient
 `tickets` (les plus récents d'abord), `page`, `limit`, `total` et
 `totalPages`. Chaque ticket expose `ticketId`, `raffleId`, `raffleTitre`,
-`raffleStatut` (`OUVERT`, `CLOTURE` ou `TIRE`), `enAttente`, `obtenuLe` et
+`raffleStatut` (`OUVERT`, `EN_ATTENTE_BEACON`, `CLOTURE`, `TIRE` ou
+`RONDE_MANQUEE`), `enAttente`, `obtenuLe` et
 `gagnant` (booléen). Pour un ticket en attente, les trois champs liés au
 tirage sont `null` et `enAttente` vaut `true`. Si `gagnant` vaut `true`,
 `lot` contient `{ id, nom }` du lot
@@ -421,32 +422,66 @@ est une évolution ultérieure.
 
 ## Tirages au sort
 
-- `GET /raffles` : liste des tirages ouverts et passés, avec lots et dates (V1.0 : uniquement le tirage hebdomadaire ; le mensuel s'ajoute en V1.1)
-- `GET /raffles/:id` : détail d'un tirage (lots, tickets distribués, statut)
-- `GET /raffles/:id/result` : résultat du tirage une fois clôturé (gagnants, graine aléatoire, empreinte et nombre de participants figés au moment du tirage)
-- `GET /raffles/:id/participants?page=&taille=` : liste ordonnée des identifiants de tickets ayant participé, paginée (taille par défaut 500, plafond 2000)
+- `GET /raffles` : liste des tirages ouverts et passés, avec lots, dates et
+  leur statut (`OUVERT`, `EN_ATTENTE_BEACON`, `TIRE`, `RONDE_MANQUEE`, ou
+  `CLOTURE` pour les historiques).
+- `GET /raffles/:id` : détail d'un tirage, lots, volume et statut, avec les
+  métadonnées publiques de préengagement drand. Après le gel, la réponse
+  expose également l'empreinte et le nombre des participants, mais pas leur
+  liste ordonnée ni le seed.
+- `GET /raffles/:id/result` : résultat seulement après `TIRE` (`404` avant).
+  Pour `drand-quicknet-v1`, pendant les 365 jours de publication, la réponse
+  contient les gagnants, le seed révélé, l'engagement initial, la preuve drand
+  vérifiée, la version de l'algorithme et l'empreinte/le nombre du manifeste.
+  Les résultats legacy restent identifiés par leur version et ne reçoivent pas
+  de preuve drand rétroactive.
+- `GET /raffles/:id/participants?page=&taille=` : manifeste ordonné des IDs
+  de tickets. Il est disponible après le passage à `EN_ATTENTE_BEACON` et le gel des
+  participants, avant le beacon, puis reste consultable durant 365 jours après
+  publication du résultat. Taille
+  par défaut 500, maximum 2000. Le seed secret n'est jamais retourné ici.
+  Avant le gel ou après un état `RONDE_MANQUEE`, l'endpoint répond `404`.
 
 Ces quatre endpoints sont **publics** (pas de JWT) : les tirages, leurs
 lots et leurs résultats sont affichés sur les pages vitrine, référencées
-par les moteurs de recherche. En contrepartie, aucune donnée personnelle
-n'en sort : les gagnants sont identifiés par leur pseudo et l'identifiant
-de leur ticket, jamais par leur email ou leur identifiant utilisateur.
-`GET /raffles/:id/result` et `GET /raffles/:id/participants` répondent
-`404` tant que le tirage n'est pas en statut `TIRE`, pour que ni la graine
-aléatoire ni la composition du chapeau ne fuitent avant la sélection.
-Le matériel d'audit et les identifiants de tickets ne sont exposés que durant
-les 12 mois suivant `resultatPublieAt`. Si cette date manque, ou si cette
-fenêtre est échue, le résultat conserve les détails non personnels du tirage
-mais masque la graine, les identifiants des tickets, les gagnants et la liste
-des participants; l'endpoint de participants retourne alors une liste vide.
+par les moteurs de recherche. `pseudo` vaut actuellement toujours `null` et
+l'email ou l'identifiant utilisateur ne sont jamais exposés. En revanche,
+l'identifiant public d'un ticket est le même que celui retourné à son
+propriétaire par `GET /me/raffle-tickets`. Une personne ayant accès à cette
+réponse authentifiée peut donc corréler un ticket public à une participation.
+Ces identifiants sont pseudonymes et ne garantissent pas l'absence de données
+personnelles. Aucun parcours de consentement à la publication du pseudo n'est
+implémenté.
+`GET /raffles/:id/result` répond `404` tant que le tirage n'est pas en statut
+`TIRE`, afin que le seed et les gagnants restent secrets. La liste publique
+des participants est distincte : elle n'est servie qu'après le passage à
+`EN_ATTENTE_BEACON` et le gel persistant du manifeste, avant la ronde drand. Les
+métadonnées de commitment, chaîne,
+ronde planifiée, empreinte et compte sont publiques afin que l'engagement soit
+observable avant la révélation. Le seed, la randomness et la signature du
+beacon figurent dans le résultat publié après `TIRE`. La preuve du snapshot et
+la liste ordonnée restent accessibles pendant 365 jours après
+`resultatPublieAt`; après cette échéance, le résultat masque seed et détails
+des tickets et l'endpoint participants retourne une liste vide.
+La maintenance supprime aussi le seed serveur brut dans la même fenêtre. Le
+commitment SHA-256 et la graine finale restent dans l'historique, mais ne
+remplacent pas le seed initial pour une vérification indépendante.
 
-Vérifier un tirage soi-même : récupérer la graine sur
-`GET /raffles/:id/result`, la liste complète des tickets sur
-`GET /raffles/:id/participants`, contrôler que le condensé SHA-256 de
-cette liste correspond à `empreinteParticipants`, puis rejouer
-l'algorithme décrit dans
+Vérifier un tirage soi-même : récupérer le seed révélé et la preuve du beacon
+sur `GET /raffles/:id/result`, la liste complète des tickets sur
+`GET /raffles/:id/participants`, contrôler que le condensé SHA-256 du manifeste
+canonique correspond à `empreinteParticipants`, vérifier la signature drand
+et le numéro exact de ronde, puis rejouer l'algorithme décrit dans
 [02-architecture.md](02-architecture.md#modèle-de-tirage-au-sort). Le
 résultat obtenu doit être identique aux gagnants publiés.
+
+La spécification bit-à-bit du rejeu, son encodage, le flux pseudo-aléatoire et
+un vecteur d'entrée/sortie fixe sont publiés dans
+[05-security.md](05-security.md#6-intégrité-du-tirage-au-sort). Le vecteur a
+été calculé avec Python `hashlib`/`struct` puis comparé au module TypeScript
+compilé; il donne la même empreinte, graine finale et séquence de gagnants.
+Le dépôt ne fournit pas de script CLI autonome: le rejeu hors du code de
+production demande une implémentation conforme à cette spécification.
 
 Le mécanisme technique de grattage V1.0 peut attribuer un ticket; ses
 probabilités et règles d'octroi restent à valider comme règle produit. En
@@ -482,9 +517,19 @@ points `soldePoints` et les compteurs agrégés `_count.raffleTickets` et
 `_count.scratchCards`. La réponse ne contient pas le détail des cartes à
 gratter.
 
-- `POST /admin/raffles` : création d'un tirage et de ses lots
-- `PATCH /admin/raffles/:id` : modification d'un tirage ouvert et remplacement contrôlé de ses lots ; les tirages publiés ou clôturés sont immuables.
-- `POST /admin/raffles/:id/draw` : déclenche le tirage
+- `POST /admin/raffles` : crée un tirage et ses lots. Le corps n'accepte ni
+  seed, ni commitment fourni par l'admin, ni entropie ou ronde drand. Le
+  serveur crée le seed de 32 octets, son commitment et la ronde prévue.
+- `PATCH /admin/raffles/:id` : modification du titre et de la description d'un tirage `OUVERT`; les lots ne peuvent être remplacés qu'avant toute participation et avant le gel. La date de tirage est immuable dès qu'elle est engagée avec la ronde drand; une tentative de la changer répond `409`. Les tirages gelés, publiés ou autrement non `OUVERT` sont immuables.
+- `POST /admin/raffles/:id/draw` : déclenche le même chemin serveur idempotent
+  que le worker, sans corps de requête. Si la ronde préengagée est absente,
+  indisponible ou invalide, répond `409`; aucun gagnant ni résultat `TIRE`
+  n'est publié et aucune ronde/graine de secours n'est choisie. Après le gel,
+  le statut `EN_ATTENTE_BEACON` et le snapshot restent persistés pour une
+  nouvelle tentative. Si le round préengagé est déjà passé avant le gel, le
+  statut terminal `RONDE_MANQUEE` est enregistré; l'API renvoie aussi `409`,
+  le seed brut est supprimé, aucun snapshot, gagnant ni audit n'est publié et
+  le retry ne remplace pas le round.
 - `GET /admin/announcements` : liste les annonces administrables, y compris les annonces désactivées.
 - `PATCH /admin/announcements/:id` : modifie une annonce et journalise l'action.
 - `DELETE /admin/announcements/:id` : archive une annonce sans supprimer son historique.

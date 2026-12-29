@@ -31,18 +31,206 @@ const statusLabel = (status: string, langue: "fr" | "en") =>
     ({
       OUVERT: langue === "en" ? "Open" : "Ouvert",
       CLOTURE: langue === "en" ? "Closed" : "Clôturé",
+      EN_ATTENTE_BEACON: langue === "en" ? "Waiting for beacon" : "En attente du beacon",
+      RONDE_MANQUEE: langue === "en" ? "Scheduled round missed" : "Ronde prévue manquée",
       TIRE: langue === "en" ? "Result published" : "Résultat publié",
     }) as Record<string, string>
   )[status] ?? status;
 const statusTone = (status: string) =>
-  status === "OUVERT" ? "open" : status === "TIRE" ? "published" : "closed";
+  status === "OUVERT" ? "open" : status === "TIRE" ? "published" : status === "EN_ATTENTE_BEACON" ? "beacon-pending" : status === "RONDE_MANQUEE" ? "beacon-missed" : "closed";
 
 const copy = {
   fr: {
-    control: "Centre de pilotage", title: "Tirages", description: "Consultez les tirages, leurs lots, dates et participations, puis vérifiez les prérequis avant exécution.", loading: "Chargement des tirages", loadingDescription: "Les données opérationnelles sont récupérées depuis l’API.", empty: "Aucun tirage à piloter", emptyDescription: "L’API n’a renvoyé aucun tirage. Aucun lot, compteur ou statut n’est simulé.", operations: "Opérations", search: "Rechercher", searchLabel: "Rechercher un tirage", searchPlaceholder: "Titre ou description", all: "Tous", inProgress: "En cours", scheduled: "Planifiés", closed: "Clôturés", drawn: "Tirés", period: "Période", allPeriods: "Toutes les périodes", filterLabel: "Filtrer les tirages par statut", scrollHint: "Faites défiler le tableau horizontalement pour voir toutes les colonnes.", noMatch: "Aucun tirage ne correspond aux filtres.", manageKicker: "Tirages · Gérer un tirage", closeDetail: "Fermer le détail du tirage", opened: "Ouvert le", seeAnnouncement: "Voir l’annonce", moreActions: "Plus d’actions", mainPrize: "Lot principal", noImage: "Image du lot non fournie", noPrize: "Lot non renseigné", lots: "lot", lotsPlural: "lots", noDescription: "Aucune description fournie par l’API.", estimatedValue: "Valeur estimée", quantity: "Quantité", supplier: "Fournisseur", participationPeriod: "Période de participation", drawDates: "Dates du tirage", start: "Début", draw: "Tirage", entries: "Participations", validatedEntries: "participations validées", associatedLots: "lots associés", publishedWinners: "gagnants publiés", eligibility: "Éligibilité", configuredRules: "Règles configurées", apiData: "Données API", datesConfigured: "Dates configurées", linkedPrizes: "Lots associés", openContract: "Contrat ouvert", noLinkedPrizes: "Aucun lot associé au contrat.", progress: "Avancement du tirage", preparation: "Préparation", checks: "Vérifications", prerequisite: "préalables", prepare: "Préparer", manage: "Gérer", drawResults: "Tirage et résultats", stepVerify: "Étape 1 · Vérifier le tirage", stepDescription: "Contrôlez les conditions avant toute exécution.", operatorSeed: "Graine exploitant", publicEntropy: "Entropie publique", execute: "Exécuter le tirage", notExecutable: "Tirage non exécutable", validationPoints: "Points de validation à corriger", traceability: "Traçabilité", drawLog: "Journal du tirage", historyLoading: "Chargement de l’historique…", verifiableExecution: "Exécution vérifiable", noHistory: "Aucune exécution enregistrée dans l’historique API.", requiredInputs: "La graine exploitant et l’entropie publique sont obligatoires.", confirm: (name: string) => `Exécuter le tirage « ${name} » ?`, confirmTitle: "Confirmer l’exécution du tirage", confirmHelp: "Cette action publiera un résultat et ne peut pas être annulée.", cancel: "Annuler", confirmAction: "Confirmer l’exécution", success: (hash?: string) => `Tirage exécuté${hash ? ` · hash ${hash}` : ""}.`, loadError: "Impossible de charger les tirages.", executeError: "Exécution du tirage impossible.", permissions: "L’exécution est réservée aux tirages ouverts et aux comptes autorisés.", locale: "fr-FR",
+    control: "Centre de pilotage",
+    title: "Tirages",
+    description: "Consultez les tirages, leurs lots, dates et participations, puis vérifiez les prérequis avant exécution.",
+    loading: "Chargement des tirages",
+    loadingDescription: "Les données opérationnelles sont récupérées depuis l’API.",
+    empty: "Aucun tirage à piloter",
+    emptyDescription: "L’API n’a renvoyé aucun tirage. Aucun lot, compteur ou statut n’est simulé.",
+    operations: "Opérations",
+    searchLabel: "Rechercher un tirage",
+    searchPlaceholder: "Titre ou description",
+    all: "Tous",
+    inProgress: "En cours",
+    scheduled: "Planifiés",
+    closed: "Clôturés",
+    drawn: "Tirés",
+    period: "Période",
+    allPeriods: "Toutes les périodes",
+    filterLabel: "Filtrer les tirages par statut",
+    scrollHint: "Faites défiler le tableau horizontalement pour voir toutes les colonnes.",
+    noMatch: "Aucun tirage ne correspond aux filtres.",
+    manageKicker: "Tirages · Gérer un tirage",
+    closeDetail: "Fermer le détail du tirage",
+    opened: "Ouvert le",
+    seeAnnouncement: "Voir l’annonce",
+    mainPrize: "Lot principal",
+    noImage: "Image du lot non fournie",
+    noPrize: "Lot non renseigné",
+    lots: "lot",
+    lotsPlural: "lots",
+    noDescription: "Aucune description fournie par l’API.",
+    estimatedValue: "Valeur estimée",
+    quantity: "Quantité",
+    supplier: "Fournisseur",
+    participationPeriod: "Période de participation",
+    drawDates: "Dates du tirage",
+    start: "Début",
+    draw: "Tirage",
+    entries: "Participations",
+    validatedEntries: "participations validées",
+    associatedLots: "lots associés",
+    publishedWinners: "gagnants publiés",
+    eligibility: "Éligibilité",
+    configuredRules: "Règles configurées",
+    apiData: "Données API",
+    datesConfigured: "Dates configurées",
+    linkedPrizes: "Lots associés",
+    openContract: "Contrat ouvert",
+    noLinkedPrizes: "Aucun lot associé au contrat.",
+    progress: "Avancement du tirage",
+    preparation: "Préparation",
+    checks: "Vérifications",
+    prerequisite: "préalables",
+    prepare: "Préparer",
+    manage: "Gérer",
+    drawResults: "Tirage et résultats",
+    stepVerify: "Étape 1 · Vérifier le tirage",
+    stepDescription: "La graine est créée par le serveur. La ronde drand et l’empreinte des participants sont publiées avant le tirage.",
+    seedCommitment: "Engagement SHA-256 du serveur",
+    drandNetwork: "Chaîne drand",
+    drandRound: "Ronde préengagée",
+    drandScheduled: "Heure prévue de la ronde",
+    participantSnapshot: "Instantané des participants",
+    participantFreezePending: "En attente de la clôture des participations",
+    participantsFrozen: "Participants figés",
+    participantHash: "Empreinte des participants",
+    participantCount: "Participants",
+    beaconValue: "Randomness drand vérifiée",
+    beaconSignature: "Signature du beacon",
+    algorithmVersion: "Version de l’algorithme",
+    serverSeedReveal: "Graine serveur révélée après le tirage",
+    legacyProtocol: "Ancien tirage · preuve drand indisponible",
+    protocolWaiting: "Protocole serveur en préparation",
+    protocolFrozen: "Participants figés · attente de la ronde drand",
+    protocolPendingBeacon: "Participations figées. Résultat en attente de vérification du beacon drand prévu.",
+    protocolMissed: "Ronde drand prévue manquée. Aucun gagnant n’a été publié.",
+    protocolVerified: "Preuves du tirage disponibles",
+    execute: "Exécuter le tirage vérifié",
+    notExecutable: "Tirage non exécutable",
+    validationPoints: "Points de validation à corriger",
+    traceability: "Traçabilité",
+    drawLog: "Journal du tirage",
+    historyLoading: "Chargement de l’historique…",
+    verifiableExecution: "Exécution vérifiable",
+    noHistory: "Aucune exécution enregistrée dans l’historique API.",
+    confirm: (name: string) => `Exécuter le tirage « ${name} » avec la ronde déjà engagée ?`,
+    confirmTitle: "Confirmer l’exécution du tirage",
+    confirmHelp: "Le serveur vérifie la signature de la ronde prévue. Aucune graine ni entropie n’est saisie ici.",
+    cancel: "Annuler",
+    confirmAction: "Confirmer l’exécution",
+    success: (hash?: string) => `Tirage exécuté${hash ? ` · hash ${hash}` : ""}.`,
+    loadError: "Impossible de charger les tirages.",
+    executeError: "La ronde engagée n’est pas encore vérifiable. Le tirage reste en attente.",
+    permissions: "L’exécution est réservée aux tirages ouverts et aux comptes autorisés.",
+    locale: "fr-FR",
   },
   en: {
-    control: "Control centre", title: "Draws", description: "Review draws, their prizes, dates and entries, then check prerequisites before execution.", loading: "Loading draws", loadingDescription: "Operational data is retrieved from the API.", empty: "No draw to manage", emptyDescription: "The API returned no draw. No prize, counter or status is simulated.", operations: "Operations", search: "Search", searchLabel: "Search draws", searchPlaceholder: "Title or description", all: "All", inProgress: "In progress", scheduled: "Scheduled", closed: "Closed", drawn: "Drawn", period: "Period", allPeriods: "All periods", filterLabel: "Filter draws by status", scrollHint: "Scroll the table horizontally to view all columns.", noMatch: "No draw matches these filters.", manageKicker: "Draws · Manage a draw", closeDetail: "Close draw details", opened: "Opened on", seeAnnouncement: "View announcement", moreActions: "More actions", mainPrize: "Main prize", noImage: "Prize image not provided", noPrize: "Prize not provided", lots: "prize", lotsPlural: "prizes", noDescription: "No description provided by the API.", estimatedValue: "Estimated value", quantity: "Quantity", supplier: "Supplier", participationPeriod: "Entry period", drawDates: "Draw dates", start: "Start", draw: "Draw", entries: "Entries", validatedEntries: "validated entries", associatedLots: "associated prizes", publishedWinners: "published winners", eligibility: "Eligibility", configuredRules: "Configured rules", apiData: "API data", datesConfigured: "Dates configured", linkedPrizes: "Linked prizes", openContract: "Open contract", noLinkedPrizes: "No prize is linked in the contract.", progress: "Draw progress", preparation: "Preparation", checks: "Checks", prerequisite: "prerequisites", prepare: "Prepare", manage: "Manage", drawResults: "Draw and results", stepVerify: "Step 1 · Verify the draw", stepDescription: "Check the conditions before executing anything.", operatorSeed: "Operator seed", publicEntropy: "Public entropy", execute: "Run draw", notExecutable: "Draw unavailable", validationPoints: "Validation points to fix", traceability: "Traceability", drawLog: "Draw log", noHistory: "No execution is recorded in the API history.", historyLoading: "Loading history…", verifiableExecution: "Verifiable execution", requiredInputs: "Operator seed and public entropy are required.", confirm: (name: string) => `Run the draw “${name}”?`, confirmTitle: "Confirm draw execution", confirmHelp: "This action publishes a result and cannot be undone.", cancel: "Cancel", confirmAction: "Confirm execution", success: (hash?: string) => `Draw executed${hash ? ` · hash ${hash}` : ""}.`, loadError: "Unable to load draws.", executeError: "Unable to execute the draw.", permissions: "Execution is limited to open draws and authorised accounts.", locale: "en-US",
+    control: "Control centre",
+    title: "Draws",
+    description: "Review draws, their prizes, dates and entries, then check prerequisites before execution.",
+    loading: "Loading draws",
+    loadingDescription: "Operational data is retrieved from the API.",
+    empty: "No draw to manage",
+    emptyDescription: "The API returned no draw. No prize, counter or status is simulated.",
+    operations: "Operations",
+    searchLabel: "Search draws",
+    searchPlaceholder: "Title or description",
+    all: "All",
+    inProgress: "In progress",
+    scheduled: "Scheduled",
+    closed: "Closed",
+    drawn: "Drawn",
+    period: "Period",
+    allPeriods: "All periods",
+    filterLabel: "Filter draws by status",
+    scrollHint: "Scroll the table horizontally to view all columns.",
+    noMatch: "No draw matches these filters.",
+    manageKicker: "Draws · Manage a draw",
+    closeDetail: "Close draw details",
+    opened: "Opened on",
+    seeAnnouncement: "View announcement",
+    mainPrize: "Main prize",
+    noImage: "Prize image not provided",
+    noPrize: "Prize not provided",
+    lots: "prize",
+    lotsPlural: "prizes",
+    noDescription: "No description provided by the API.",
+    estimatedValue: "Estimated value",
+    quantity: "Quantity",
+    supplier: "Supplier",
+    participationPeriod: "Entry period",
+    drawDates: "Draw dates",
+    start: "Start",
+    draw: "Draw",
+    entries: "Entries",
+    validatedEntries: "validated entries",
+    associatedLots: "associated prizes",
+    publishedWinners: "published winners",
+    eligibility: "Eligibility",
+    configuredRules: "Configured rules",
+    apiData: "API data",
+    datesConfigured: "Dates configured",
+    linkedPrizes: "Linked prizes",
+    openContract: "Open contract",
+    noLinkedPrizes: "No prize is linked in the contract.",
+    progress: "Draw progress",
+    preparation: "Preparation",
+    checks: "Checks",
+    prerequisite: "prerequisites",
+    prepare: "Prepare",
+    manage: "Manage",
+    drawResults: "Draw and results",
+    stepVerify: "Step 1 · Verify the draw",
+    stepDescription: "The server creates the seed. The drand round and participant fingerprint are published before the draw.",
+    seedCommitment: "Server SHA-256 commitment",
+    drandNetwork: "drand chain",
+    drandRound: "Committed round",
+    drandScheduled: "Expected round time",
+    participantSnapshot: "Participant snapshot",
+    participantFreezePending: "Waiting for entries to close",
+    participantsFrozen: "Participants frozen",
+    participantHash: "Participant fingerprint",
+    participantCount: "Participants",
+    beaconValue: "Verified drand randomness",
+    beaconSignature: "Beacon signature",
+    algorithmVersion: "Algorithm version",
+    serverSeedReveal: "Server seed revealed after the draw",
+    legacyProtocol: "Legacy draw · no drand proof",
+    protocolWaiting: "Server protocol is being prepared",
+    protocolFrozen: "Participants frozen · waiting for the drand round",
+    protocolPendingBeacon: "Entries are frozen. The result is waiting for verification of the scheduled drand beacon.",
+    protocolMissed: "The scheduled drand round was missed. No winner has been published.",
+    protocolVerified: "Draw proofs are available",
+    execute: "Execute verified draw",
+    notExecutable: "Draw unavailable",
+    validationPoints: "Validation points to fix",
+    traceability: "Traceability",
+    drawLog: "Draw log",
+    noHistory: "No execution is recorded in the API history.",
+    historyLoading: "Loading history…",
+    verifiableExecution: "Verifiable execution",
+    confirm: (name: string) => `Run draw “${name}” with its precommitted round?`,
+    confirmTitle: "Confirm draw execution",
+    confirmHelp: "The server verifies the scheduled round signature. No seed or entropy is entered here.",
+    cancel: "Cancel",
+    confirmAction: "Confirm execution",
+    success: (hash?: string) => `Draw executed${hash ? ` · hash ${hash}` : ""}.`,
+    loadError: "Unable to load draws.",
+    executeError: "The committed round is not verifiable yet. The draw remains pending.",
+    permissions: "Execution is limited to open draws and authorised accounts.",
+    locale: "en-US",
   },
 } as const;
 
@@ -66,7 +254,7 @@ export function RafflesAdminV3() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [editForm, setEditForm] = useState({ titre: "", description: "", dateTirage: "", lots: [] as Array<{ nom: string; valeurEstimee: string; quantite: number; fournisseur: string; sponsorId?: string | null; imageUrl?: string | null }> });
   const [createForm, setCreateForm] = useState<TirageAdminInput>({
-    titre: "", description: "", dateOuverture: "", dateTirage: "", engagementGraine: "",
+    titre: "", description: "", dateOuverture: "", dateTirage: "",
     lots: [{ nom: "", valeurEstimee: "", quantite: 1, fournisseur: "" }],
   });
   const [history, setHistory] = useState<
@@ -76,9 +264,7 @@ export function RafflesAdminV3() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("TOUS");
   const [period, setPeriod] = useState("");
-  const [seed, setSeed] = useState("");
-  const [entropy, setEntropy] = useState("");
-  const [drawTarget, setDrawTarget] = useState<{ id: string; title: string; seed: string; entropy: string } | null>(null);
+  const [drawTarget, setDrawTarget] = useState<{ id: string; title: string } | null>(null);
   const [drawing, setDrawing] = useState(false);
   const [closingWinnerId, setClosingWinnerId] = useState<string | null>(null);
   const [deliveryTarget, setDeliveryTarget] = useState<{ id: string; lotNom: string } | null>(null);
@@ -106,6 +292,8 @@ export function RafflesAdminV3() {
         const matchesStatus = statusFilter === "TOUS" ||
           (statusFilter === "EN_COURS" && item.statut === "OUVERT" && clockNow !== null && openingTime <= clockNow) ||
           (statusFilter === "PLANIFIE" && item.statut === "OUVERT" && clockNow !== null && openingTime > clockNow) ||
+          (statusFilter === "BEACON" && item.statut === "EN_ATTENTE_BEACON") ||
+          (statusFilter === "MISSED" && item.statut === "RONDE_MANQUEE") ||
           (statusFilter === "CLOTURE" && item.statut === "CLOTURE") ||
           (statusFilter === "TIRE" && item.statut === "TIRE");
         return matchesQuery && matchesPeriod && matchesStatus;
@@ -119,6 +307,8 @@ export function RafflesAdminV3() {
     { value: "TOUS", label: t.all },
     { value: "EN_COURS", label: t.inProgress },
     { value: "PLANIFIE", label: t.scheduled },
+    { value: "BEACON", label: langue === "en" ? "Waiting for beacon" : "En attente du beacon" },
+    { value: "MISSED", label: langue === "en" ? "Scheduled round missed" : "Ronde prévue manquée" },
     { value: "CLOTURE", label: t.closed },
     { value: "TIRE", label: t.drawn },
   ] as const;
@@ -172,11 +362,8 @@ export function RafflesAdminV3() {
   }, [selected, langue, t.title]);
 
   function draw() {
-    if (!selected || !seed.trim() || !entropy.trim()) {
-      publierNotificationDashboard(t.title, t.requiredInputs, "error");
-      return;
-    }
-    setDrawTarget({ id: selected.id, title: selected.titre, seed, entropy });
+    if (!selected) return;
+    setDrawTarget({ id: selected.id, title: selected.titre });
   }
 
   async function confirmDraw() {
@@ -184,12 +371,13 @@ export function RafflesAdminV3() {
     const target = drawTarget;
     setDrawing(true);
     try {
-      const result = await executerTirage(target.id, target.seed, target.entropy);
-      setItems((all) =>
-        all.map((item) =>
-          item.id === target.id ? { ...item, statut: "TIRE" } : item,
-        ),
-      );
+      const result = await executerTirage(target.id);
+      try {
+        const refreshed = await listerTiragesAdmin();
+        setItems(refreshed);
+      } catch {
+        setItems((all) => all.map((item) => item.id === target.id ? { ...item, statut: "TIRE" } : item));
+      }
       publierNotificationDashboard(
         langue === "en" ? "Draw execution" : "Exécution du tirage",
         t.success(result.resultHash),
@@ -201,6 +389,13 @@ export function RafflesAdminV3() {
         publierNotificationDashboard(t.title, historyError, "error");
       }
     } catch (exception: unknown) {
+      if (exception instanceof ErreurApi && exception.statut === 409) {
+        try {
+          setItems(await listerTiragesAdmin());
+        } catch {
+          // Keep the last API snapshot when a refresh is unavailable.
+        }
+      }
       const message = exception instanceof ErreurApi && exception.statut === 403 ? t.permissions : t.executeError;
       publierNotificationDashboard(t.title, message, "error");
     } finally {
@@ -236,11 +431,10 @@ export function RafflesAdminV3() {
         ...createForm,
         dateOuverture: new Date(createForm.dateOuverture).toISOString(),
         dateTirage: new Date(createForm.dateTirage).toISOString(),
-        engagementGraine: createForm.engagementGraine.trim().toLowerCase(),
       };
       await creerTirage(payload);
       setCreateOpen(false);
-      setCreateForm({ titre: "", description: "", dateOuverture: "", dateTirage: "", engagementGraine: "", lots: [{ nom: "", valeurEstimee: "", quantite: 1, fournisseur: "" }] });
+      setCreateForm({ titre: "", description: "", dateOuverture: "", dateTirage: "", lots: [{ nom: "", valeurEstimee: "", quantite: 1, fournisseur: "" }] });
       publierNotificationDashboard(t.title, langue === "en" ? "Draw created." : "Tirage créé.");
       try {
         const refreshed = await listerTiragesAdmin();
@@ -300,7 +494,7 @@ export function RafflesAdminV3() {
           <article><SkkupIcon name="gift" size={50} /><span>{langue === "en" ? "Total draws" : "Tirages totaux"}</span><strong>{loading || !dataLoaded ? "…" : items.length}</strong></article>
           <article><SkkupIcon name="play" size={50} /><span>{langue === "en" ? "In progress" : "En cours"}</span><strong>{loading || !dataLoaded || clockNow === null ? "…" : items.filter((item) => item.statut === "OUVERT" && new Date(item.dateOuverture).getTime() <= clockNow).length}</strong></article>
           <article><SkkupIcon name="check" size={50} /><span>{langue === "en" ? "Scheduled" : "Planifiés"}</span><strong>{loading || !dataLoaded || clockNow === null ? "…" : items.filter((item) => item.statut === "OUVERT" && new Date(item.dateOuverture).getTime() > clockNow).length}</strong></article>
-          <article><SkkupIcon name="checkeredFlag" size={50} /><span>{langue === "en" ? "Finished" : "Terminés"}</span><strong>{loading || !dataLoaded ? "…" : items.filter((item) => item.statut === "CLOTURE" || item.statut === "TIRE").length}</strong></article>
+          <article><SkkupIcon name="checkeredFlag" size={50} /><span>{langue === "en" ? "Finished" : "Terminés"}</span><strong>{loading || !dataLoaded ? "…" : items.filter((item) => item.statut === "CLOTURE" || item.statut === "RONDE_MANQUEE" || item.statut === "TIRE").length}</strong></article>
         </div>
         <div className="skuup-raffle-page-toolbar" role="search" aria-label={t.filterLabel}>
           <button type="button" className="skuup-button skuup-button-primary" onClick={() => setCreateOpen(true)}>
@@ -330,6 +524,7 @@ export function RafflesAdminV3() {
                 <label>{langue === "en" ? "Opening date" : "Date d’ouverture"}<input type="datetime-local" required value={createForm.dateOuverture} onChange={(event) => setCreateForm({ ...createForm, dateOuverture: event.target.value })} /></label>
                 <label>{langue === "en" ? "Draw date" : "Date du tirage"}<input type="datetime-local" required value={createForm.dateTirage} onChange={(event) => setCreateForm({ ...createForm, dateTirage: event.target.value })} /></label>
               </div>
+              <p className="skuup-raffle-randomness-note">{t.stepDescription}</p>
               <fieldset>
                 <legend>{langue === "en" ? "Prize" : "Lot associé"}</legend>
                 <label>{langue === "en" ? "Prize name" : "Nom du lot"}<input required maxLength={160} value={createForm.lots[0].nom} onChange={(event) => setCreateForm({ ...createForm, lots: [{ ...createForm.lots[0], nom: event.target.value }] })} /></label>
@@ -339,7 +534,6 @@ export function RafflesAdminV3() {
                 </div>
                 <label>{langue === "en" ? "Supplier" : "Fournisseur"}<input required maxLength={160} value={createForm.lots[0].fournisseur} onChange={(event) => setCreateForm({ ...createForm, lots: [{ ...createForm.lots[0], fournisseur: event.target.value }] })} /></label>
               </fieldset>
-              <label>{langue === "en" ? "SHA-256 seed commitment" : "Engagement SHA-256 de la graine"}<input required minLength={64} maxLength={64} pattern="[a-fA-F0-9]{64}" autoComplete="off" value={createForm.engagementGraine} onChange={(event) => setCreateForm({ ...createForm, engagementGraine: event.target.value })} /><small>{langue === "en" ? "64 hexadecimal characters. Keep the secret seed securely." : "64 caractères hexadécimaux. Conservez la graine secrète en lieu sûr."}</small></label>
               <div className="skuup-admin-modal-actions"><button type="button" className="skuup-button skuup-button-outline" disabled={creating} onClick={() => setCreateOpen(false)}>{langue === "en" ? "Cancel" : "Annuler"}</button><button type="submit" className="skuup-button skuup-button-primary" disabled={creating}>{creating ? "…" : langue === "en" ? "Create draw" : "Créer le tirage"}</button></div>
             </form>
           </section>
@@ -664,21 +858,46 @@ export function RafflesAdminV3() {
                       <div className="skuup-raffle-action-card">
                         <h3>{t.stepVerify}</h3>
                         <p>{t.stepDescription}</p>
-                        <label className="skuup-admin-field">
-                          {t.operatorSeed}
-                          <input className="skuup-admin-input" aria-label={t.operatorSeed} value={seed} onChange={(event) => setSeed(event.target.value)} />
-                        </label>
-                        <label className="skuup-admin-field">
-                          {t.publicEntropy}
-                          <input className="skuup-admin-input" aria-label={t.publicEntropy} value={entropy} onChange={(event) => setEntropy(event.target.value)} />
-                        </label>
+                        {selected.randomnessProtocolVersion === "drand-quicknet-v1" || selected.statut === "RONDE_MANQUEE" ? (
+                          <>
+                            <p role="status" className="skuup-raffle-randomness-status">
+                              {selected.statut === "TIRE"
+                                ? t.protocolVerified
+                                : selected.statut === "EN_ATTENTE_BEACON"
+                                  ? t.protocolPendingBeacon
+                                  : selected.statut === "RONDE_MANQUEE"
+                                    ? t.protocolMissed
+                                : selected.participantsFrozenAt
+                                  ? t.protocolFrozen
+                                  : t.protocolWaiting}
+                            </p>
+                            <dl className="skuup-raffle-randomness-details">
+                              <div><dt>{t.seedCommitment}</dt><dd><code style={{ overflowWrap: "anywhere" }}>{selected.engagementGraine ?? "—"}</code></dd></div>
+                              <div><dt>{t.drandNetwork}</dt><dd><code style={{ overflowWrap: "anywhere" }}>{selected.drandChainHash ?? "—"}</code></dd></div>
+                              <div><dt>{t.drandRound}</dt><dd>{selected.drandRound ?? "—"}</dd></div>
+                              <div><dt>{t.drandScheduled}</dt><dd>{selected.drandScheduledAt ? formatDate(selected.drandScheduledAt, langue) : "—"}</dd></div>
+                              <div><dt>{t.participantSnapshot}</dt><dd>{selected.participantsFrozenAt ? `${t.participantsFrozen} · ${formatDate(selected.participantsFrozenAt, langue)}` : t.participantFreezePending}</dd></div>
+                              {selected.participantsFrozenAt && <>
+                                <div><dt>{t.participantCount}</dt><dd>{selected.nombreParticipants?.toLocaleString(t.locale) ?? "—"}</dd></div>
+                                <div><dt>{t.participantHash}</dt><dd><code style={{ overflowWrap: "anywhere" }}>{selected.empreinteParticipants ?? "—"}</code></dd></div>
+                              </>}
+                              {selected.statut === "TIRE" && <>
+                                <div><dt>{t.beaconValue}</dt><dd><code style={{ overflowWrap: "anywhere" }}>{selected.beaconRandomness ?? "—"}</code></dd></div>
+                                <div><dt>{t.beaconSignature}</dt><dd><code style={{ overflowWrap: "anywhere" }}>{selected.beaconSignature ?? "—"}</code></dd></div>
+                                <div><dt>{t.algorithmVersion}</dt><dd>{selected.drawAlgorithmVersion ?? "—"}</dd></div>
+                              </>}
+                            </dl>
+                          </>
+                        ) : (
+                          <p role="status" className="skuup-raffle-randomness-status">{t.legacyProtocol}</p>
+                        )}
                         <button
                           className="skuup-button skuup-button-primary"
                           type="button"
-                          disabled={selected.statut !== "OUVERT"}
+                          disabled={selected.statut !== "OUVERT" || selected.randomnessProtocolVersion !== "drand-quicknet-v1"}
                           onClick={() => void draw()}
                         >
-                          {selected.statut === "OUVERT"
+                          {selected.statut === "OUVERT" && selected.randomnessProtocolVersion === "drand-quicknet-v1"
                             ? t.execute
                             : t.notExecutable}
                         </button>

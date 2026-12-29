@@ -106,7 +106,7 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
   const [chargementsInscriptions, setChargementsInscriptions] = useState<Record<string, boolean>>({});
   const [erreur, setErreur] = useState<string | null>(null);
   const [freshness, setFreshness] = useState<boolean | null>(null);
-  const [filtre, setFiltre] = useState<"TOUS" | "OUVERT" | "CLOTURE" | "TIRE">("TOUS");
+  const [filtre, setFiltre] = useState<"TOUS" | "OUVERT" | "CLOTURE" | "EN_ATTENTE_BEACON" | "RONDE_MANQUEE" | "TIRE">("TOUS");
   const [filtresVisibles, setFiltresVisibles] = useState(true);
   const [recherche, setRecherche] = useState("");
   const [selection, setSelection] = useState<string | null>(null);
@@ -238,14 +238,15 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
     </section>;
   }
   if (tirages.length === 0 && !estDashboard) {
-    return <section aria-label={t.availableRaffles} className="skuup-raffles-workspace skuup-raffles-empty-workspace"><div className="skuup-raffles-toolbar"><div className="skuup-raffles-toolbar-row"><label className="skuup-raffles-search">{t.searchLabel}<input aria-label={t.searchRaffle} value={recherche} onChange={(event) => setRecherche(event.target.value)} placeholder={`${t.searchRaffle}…`} /></label><div role="group" aria-label={t.raffleStatus} className="skuup-raffles-tabs">{([['TOUS', t.all], ['OUVERT', t.open], ['CLOTURE', t.closed], ['TIRE', t.published]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={filtre === value} className={filtre === value ? "is-active" : ""} onClick={() => setFiltre(value)}>{label}<span>0</span></button>)}</div></div></div><CarteGlow className="skuup-raffles-empty"><SkkupIcon name="gift" size={34} /><div><strong>{t.noDraws}</strong><p>{t.emptyRafflesDescription}</p></div><Link className="skuup-button skuup-button-outline" href="/reglement">{t.readRules}</Link></CarteGlow></section>;
+    return <section aria-label={t.availableRaffles} className="skuup-raffles-workspace skuup-raffles-empty-workspace"><div className="skuup-raffles-toolbar"><div className="skuup-raffles-toolbar-row"><label className="skuup-raffles-search">{t.searchLabel}<input aria-label={t.searchRaffle} value={recherche} onChange={(event) => setRecherche(event.target.value)} placeholder={`${t.searchRaffle}…`} /></label><div role="group" aria-label={t.raffleStatus} className="skuup-raffles-tabs">{([['TOUS', t.all], ['OUVERT', t.open], ['CLOTURE', t.closed], ['EN_ATTENTE_BEACON', langue === "en" ? "Waiting for beacon" : "En attente du beacon"], ['RONDE_MANQUEE', langue === "en" ? "Scheduled round missed" : "Ronde prévue manquée"], ['TIRE', t.published]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={filtre === value} className={filtre === value ? "is-active" : ""} onClick={() => setFiltre(value)}>{label}<span>0</span></button>)}</div></div></div><CarteGlow className="skuup-raffles-empty"><SkkupIcon name="gift" size={34} /><div><strong>{t.noDraws}</strong><p>{t.emptyRafflesDescription}</p></div><Link className="skuup-button skuup-button-outline" href="/reglement">{t.readRules}</Link></CarteGlow></section>;
   }
 
   const terme = recherche.trim().toLocaleLowerCase();
   const visibles = tirages.filter((tirage) => (filtre === "TOUS" || tirage.statut === filtre) && (!terme || `${tirage.titre} ${tirage.description ?? ""}`.toLocaleLowerCase().includes(terme)));
   const selectionne = visibles.find((tirage) => tirage.id === selection) ?? visibles[0] ?? null;
 
-  const libelleStatut = (statut: Tirage["statut"]) => statut === "OUVERT" ? t.open : statut === "CLOTURE" ? t.closed : t.published;
+  const libelleStatut = (statut: Tirage["statut"]) => statut === "OUVERT" ? t.open : statut === "CLOTURE" ? t.closed : statut === "EN_ATTENTE_BEACON" ? (langue === "en" ? "Waiting for beacon" : "En attente du beacon") : statut === "RONDE_MANQUEE" ? (langue === "en" ? "Scheduled round missed" : "Ronde prévue manquée") : t.published;
+  const classeStatut = (statut: Tirage["statut"]) => statut === "EN_ATTENTE_BEACON" ? "beacon-pending" : statut === "RONDE_MANQUEE" ? "beacon-missed" : statut.toLowerCase();
 
   return (
     <section aria-label={t.availableRaffles} className="skuup-raffles-workspace">
@@ -262,7 +263,7 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
                 </button>
               </div>
               <div id="raffle-status-tabs" role="group" aria-label={t.raffleStatus} className={`skuup-raffles-tabs${filtresVisibles ? "" : " is-collapsed"}`}>
-              {([["TOUS", t.all], ["OUVERT", t.open], ["CLOTURE", t.closed], ["TIRE", t.published]] as const).map(([value, label]) => (
+              {([["TOUS", t.all], ["OUVERT", t.open], ["CLOTURE", t.closed], ["EN_ATTENTE_BEACON", langue === "en" ? "Waiting for beacon" : "En attente du beacon"], ["RONDE_MANQUEE", langue === "en" ? "Scheduled round missed" : "Ronde prévue manquée"], ["TIRE", t.published]] as const).map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={filtre === value} className={filtre === value ? "is-active" : ""} onClick={() => setFiltre(value)}>{label}<span>{value === "TOUS" ? tirages.length : tirages.filter((item) => item.statut === value).length}</span></button>
               ))}
               </div>
@@ -278,7 +279,7 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
                   <span className="skuup-raffle-card-body">
                     <strong className="skuup-raffle-card-title">{tirage.titre}</strong>
                     <span className="skuup-raffle-card-status-line">
-                      <span className={`skuup-raffle-status skuup-raffle-status-${tirage.statut.toLowerCase()}`}>{libelleStatut(tirage.statut)}</span>
+                      <span className={`skuup-raffle-status skuup-raffle-status-${classeStatut(tirage.statut)}`}>{libelleStatut(tirage.statut)}</span>
                       <span
                         className="skuup-raffle-countdown"
                         role="status"
@@ -298,7 +299,7 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
                 <>
                   <span className="skuup-raffle-card-media">
                     {tirage.lots[0]?.imageUrl && !imagesLotsIndisponibles.has(tirage.lots[0].imageUrl) ? <img src={tirage.lots[0].imageUrl} alt="" onError={() => setImagesLotsIndisponibles((current) => new Set(current).add(tirage.lots[0].imageUrl!))} /> : <SkkupIcon name="ticket" size={34} aria-hidden="true" />}
-                    <span className={`skuup-raffle-status skuup-raffle-status-${tirage.statut.toLowerCase()}`}>{libelleStatut(tirage.statut)}</span>
+                    <span className={`skuup-raffle-status skuup-raffle-status-${classeStatut(tirage.statut)}`}>{libelleStatut(tirage.statut)}</span>
                     <span
                       className="skuup-raffle-countdown"
                       role="status"
@@ -320,7 +321,7 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
         </div>
         {!selectionne && estDashboard && <CarteGlow className="skuup-raffle-detail skuup-raffle-detail-empty" role="status"><div><strong>{tirages.length === 0 ? t.noDraws : t.noMatchingRaffles}</strong>{tirages.length === 0 && <><p>{t.emptyRafflesDescription}</p><Link className="skuup-button skuup-button-outline" href="/reglement">{t.readRules}</Link></>}</div></CarteGlow>}
         {selectionne && <CarteGlow id={`raffle-detail-${selectionne.id}`} className="skuup-raffle-detail" aria-labelledby={`raffle-detail-title-${selectionne.id}`} aria-live="polite">
-          <div className="skuup-raffle-detail-hero">{selectionne.lots[0]?.imageUrl && !imagesLotsIndisponibles.has(selectionne.lots[0].imageUrl) ? <div className="skuup-raffle-art" aria-hidden="true"><img src={selectionne.lots[0].imageUrl} alt="" onError={() => setImagesLotsIndisponibles((current) => new Set(current).add(selectionne.lots[0].imageUrl!))} /></div> : estDashboard ? <div className="skuup-raffle-art skuup-raffle-art-ticket" aria-hidden="true"><SkkupIcon name="ticket" size={112} /></div> : <div className="skuup-raffle-art" aria-hidden="true"><SkkupIcon name="ticket" size={36} /></div>}<div><h2 id={`raffle-detail-title-${selectionne.id}`}>{selectionne.titre}</h2><p className="skuup-raffle-open-status"><span aria-hidden="true" />{libelleStatut(selectionne.statut)}</p><p className="skuup-raffle-detail-date">{selectionne.statut === "OUVERT" ? delaiDetailVisible(selectionne, langue, maintenant) : `${t.planned} ${formaterDate(selectionne.dateTirage, langue)}`}</p></div></div>
+          <div className="skuup-raffle-detail-hero">{selectionne.lots[0]?.imageUrl && !imagesLotsIndisponibles.has(selectionne.lots[0].imageUrl) ? <div className="skuup-raffle-art" aria-hidden="true"><img src={selectionne.lots[0].imageUrl} alt="" onError={() => setImagesLotsIndisponibles((current) => new Set(current).add(selectionne.lots[0].imageUrl!))} /></div> : estDashboard ? <div className="skuup-raffle-art skuup-raffle-art-ticket" aria-hidden="true"><SkkupIcon name="ticket" size={112} /></div> : <div className="skuup-raffle-art" aria-hidden="true"><SkkupIcon name="ticket" size={36} /></div>}<div><h2 id={`raffle-detail-title-${selectionne.id}`}>{selectionne.titre}</h2><p className={selectionne.statut === "EN_ATTENTE_BEACON" ? "skuup-raffle-open-status is-beacon-pending" : selectionne.statut === "RONDE_MANQUEE" ? "skuup-raffle-open-status is-beacon-missed" : "skuup-raffle-open-status"}><span aria-hidden="true" />{libelleStatut(selectionne.statut)}</p><p className="skuup-raffle-detail-date">{selectionne.statut === "OUVERT" ? delaiDetailVisible(selectionne, langue, maintenant) : `${t.planned} ${formaterDate(selectionne.dateTirage, langue)}`}</p></div></div>
           {selectionne.description && <p className="skuup-raffle-description">{selectionne.description}</p>}
           {estDashboard ? (
             <div className="skuup-raffle-summary skuup-raffle-summary-dashboard skuup-viewer-kpi-strip" role="group" aria-label={langue === "en" ? "Draw summary" : "Résumé du tirage"}>
@@ -333,6 +334,15 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
           )}
           <dl className="skuup-raffle-meta"><div><dt>{t.opening}</dt><dd>{formaterDate(selectionne.dateOuverture, langue)}</dd></div><div><dt>{t.draw}</dt><dd>{formaterDate(selectionne.dateTirage, langue)}</dd></div></dl>
           <div className="skuup-raffle-prizes"><h3>{estDashboard ? (langue === "en" ? "Draw prizes" : "Lots du tirage") : t.prizes}</h3>{estDashboard && <p>{langue === "en" ? "Prizes to win in this draw." : "Lots à remporter lors de ce tirage."}</p>}<ul>{selectionne.lots.map((lot) => <li key={lot.id}>{lot.imageUrl && !imagesLotsIndisponibles.has(lot.imageUrl) ? <img src={lot.imageUrl} alt={t.prizeIllustration(lot.nom)} onError={() => setImagesLotsIndisponibles((current) => new Set(current).add(lot.imageUrl!))} /> : <SkkupIcon name="gift" size={estDashboard ? 48 : 18} className={estDashboard ? "skuup-raffle-prize-gift" : ""} aria-hidden="true" />}{estDashboard ? <span className="skuup-raffle-prize-content"><strong>{lot.quantite} × {lot.nom}</strong><span className="skuup-raffle-prize-facts">{lot.fournisseur && <small>{lot.fournisseur}</small>}{formaterValeurEstimee(lot.valeurEstimee, langue) && <small>{formaterValeurEstimee(lot.valeurEstimee, langue)}</small>}</span></span> : <span><strong>{lot.quantite} × {lot.nom}</strong>{lot.fournisseur && <small>{lot.fournisseur}</small>}{formaterValeurEstimee(lot.valeurEstimee, langue) && <small>{formaterValeurEstimee(lot.valeurEstimee, langue)}</small>}</span>}</li>)}</ul>{selectionne.lots.length === 0 && <p className="skuup-viewer-empty">{t.noPublishedPrizes}</p>}</div>
+          {selectionne.statut === "EN_ATTENTE_BEACON" && <section className="skuup-raffle-result skuup-raffle-beacon-pending" role="status">
+            <h3>{langue === "en" ? "Draw result pending" : "Résultat du tirage en attente"}</h3>
+            <p>{langue === "en" ? "Entries are frozen. The result is waiting for verification of the scheduled drand beacon." : "Les participations sont figées. Le résultat est en attente de vérification du beacon drand prévu."}</p>
+            <p>{langue === "en" ? `Scheduled round: ${selectionne.drandRound ?? "recorded round"}${selectionne.drandScheduledAt ? ` · ${formaterDate(selectionne.drandScheduledAt, langue)}` : ""}. No winner is published before verification.` : `Ronde prévue : ${selectionne.drandRound ?? "ronde enregistrée"}${selectionne.drandScheduledAt ? ` · ${formaterDate(selectionne.drandScheduledAt, langue)}` : ""}. Aucun gagnant n’est publié avant la vérification.`}</p>
+          </section>}
+          {selectionne.statut === "RONDE_MANQUEE" && <section className="skuup-raffle-result skuup-raffle-beacon-missed" role="status">
+            <h3>{langue === "en" ? "Scheduled round missed" : "Ronde prévue manquée"}</h3>
+            <p>{langue === "en" ? "No winner has been published for this draw." : "Aucun gagnant n’a été publié pour ce tirage."}</p>
+          </section>}
           {selectionne.statut === "OUVERT" && <div className="skuup-raffle-action">{estDashboard && <header><h3>{langue === "en" ? "Join the draw" : "Participer au tirage"}</h3><p>{langue === "en" ? "Try your luck and win this prize." : "Tente ta chance pour remporter ce lot."}</p></header>}{inscriptions[selectionne.id]?.startsWith("ticket:") ? estDashboard ? null : <p role="status" className="skuup-viewer-status">{t.participationRecorded}</p> : inscriptions[selectionne.id] === "already-registered" && estDashboard ? null : inscriptions[selectionne.id] ? <p role="alert" className="skuup-viewer-error">{inscriptions[selectionne.id]}</p> : <button type="button" className="skuup-button skuup-button-primary" disabled={chargementsInscriptions[selectionne.id] === true} onClick={() => void participer(selectionne)}>{estDashboard && <SkkupIcon name="play" size={31} loading="eager" />}{chargementsInscriptions[selectionne.id] ? t.participating : estDashboard ? (langue === "en" ? "Participate" : "Participer") : t.participate}</button>}</div>}
           {selectionne.statut === "TIRE" && <div className="skuup-raffle-result"><h3>{t.winners}</h3>{chargementsResultats[selectionne.id] ? <p role="status">{t.loading}</p> : erreursResultats[selectionne.id] ? <div><p role="alert">{erreursResultats[selectionne.id]}</p><button className="skuup-button skuup-button-outline" type="button" onClick={() => void chargerResultat(selectionne)}>{t.retry}</button></div> : !resultats[selectionne.id] ? <p role="status">{t.loading}</p> : resultats[selectionne.id].gagnants.length === 0 ? <p className="skuup-viewer-empty">{t.noWinners}</p> : <ul>{resultats[selectionne.id].gagnants.map((gagnant) => <li key={gagnant.ticketId}><strong>{gagnant.pseudo ?? (langue === "en" ? "Anonymous winner" : "Gagnant anonymisé")}</strong><span>{gagnant.lotNom}</span></li>)}</ul>}</div>}
         </CarteGlow>}

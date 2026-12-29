@@ -14,6 +14,7 @@ import { createHash, randomBytes } from 'node:crypto';
  */
 
 const OCTETS_GRAINE = 32;
+export const VERSION_ALGORITHME_TIRAGE = 'skkup/raffle/v1';
 
 /** Graine aléatoire cryptographiquement sûre, journalisée avec le tirage. */
 export function genererGraine(): string {
@@ -43,6 +44,64 @@ export function calculerEmpreinteParticipants(
     `${canonique.length}:`,
   );
   return createHash('sha256').update(donnees).digest('hex');
+}
+
+export interface EntreeDerivationTirage {
+  raffleId: string;
+  graineServeur: string;
+  drandChainHash: string;
+  drandRound: string;
+  randomness: string;
+  empreinteParticipants: string;
+}
+
+/**
+ * Dérive la graine reproductible du tirage par encodage binaire non ambigu.
+ * Le secret serveur et le beacon doivent déjà avoir été vérifiés avant appel.
+ */
+export function deriverGraineTirage(
+  entree: EntreeDerivationTirage,
+): string {
+  const graineServeur = decoderHex(entree.graineServeur, OCTETS_GRAINE);
+  const chainHash = decoderHex(entree.drandChainHash, OCTETS_GRAINE);
+  const randomness = decoderHex(entree.randomness, OCTETS_GRAINE);
+  const empreinteParticipants = decoderHex(
+    entree.empreinteParticipants,
+    OCTETS_GRAINE,
+  );
+  const raffleId = Buffer.from(entree.raffleId, 'utf8');
+  if (raffleId.length === 0 || raffleId.length > 0xffff_ffff) {
+    throw new RangeError('Identifiant de tirage invalide.');
+  }
+  const round = BigInt(entree.drandRound);
+  if (round < 1n || round > 0xffff_ffff_ffff_ffffn) {
+    throw new RangeError('Ronde drand invalide.');
+  }
+  const tailleRaffleId = Buffer.alloc(4);
+  tailleRaffleId.writeUInt32BE(raffleId.length);
+  const rondeEncodee = Buffer.alloc(8);
+  rondeEncodee.writeBigUInt64BE(round);
+
+  return createHash('sha256')
+    .update(Buffer.from(`${VERSION_ALGORITHME_TIRAGE}\0`, 'utf8'))
+    .update(tailleRaffleId)
+    .update(raffleId)
+    .update(graineServeur)
+    .update(chainHash)
+    .update(rondeEncodee)
+    .update(randomness)
+    .update(empreinteParticipants)
+    .digest('hex');
+}
+
+function decoderHex(valeur: string, longueurOctets: number): Buffer {
+  if (
+    typeof valeur !== 'string' ||
+    !new RegExp(`^[a-f0-9]{${longueurOctets * 2}}$`, 'i').test(valeur)
+  ) {
+    throw new RangeError('Une valeur cryptographique hexadécimale est invalide.');
+  }
+  return Buffer.from(valeur, 'hex');
 }
 
 /** Ordre de référence du chapeau : tri lexicographique des identifiants. */

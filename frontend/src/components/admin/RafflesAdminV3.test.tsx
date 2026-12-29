@@ -30,6 +30,7 @@ import { RafflesAdminV3 } from "./RafflesAdminV3";
 
 const raffle = {
   id: "raffle-1", titre: "Soirée finale", description: "Tirage partenaire", dateOuverture: "2026-01-01T10:00:00.000Z", dateTirage: "2026-01-02T20:00:00.000Z", statut: "OUVERT",
+  randomnessProtocolVersion: "drand-quicknet-v1", engagementGraine: "commitment-sha256", drandChainHash: "quicknet-chain", drandRound: "123456", drandScheduledAt: "2026-01-02T20:15:00.000Z", participantsFrozenAt: "2026-01-02T20:00:00.000Z", empreinteParticipants: "participants-sha256", nombreParticipants: 12,
   lots: [{ id: "lot-1", nom: "Console", valeurEstimee: "499 €", quantite: 1, fournisseur: "Sponsor", imageUrl: null }], winners: [], audits: [], _count: { tickets: 12, winners: 0 },
 };
 
@@ -84,8 +85,75 @@ async function fillCreateRaffle(user: ReturnType<typeof userEvent.setup>, dialog
   await user.type(within(dialog).getByLabelText("Nom du lot"), "Lot de test");
   await user.type(within(dialog).getByLabelText("Valeur estimée"), "100");
   await user.type(within(dialog).getByLabelText("Fournisseur"), "Partenaire test");
-  await user.type(within(dialog).getByLabelText(/Engagement SHA-256 de la graine/), "a".repeat(64));
 }
+
+test("affiche le manifeste backend drand-quicknet-v1 en lecture seule et sans saisie de graine", async () => {
+  const user = userEvent.setup();
+  render(<RafflesAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
+
+  expect(screen.getByText("Engagement SHA-256 du serveur").parentElement?.textContent).toContain("commitment-sha256");
+  expect(screen.getByText("Ronde préengagée").parentElement?.textContent).toContain("123456");
+  expect(screen.getByText("Empreinte des participants").parentElement?.textContent).toContain("participants-sha256");
+  expect(screen.getByText("Participants").parentElement?.textContent).toContain("12");
+  expect(screen.queryByLabelText(/graine|seed|entropie|entropy/i)).toBeNull();
+});
+
+test("présente un tirage historique sans manifeste drand comme ancien protocole", async () => {
+  api.lister.mockResolvedValueOnce([{ ...raffle, randomnessProtocolVersion: null, engagementGraine: null, drandRound: null }]);
+  const user = userEvent.setup();
+  render(<RafflesAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
+
+  expect(screen.getByRole("status").textContent).toContain("Ancien tirage");
+  expect((screen.getByRole("button", { name: "Tirage non exécutable" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test("affiche l’attente du beacon sans gagnants ni nouvelle action de tirage", async () => {
+  api.lister.mockResolvedValueOnce([{
+    ...raffle,
+    statut: "EN_ATTENTE_BEACON",
+    participantsFrozenAt: "2026-01-02T20:00:00.000Z",
+    nombreParticipants: 12,
+    winners: [],
+    _count: { tickets: 12, winners: 0 },
+  }]);
+  const user = userEvent.setup();
+  render(<RafflesAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
+
+  expect(screen.getAllByText("En attente du beacon").length).toBeGreaterThan(0);
+  expect(document.querySelector(".skuup-status-badge.skuup-raffle-status-beacon-pending")).not.toBeNull();
+  expect(screen.getByText("Participations figées. Résultat en attente de vérification du beacon drand prévu.")).toBeTruthy();
+  expect((screen.getByRole("button", { name: "Tirage non exécutable" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.queryByRole("region", { name: "Remise des lots" })).toBeNull();
+  expect(api.draw).not.toHaveBeenCalled();
+});
+
+test("affiche la ronde manquée comme état terminal sans gagnants", async () => {
+  api.lister.mockResolvedValueOnce([{
+    ...raffle,
+    statut: "RONDE_MANQUEE",
+    participantsFrozenAt: null,
+    empreinteParticipants: null,
+    nombreParticipants: null,
+    winners: [],
+    _count: { tickets: 12, winners: 0 },
+  }]);
+  const user = userEvent.setup();
+  render(<RafflesAdminV3 />);
+
+  await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
+
+  expect(screen.getAllByText("Ronde prévue manquée").length).toBeGreaterThan(0);
+  expect(document.querySelector(".skuup-status-badge.skuup-raffle-status-beacon-missed")).not.toBeNull();
+  expect(screen.getByText("Ronde drand prévue manquée. Aucun gagnant n’a été publié.")).toBeTruthy();
+  expect((screen.getByRole("button", { name: "Tirage non exécutable" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(api.draw).not.toHaveBeenCalled();
+});
 
 test("bloque la création de tirage tant que le formulaire obligatoire est incomplet", async () => {
   const user = userEvent.setup();
@@ -114,6 +182,7 @@ test("garde la création de tirage en attente puis confirme le succès", async (
 
   expect(submit.disabled).toBe(true);
   expect(api.create).toHaveBeenCalledTimes(1);
+  expect(Object.hasOwn(api.create.mock.calls[0][0] as object, "engagementGraine")).toBe(false);
   resolveCreate();
 
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Nouveau tirage" })).toBeNull());
@@ -307,21 +376,23 @@ test("filtre les tirages et conserve un état vide explicite", async () => {
   expect(screen.queryByRole("cell", { name: raffle.titre })).toBeNull();
 });
 
-test("exécute un tirage ouvert avec les entrées contractuelles", async () => {
+test("exécute un tirage ouvert avec le protocole préengagé sans entrée opérateur", async () => {
   const user = userEvent.setup();
+  api.lister
+    .mockResolvedValueOnce([raffle])
+    .mockResolvedValueOnce([{ ...raffle, statut: "TIRE" }]);
   render(<RafflesAdminV3 />);
   const trigger = await screen.findByRole("button", { name: /Gérer|Manage/ });
   await user.click(trigger);
-  await user.type(screen.getByLabelText("Graine exploitant"), "seed");
-  await user.type(screen.getByLabelText("Entropie publique"), "entropy");
-  await user.click(screen.getByRole("button", { name: "Exécuter le tirage" }));
+  await user.click(screen.getByRole("button", { name: "Exécuter le tirage vérifié" }));
   const confirmDialog = await screen.findByRole("dialog", { name: "Confirmer l’exécution du tirage" });
   const historyCallsBeforeDraw = api.history.mock.calls.length;
   expect(api.draw).not.toHaveBeenCalled();
-  expect(screen.getByText("Cette action publiera un résultat et ne peut pas être annulée.")).toBeTruthy();
+  expect(within(confirmDialog).queryByLabelText(/graine|seed|entropie|entropy/i)).toBeNull();
+  expect(screen.getByText("Le serveur vérifie la signature de la ronde prévue. Aucune graine ni entropie n’est saisie ici.")).toBeTruthy();
   expect(document.activeElement).toBe(within(confirmDialog).getByRole("button", { name: "Annuler" }));
   await user.click(within(confirmDialog).getByRole("button", { name: "Confirmer l’exécution" }));
-  await waitFor(() => expect(api.draw).toHaveBeenCalledWith("raffle-1", "seed", "entropy"));
+  await waitFor(() => expect(api.draw).toHaveBeenCalledWith("raffle-1"));
   expect(notification).toHaveBeenCalledWith("Exécution du tirage", expect.stringContaining("Tirage exécuté"));
   await waitFor(() => expect(api.history.mock.calls.length).toBeGreaterThan(historyCallsBeforeDraw));
   expect(screen.getByText("Terminés").parentElement?.textContent).toContain("1");
@@ -334,11 +405,9 @@ test("annule la confirmation d’exécution sans appeler l’API", async () => {
   render(<RafflesAdminV3 />);
   const trigger = await screen.findByRole("button", { name: /Gérer|Manage/ });
   await user.click(trigger);
-  await user.type(screen.getByLabelText("Graine exploitant"), "seed");
-  await user.type(screen.getByLabelText("Entropie publique"), "entropy");
-  await user.click(screen.getByRole("button", { name: "Exécuter le tirage" }));
+  await user.click(screen.getByRole("button", { name: "Exécuter le tirage vérifié" }));
   await screen.findByRole("dialog", { name: "Confirmer l’exécution du tirage" });
-  const executionTrigger = screen.getByRole("button", { name: "Exécuter le tirage" });
+  const executionTrigger = screen.getByRole("button", { name: "Exécuter le tirage vérifié" });
   expect(api.draw).not.toHaveBeenCalled();
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("dialog", { name: "Confirmer l’exécution du tirage" })).toBeNull();
@@ -365,9 +434,7 @@ test("annonce explicitement une permission refusée par l’API", async () => {
   const user = userEvent.setup();
   render(<RafflesAdminV3 />);
   await user.click(await screen.findByRole("button", { name: /Gérer|Manage/ }));
-  await user.type(screen.getByLabelText("Graine exploitant"), "seed");
-  await user.type(screen.getByLabelText("Entropie publique"), "entropy");
-  await user.click(screen.getByRole("button", { name: "Exécuter le tirage" }));
+  await user.click(screen.getByRole("button", { name: "Exécuter le tirage vérifié" }));
   await user.click(await screen.findByRole("button", { name: "Confirmer l’exécution" }));
   expect(notification).toHaveBeenCalledWith("Tirages", expect.stringContaining("comptes autorisés"), "error");
 });

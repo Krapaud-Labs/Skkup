@@ -56,14 +56,14 @@ inchangés. Les décisions métier et conformité encore ouvertes dans le regist
 de conception restent explicitement hors de ce work item; leur statut n'est ni
 résolu ni modifié ici. La stack existante est conservée.
 
-| Zone | Organisation observée | Direction de refactor proposée |
-| --- | --- | --- |
-| Frontend | Next.js App Router sous `frontend/src/app/`; composants regroupés par domaines sous `frontend/src/components/`; accès API et utilitaires partagés sous `frontend/src/lib/`. | Garder les routes comme composition de page, rapprocher les composants, hooks et appels métier de leur domaine quand cela réduit les imports transversaux. Préserver les routes, l'API et l'interface existantes. |
-| API | Monolithe NestJS organisé en modules de domaine sous `backend/src/` (auth, visionnage, récompenses, tirages, boutique et administration), avec DTO, guards et services. Prisma/PostgreSQL portent les transactions et l'état durable; l'injection de Prisma et certains agrégats traversent actuellement plusieurs modules. | Garder le monolithe modulaire. Introduire progressivement des interfaces ou services de domaine exportés pour les dépendances inter-domaines identifiées, en les recensant avant extraction. Garder les accès Prisma directs là où les transactions les exigent; ne pas séparer les services en microservices. |
-| Worker | `backend/src/worker.ts` initialise son client Prisma et ses files BullMQ; il exécute explicitement les tirages planifiés et la maintenance. Les heartbeats sont traités par l'API. | Garder un processus worker séparé et conserver les points d'entrée métier et relais Socket.io explicites. Documenter et vérifier les garanties transactionnelles ou d'idempotence propres à chaque job, sans supposer qu'elles sont communes à tous. Ne pas déplacer le traitement du visionnage. |
-| Extension | Package TypeScript autonome avec build esbuild; popup, script de contenu et service worker sont séparés sous `extension/src/`. Le build copie actuellement le wordmark et les icônes depuis `frontend/assets/extension/` (`extension/scripts/build.mjs` et `extension/Dockerfile.e2e-browser`). | Découpler à terme la construction de l'extension des dépendances de fichiers frontend, tout en conservant les médias utilisés, leurs empreintes et le contenu exact du paquet produit. Aucun déplacement ni suppression n'est inclus dans cette proposition. |
-| Contrat HTTP | `docs/04-api-contract.md` décrit le périmètre fonctionnel des endpoints, mais précise que les schémas détaillés request/response restent à compléter. Le frontend et l'extension ont chacun leur client et leurs chemins d'API. | Compléter et valider les schémas détaillés à partir des DTO NestJS avant de traiter ce document comme contrat de référence. Recenser ensuite les écarts des deux clients et ajouter un contrôle ciblé; n'introduire ni générateur ni nouvel outil sans nécessité démontrée. Toute évolution de route reste compatible ou versionnée. |
-| Présentation responsive | Des règles desktop et mobile existent. L'effet réel de la largeur sur les compositions est une observation à qualifier sur les écrans concernés; le viewport Mac de référence n'est pas encore consigné. | Avant un lot visuel, enregistrer le viewport Mac et les écrans concernés. Préserver sur desktop la composition et les espacements de cette référence, sans étirer ni rapprocher les blocs; garder une composition mobile dédiée. |
+| Zone                    | Organisation observée                                                                                                                                                                                                                                                                                                       | Direction de refactor proposée                                                                                                                                                                                                                                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Frontend                | Next.js App Router sous `frontend/src/app/`; composants regroupés par domaines sous `frontend/src/components/`; accès API et utilitaires partagés sous `frontend/src/lib/`.                                                                                                                                                 | Garder les routes comme composition de page, rapprocher les composants, hooks et appels métier de leur domaine quand cela réduit les imports transversaux. Préserver les routes, l'API et l'interface existantes.                                                                                                                    |
+| API                     | Monolithe NestJS organisé en modules de domaine sous `backend/src/` (auth, visionnage, récompenses, tirages, boutique et administration), avec DTO, guards et services. Prisma/PostgreSQL portent les transactions et l'état durable; l'injection de Prisma et certains agrégats traversent actuellement plusieurs modules. | Garder le monolithe modulaire. Introduire progressivement des interfaces ou services de domaine exportés pour les dépendances inter-domaines identifiées, en les recensant avant extraction. Garder les accès Prisma directs là où les transactions les exigent; ne pas séparer les services en microservices.                       |
+| Worker                  | `backend/src/worker.ts` initialise son client Prisma et ses files BullMQ; il exécute explicitement les tirages planifiés et la maintenance. Les heartbeats sont traités par l'API.                                                                                                                                          | Garder un processus worker séparé et conserver les points d'entrée métier et relais Socket.io explicites. Documenter et vérifier les garanties transactionnelles ou d'idempotence propres à chaque job, sans supposer qu'elles sont communes à tous. Ne pas déplacer le traitement du visionnage.                                    |
+| Extension               | Package TypeScript autonome avec build esbuild; popup, script de contenu et service worker sont séparés sous `extension/src/`. Le build copie actuellement le wordmark et les icônes depuis `frontend/assets/extension/` (`extension/scripts/build.mjs` et `extension/Dockerfile.e2e-browser`).                             | Découpler à terme la construction de l'extension des dépendances de fichiers frontend, tout en conservant les médias utilisés, leurs empreintes et le contenu exact du paquet produit. Aucun déplacement ni suppression n'est inclus dans cette proposition.                                                                         |
+| Contrat HTTP            | `docs/04-api-contract.md` décrit le périmètre fonctionnel des endpoints, mais précise que les schémas détaillés request/response restent à compléter. Le frontend et l'extension ont chacun leur client et leurs chemins d'API.                                                                                             | Compléter et valider les schémas détaillés à partir des DTO NestJS avant de traiter ce document comme contrat de référence. Recenser ensuite les écarts des deux clients et ajouter un contrôle ciblé; n'introduire ni générateur ni nouvel outil sans nécessité démontrée. Toute évolution de route reste compatible ou versionnée. |
+| Présentation responsive | Des règles desktop et mobile existent. L'effet réel de la largeur sur les compositions est une observation à qualifier sur les écrans concernés; le viewport Mac de référence n'est pas encore consigné.                                                                                                                    | Avant un lot visuel, enregistrer le viewport Mac et les écrans concernés. Préserver sur desktop la composition et les espacements de cette référence, sans étirer ni rapprocher les blocs; garder une composition mobile dédiée.                                                                                                     |
 
 ### Ordre des lots
 
@@ -213,13 +213,13 @@ Chaque lot de refactor doit préserver les invariants suivants :
   Une suppression exige une recherche de références actives, une vérification
   des usages de build et une justification écrite dans le même work item.
 
-| Lot | Critères de sortie observables |
-| --- | --- |
-| Extension autonome | Le build ne dépend plus d'un chemin source du frontend; manifeste et permissions sont inchangés; les actifs empaquetés existent, leurs empreintes sont relevées et les scénarios de popup, contenu et service worker passent. |
-| Frontend par domaine | Les routes restent de la composition et délèguent aux domaines concernés; les imports transversaux réduits sont recensés; chaque parcours déplacé garde ses états chargement, vide, erreur et succès, ses URL et ses appels API. |
-| Modules backend | Les dépendances inter-domaines sont explicites et orientées vers les contrats exportés; les cycles introduits par le lot sont absents; la signature des endpoints et les garanties transactionnelles restent identiques. |
-| Contrat et clients HTTP | Les schémas request/response dérivent des DTO existants; frontend et extension sont comparés aux routes réellement servies; aucun générateur n'est ajouté sans preuve d'un besoin et d'une stratégie de dérive. |
-| Composition desktop/mobile | La référence Mac est consignée avant le changement; la composition desktop reste stable entre écrans; le mobile garde une mise en page propre; les captures ciblées montrent les deux variantes. |
+| Lot                        | Critères de sortie observables                                                                                                                                                                                                   |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Extension autonome         | Le build ne dépend plus d'un chemin source du frontend; manifeste et permissions sont inchangés; les actifs empaquetés existent, leurs empreintes sont relevées et les scénarios de popup, contenu et service worker passent.    |
+| Frontend par domaine       | Les routes restent de la composition et délèguent aux domaines concernés; les imports transversaux réduits sont recensés; chaque parcours déplacé garde ses états chargement, vide, erreur et succès, ses URL et ses appels API. |
+| Modules backend            | Les dépendances inter-domaines sont explicites et orientées vers les contrats exportés; les cycles introduits par le lot sont absents; la signature des endpoints et les garanties transactionnelles restent identiques.         |
+| Contrat et clients HTTP    | Les schémas request/response dérivent des DTO existants; frontend et extension sont comparés aux routes réellement servies; aucun générateur n'est ajouté sans preuve d'un besoin et d'une stratégie de dérive.                  |
+| Composition desktop/mobile | La référence Mac est consignée avant le changement; la composition desktop reste stable entre écrans; le mobile garde une mise en page propre; les captures ciblées montrent les deux variantes.                                 |
 
 Un lot n'est accepté qu'après comparaison du diff à `dev`, contrôles directement
 liés à ses fichiers, vérification des contrats concernés et relecture indépendante
@@ -230,17 +230,17 @@ doit comparer le même parcours avant/après. Ces critères décrivent les preuv
 
 ## Choix de stack (ADR-001)
 
-| Composant                | Choix                                                                                                                 | Justification                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Frontend                 | Next.js (React + TypeScript) + TailwindCSS                                                                            | SSR pour le référencement des pages publiques (tirages, lots), écosystème riche pour un design system custom, TypeScript partagé avec le backend.                                                                                                                                                                                                |
-| Backend                  | NestJS (Node.js + TypeScript)                                                                                         | Structure modulaire, guards/interceptors natifs adaptés aux besoins de l'agent cybersécurité (rate limiting, validation), même langage que le frontend pour limiter le contexte switch entre agents.                                                                                                                                             |
-| Base de données          | PostgreSQL + Prisma ORM                                                                                               | Transactions fiables nécessaires pour la comptabilité des points et des tickets, migrations versionnées avec Prisma.                                                                                                                                                                                                                             |
-| Files d'attente et diffusion | Redis + BullMQ                                                                                                  | BullMQ exécute les tirages planifiés et la maintenance périodique. Redis sert aussi au relais pub/sub Socket.io. Les heartbeats sont traités directement par l'API, pas agrégés par BullMQ.                                                                                                                                                         |
-| Authentification         | Formulaire natif email/mot de passe + JWT de session                                                                  | La connexion et l'inscription Skkup sont natives; le watch time repose sur l'extension, pas sur une connexion d'identité aux plateformes.                                                                                                                                                                                                        |
-| Infra                    | Docker Compose, reverse proxy Traefik avec TLS Let's Encrypt                                                          | Portable sur un VPS auto-géré, pas de dépendance à un cloud managé.                                                                                                                                                                                                                                                                              |
-| CI                       | GitHub Actions                                                                                                        | Lint, typecheck, tests, build des images Docker, obligatoire avant merge sur dev et main.                                                                                                                                                                                                                                                        |
-| Extension navigateur     | WebExtension (Manifest V3) en TypeScript, polyfill `webextension-polyfill` pour la compatibilité Chrome/Firefox/Opera | Un seul code source pour les navigateurs cibles, TypeScript cohérent avec le reste du projet. **V1.0 : publication Chrome uniquement, Firefox et Opera en V1.1** (le polyfill est gardé dès le V1.0 pour limiter les adaptations lors des publications différées).                                                                               |
-| Temps réel               | WebSocket via NestJS Gateway (Socket.io)                                                                              | Pousse au frontend les mises à jour de solde de points, de streak, de cartes à gratter débloquées et de résultats de tirage sans que l'utilisateur ait à recharger la page. Socket.io choisi pour la gestion native des rooms (une par utilisateur, une par tirage) et son adaptateur Redis pour passer à plusieurs instances backend si besoin. |
+| Composant                    | Choix                                                                                                                 | Justification                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Frontend                     | Next.js (React + TypeScript) + TailwindCSS                                                                            | SSR pour le référencement des pages publiques (tirages, lots), écosystème riche pour un design system custom, TypeScript partagé avec le backend.                                                                                                                                                                                                |
+| Backend                      | NestJS (Node.js + TypeScript)                                                                                         | Structure modulaire, guards/interceptors natifs adaptés aux besoins de l'agent cybersécurité (rate limiting, validation), même langage que le frontend pour limiter le contexte switch entre agents.                                                                                                                                             |
+| Base de données              | PostgreSQL + Prisma ORM                                                                                               | Transactions fiables nécessaires pour la comptabilité des points et des tickets, migrations versionnées avec Prisma.                                                                                                                                                                                                                             |
+| Files d'attente et diffusion | Redis + BullMQ                                                                                                        | BullMQ exécute les tirages planifiés et la maintenance périodique. Redis sert aussi au relais pub/sub Socket.io. Les heartbeats sont traités directement par l'API, pas agrégés par BullMQ.                                                                                                                                                      |
+| Authentification             | Formulaire natif email/mot de passe + JWT de session                                                                  | La connexion et l'inscription Skkup sont natives; le watch time repose sur l'extension, pas sur une connexion d'identité aux plateformes.                                                                                                                                                                                                        |
+| Infra                        | Docker Compose, reverse proxy Traefik avec TLS Let's Encrypt                                                          | Portable sur un VPS auto-géré, pas de dépendance à un cloud managé.                                                                                                                                                                                                                                                                              |
+| CI                           | GitHub Actions                                                                                                        | Lint, typecheck, tests, build des images Docker, obligatoire avant merge sur dev et main.                                                                                                                                                                                                                                                        |
+| Extension navigateur         | WebExtension (Manifest V3) en TypeScript, polyfill `webextension-polyfill` pour la compatibilité Chrome/Firefox/Opera | Un seul code source pour les navigateurs cibles, TypeScript cohérent avec le reste du projet. **V1.0 : publication Chrome uniquement, Firefox et Opera en V1.1** (le polyfill est gardé dès le V1.0 pour limiter les adaptations lors des publications différées).                                                                               |
+| Temps réel                   | WebSocket via NestJS Gateway (Socket.io)                                                                              | Pousse au frontend les mises à jour de solde de points, de streak, de cartes à gratter débloquées et de résultats de tirage sans que l'utilisateur ait à recharger la page. Socket.io choisi pour la gestion native des rooms (une par utilisateur, une par tirage) et son adaptateur Redis pour passer à plusieurs instances backend si besoin. |
 
 ### Retrait du catalogue public Streams
 
@@ -501,7 +501,7 @@ pour cette seule raison.
 
 ## Modèle de tirage au sort
 
-Un job planifié (BullMQ) exécute le tirage à date fixe : sélection aléatoire parmi les tickets valides, avec graine aléatoire journalisée pour permettre un audit a posteriori. Le résultat est stocké de façon immuable (table d'historique des tirages) et publié sur le site.
+Le tirage utilise une graine secrète créée par le backend, un engagement SHA-256 publié à la création, et une ronde drand future déterminée à l'avance. Aucun formulaire ou endpoint admin ne reçoit de graine, de valeur d'entropie ni de numéro de ronde. Le résultat reste reproductible à partir des preuves publiées après tirage.
 
 ### Diagramme de séquence : exécution du tirage
 
@@ -514,11 +514,12 @@ sequenceDiagram
     participant WS as Gateway WebSocket
     participant FE as Frontend (participants connectés)
 
-    Cron->>Worker: Déclenche le tirage à la date prévue
-    Worker->>DB: Clôture Raffle (statut = CLOTURE)
-    Worker->>DB: Récupère tous les RaffleTicket valides
-    Worker->>Worker: Génère la graine aléatoire, tire un ticket gagnant
-    Worker->>DB: Crée RaffleWinner, journalise la graine, statut = TIRE
+    Cron->>Worker: Ferme les participations à dateTirage
+    Worker->>DB: Passe en EN_ATTENTE_BEACON et fige le manifeste
+    Worker->>FE: L'empreinte et le nombre deviennent publics avant le beacon
+    Cron->>Worker: Essaie la ronde déjà engagée lorsqu'elle est due
+    Worker->>Worker: Vérifie le beacon drand, la chaîne, la signature et la ronde
+    Worker->>DB: Crée RaffleWinner et les preuves, statut = TIRE
     Worker->>Redis: Publie le résultat sur realtime:events
     Redis-->>WS: Relaie le message à l'API
     WS-->>FE: Événement raffle:result (room raffles, participants connectés)
@@ -530,30 +531,47 @@ sequenceDiagram
   en statut `OUVERT` dont `dateTirage` est dépassée. La date exacte reste
   portée par la base, pas par la planification : un worker redémarré
   rattrape automatiquement un tirage manqué à la vérification suivante.
-- **Graine** : 32 octets issus de `crypto.randomBytes` (CSPRNG), générés
-  au moment du tirage puis journalisés dans `Raffle.graineAleatoire` avec
-  le résultat. `Math.random` est exclu : il est prédictible et donc
-  inadapté à un tirage dont l'intégrité doit être défendable.
-- **Sélection** : les tickets sont triés par identifiant, puis tirés sans
-  remise à partir d'un flux SHA-256 dérivé de la graine (rejet des valeurs
-  hors plage pour éviter le biais du modulo). Un même ticket ne peut donc
-  pas gagner deux lots. La sélection ne dépend que du couple (graine,
-  liste des tickets) : à partir de la graine et de la liste publiées,
-  n'importe qui peut rejouer le tirage et vérifier les gagnants.
-- **Liste des participants** : l'empreinte SHA-256 de la liste ordonnée
-  des tickets présents dans le chapeau est calculée dans la même
-  transaction que le tirage et journalisée dans
-  `Raffle.empreinteParticipants`, avec son volume dans
-  `Raffle.nombreParticipants`. L'encodage préfixe chaque identifiant par
-  sa longueur, de sorte que deux listes distinctes ne peuvent pas
-  produire la même empreinte. La liste elle-même est publiée après le
-  tirage sur `GET /raffles/:id/participants` : sans elle, la graine
-  seule ne permet aucune vérification indépendante, et tout ajout ou
-  retrait de ticket postérieur à la publication devient détectable.
-- **Atomicité** : clôture, tirage, création des `RaffleWinner` et passage
-  en `TIRE` se font dans une seule transaction Prisma. La clôture est un
-  `updateMany` conditionné au statut `OUVERT`, ce qui empêche deux workers
-  concurrents de tirer deux fois le même tirage.
+- **Graine et engagement** : à la création, le backend produit 32 octets avec
+  `crypto.randomBytes`, conserve le secret dans `RaffleServerSeed`, et publie
+  son engagement SHA-256 dans les métadonnées du tirage. Le seed n'est inclus
+  dans aucune réponse avant le statut `TIRE`; il est alors révélé uniquement
+  par `GET /raffles/:id/result`. `Math.random` reste exclu des décisions de gain.
+- **Source indépendante** : le serveur fixe lors de la création une ronde
+  future quicknet, après la fermeture des participations avec une marge de
+  15 minutes. La configuration épinglée est le chain hash
+  `52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971`, la clé
+  publique `83cf0f2896adee7eb8b5f01fcad3912212c437e0073e911fb90022d3e760183c8c4b450b6a0a6c3ac6a5776a2d1064510d1fec758c921cc22b0e17e63aaf4bcb5ed66304de9cf809bd274ca73bab4af5a6e9c76a4bc09e76eae8991ef5ece45a`, le genesis Unix `1692803367` et la période de 3 secondes. Les paramètres quicknet sont publiés par [drand](https://docs.drand.love/blog/2023/10/16/quicknet-is-live/) et leur formule de correspondance temps/ronde figure dans la [spécification drand](https://docs.drand.love/docs/specification/). La récupération passe par le client officiel [`drand-client`](https://github.com/drand/drand-client) avec vérification de signature activée et paramètres de chaîne épinglés. L'API HTTP drand documente le chargement d'une ronde déterminée dans son [API v2](https://docs.drand.love/developer/API-v2/drand-http-api/).
+  Les paramètres de chaîne exposés en direct par drand peuvent être comparés
+  avec les [métadonnées officielles de quicknet](https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/info).
+- **Gel des participants** : à `dateTirage`, le backend passe atomiquement le tirage de `OUVERT` à `EN_ATTENTE_BEACON`, enregistre une fois les identifiants ordonnés dans `RaffleDrawParticipant`, leur empreinte et leur nombre. `participantsFrozenAt` marque l'instant du gel. Cette transition ferme l'inscription mais n'établit pas le résultat; l'empreinte, le nombre et le manifeste ordonné sont consultables après le gel et avant l'heure planifiée du beacon. Le calcul du résultat utilise cet instantané, pas une nouvelle lecture mutable des tickets. Le snapshot indépendant reste disponible pendant 365 jours après publication, même si les tickets opérationnels sont anonymisés ou purgés.
+- **Concurrence inscription/clôture** : participation viewer, achat de ticket
+  et affectation d'un ticket en attente verrouillent la ligne du tirage et
+  vérifient son statut et ses dates avant l'écriture. Le gel verrouille la
+  même ligne lors du passage en `EN_ATTENTE_BEACON`; une écriture validée avant
+  le gel est donc incluse dans le snapshot, et toute écriture qui attend le verrou
+  constate ensuite que les inscriptions sont fermées.
+- **Vérification et panne** : le worker ou l'endpoint admin demande uniquement la ronde préengagée. La vérification contrôle la chaîne quicknet épinglée, la signature et le numéro attendu. Si le beacon est absent ou invalide après le gel, l'API répond `409`, le statut reste `EN_ATTENTE_BEACON` et aucun gagnant ni audit n'est créé; le worker ou l'admin peut réessayer la même ronde. Si le worker ne gèle les participants qu'après l'échéance du round, le statut devient terminal `RONDE_MANQUEE`, le seed brut est supprimé, aucun snapshot n'est publié et aucun remplacement de ronde n'est autorisé. Aucun repli vers une autre ronde ou vers une graine de secours.
+- **Dérivation et sélection** : le flux de sélection est dérivé avec SHA-256,
+  séparation de domaine `skkup/raffle/v1` et un encodage canonique versionné.
+  Il lie l'identifiant du tirage, le seed serveur, le hash de chaîne et le
+  numéro de ronde, la randomness drand vérifiée et l'empreinte du snapshot.
+  Les tickets de ce snapshot sont tirés sans remise par rejection sampling,
+  ce qui évite le biais du modulo. La seed révélée, le beacon signé et le
+  manifeste ordonné permettent de reproduire les gagnants.
+- **Sélection** : les tickets du snapshot canonique sont tirés sans remise
+  avec rejection sampling. Un même ticket ne peut pas gagner deux lots.
+  L'encodage et la version de dérivation sont documentés et testés, afin que
+  la graine révélée, le beacon signé et le snapshot permettent de reproduire
+  le résultat.
+- **Atomicité** : le gel et le snapshot ordonné sont enregistrés dans une
+  première transaction qui passe conditionnellement le statut `OUVERT` à
+  `EN_ATTENTE_BEACON`. Si le round fixe est déjà passé, une transition
+  conditionnelle distincte passe à `RONDE_MANQUEE` sans écrire de snapshot.
+  Après vérification du beacon, une seconde transaction relit et vérifie
+  l'instantané et l'engagement du seed, crée les `RaffleWinner`, l'audit et les
+  preuves, puis passe conditionnellement `EN_ATTENTE_BEACON` à `TIRE`. Ces
+  transitions conditionnelles empêchent deux workers concurrents de publier
+  deux résultats pour le même tirage.
 - **Notification** : l'exécution expose un point d'extension appelé après
   le commit, sur lequel est branché `raffle:result` (le temps réel
   notifie ce qui est déjà écrit, il n'est jamais la source de vérité).
@@ -561,13 +579,16 @@ sequenceDiagram
   Redis relayé par la Gateway (voir la section temps réel ci-dessus).
 - **Consultation** : `GET /raffles`, `GET /raffles/:id`,
   `GET /raffles/:id/result` et `GET /raffles/:id/participants` sont
-  publics (voir [04-api-contract.md](04-api-contract.md)). Les deux
-  derniers répondent `404` tant que le tirage n'est pas en statut `TIRE`.
-- **Limite connue** : la graine est générée au moment du tirage, sans
-  engagement public préalable. Le dispositif prouve donc la
-  reproductibilité du tirage, pas l'impossibilité pour l'exploitant
-  d'avoir choisi la graine. Voir [05-security.md](05-security.md),
-  menace 6, pour le risque résiduel et la cible.
+  publics (voir [04-api-contract.md](04-api-contract.md)). L'engagement de
+  seed, la chaîne, la ronde prévue et, après le gel, le hash et le nombre des
+  participants sont visibles avant le beacon. Le seed révélé, la randomness
+  et sa signature ne sont publiés dans le résultat qu'après `TIRE`.
+- **Portée de la garantie** : ces contrôles rendent l'entropie drand et le
+  calcul vérifiables; ils ne constituent pas une preuve impossible à réécrire
+  contre un exploitant contrôlant seul l'application et sa base. Un opérateur
+  peut censurer, retarder ou ne jamais publier le gel ou le résultat. La
+  vérification drand ne rend pas la publication Skkup inviolable. Un journal
+  append-only indépendant ou un horodatage externe renforcerait cette propriété.
 
 ### Diagramme de séquence : carte à gratter (streak)
 

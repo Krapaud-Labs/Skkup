@@ -42,6 +42,63 @@ describe("ListeTirages", () => {
     expect(listerTirages).toHaveBeenCalledOnce();
   });
 
+  test("montre le beacon en attente, les participations figées et aucun gagnant public", async () => {
+    vi.mocked(listerTirages).mockResolvedValue([{
+      id: "tirage-beacon-pending",
+      titre: "Tirage en attente",
+      description: "Résultat pas encore vérifié.",
+      dateOuverture: "2026-08-15T18:00:00.000Z",
+      dateTirage: "2026-08-20T18:00:00.000Z",
+      statut: "EN_ATTENTE_BEACON",
+      resultatPublieAt: null,
+      randomnessProtocolVersion: "drand-quicknet-v1",
+      drandChainHash: "quicknet-chain",
+      drandRound: "7654321",
+      drandScheduledAt: "2026-08-20T18:00:03.000Z",
+      participantsFrozenAt: "2026-08-20T18:00:00.000Z",
+      empreinteParticipants: "participants-sha256",
+      nombreParticipants: 12,
+      ticketsDistribues: 12,
+      lots: [{ id: "lot-1", nom: "Carte cadeau", valeurEstimee: 50, quantite: 1, fournisseur: null }],
+    }]);
+
+    render(<ListeTirages />);
+
+    expect(await screen.findAllByText("En attente du beacon")).toHaveLength(3);
+    expect(screen.getByText("Les participations sont figées. Le résultat est en attente de vérification du beacon drand prévu.")).toBeDefined();
+    expect(screen.getByText(/Ronde prévue : 7654321/u)).toBeDefined();
+    expect(screen.getByText(/Aucun gagnant n’est publié avant la vérification/u)).toBeDefined();
+    expect(document.querySelector(".skuup-raffle-status-beacon-pending")).not.toBeNull();
+    expect(screen.queryByRole("heading", { name: "Gagnants" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Participer/u })).toBeNull();
+    expect(recupererResultat).not.toHaveBeenCalled();
+  });
+
+  test("marque une ronde manquée sans publier de gagnant ni proposer d’action", async () => {
+    vi.mocked(listerTirages).mockResolvedValue([{
+      id: "tirage-beacon-missed",
+      titre: "Tirage sans ronde",
+      description: "La ronde prévue est passée.",
+      dateOuverture: "2026-08-15T18:00:00.000Z",
+      dateTirage: "2026-08-20T18:00:00.000Z",
+      statut: "RONDE_MANQUEE",
+      resultatPublieAt: null,
+      randomnessProtocolVersion: "drand-quicknet-v1",
+      drandRound: "7654321",
+      ticketsDistribues: 0,
+      lots: [],
+    }]);
+
+    render(<ListeTirages />);
+
+    expect(await screen.findAllByText("Ronde prévue manquée")).toHaveLength(4);
+    expect(document.querySelector(".skuup-raffle-status-beacon-missed")).not.toBeNull();
+    expect(screen.getByText("Aucun gagnant n’a été publié pour ce tirage.")).toBeDefined();
+    expect(screen.queryByRole("heading", { name: "Gagnants" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Participer/u })).toBeNull();
+    expect(recupererResultat).not.toHaveBeenCalled();
+  });
+
   test("affiche les tirages et les gagnants publiés", async () => {
     vi.mocked(listerTirages).mockResolvedValue([
       {
@@ -225,12 +282,14 @@ describe("ListeTirages", () => {
     expect(await screen.findByRole("heading", { name: "Liste de tirages" })).toBeDefined();
     expect(screen.getByRole("textbox", { name: "Rechercher un tirage" })).toBeDefined();
     const filtres = screen.getByRole("group", { name: "Statut des tirages" });
-    expect(filtres.querySelectorAll("button")).toHaveLength(4);
+    expect(filtres.querySelectorAll("button")).toHaveLength(6);
     expect(filtres.querySelector("button[aria-pressed='true']")?.textContent).toBe("Tous2");
     expect(Array.from(filtres.querySelectorAll("button"), (button) => button.textContent)).toEqual([
       "Tous2",
       "Ouvert1",
       "Clôturé1",
+      "En attente du beacon0",
+      "Ronde prévue manquée0",
       "Résultat publié0",
     ]);
     expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffles-list-column")).not.toBeNull();

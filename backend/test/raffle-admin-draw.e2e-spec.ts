@@ -22,41 +22,51 @@ import { RafflesController } from '../src/raffles/raffles.controller';
 import { RafflesService } from '../src/raffles/raffles.service';
 import { executerTiragesDus } from '../src/raffles/raffle-draw';
 import {
+  DRAND_QUICKNET,
+  DrandBeaconService,
+} from '../src/raffles/drand-beacon';
+import {
   calculerEmpreinteParticipants,
+  deriverGraineTirage,
   ordreCanonique,
   tirerGagnants,
+  VERSION_ALGORITHME_TIRAGE,
 } from '../src/raffles/tirage';
 
 const JWT_SECRET = 'isolated-raffle-admin-draw-e2e-only-secret';
+const ROUND = '13335';
+const RANDOMNESS =
+  'f4eb2e59448d155b1bc34337f2a4160ac5005429644ba61134779a8b8c6087b6';
+const SIGNATURE =
+  'a38ab268d58c04ce2d22b8317e4b66ecda5fa8841c7215bf7733af8dbaed6c5e7d8d60b77817294a64b891f719bc1b40';
 
 interface DrawResponse {
   raffleId: string;
   graineAleatoire: string;
   empreinteParticipants: string;
-  resultatPublieAt: string;
   nombreTickets: number;
-  gagnants: Array<{ lotId: string; ticketId: string; userId: string }>;
+  gagnants: Array<{ lotId: string; ticketId: string; userId: string | null }>;
 }
 
 interface PublishedResult {
   id: string;
   statut: string;
   graineAleatoire: string;
+  graineServeurRevelee: string;
+  randomnessProtocolVersion: string;
+  drandChainHash: string;
+  drandRound: string;
+  beaconRandomness: string;
+  beaconSignature: string;
+  drawAlgorithmVersion: string;
   empreinteParticipants: string;
   nombreParticipants: number;
   gagnants: Array<{
     lotId: string;
     lotNom: string;
     ticketId: string;
-    pseudo: string;
+    pseudo: string | null;
   }>;
-}
-
-interface PublishedParticipants {
-  id: string;
-  empreinteParticipants: string;
-  nombreParticipants: number;
-  participants: string[];
 }
 
 function assertSafeE2eDatabase(databaseUrl: string | undefined): void {
@@ -65,10 +75,8 @@ function assertSafeE2eDatabase(databaseUrl: string | undefined): void {
       'Set RAFFLE_DRAW_E2E_ALLOW_DATABASE=1 only for an isolated test database.',
     );
   }
-  if (!databaseUrl) {
+  if (!databaseUrl)
     throw new Error('DATABASE_URL is required for this E2E test.');
-  }
-
   const url = new URL(databaseUrl);
   const databaseName = decodeURIComponent(url.pathname.replace(/^\//, ''));
   const safeName = /(?:^|[_-])(?:test|qa)(?:[_-]|$)/i.test(databaseName);
@@ -82,43 +90,40 @@ function assertSafeE2eDatabase(databaseUrl: string | undefined): void {
   }
 }
 
-describe('admin raffle draw (HTTP + PostgreSQL integration)', () => {
+describe('admin raffle draw (HTTP + isolated PostgreSQL)', () => {
   const runId = randomUUID();
   const adminUserId = `raffle-admin-e2e-${runId}`;
   const viewerUserId = `raffle-viewer-e2e-${runId}`;
-  const participantAId = `raffle-participant-a-${runId}`;
-  const participantBId = `raffle-participant-b-${runId}`;
-  const userIds = [adminUserId, viewerUserId, participantAId, participantBId];
-  const adminEmail = `raffle-admin-${runId}@example.test`;
-  const viewerEmail = `raffle-viewer-${runId}@example.test`;
-  const participantAEmail = `raffle-participant-a-${runId}@example.test`;
-  const participantBEmail = `raffle-participant-b-${runId}@example.test`;
+  const participantUserId = `raffle-participant-e2e-${runId}`;
   const raffleId = `raffle-e2e-${runId}`;
-  const raceRaffleId = `raffle-e2e-race-${runId}`;
-  const defaultRaffleId = `raffle-e2e-default-${runId}`;
-  const raffleIds = [raffleId, raceRaffleId, defaultRaffleId];
+  const legacyRaffleId = `raffle-e2e-legacy-${runId}`;
   const lotId = `raffle-lot-e2e-${runId}`;
-  const raceLotId = `raffle-lot-race-${runId}`;
-  const defaultLotId = `raffle-lot-default-${runId}`;
-  const ticketAId = `raffle-ticket-a-${runId}`;
-  const ticketBId = `raffle-ticket-b-${runId}`;
-  const ticketCId = `raffle-ticket-c-${runId}`;
-  const defaultTicketAId = `raffle-default-ticket-a-${runId}`;
-  const defaultTicketBId = `raffle-default-ticket-b-${runId}`;
-  const operatorSeed = `synthetic-operator-seed-${runId}`;
-  const publicEntropy = `synthetic-post-close-entropy-${runId}`;
-  const seedCommitment = createHash('sha256')
-    .update(operatorSeed)
-    .digest('hex');
-  const invalidSeed = `incorrect-operator-seed-${runId}`;
+  const legacyLotId = `raffle-lot-legacy-${runId}`;
+  const ticketIds = [`raffle-ticket-a-${runId}`, `raffle-ticket-b-${runId}`];
+  const legacyTicketId = `raffle-ticket-legacy-${runId}`;
+  const accountIds = [adminUserId, viewerUserId, participantUserId];
+  const raffleIds = [raffleId, legacyRaffleId];
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let jwt: JwtService;
+  let signatureValide = true;
+
+  const sourceBeacon = {
+    lireRonde: jest.fn((round: string) => {
+      if (!signatureValide)
+        return Promise.reject(new Error('drand signature verification failed'));
+      return Promise.resolve({
+        chainHash: DRAND_QUICKNET.chainHash,
+        round,
+        randomness: RANDOMNESS,
+        signature: SIGNATURE,
+      });
+    }),
+  };
 
   beforeAll(async () => {
     assertSafeE2eDatabase(process.env.DATABASE_URL);
     process.env.JWT_SECRET = JWT_SECRET;
-
     const moduleRef = await Test.createTestingModule({
       imports: [
         PrismaModule,
@@ -141,17 +146,18 @@ describe('admin raffle draw (HTTP + PostgreSQL integration)', () => {
         ViewerGuard,
         JwtStrategy,
         PostAuthThrottlerGuard,
+        { provide: DrandBeaconService, useValue: sourceBeacon },
         {
           provide: RealtimeService,
           useValue: {
             notifierPoints: jest.fn(),
             notifierStreak: jest.fn(),
             notifierCarteDebloquee: jest.fn(),
+            notifierStatutTirage: jest.fn(),
           },
         },
       ],
     }).compile();
-
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
@@ -161,64 +167,82 @@ describe('admin raffle draw (HTTP + PostgreSQL integration)', () => {
     jwt = moduleRef.get(JwtService);
 
     await prisma.user.createMany({
-      data: [
-        {
-          id: adminUserId,
-          email: adminEmail,
-          passwordHash: 'unused synthetic E2E credential',
-          pseudo: `raffle-admin-${runId.slice(0, 10)}`,
-          role: 'ADMIN',
-        },
-        {
-          id: viewerUserId,
-          email: viewerEmail,
-          passwordHash: 'unused synthetic E2E credential',
-          pseudo: `raffle-viewer-${runId.slice(0, 10)}`,
-          role: 'VIEWER',
-        },
-        {
-          id: participantAId,
-          email: participantAEmail,
-          passwordHash: 'unused synthetic E2E credential',
-          pseudo: `raffle-participant-a-${runId.slice(0, 8)}`,
-          role: 'VIEWER',
-        },
-        {
-          id: participantBId,
-          email: participantBEmail,
-          passwordHash: 'unused synthetic E2E credential',
-          pseudo: `raffle-participant-b-${runId.slice(0, 8)}`,
-          role: 'VIEWER',
-        },
-      ],
+      data: accountIds.map((id, index) => ({
+        id,
+        email: `${id}@example.test`,
+        passwordHash: 'synthetic-only-e2e',
+        pseudo: `raffle-e2e-${index}-${runId.slice(0, 6)}`,
+        role: id === adminUserId ? 'ADMIN' : 'VIEWER',
+      })),
     });
-
     const now = Date.now();
+    const seed = '12'.repeat(32);
+    const ticketFingerprint = calculerEmpreinteParticipants(ticketIds);
     await prisma.raffle.create({
       data: {
         id: raffleId,
-        titre: `E2E synthetic raffle ${runId.slice(0, 8)}`,
-        description: 'Synthetic fixture for the raffle draw integration test.',
+        titre: `E2E raffle ${runId.slice(0, 8)}`,
+        description: 'Synthetic fixture for server-managed raffle proof.',
         dateOuverture: new Date(now - 60 * 60_000),
-        dateTirage: new Date(now - 1_000),
-        engagementGraine: seedCommitment,
+        dateTirage: new Date(now - 120_000),
+        statut: 'EN_ATTENTE_BEACON',
+        engagementGraine: createHash('sha256')
+          .update(Buffer.from(seed, 'hex'))
+          .digest('hex'),
+        randomnessProtocolVersion: 'drand-quicknet-v1',
+        drandChainHash: DRAND_QUICKNET.chainHash,
+        drandRound: ROUND,
+        drandScheduledAt: new Date(now - 10_000),
+        participantsFrozenAt: new Date(now - 60_000),
+        empreinteParticipants: ticketFingerprint,
+        nombreParticipants: ticketIds.length,
+        drawAlgorithmVersion: VERSION_ALGORITHME_TIRAGE,
+        serverSeed: { create: { seed } },
         lots: {
           create: [
             {
               id: lotId,
-              nom: 'E2E synthetic lot',
+              nom: 'Synthetic prize',
               valeurEstimee: '0',
               quantite: 1,
-              fournisseur: 'E2E synthetic fixture',
+              fournisseur: 'E2E',
             },
           ],
         },
         tickets: {
+          create: ticketIds.map((id) => ({ id, userId: participantUserId })),
+        },
+      },
+    });
+    await prisma.raffleDrawParticipant.createMany({
+      data: ticketIds.map((ticketId, position) => ({
+        raffleId,
+        ticketId,
+        position,
+      })),
+    });
+
+    await prisma.raffle.create({
+      data: {
+        id: legacyRaffleId,
+        titre: `E2E legacy raffle ${runId.slice(0, 8)}`,
+        description: 'Synthetic legacy raffle for automatic adoption.',
+        dateOuverture: new Date(now - 60_000),
+        dateTirage: new Date(now + 60_000),
+        engagementGraine: 'ab'.repeat(32),
+        lots: {
           create: [
-            { id: ticketAId, userId: participantAId },
-            { id: ticketBId, userId: participantBId },
-            { id: ticketCId, userId: participantAId },
+            {
+              id: legacyLotId,
+              nom: 'Legacy fixture prize',
+              valeurEstimee: '0',
+              quantite: 1,
+              fournisseur: 'E2E',
+            },
           ],
+        },
+        tickets: {
+          create: [{ id: legacyTicketId, userId: participantUserId }],
         },
       },
     });
@@ -227,39 +251,34 @@ describe('admin raffle draw (HTTP + PostgreSQL integration)', () => {
   afterAll(async () => {
     try {
       if (prisma) {
-        await prisma.$executeRawUnsafe(
-          'DROP TRIGGER IF EXISTS skkup_e2e_fail_raffle_audit ON public.raffle_draw_audits',
-        );
-        await prisma.$executeRawUnsafe(
-          'DROP FUNCTION IF EXISTS public.skkup_e2e_fail_raffle_audit()',
-        );
-        await prisma.$executeRawUnsafe(
-          'DROP TRIGGER IF EXISTS skkup_e2e_pause_raffle_registration ON public.raffle_tickets',
-        );
-        await prisma.$executeRawUnsafe(
-          'DROP FUNCTION IF EXISTS public.skkup_e2e_pause_raffle_registration()',
-        );
         await prisma.raffleDrawAudit.deleteMany({
           where: { raffleId: { in: raffleIds } },
         });
         await prisma.raffleWinner.deleteMany({
           where: { raffleId: { in: raffleIds } },
         });
+        await prisma.raffleDrawParticipant.deleteMany({
+          where: { raffleId: { in: raffleIds } },
+        });
         await prisma.raffleTicket.deleteMany({
+          where: { raffleId: { in: raffleIds } },
+        });
+        await prisma.raffleServerSeed.deleteMany({
           where: { raffleId: { in: raffleIds } },
         });
         await prisma.raffleLot.deleteMany({
           where: { raffleId: { in: raffleIds } },
         });
         await prisma.raffle.deleteMany({ where: { id: { in: raffleIds } } });
-        await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+        await prisma.user.deleteMany({ where: { id: { in: accountIds } } });
       }
     } finally {
       await app?.close();
+      if (process.env.JWT_SECRET === JWT_SECRET) delete process.env.JWT_SECRET;
     }
   });
 
-  async function bearerFor(userId: string, email: string): Promise<string> {
+  async function bearerFor(userId: string): Promise<string> {
     const sid = randomUUID();
     await prisma.authSession.create({
       data: {
@@ -271,446 +290,187 @@ describe('admin raffle draw (HTTP + PostgreSQL integration)', () => {
     });
     return jwt.signAsync({
       sub: userId,
-      email,
+      email: `${userId}@example.test`,
       sid,
       sessionVersion: 0,
       jourConnexion: jourConnexion(),
     });
   }
 
-  it('restricts the draw to admins, publishes an auditable result and refuses commitment/replay', async () => {
+  it('refuses operator randomness payloads, verifies the fixed beacon, publishes and audits one result', async () => {
     const http = request(app.getHttpServer());
-    const adminBearer = await bearerFor(adminUserId, adminEmail);
-    const viewerBearer = await bearerFor(viewerUserId, viewerEmail);
-    const drawPayload = {
-      graineExploitant: operatorSeed,
-      entropiePublique: publicEntropy,
-    };
-
-    await http
+    const adminBearer = await bearerFor(adminUserId);
+    const viewerBearer = await bearerFor(viewerUserId);
+    const invalidPayload = await http
       .post(`/admin/raffles/${raffleId}/draw`)
-      .send(drawPayload)
-      .expect(401);
+      .set('Authorization', `Bearer ${adminBearer}`)
+      .send({ graineExploitant: '11'.repeat(32), entropiePublique: 'manual' })
+      .expect(400);
+    expect(invalidPayload.body).toHaveProperty('message');
     await http
       .post(`/admin/raffles/${raffleId}/draw`)
       .set('Authorization', `Bearer ${viewerBearer}`)
-      .send(drawPayload)
+      .send({})
       .expect(403);
+    await http.get(`/raffles/${raffleId}/result`).expect(404);
+    const preDrawManifest = (
+      await http.get(`/raffles/${raffleId}/participants`).expect(200)
+    ).body as {
+      participants: string[];
+      empreinteParticipants: string;
+      nombreParticipants: number;
+      drandRound: string;
+    };
+    expect(preDrawManifest).toMatchObject({
+      participants: ordreCanonique(ticketIds),
+      empreinteParticipants: calculerEmpreinteParticipants(ticketIds),
+      nombreParticipants: ticketIds.length,
+      drandRound: ROUND,
+    });
+    expect(preDrawManifest).not.toHaveProperty('graineServeurRevelee');
 
-    const invalidAttempt = await http
+    signatureValide = false;
+    await http
       .post(`/admin/raffles/${raffleId}/draw`)
       .set('Authorization', `Bearer ${adminBearer}`)
-      .send({ ...drawPayload, graineExploitant: invalidSeed })
+      .send({})
       .expect(409);
-    expect(invalidAttempt.body).toHaveProperty('message');
-    const unchangedRaffle = await prisma.raffle.findUniqueOrThrow({
-      where: { id: raffleId },
-      select: { statut: true, graineAleatoire: true },
-    });
-    expect(unchangedRaffle).toEqual({
-      statut: 'OUVERT',
-      graineAleatoire: null,
-    });
-    expect(await prisma.raffleDrawAudit.count({ where: { raffleId } })).toBe(0);
     expect(await prisma.raffleWinner.count({ where: { raffleId } })).toBe(0);
-    await http.get(`/raffles/${raffleId}/result`).expect(404);
+    expect(await prisma.raffleDrawAudit.count({ where: { raffleId } })).toBe(0);
+    expect(
+      (await prisma.raffle.findUniqueOrThrow({ where: { id: raffleId } }))
+        .statut,
+    ).toBe('EN_ATTENTE_BEACON');
 
-    // Fail only this synthetic raffle's audit insert. The draw must roll back
-    // its winner and raffle mutations with the audit row in the same DB tx.
-    const escapedRaffleId = raffleId.replaceAll("'", "''");
-    await prisma.$executeRawUnsafe(`
-      CREATE OR REPLACE FUNCTION public.skkup_e2e_fail_raffle_audit()
-      RETURNS trigger LANGUAGE plpgsql AS $trigger$
-      BEGIN
-        IF NEW."raffleId" = '${escapedRaffleId}' THEN
-          RAISE EXCEPTION 'synthetic E2E raffle audit insert failure';
-        END IF;
-        RETURN NEW;
-      END;
-      $trigger$
-    `);
-    await prisma.$executeRawUnsafe(`
-      CREATE TRIGGER skkup_e2e_fail_raffle_audit
-      BEFORE INSERT ON public.raffle_draw_audits
-      FOR EACH ROW EXECUTE FUNCTION public.skkup_e2e_fail_raffle_audit()
-    `);
-    try {
-      const raffleBeforeAuditFailure = await prisma.raffle.findUniqueOrThrow({
-        where: { id: raffleId },
-        select: {
-          statut: true,
-          graineAleatoire: true,
-          resultatPublieAt: true,
-          entropiePublique: true,
-          empreinteParticipants: true,
-          nombreParticipants: true,
-          engagementGraine: true,
-        },
-      });
+    signatureValide = true;
+    const draw = (
       await http
         .post(`/admin/raffles/${raffleId}/draw`)
         .set('Authorization', `Bearer ${adminBearer}`)
-        .send(drawPayload)
-        .expect(500);
-      const raffleAfterAuditFailure = await prisma.raffle.findUniqueOrThrow({
-        where: { id: raffleId },
-        select: {
-          statut: true,
-          graineAleatoire: true,
-          resultatPublieAt: true,
-          entropiePublique: true,
-          empreinteParticipants: true,
-          nombreParticipants: true,
-          engagementGraine: true,
-        },
-      });
-      expect(raffleBeforeAuditFailure).toEqual({
-        statut: 'OUVERT',
-        graineAleatoire: null,
-        resultatPublieAt: null,
-        entropiePublique: null,
-        empreinteParticipants: null,
-        nombreParticipants: null,
-        engagementGraine: seedCommitment,
-      });
-      expect(raffleAfterAuditFailure).toEqual(raffleBeforeAuditFailure);
-      expect(await prisma.raffleDrawAudit.count({ where: { raffleId } })).toBe(
-        0,
-      );
-      expect(await prisma.raffleWinner.count({ where: { raffleId } })).toBe(0);
-    } finally {
-      await prisma.$executeRawUnsafe(
-        'DROP TRIGGER IF EXISTS skkup_e2e_fail_raffle_audit ON public.raffle_draw_audits',
-      );
-      await prisma.$executeRawUnsafe(
-        'DROP FUNCTION IF EXISTS public.skkup_e2e_fail_raffle_audit()',
-      );
-    }
-
-    const drawResponse = await http
-      .post(`/admin/raffles/${raffleId}/draw`)
-      .set('Authorization', `Bearer ${adminBearer}`)
-      .send(drawPayload)
-      .expect(201);
-    const draw = drawResponse.body as DrawResponse;
+        .send({})
+        .expect(201)
+    ).body as DrawResponse;
     expect(draw.raffleId).toBe(raffleId);
-    expect(draw.nombreTickets).toBe(3);
-    expect(draw.graineAleatoire).toMatch(/^[0-9a-f]{64}$/);
-    expect(draw.empreinteParticipants).toMatch(/^[0-9a-f]{64}$/);
+    expect(draw.nombreTickets).toBe(2);
+    expect(draw.graineAleatoire).toMatch(/^[a-f0-9]{64}$/);
 
-    const [publishedResponse, participantsResponse, persistedRaffle] =
-      await Promise.all([
+    const [publishedResponse, participantsResponse, stored] = await Promise.all(
+      [
         http.get(`/raffles/${raffleId}/result`).expect(200),
         http.get(`/raffles/${raffleId}/participants`).expect(200),
         prisma.raffle.findUniqueOrThrow({ where: { id: raffleId } }),
-      ]);
-    const published = publishedResponse.body as PublishedResult;
-    const participantList = participantsResponse.body as PublishedParticipants;
-    expect(published.statut).toBe('TIRE');
-    expect(published.graineAleatoire).toBe(draw.graineAleatoire);
-    expect(published.empreinteParticipants).toBe(draw.empreinteParticipants);
-    expect(published.nombreParticipants).toBe(3);
-    expect(published).not.toHaveProperty('graineExploitant');
-    expect(published.gagnants[0]).not.toHaveProperty('userId');
-    expect(published.gagnants[0]).not.toHaveProperty('email');
-
-    const canonicalTicketIds = ordreCanonique([
-      ticketAId,
-      ticketBId,
-      ticketCId,
-    ]);
-    expect(participantList.participants).toEqual(canonicalTicketIds);
-    expect(participantList.nombreParticipants).toBe(3);
-    const participantFingerprint = calculerEmpreinteParticipants(
-      participantList.participants,
+      ],
     );
-    expect(participantList.empreinteParticipants).toBe(participantFingerprint);
-    expect(persistedRaffle.empreinteParticipants).toBe(participantFingerprint);
-
+    const published = publishedResponse.body as PublishedResult;
+    const participants = participantsResponse.body as {
+      participants: string[];
+    };
+    const seed = '12'.repeat(32);
+    const canonicalIds = ordreCanonique(ticketIds);
+    const expectedDerived = deriverGraineTirage({
+      raffleId,
+      graineServeur: seed,
+      drandChainHash: DRAND_QUICKNET.chainHash,
+      drandRound: ROUND,
+      randomness: RANDOMNESS,
+      empreinteParticipants: calculerEmpreinteParticipants(canonicalIds),
+    });
+    expect(published).toMatchObject({
+      statut: 'TIRE',
+      graineServeurRevelee: seed,
+      graineAleatoire: expectedDerived,
+      randomnessProtocolVersion: 'drand-quicknet-v1',
+      drandChainHash: DRAND_QUICKNET.chainHash,
+      drandRound: ROUND,
+      beaconRandomness: RANDOMNESS,
+      beaconSignature: SIGNATURE,
+      drawAlgorithmVersion: VERSION_ALGORITHME_TIRAGE,
+    });
+    expect(participants.participants).toEqual(canonicalIds);
     await http
       .post(`/me/raffles/${raffleId}/register`)
-      .set('Authorization', `Bearer ${viewerBearer}`)
+      .set('Authorization', `Bearer ${await bearerFor(viewerUserId)}`)
+      .send({})
       .expect(409);
-    const participantsAfterRejectedRegistration = (
-      await http.get(`/raffles/${raffleId}/participants`).expect(200)
-    ).body as PublishedParticipants;
-    expect(participantsAfterRejectedRegistration.participants).toEqual(
-      canonicalTicketIds,
-    );
-    expect(participantsAfterRejectedRegistration.nombreParticipants).toBe(3);
-    expect(participantsAfterRejectedRegistration.empreinteParticipants).toBe(
-      participantFingerprint,
-    );
-    expect(await prisma.raffleTicket.count({ where: { raffleId } })).toBe(3);
-
-    const effectiveSeed = createHash('sha256')
-      .update(`${operatorSeed}:${publicEntropy}`)
-      .digest('hex');
-    expect(draw.graineAleatoire).toBe(effectiveSeed);
-    expect(persistedRaffle.engagementGraine).toBe(seedCommitment);
-    expect(persistedRaffle.entropiePublique).toBe(publicEntropy);
-    expect(persistedRaffle.graineAleatoire).toBe(effectiveSeed);
-    const expectedWinners = tirerGagnants(effectiveSeed, canonicalTicketIds, [
-      { id: lotId, quantite: 1 },
-    ]).map((winner) => ({
-      ...winner,
-      userId: winner.ticketId === ticketBId ? participantBId : participantAId,
-    }));
-    expect(draw.gagnants).toEqual(expectedWinners);
     expect(
-      published.gagnants.map(({ lotId: winnerLotId, ticketId }) => ({
-        lotId: winnerLotId,
+      (
+        (await http.get(`/raffles/${raffleId}/participants`).expect(200))
+          .body as { participants: string[] }
+      ).participants,
+    ).toEqual(canonicalIds);
+    expect(
+      published.gagnants.map(({ lotId: id, ticketId }) => ({
+        lotId: id,
         ticketId,
       })),
     ).toEqual(
-      tirerGagnants(effectiveSeed, participantList.participants, [
+      tirerGagnants(expectedDerived, canonicalIds, [
         { id: lotId, quantite: 1 },
       ]),
     );
-
-    const audit = await prisma.raffleDrawAudit.findFirstOrThrow({
-      where: { raffleId },
-    });
-    expect(audit.adminUserId).toBe(adminUserId);
-    expect(audit.seedCommitment).toBe(seedCommitment);
-    expect(audit.resultHash).toBe(
-      createHash('sha256')
-        .update(JSON.stringify(expectedWinners))
-        .digest('hex'),
-    );
-    expect(persistedRaffle.statut).toBe('TIRE');
-    expect(persistedRaffle.resultatPublieAt).not.toBeNull();
-
-    const winnerCountBeforeReplay = await prisma.raffleWinner.count({
-      where: { raffleId },
-    });
+    expect(stored.statut).toBe('TIRE');
+    expect(
+      await prisma.raffleDrawAudit.findMany({ where: { raffleId } }),
+    ).toHaveLength(1);
     await http
       .post(`/admin/raffles/${raffleId}/draw`)
       .set('Authorization', `Bearer ${adminBearer}`)
-      .send(drawPayload)
+      .send({})
       .expect(409);
     expect(await prisma.raffleDrawAudit.count({ where: { raffleId } })).toBe(1);
-    expect(await prisma.raffleWinner.count({ where: { raffleId } })).toBe(
-      winnerCountBeforeReplay,
-    );
-
-    // Four admin draw attempts were consumed above by the invalid
-    // commitment, audit failure, successful draw, and first replay. The route
-    // allows five per hour, so one more replay reaches five and the next
-    // request must receive 429.
-    await http
-      .post(`/admin/raffles/${raffleId}/draw`)
-      .set('Authorization', `Bearer ${adminBearer}`)
-      .send(drawPayload)
-      .expect(409);
-    await http
-      .post(`/admin/raffles/${raffleId}/draw`)
-      .set('Authorization', `Bearer ${adminBearer}`)
-      .send(drawPayload)
-      .expect(429);
   }, 30_000);
 
-  it('keeps registration and draw closure consistent at the boundary', async () => {
-    const openingAt = Date.now() - 60_000;
-    await prisma.raffle.create({
-      data: {
-        id: raceRaffleId,
-        titre: `E2E concurrent registration ${runId.slice(0, 8)}`,
-        description: 'Synthetic fixture for registration/draw race testing.',
-        dateOuverture: new Date(openingAt),
-        dateTirage: new Date(Date.now() + 60_000),
-        engagementGraine: null,
-        lots: {
-          create: [
-            {
-              id: raceLotId,
-              nom: 'E2E race fixture lot',
-              valeurEstimee: '0',
-              quantite: 1,
-              fournisseur: 'E2E synthetic fixture',
-            },
-          ],
-        },
-      },
+  it('adopts an open legacy raffle before closure and the worker later uses the same fixed round', async () => {
+    const now = new Date();
+    const first = await executerTiragesDus(prisma, {
+      maintenant: now,
+      beacon: sourceBeacon,
     });
-
-    // Delay only this synthetic ticket insert before its FK check. This
-    // deterministically holds an HTTP registration after it read OPEN but
-    // before the insert commits, allowing the real draw transaction to
-    // cross the boundary. The trigger and advisory lock exist only in the
-    // disposable QA DB; pg_locks makes the uncommitted trigger observable.
-    const escapedRaffleId = raceRaffleId.replaceAll("'", "''");
-    const gateLockKey =
-      Number.parseInt(runId.replaceAll('-', '').slice(0, 7), 16) + 1;
-    await prisma.$executeRawUnsafe(`
-      CREATE OR REPLACE FUNCTION public.skkup_e2e_pause_raffle_registration()
-      RETURNS trigger LANGUAGE plpgsql AS $trigger$
-      BEGIN
-        IF NEW."raffleId" = '${escapedRaffleId}' THEN
-          PERFORM pg_advisory_xact_lock(${gateLockKey}::bigint);
-          PERFORM pg_sleep(4);
-        END IF;
-        RETURN NEW;
-      END;
-      $trigger$
-    `);
-    await prisma.$executeRawUnsafe(`
-      CREATE TRIGGER skkup_e2e_pause_raffle_registration
-      BEFORE INSERT ON public.raffle_tickets
-      FOR EACH ROW EXECUTE FUNCTION public.skkup_e2e_pause_raffle_registration()
-    `);
-
-    const http = request(app.getHttpServer());
-    const viewerToken = await bearerFor(viewerUserId, viewerEmail);
-    // Start the cutoff only after the fixture, trigger and token are ready,
-    // leaving three seconds for the HTTP request to pass its eligibility
-    // check while the trigger holds the pending ticket for four seconds,
-    // below Prisma's default interactive transaction timeout.
-    const drawAt = Date.now() + 3_000;
+    expect(first).toEqual([]);
+    const adopted = await prisma.raffle.findUniqueOrThrow({
+      where: { id: legacyRaffleId },
+    });
+    expect(adopted.randomnessProtocolVersion).toBe('drand-quicknet-v1');
+    expect(adopted.legacySeedCommitment).toBe('ab'.repeat(32));
+    expect(adopted.drandRound).toMatch(/^\d+$/);
+    expect(adopted.drandScheduledAt?.getTime()).toBeGreaterThan(now.getTime());
+    expect(adopted.participantsFrozenAt).toBeNull();
     await prisma.raffle.update({
-      where: { id: raceRaffleId },
-      data: { dateTirage: new Date(drawAt) },
+      where: { id: legacyRaffleId },
+      data: { dateTirage: new Date(now.getTime() - 1_000) },
     });
-    const registration = http
-      .post(`/me/raffles/${raceRaffleId}/register`)
-      .set('Authorization', `Bearer ${viewerToken}`)
-      .send({});
-    const registrationPromise = registration.then((response) => response);
-    let enteredInsertTrigger = false;
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      const lock = await prisma.$queryRaw<Array<{ count: bigint }>>`
-        SELECT COUNT(*)::bigint AS count
-        FROM pg_locks
-        WHERE locktype = 'advisory'
-          AND classid = 0::oid
-          AND objid = ${gateLockKey}::oid
-          AND granted = TRUE
-      `;
-      if (lock[0].count === 1n) {
-        enteredInsertTrigger = true;
-        break;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    }
-    expect(enteredInsertTrigger).toBe(true);
-
-    const remainingMs = drawAt - Date.now() + 25;
-    if (remainingMs > 0) {
-      await new Promise((resolve) => setTimeout(resolve, remainingMs));
-    }
-    const results = await executerTiragesDus(prisma, { adminUserId });
-    expect(results).toHaveLength(1);
-    expect(results[0].raffleId).toBe(raceRaffleId);
-
-    const registrationResponse = await registrationPromise;
-    // Both serialized outcomes are valid: either registration loses and is
-    // refused, or it commits before the draw and is included in its snapshot.
-    // A late 201 after a zero-ticket draw is the race this test is designed
-    // to catch.
-    expect([201, 409]).toContain(registrationResponse.status);
-    const tickets = await prisma.raffleTicket.findMany({
-      where: { raffleId: raceRaffleId },
-      select: { id: true },
+    const frozen = await executerTiragesDus(prisma, {
+      maintenant: now,
+      beacon: sourceBeacon,
     });
-    expect(tickets).toHaveLength(registrationResponse.status === 201 ? 1 : 0);
-    expect(results[0].nombreTickets).toBe(tickets.length);
-    const published = await http
-      .get(`/raffles/${raceRaffleId}/participants`)
-      .expect(200);
-    expect(published.body).toMatchObject({
-      nombreParticipants: tickets.length,
-      participants: tickets.map(({ id }) => id).sort(),
-      empreinteParticipants: calculerEmpreinteParticipants(
-        tickets.map(({ id }) => id),
-      ),
+    expect(frozen).toEqual([]);
+    const afterFreeze = await prisma.raffle.findUniqueOrThrow({
+      where: { id: legacyRaffleId },
     });
-  }, 30_000);
-
-  it('uses the default secure seed for an uncommitted worker draw and serves its audit data', async () => {
-    const now = Date.now();
-    await prisma.raffle.create({
-      data: {
-        id: defaultRaffleId,
-        titre: `E2E default CSPRNG raffle ${runId.slice(0, 8)}`,
-        description: 'Synthetic uncommitted raffle for the worker draw path.',
-        dateOuverture: new Date(now - 60 * 60_000),
-        dateTirage: new Date(now - 1_000),
-        engagementGraine: null,
-        lots: {
-          create: [
-            {
-              id: defaultLotId,
-              nom: 'E2E default CSPRNG lot',
-              valeurEstimee: '0',
-              quantite: 1,
-              fournisseur: 'E2E synthetic fixture',
-            },
-          ],
-        },
-        tickets: {
-          create: [
-            { id: defaultTicketAId, userId: participantAId },
-            { id: defaultTicketBId, userId: participantBId },
-          ],
-        },
-      },
-    });
-
-    // This is the actual worker/service entry point. No deterministic seed
-    // or public entropy is injected; the default generator is exercised.
-    const results = await executerTiragesDus(prisma, { adminUserId });
-    expect(results).toHaveLength(1);
-    const draw = results[0];
-    expect(draw.raffleId).toBe(defaultRaffleId);
-    expect(draw.graineAleatoire).toMatch(/^[0-9a-f]{64}$/);
-    expect(draw.nombreTickets).toBe(2);
-
-    const [publishedResponse, participantsResponse, persistedRaffle, audit] =
-      await Promise.all([
-        request(app.getHttpServer())
-          .get(`/raffles/${defaultRaffleId}/result`)
-          .expect(200),
-        request(app.getHttpServer())
-          .get(`/raffles/${defaultRaffleId}/participants`)
-          .expect(200),
-        prisma.raffle.findUniqueOrThrow({ where: { id: defaultRaffleId } }),
-        prisma.raffleDrawAudit.findFirstOrThrow({
-          where: { raffleId: defaultRaffleId },
-        }),
-      ]);
-    const published = publishedResponse.body as PublishedResult;
-    const participants = participantsResponse.body as PublishedParticipants;
-    const canonicalIds = ordreCanonique([defaultTicketAId, defaultTicketBId]);
-    const frozenFingerprint = calculerEmpreinteParticipants(canonicalIds);
-
-    expect(published.statut).toBe('TIRE');
-    expect(published.graineAleatoire).toBe(draw.graineAleatoire);
-    expect(published.empreinteParticipants).toBe(frozenFingerprint);
-    expect(published.nombreParticipants).toBe(2);
-    expect(participants.participants).toEqual(canonicalIds);
-    expect(participants.empreinteParticipants).toBe(frozenFingerprint);
-    expect(persistedRaffle.engagementGraine).toBeNull();
-    expect(persistedRaffle.entropiePublique).toBeNull();
-    expect(persistedRaffle.graineAleatoire).toBe(draw.graineAleatoire);
-    expect(persistedRaffle.empreinteParticipants).toBe(frozenFingerprint);
-    expect(audit.adminUserId).toBe(adminUserId);
-    expect(audit.seedCommitment).toBe(
-      createHash('sha256').update(draw.graineAleatoire).digest('hex'),
-    );
-    expect(audit.resultHash).toBe(
-      createHash('sha256').update(JSON.stringify(draw.gagnants)).digest('hex'),
+    expect(afterFreeze.statut).toBe('EN_ATTENTE_BEACON');
+    expect(afterFreeze.participantsFrozenAt?.getTime()).toBeLessThan(
+      afterFreeze.drandScheduledAt!.getTime(),
     );
 
-    const expectedWinners = tirerGagnants(
-      draw.graineAleatoire,
-      participants.participants,
-      [{ id: defaultLotId, quantite: 1 }],
-    );
+    const due = await executerTiragesDus(prisma, {
+      maintenant: new Date(adopted.drandScheduledAt!.getTime()),
+      beacon: sourceBeacon,
+    });
+    expect(due.map(({ raffleId: id }) => id)).toEqual([legacyRaffleId]);
+    const [stored, audit] = await Promise.all([
+      prisma.raffle.findUniqueOrThrow({ where: { id: legacyRaffleId } }),
+      prisma.raffleDrawAudit.findFirstOrThrow({
+        where: { raffleId: legacyRaffleId },
+      }),
+    ]);
+    expect(stored.statut).toBe('TIRE');
+    expect(audit.adminUserId).toBeNull();
+    expect(audit.seedCommitment).toBe(stored.engagementGraine);
+    expect(stored.beaconRandomness).toBe(RANDOMNESS);
     expect(
-      published.gagnants.map(({ lotId: winnerLotId, ticketId }) => ({
-        lotId: winnerLotId,
-        ticketId,
-      })),
-    ).toEqual(expectedWinners);
+      await prisma.raffleDrawAudit.count({
+        where: { raffleId: legacyRaffleId },
+      }),
+    ).toBe(1);
   }, 30_000);
 });

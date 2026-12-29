@@ -89,7 +89,7 @@ async function installerSessionDeTest(page: import('@playwright/test').Page, rol
     else if (apiPathname === '/me/raffle-tickets') body = { tickets: [], page: 1, limit: 10, total: 0, totalPages: 1 };
     else if (apiPathname === '/raffles') body = [];
     else if (apiPathname === '/admin/raffles') body = includeAdminRaffle ? [{
-      id: 'raffle-modal-qa', titre: 'Tirage QA', description: 'Entrée synthétique', dateOuverture: '2026-10-01T10:00:00.000Z', dateTirage: '2030-10-20T18:00:00.000Z', statut: 'OUVERT',
+      id: 'raffle-modal-qa', titre: 'Tirage QA', description: 'Entrée synthétique', dateOuverture: '2026-10-01T10:00:00.000Z', dateTirage: '2030-10-20T18:00:00.000Z', statut: 'OUVERT', randomnessProtocolVersion: 'drand-quicknet-v1',
       lots: [{ id: 'prize-modal-qa', nom: 'Lot QA', valeurEstimee: '50 €', quantite: 1, fournisseur: 'Fixture', imageUrl: null }], winners: [], audits: [], _count: { tickets: 12, winners: 0 },
     }] : [];
     else if (apiPathname.startsWith('/admin/raffles/')) body = [];
@@ -573,14 +573,14 @@ test('/admin/raffles confirme l’exécution dans une modale sans mutation avant
 
   await page.goto('/admin/raffles', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Gérer/ }).click();
-  await page.getByLabel('Graine exploitant').fill('seed-fixture');
-  await page.getByLabel('Entropie publique').fill('entropy-fixture');
-  const trigger = page.getByRole('button', { name: 'Exécuter le tirage' });
+  await expect(page.getByLabel(/Graine|Seed|Entropie|Entropy/)).toHaveCount(0);
+  const trigger = page.getByRole('button', { name: 'Exécuter le tirage vérifié' });
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Confirmer l’exécution du tirage' });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('Tirage QA');
-  await expect(dialog).toContainText('Cette action publiera un résultat et ne peut pas être annulée.');
+  await expect(dialog).toContainText('Le serveur vérifie la signature de la ronde prévue. Aucune graine ni entropie n’est saisie ici.');
+  await expect(dialog).toContainText('Aucune graine ni entropie n’est saisie ici.');
   await expect(dialog.getByRole('button', { name: 'Annuler' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Confirmer l’exécution' })).toBeVisible();
   const geometry = await dialog.evaluate((element) => {

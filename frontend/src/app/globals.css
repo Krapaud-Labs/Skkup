@@ -80,6 +80,13 @@ body {
 .skuup-violet-scrollbar::-webkit-scrollbar-track { border-radius: 999px; background: var(--dashboard-scrollbar-track); }
 .skuup-violet-scrollbar::-webkit-scrollbar-thumb { border: 1px solid rgb(182 149 255 / .35); border-radius: 999px; background: var(--dashboard-scrollbar-thumb); }
 .skuup-vitrine-rules-content { text-align: left; }
+.skuup-vitrine .skuup-raffle-status-beacon-pending,
+.skuup-vitrine .skuup-raffle-status-beacon-missed { display: inline-flex; align-items: center; border: 1px solid currentColor; border-radius: 999px; padding: .25rem .65rem; font-weight: 700; }
+.skuup-vitrine .skuup-raffle-status-beacon-pending { border-color: rgb(255 213 138 / .7); background: rgb(123 83 21 / .38); color: #ffe0a6; }
+.skuup-vitrine .skuup-raffle-status-beacon-missed { border-color: rgb(255 171 183 / .7); background: rgb(113 34 49 / .42); color: #ffc1ca; }
+.skuup-vitrine .skuup-raffle-beacon-pending,
+.skuup-vitrine .skuup-raffle-beacon-missed { border: 1px solid rgb(255 198 92 / .34); border-radius: 1rem; background: rgb(68 47 20 / .35); padding: 1rem; }
+.skuup-vitrine .skuup-raffle-beacon-missed { border-color: rgb(255 120 135 / .38); background: rgb(70 25 36 / .4); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }

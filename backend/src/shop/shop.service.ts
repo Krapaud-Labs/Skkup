@@ -234,11 +234,31 @@ export class ShopService {
             }
             const maintenant = new Date();
             if (item.type === ShopItemType.RAFFLE_TICKET) {
+              if (!item.raffleId) {
+                throw new ConflictException(
+                  'Ce tirage n’accepte plus de tickets.',
+                );
+              }
+              // Le même verrou de ligne que le gel empêche qu’un achat
+              // validé juste avant la fermeture soit inséré après le snapshot.
+              await tx.$queryRaw<Array<{ id: string }>>`
+                SELECT "id" FROM "raffles" WHERE "id" = ${item.raffleId} FOR UPDATE
+              `;
+              const raffle = await tx.raffle.findUnique({
+                where: { id: item.raffleId },
+                select: {
+                  id: true,
+                  statut: true,
+                  dateOuverture: true,
+                  dateTirage: true,
+                },
+              });
+              const verifieAt = new Date();
               if (
-                !item.raffle ||
-                item.raffle.statut !== RaffleStatus.OUVERT ||
-                item.raffle.dateOuverture > maintenant ||
-                item.raffle.dateTirage <= maintenant
+                !raffle ||
+                raffle.statut !== RaffleStatus.OUVERT ||
+                raffle.dateOuverture > verifieAt ||
+                raffle.dateTirage <= verifieAt
               ) {
                 throw new ConflictException(
                   'Ce tirage n’accepte plus de tickets.',

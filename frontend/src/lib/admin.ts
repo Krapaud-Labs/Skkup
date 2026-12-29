@@ -176,7 +176,6 @@ export interface TirageAdminInput {
   description: string;
   dateOuverture: string;
   dateTirage: string;
-  engagementGraine: string;
   lots: Array<{
     nom: string;
     valeurEstimee: string;
@@ -259,6 +258,18 @@ export interface TirageAdmin {
   dateOuverture: string;
   dateTirage: string;
   statut: string;
+  randomnessProtocolVersion?: string | null;
+  engagementGraine?: string | null;
+  legacySeedCommitment?: string | null;
+  drandChainHash?: string | null;
+  drandRound?: string | null;
+  drandScheduledAt?: string | null;
+  participantsFrozenAt?: string | null;
+  empreinteParticipants?: string | null;
+  nombreParticipants?: number | null;
+  beaconRandomness?: string | null;
+  beaconSignature?: string | null;
+  drawAlgorithmVersion?: string | null;
   lots: Array<{ id: string; nom: string; valeurEstimee: string; quantite: number; fournisseur: string; sponsorId?: string | null; imageUrl?: string | null }>;
   winners: Array<{ id: string; remiseClotureeAt: string | null; lot: { nom: string } }>;
   audits: Array<{ id: string; executedAt: string; resultHash: string; seedCommitment: string }>;
@@ -283,14 +294,13 @@ export interface ResultatTirageAdmin {
   id: string;
   resultHash?: string;
   seedCommitment?: string;
+  graineServeurRevelee?: string;
   gagnants?: Array<{ lotId: string; lotNom: string; ticketId: string; pseudo: string }>;
 }
 
-export function executerTirage(id: string, graineExploitant: string, entropiePublique: string): Promise<ResultatTirageAdmin> {
+export function executerTirage(id: string): Promise<ResultatTirageAdmin> {
   return fetchAuthentifie<ResultatTirageAdmin>(`/admin/raffles/${encodeURIComponent(id)}/draw`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ graineExploitant, entropiePublique }),
   });
 }
 

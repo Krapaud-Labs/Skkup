@@ -374,6 +374,13 @@
 .skuup-dashboard-raffles-page .skuup-raffle-status-ouvert { color: #9df5ad; }
 .skuup-dashboard-raffles-page .skuup-raffle-status-cloture,
 .skuup-dashboard-raffles-page .skuup-raffle-status-tire { color: #d2b4ff; }
+.skuup-dashboard-raffles-page .skuup-raffle-status-beacon-pending { color: #ffd58a; }
+.skuup-dashboard-raffles-page .skuup-raffle-status-beacon-missed { color: #ffabb7; }
+.skuup-dashboard-raffles-page .skuup-raffle-open-status.is-beacon-pending > span { background: #f2b84b; box-shadow: 0 0 .7rem rgb(242 184 75 / 70%); }
+.skuup-dashboard-raffles-page .skuup-raffle-open-status.is-beacon-missed > span { background: #ff657e; box-shadow: 0 0 .7rem rgb(255 101 126 / 70%); }
+.skuup-dashboard-raffles-page .skuup-raffle-beacon-pending,
+.skuup-dashboard-raffles-page .skuup-raffle-beacon-missed { border: 1px solid rgb(255 198 92 / 34%); border-radius: .9rem; background: rgb(68 47 20 / 35%); padding: 1rem; }
+.skuup-dashboard-raffles-page .skuup-raffle-beacon-missed { border-color: rgb(255 120 135 / 38%); background: rgb(70 25 36 / 40%); }
 .skuup-dashboard-raffles-page .skuup-raffle-detail {
   position: relative;
   min-inline-size: 0;

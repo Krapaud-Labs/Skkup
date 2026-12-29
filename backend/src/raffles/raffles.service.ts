@@ -6,16 +6,22 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AnnouncementStatus, RaffleStatus } from '../../generated/prisma/enums';
-import { ordreCanonique } from './tirage';
-import { executerTirage } from './raffle-draw';
-import type {
-  CreateRaffleDto,
-  DrawRaffleDto,
-  UpdateRaffleDto,
-} from './dto/create-raffle.dto';
+import { VERSION_ALGORITHME_TIRAGE } from './tirage';
+import {
+  BeaconDrandIndisponibleError,
+  BeaconDrandInvalideError,
+  executerTirage,
+  RondeDrandManqueeError,
+} from './raffle-draw';
+import {
+  DRAND_QUICKNET,
+  DrandBeaconService,
+  programmerRondeDrand,
+} from './drand-beacon';
+import type { CreateRaffleDto, UpdateRaffleDto } from './dto/create-raffle.dto';
 import type { Prisma } from '../../generated/prisma/client';
 import { RealtimeService } from '../realtime/realtime.service';
 
@@ -37,6 +43,7 @@ export class RafflesService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly realtime?: RealtimeService,
+    @Optional() private readonly beacon?: DrandBeaconService,
   ) {}
 
   async creer(dto: CreateRaffleDto, adminUserId: string) {
@@ -50,6 +57,11 @@ export class RafflesService {
     if (dto.lots.length === 0) {
       throw new BadRequestException('Un tirage doit contenir au moins un lot.');
     }
+    const graineServeur = randomBytes(32).toString('hex');
+    const engagementGraine = createHash('sha256')
+      .update(Buffer.from(graineServeur, 'hex'))
+      .digest('hex');
+    const rondeDrand = programmerRondeDrand(tirage);
 
     const raffle = await this.prisma.$transaction(async (tx) => {
       const createdRaffle = await tx.raffle.create({
@@ -58,7 +70,13 @@ export class RafflesService {
           description: dto.description,
           dateOuverture: ouverture,
           dateTirage: tirage,
-          engagementGraine: dto.engagementGraine.toLowerCase(),
+          engagementGraine,
+          randomnessProtocolVersion: 'drand-quicknet-v1',
+          drandChainHash: DRAND_QUICKNET.chainHash,
+          drandRound: rondeDrand.round,
+          drandScheduledAt: rondeDrand.scheduledAt,
+          drawAlgorithmVersion: VERSION_ALGORITHME_TIRAGE,
+          serverSeed: { create: { seed: graineServeur } },
           lots: {
             create: dto.lots.map((lot) => ({
               nom: lot.nom,
@@ -182,27 +200,32 @@ export class RafflesService {
     return raffle;
   }
 
-  async tirer(id: string, adminUserId: string, dto: DrawRaffleDto) {
-    const engagement = createHash('sha256')
-      .update(dto.graineExploitant)
-      .digest('hex');
-    const raffle = await this.prisma.raffle.findUnique({
-      where: { id },
-      select: { engagementGraine: true },
-    });
-    if (!raffle?.engagementGraine || raffle.engagementGraine !== engagement) {
-      throw new ConflictException(
-        'La graine ne correspond pas à l’engagement publié.',
-      );
+  async tirer(id: string, adminUserId: string) {
+    let resultat: Awaited<ReturnType<typeof executerTirage>>;
+    try {
+      resultat = await executerTirage(this.prisma, id, {
+        beacon: this.beacon,
+        adminUserId,
+      });
+    } catch (error) {
+      if (error instanceof RondeDrandManqueeError) {
+        throw new ConflictException(
+          'La ronde drand préengagée est manquée; ce tirage ne peut pas être exécuté.',
+        );
+      }
+      if (
+        error instanceof BeaconDrandIndisponibleError ||
+        error instanceof BeaconDrandInvalideError
+      ) {
+        throw new ConflictException(
+          'La ronde drand préengagée ne peut pas être vérifiée pour le moment.',
+        );
+      }
+      throw error;
     }
-    const resultat = await executerTirage(this.prisma, id, {
-      graineExploitant: dto.graineExploitant,
-      entropiePublique: dto.entropiePublique,
-      adminUserId,
-    });
     if (!resultat) {
       throw new ConflictException(
-        'Le tirage est déjà clôturé, déjà effectué ou pas encore éligible.',
+        'Le tirage est déjà effectué, ou sa ronde drand fixe n’est pas encore disponible.',
       );
     }
     return resultat;
@@ -211,23 +234,47 @@ export class RafflesService {
   async modifier(id: string, dto: UpdateRaffleDto, adminUserId: string) {
     const current = await this.prisma.raffle.findUnique({
       where: { id },
-      include: { lots: true },
+      include: { lots: true, _count: { select: { tickets: true } } },
     });
     if (!current) throw new NotFoundException('Raffle not found.');
     if (current.statut !== RaffleStatus.OUVERT)
       throw new ConflictException(
         'Published or closed raffles cannot be modified.',
       );
-    const dateTirage = dto.dateTirage
-      ? new Date(dto.dateTirage)
-      : current.dateTirage;
-    if (dateTirage <= current.dateOuverture)
-      throw new BadRequestException('Draw date must be after opening date.');
     if (dto.lots && dto.lots.length === 0)
       throw new BadRequestException(
         'A raffle must contain at least one prize.',
       );
     const updated = await this.prisma.$transaction(async (tx) => {
+      if (dto.dateTirage !== undefined || dto.lots !== undefined) {
+        await tx.$queryRaw`SELECT "id" FROM "raffles" WHERE "id" = ${id} FOR UPDATE`;
+      }
+      const currentLocked = await tx.raffle.findUnique({
+        where: { id },
+        include: { lots: true, _count: { select: { tickets: true } } },
+      });
+      if (!currentLocked) throw new NotFoundException('Raffle not found.');
+      if (currentLocked.statut !== RaffleStatus.OUVERT)
+        throw new ConflictException(
+          'Published or closed raffles cannot be modified.',
+        );
+      if (
+        dto.dateTirage !== undefined &&
+        new Date(dto.dateTirage).getTime() !==
+          currentLocked.dateTirage.getTime()
+      ) {
+        throw new ConflictException(
+          'La date de tirage est immuable après l’engagement de la ronde drand.',
+        );
+      }
+      if (
+        dto.lots !== undefined &&
+        (currentLocked._count.tickets > 0 || currentLocked.participantsFrozenAt)
+      ) {
+        throw new ConflictException(
+          'Les lots ne peuvent plus être modifiés après la première participation ou le gel du manifeste.',
+        );
+      }
       if (dto.lots) await tx.raffleLot.deleteMany({ where: { raffleId: id } });
       const raffle = await tx.raffle.update({
         where: { id },
@@ -236,7 +283,9 @@ export class RafflesService {
           ...(dto.description === undefined
             ? {}
             : { description: dto.description }),
-          ...(dto.dateTirage === undefined ? {} : { dateTirage }),
+          ...(dto.dateTirage === undefined
+            ? {}
+            : { dateTirage: currentLocked.dateTirage }),
           ...(dto.lots
             ? {
                 lots: {
@@ -296,6 +345,18 @@ export class RafflesService {
       dateTirage: raffle.dateTirage,
       statut: raffle.statut,
       resultatPublieAt: raffle.resultatPublieAt,
+      engagementGraine: raffle.engagementGraine,
+      randomnessProtocolVersion: raffle.randomnessProtocolVersion,
+      legacySeedCommitment: raffle.legacySeedCommitment,
+      drandChainHash: raffle.drandChainHash,
+      drandRound: raffle.drandRound,
+      drandScheduledAt: raffle.drandScheduledAt,
+      participantsFrozenAt: raffle.participantsFrozenAt,
+      empreinteParticipants: raffle.empreinteParticipants,
+      nombreParticipants: raffle.nombreParticipants,
+      beaconRandomness: raffle.beaconRandomness,
+      beaconSignature: raffle.beaconSignature,
+      drawAlgorithmVersion: raffle.drawAlgorithmVersion,
       lots: raffle.lots,
       ticketsDistribues: raffle._count.tickets,
     }));
@@ -400,6 +461,18 @@ export class RafflesService {
       dateTirage: raffle.dateTirage,
       statut: raffle.statut,
       resultatPublieAt: raffle.resultatPublieAt,
+      engagementGraine: raffle.engagementGraine,
+      randomnessProtocolVersion: raffle.randomnessProtocolVersion,
+      legacySeedCommitment: raffle.legacySeedCommitment,
+      drandChainHash: raffle.drandChainHash,
+      drandRound: raffle.drandRound,
+      drandScheduledAt: raffle.drandScheduledAt,
+      participantsFrozenAt: raffle.participantsFrozenAt,
+      empreinteParticipants: raffle.empreinteParticipants,
+      nombreParticipants: raffle.nombreParticipants,
+      beaconRandomness: raffle.beaconRandomness,
+      beaconSignature: raffle.beaconSignature,
+      drawAlgorithmVersion: raffle.drawAlgorithmVersion,
       lots: raffle.lots,
       ticketsDistribues: raffle._count.tickets,
     };
@@ -442,7 +515,12 @@ export class RafflesService {
       dateTirage: raffle.dateTirage,
       resultatPublieAt: raffle.resultatPublieAt,
       ...(publicationEncoreActive
-        ? { graineAleatoire: raffle.graineAleatoire }
+        ? {
+            graineAleatoire: raffle.graineAleatoire,
+            graineServeurRevelee: await this.prisma.raffleServerSeed
+              .findUnique({ where: { raffleId: id }, select: { seed: true } })
+              .then((seed) => seed?.seed ?? null),
+          }
         : {}),
       // Matériel d'audit : la graine ne suffit pas à rejouer le tirage,
       // il faut aussi la liste exacte des participants. On publie son
@@ -452,6 +530,15 @@ export class RafflesService {
         ? {
             empreinteParticipants: raffle.empreinteParticipants,
             nombreParticipants: raffle.nombreParticipants,
+            randomnessProtocolVersion: raffle.randomnessProtocolVersion,
+            legacySeedCommitment: raffle.legacySeedCommitment,
+            drandChainHash: raffle.drandChainHash,
+            drandRound: raffle.drandRound,
+            drandScheduledAt: raffle.drandScheduledAt,
+            participantsFrozenAt: raffle.participantsFrozenAt,
+            beaconRandomness: raffle.beaconRandomness,
+            beaconSignature: raffle.beaconSignature,
+            drawAlgorithmVersion: raffle.drawAlgorithmVersion,
             gagnants: raffle.winners.map((winner) => ({
               lotId: winner.lot.id,
               lotNom: winner.lot.nom,
@@ -475,38 +562,64 @@ export class RafflesService {
    * audit indépendant : avec la graine, elle permet de rejouer la
    * sélection et de retrouver les mêmes gagnants.
    *
-   * Publiée uniquement après le tirage, comme la graine : connaître à
-   * l'avance la liste et son ordre aiderait un participant à optimiser sa
-   * position si la graine venait à fuiter.
+   * Publiée dès le gel des participants, avant le beacon. La graine serveur
+   * reste secrète jusqu'au résultat.
    */
   async participants(id: string, page = 0, taille?: number) {
     const raffle = await this.prisma.raffle.findUnique({
       where: { id },
       select: {
+        id: true,
         statut: true,
         resultatPublieAt: true,
+        participantsFrozenAt: true,
         empreinteParticipants: true,
         nombreParticipants: true,
+        randomnessProtocolVersion: true,
+        legacySeedCommitment: true,
+        engagementGraine: true,
+        drandChainHash: true,
+        drandRound: true,
+        drandScheduledAt: true,
+        beaconRandomness: true,
+        beaconSignature: true,
+        drawAlgorithmVersion: true,
       },
     });
     if (!raffle) {
       throw new NotFoundException('Tirage introuvable.');
     }
-    if (raffle.statut !== RaffleStatus.TIRE) {
+    const snapshotPublished =
+      raffle.statut === RaffleStatus.EN_ATTENTE_BEACON &&
+      raffle.participantsFrozenAt !== null &&
+      raffle.participantsFrozenAt !== undefined;
+    if (raffle.statut !== RaffleStatus.TIRE && !snapshotPublished) {
       throw new NotFoundException(
-        "La liste des participants n'est publiée qu'après le tirage.",
+        "La liste des participants n'est publiée qu'après leur gel.",
       );
     }
 
-    if (
-      !raffle.resultatPublieAt ||
-      raffle.resultatPublieAt.getTime() <=
-        Date.now() - DUREE_PUBLICATION_RESULTAT_MS
-    ) {
+    const publicationExpiree =
+      (raffle.statut === RaffleStatus.TIRE && !raffle.resultatPublieAt) ||
+      (raffle.resultatPublieAt !== null &&
+        raffle.resultatPublieAt !== undefined &&
+        raffle.resultatPublieAt.getTime() <=
+          Date.now() - DUREE_PUBLICATION_RESULTAT_MS);
+    if (publicationExpiree) {
       return {
         id,
+        randomnessProtocolVersion: raffle.randomnessProtocolVersion,
+        legacySeedCommitment: raffle.legacySeedCommitment,
+        engagementGraine: raffle.engagementGraine,
+        drandChainHash: raffle.drandChainHash,
+        drandRound: raffle.drandRound,
+        drandScheduledAt: raffle.drandScheduledAt,
+        participantsFrozenAt: raffle.participantsFrozenAt,
         empreinteParticipants: null,
         nombreParticipants: null,
+        beaconRandomness: null,
+        beaconSignature: null,
+        drawAlgorithmVersion: raffle.drawAlgorithmVersion,
         page: 0,
         taillePage: 0,
         participants: [],
@@ -520,23 +633,33 @@ export class RafflesService {
     );
     const pageDemandee = Math.max(0, Math.trunc(page));
 
-    const tickets = await this.prisma.raffleTicket.findMany({
+    const participants = await this.prisma.raffleDrawParticipant.findMany({
       where: { raffleId: id },
-      select: { id: true },
-      orderBy: { id: 'asc' },
+      select: { ticketId: true },
+      orderBy: { position: 'asc' },
       skip: pageDemandee * taillePage,
       take: taillePage,
     });
 
     return {
       id,
+      randomnessProtocolVersion: raffle.randomnessProtocolVersion,
+      legacySeedCommitment: raffle.legacySeedCommitment,
+      engagementGraine: raffle.engagementGraine,
+      drandChainHash: raffle.drandChainHash,
+      drandRound: raffle.drandRound,
+      drandScheduledAt: raffle.drandScheduledAt,
+      participantsFrozenAt: raffle.participantsFrozenAt,
       empreinteParticipants: raffle.empreinteParticipants,
       nombreParticipants: raffle.nombreParticipants,
+      beaconRandomness: raffle.beaconRandomness,
+      beaconSignature: raffle.beaconSignature,
+      drawAlgorithmVersion: raffle.drawAlgorithmVersion,
       page: pageDemandee,
       taillePage,
       // Aucune donnée personnelle : uniquement des identifiants de
       // tickets, jamais le pseudo ni l'identifiant du porteur.
-      participants: ordreCanonique(tickets.map((ticket) => ticket.id)),
+      participants: participants.map(({ ticketId }) => ticketId),
     };
   }
 }

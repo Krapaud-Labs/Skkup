@@ -58,25 +58,10 @@ export class CreateRaffleDto {
   @IsISO8601()
   dateTirage!: string;
 
-  /** SHA-256 hex de la graine secrète conservée par l'opérateur. */
-  @IsString()
-  @Length(64, 64)
-  engagementGraine!: string;
-
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CreateRaffleLotDto)
   lots!: CreateRaffleLotDto[];
-}
-
-export class DrawRaffleDto {
-  @IsString()
-  @Length(1, 512)
-  graineExploitant!: string;
-
-  @IsString()
-  @Length(1, 512)
-  entropiePublique!: string;
 }
 
 export class UpdateRaffleDto {
@@ -100,3 +85,6 @@ export class UpdateRaffleDto {
   @Type(() => CreateRaffleLotDto)
   lots?: CreateRaffleLotDto[];
 }
+
+/** Aucun paramètre de tirage client n’est autorisé. */
+export class EmptyDrawRaffleDto {}

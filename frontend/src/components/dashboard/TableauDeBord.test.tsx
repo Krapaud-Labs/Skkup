@@ -743,6 +743,24 @@ describe("TableauDeBord", () => {
     expect(list.scrollTop).toBe(340);
   });
 
+  test("traduit les statuts beacon dans le suivi des tickets viewer", async () => {
+    vi.mocked(recupererTicketsTirage).mockResolvedValue({
+      tickets: [
+        { ticketId: "ticket-pending", raffleId: "draw-pending", raffleTitre: "Tirage en attente", raffleStatut: "EN_ATTENTE_BEACON", enAttente: false, obtenuLe: "2026-10-02T10:00:00.000Z", gagnant: false, lot: null },
+        { ticketId: "ticket-missed", raffleId: "draw-missed", raffleTitre: "Tirage manqué", raffleStatut: "RONDE_MANQUEE", enAttente: false, obtenuLe: "2026-10-02T10:00:00.000Z", gagnant: false, lot: null },
+      ],
+      page: 1,
+      limit: 10,
+      total: 2,
+      totalPages: 1,
+    });
+
+    render(<TableauDeBord />);
+
+    expect(await screen.findByText(/En attente du beacon/u)).toBeDefined();
+    expect(screen.getByText(/Ronde prévue manquée/u)).toBeDefined();
+  });
+
   test("affiche les participations personnelles et les données du tirage courant", async () => {
     vi.mocked(recupererTicketsTirage).mockResolvedValue({
       tickets: [
