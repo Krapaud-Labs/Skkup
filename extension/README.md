@@ -6,6 +6,16 @@ heartbeats. La collecte de points est temporairement suspendue sur YouTube
 sur tout le site; Twitch et Kick restent concernés par le crédit côté serveur.
 Facebook n’est pas une plateforme prise en charge.
 
+## Description de la fiche Chrome Web Store
+
+La description FR/EN du paquet, définie par `extensionDescription` dans
+`_locales/*/messages.json`, présente uniquement Twitch et Kick. L’avertissement
+de la popup sur la suspension des points YouTube reste séparé et inchangé.
+
+## Version 0.2.3
+
+- Retrait de YouTube des descriptions publiques FR/EN de l’extension.
+
 ## Version 0.2.2
 
 - Après expiration de la confirmation de présence, la popup affiche un état de
@@ -127,7 +137,7 @@ Pour préparer un paquet de publication Chrome avec l'API de production :
 
 ```bash
 SKKUP_API_URL=https://api.skkup.fr npm run build
-cd dist && zip -r -X ../Skkup-extension-v0.2.2.zip .
+cd dist && zip -r -X ../Skkup-extension-v0.2.3.zip .
 ```
 
 Le fichier ZIP contient uniquement les artefacts générés dans `dist/` et ne
@@ -190,7 +200,7 @@ uniquement le dossier `dist/` généré :
 
 ```bash
 SKKUP_API_URL=https://api.skkup.fr npm run build
-cd dist && zip -r -X ../Skkup-extension-v0.2.2.zip .
+cd dist && zip -r -X ../Skkup-extension-v0.2.3.zip .
 ```
 
 Relire le manifeste et le contenu du ZIP avant de le téléverser. Ne jamais y
