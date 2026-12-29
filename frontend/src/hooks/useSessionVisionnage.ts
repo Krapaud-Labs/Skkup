@@ -58,6 +58,7 @@ export function useSessionVisionnage({
 
   const sessionIdRef = useRef<string | null>(null);
   const timerRef = useRef<number | null>(null);
+  const heartbeatEnCoursRef = useRef(false);
 
   // La lecture de la position passe par une ref pour que l'orchestration
   // ne se relance pas si le parent recrée la fonction entre deux rendus.
@@ -127,9 +128,10 @@ export function useSessionVisionnage({
 
     async function battre() {
       const sessionId = sessionIdRef.current;
-      if (!sessionId) {
+      if (!sessionId || heartbeatEnCoursRef.current) {
         return;
       }
+      heartbeatEnCoursRef.current = true;
       try {
         const reponse = await envoyerHeartbeat(
           sessionId,
@@ -143,6 +145,8 @@ export function useSessionVisionnage({
         if (!annule) {
           traiterErreur(exception);
         }
+      } finally {
+        heartbeatEnCoursRef.current = false;
       }
     }
 
