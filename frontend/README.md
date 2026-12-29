@@ -131,6 +131,10 @@ soient pas rognées, tout en gardant le défilement interne de l’inventaire. L
 bloc « Prochain tirage » reprend le padding partagé des autres panneaux; son
 espacement vertical compact reste dédié à son contenu.
 
+Le hook de session de visionnage n’envoie qu’un heartbeat HTTP à la fois. Si
+une réponse prend plus longtemps que l’intervalle, les échéances intermédiaires
+sont ignorées et l’envoi reprend au prochain intervalle après la réponse.
+
 Les boîtes de dialogue utilisent les tokens `--dashboard-modal-*` de
 `src/app/design-tokens.css` pour l’overlay, le flou, les espacements, la hauteur
 maximale, les boutons de fermeture et le focus visible. Les dialogues publics

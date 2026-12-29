@@ -140,6 +140,50 @@ describe("useSessionVisionnage", () => {
     expect(envoyerHeartbeat).toHaveBeenCalledTimes(1);
   });
 
+  test("ne lance pas de heartbeat concurrent et reprend après la réponse en attente", async () => {
+    vi.mocked(ouvrirSessionVisionnage).mockResolvedValue(session);
+    let terminerHeartbeat!: (reponse: {
+      session: typeof session;
+      pointsCredites: number;
+    }) => void;
+    vi.mocked(envoyerHeartbeat)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            terminerHeartbeat = resolve;
+          }),
+      )
+      .mockResolvedValue({ session, pointsCredites: 0 });
+
+    renderHook(() =>
+      useSessionVisionnage({
+        plateforme: "YOUTUBE",
+        identifiantChaine: "UC123",
+        enLecture: true,
+        lirePosition: () => 30,
+      }),
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INTERVALLE_HEARTBEAT_MS * 3);
+    });
+
+    expect(envoyerHeartbeat).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      terminerHeartbeat({ session, pointsCredites: 0 });
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INTERVALLE_HEARTBEAT_MS);
+    });
+
+    expect(envoyerHeartbeat).toHaveBeenCalledTimes(2);
+  });
+
   test("suspend puis reprend les heartbeats sans rouvrir la session", async () => {
     let resoudreOuverture!: (sessionOuverte: typeof session) => void;
     vi.mocked(ouvrirSessionVisionnage).mockImplementation(
