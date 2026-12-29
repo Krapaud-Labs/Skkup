@@ -570,3 +570,10 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - Régressions ciblées: connexion du jour sans check-in connu, attribution et persistance d'une `ScratchCard`, rejeu HTTP le même jour refusé, milestones de streak et jour manqué. Validations locales unitaires, frontend, types, lint et E2E isolé rapportées dans le work item; aucun conteneur vivant, compte réel ou environnement de production n'est modifié.
 - QA ciblée indépendante PASS: E2E isolé 2/2; Backend 56/56; Frontend 70 passés et 6 ignorés; typechecks et ESLint ciblé PASS. La validation pré-push est PASS; la PR vers `dev` et sa CI restent à effectuer.
 - Statut: `in-progress`; attendre la CI complète et livrer selon le Git Flow.
+
+### QJ-040 — Requêtes authentifiées après déconnexion / 2026-12-29
+
+- Cause: les GET du dashboard viewer et des sas viewer/admin pouvaient rester en cours pendant `POST /auth/logout`; leur réponse arrivait après révocation et remontait en 401 ou en erreur d'inventaire.
+- Correction: `fetchAuthentifie()` annule les seules lectures GET/HEAD en cours avant le logout, empêche l'envoi de nouveaux appels protégés pendant la fermeture et utilise un signal d'annulation ignoré par les surfaces dashboard. Une mutation déjà envoyée n'est ni interrompue ni rejouée. En cas d'échec du logout, les lectures annulées reprennent; les mutations différées ne sont pas rejouées.
+- Régressions ciblées: GET `/me` actif annulé, GET `/me/scratch-cards` non envoyé pendant la fermeture, login ultérieur réouvre les appels, logout 500 relance la lecture sans promesse pendante, mutation déjà envoyée non annulée. QA indépendante, tests ciblés, lint et typecheck passent selon les rapports du work item `.codex/work-items/2026-12-29-logout-401-after-session/`.
+- Statut: `in-progress`; PR vers `dev` et CI complète restent à effectuer.

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ErreurApi } from "@/lib/api";
+import { RequeteAuthentifieeAnnulee } from "@/lib/auth";
 import { recupererProfil, type Profil } from "@/lib/dashboard";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
@@ -37,6 +38,10 @@ export function AdminSas({ children }: { children: ReactNode }) {
         setProfil(profilRecu);
         return;
       } catch (exception: unknown) {
+        if (exception instanceof RequeteAuthentifieeAnnulee) {
+          setChargement(false);
+          return;
+        }
         dernierErreur = exception;
         if (exception instanceof ErreurApi && exception.statut === 401) {
           router.replace("/connexion");

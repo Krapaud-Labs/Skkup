@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ErreurApi } from "@/lib/api";
+import { RequeteAuthentifieeAnnulee } from "@/lib/auth";
 import { recupererProfil, type Profil } from "@/lib/dashboard";
 import Link from "next/link";
 import Image from "next/image";
@@ -56,6 +57,7 @@ export function DashboardSas({ children }: DashboardSasProps) {
     return recupererProfil()
       .then((profilRecu) => setProfil(profilRecu))
       .catch((exception: unknown) => {
+        if (exception instanceof RequeteAuthentifieeAnnulee) return;
         if (exception instanceof ErreurApi && exception.statut === 401) {
           router.replace("/");
           return;

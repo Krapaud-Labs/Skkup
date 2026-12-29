@@ -15,6 +15,7 @@ import { ViewerDialog } from "@/components/dashboard/ViewerDialog";
 import { EtatChargementDashboard } from "@/components/dashboard/EtatChargementDashboard";
 import { CarteGlow } from "@/components/ui/CarteGlow";
 import { ErreurApi } from "@/lib/api";
+import { RequeteAuthentifieeAnnulee } from "@/lib/auth";
 import {
   libellesStatutTirage,
   libellesTypeTransaction,
@@ -227,7 +228,8 @@ export function TableauDeBord() {
         const cartesActualisees = await recupererCartesAGratter();
         setCartes(cartesActualisees);
         setErreursSections((actuel) => ({ ...actuel, cartes: undefined }));
-      } catch {
+      } catch (exception) {
+        if (exception instanceof RequeteAuthentifieeAnnulee) return;
         const message = langueCourante.current === "en"
           ? "Your card inventory is temporarily unavailable."
           : "L’inventaire des cartes est temporairement indisponible.";
@@ -254,6 +256,7 @@ export function TableauDeBord() {
             : `Visite confirmée : ${resumeCartes}.`,
       );
     } catch (exception) {
+      if (exception instanceof RequeteAuthentifieeAnnulee) return;
       publierNotificationDashboard(langueCourante.current === "en" ? "Daily visit" : "Visite quotidienne", exception instanceof ErreurApi && exception.statut === 409 ? langueCourante.current === "en" ? "Today's visit is already confirmed." : "La visite du jour est déjà confirmée." : langueCourante.current === "en" ? "The daily visit is temporarily unavailable." : "La visite quotidienne est temporairement indisponible.", exception instanceof ErreurApi && exception.statut === 409 ? "success" : "error");
     } finally {
       setActionEnCours(null);
@@ -302,6 +305,7 @@ export function TableauDeBord() {
         langueCourante.current === "en" ? dashboardCopy.en.registrationConfirmed : dashboardCopy.fr.registrationConfirmed,
       );
     } catch (exception) {
+      if (exception instanceof RequeteAuthentifieeAnnulee) return;
       if (exception instanceof ErreurApi && exception.statut === 401) {
         router.push("/connexion");
         return;
@@ -328,7 +332,8 @@ export function TableauDeBord() {
           : ticket),
       } : actuels);
       publierNotificationDashboard(langueCourante.current === "en" ? "Draw ticket" : "Ticket de tirage", langueCourante.current === "en" ? "Your ticket was added to the draw." : "Ton ticket a été ajouté au tirage.");
-    } catch {
+    } catch (exception) {
+      if (exception instanceof RequeteAuthentifieeAnnulee) return;
       publierNotificationDashboard(langueCourante.current === "en" ? "Draw ticket" : "Ticket de tirage", langueCourante.current === "en" ? "The ticket could not be added to this draw." : "Le ticket n’a pas pu être ajouté à ce tirage.", "error");
     } finally {
       setAffectationTicketEnCours(null);
@@ -366,6 +371,7 @@ export function TableauDeBord() {
       })
       .catch((exception: unknown) => {
         if (annule) return;
+        if (exception instanceof RequeteAuthentifieeAnnulee) return;
         if (exception instanceof ErreurApi && exception.statut === 401) {
           router.push("/connexion");
           return;
@@ -380,8 +386,9 @@ export function TableauDeBord() {
       if (annule) return;
       setCartes(cartesReçues);
       setErreursSections((actuel) => ({ ...actuel, cartes: undefined }));
-    }).catch(() => {
+    }).catch((exception: unknown) => {
       if (annule) return;
+      if (exception instanceof RequeteAuthentifieeAnnulee) return;
       const message = langueCourante.current === "en" ? "Your card inventory is temporarily unavailable." : "L’inventaire des cartes est temporairement indisponible.";
       setErreursSections((actuel) => ({ ...actuel, cartes: message }));
       publierNotificationDashboard(langueCourante.current === "en" ? "Card inventory" : "Inventaire des cartes", message, "error");
@@ -395,6 +402,9 @@ export function TableauDeBord() {
     ])
       .then(([, resumeResultat, ticketsResultat, cartesResultat]) => {
         if (annule) return;
+        if ([resumeResultat, ticketsResultat, cartesResultat].some(
+          (resultat) => resultat.status === "rejected" && resultat.reason instanceof RequeteAuthentifieeAnnulee,
+        )) return;
         const erreurs: ErreursSections = {};
         if (resumeResultat.status === "fulfilled") {
           setActivitesRecentes(resumeResultat.value.transactionsRecentes);

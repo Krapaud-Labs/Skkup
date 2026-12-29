@@ -70,6 +70,27 @@ export interface ConfirmationReinitialisationMotDePasse {
   nouveauMotDePasse: string;
 }
 
+export class RequeteAuthentifieeAnnulee extends Error {
+  constructor() {
+    super("La requête authentifiée a été annulée pendant la fermeture de session.");
+    this.name = "RequeteAuthentifieeAnnulee";
+  }
+}
+
+let fermetureSessionEnCours = false;
+let resultatFermetureSession: Promise<boolean> | null = null;
+const requetesSessionEnCours = new Set<AbortController>();
+
+function attendreFermetureSession<T>(chemin: string, options: RequestInit): Promise<T> {
+  if (!resultatFermetureSession) return Promise.reject(new RequeteAuthentifieeAnnulee());
+  const methode = (options.method ?? "GET").toUpperCase();
+  const lectureRejouable = methode === "GET" || methode === "HEAD";
+  return resultatFermetureSession.then((deconnexionReussie) => {
+    if (deconnexionReussie || !lectureRejouable) throw new RequeteAuthentifieeAnnulee();
+    return fetchAuthentifie<T>(chemin, options);
+  });
+}
+
 // ─── Requêtes authentifiées ──────────────────────────────────────────────────
 
 /**
@@ -84,7 +105,31 @@ export function fetchAuthentifie<T>(
   chemin: string,
   options: RequestInit = {},
 ): Promise<T> {
-  return requeteApi<T>(chemin, { ...options, credentials: "include" });
+  if (fermetureSessionEnCours) return attendreFermetureSession<T>(chemin, options);
+
+  const methode = (options.method ?? "GET").toUpperCase();
+  const lectureAnnulable = methode === "GET" || methode === "HEAD";
+  if (!lectureAnnulable) {
+    // Une mutation déjà envoyée peut avoir produit un effet métier côté serveur.
+    // Ne pas l'aborter et ne jamais la rejouer automatiquement.
+    return requeteApi<T>(chemin, {
+      ...options,
+      credentials: "include",
+    });
+  }
+
+  const controleur = new AbortController();
+  requetesSessionEnCours.add(controleur);
+  return requeteApi<T>(chemin, {
+    ...options,
+    credentials: "include",
+    signal: controleur.signal,
+  })
+    .catch((erreur: unknown) => {
+      if (controleur.signal.aborted) return attendreFermetureSession<T>(chemin, options);
+      throw erreur;
+    })
+    .finally(() => requetesSessionEnCours.delete(controleur));
 }
 
 // ─── Endpoints d'authentification ────────────────────────────────────────────
@@ -93,10 +138,14 @@ function authentifier(
   chemin: "/auth/login" | "/auth/register",
   identifiants: IdentifiantsConnexion | IdentifiantsInscription,
 ): Promise<ReponseAuth> {
-  return fetchAuthentifie<ReponseAuth>(chemin, {
+  return requeteApi<ReponseAuth>(chemin, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(identifiants),
+  }).then((reponse) => {
+    fermetureSessionEnCours = false;
+    return reponse;
   });
 }
 
@@ -119,6 +168,9 @@ export function recupererCodeParrainage(): Promise<ReponseCodeParrainage> {
 
 /** État de session anonyme ou authentifiée, sans réponse 401 pour l'anonyme. */
 export function recupererSession(): Promise<ReponseSession> {
+  if (fermetureSessionEnCours) {
+    return attendreFermetureSession<ReponseSession>("/auth/session", {});
+  }
   return fetchAuthentifie<ReponseSession>("/auth/session");
 }
 
@@ -172,7 +224,23 @@ export function supprimerCompte(): Promise<void> {
  * même si la session est déjà expirée.
  */
 export function deconnexion(): Promise<void> {
-  return fetchAuthentifie<void>("/auth/logout", { method: "POST" });
+  if (fermetureSessionEnCours) return Promise.resolve();
+  fermetureSessionEnCours = true;
+  let terminerFermeture!: (deconnexionReussie: boolean) => void;
+  resultatFermetureSession = new Promise<boolean>((resolve) => { terminerFermeture = resolve; });
+  for (const controleur of requetesSessionEnCours) controleur.abort();
+  requetesSessionEnCours.clear();
+
+  return requeteApi<void>("/auth/logout", {
+    method: "POST",
+    credentials: "include",
+  }).then(() => {
+    terminerFermeture(true);
+  }).catch((erreur: unknown) => {
+    fermetureSessionEnCours = false;
+    terminerFermeture(false);
+    throw erreur;
+  });
 }
 
 /** Demande un lien de récupération, sans révéler si l'adresse existe. */
