@@ -57,6 +57,7 @@ const resume = {
     soldePoints: 25,
     streakActuel: 2,
     streakMax: 4,
+    dernierCheckinAt: null,
     derniereVisiteAt: "2026-10-11T10:00:00.000Z",
   },
   visionnage: { secondesValidees: 0, sessions: 0 },

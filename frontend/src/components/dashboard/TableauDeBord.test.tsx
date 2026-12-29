@@ -96,6 +96,7 @@ const profilDeBase = {
   soldePoints: 120,
   streakActuel: 3,
   streakMax: 5,
+  dernierCheckinAt: new Date().toISOString(),
   derniereVisiteAt: new Date().toISOString(),
   createdAt: "2026-01-01T00:00:00.000Z",
 };
@@ -103,7 +104,7 @@ const profilDeBase = {
 const dateActiviteRecente = () => new Date().toISOString();
 
 const resumeDashboardDeBase = {
-  profil: { id: "user-1", pseudo: "Viewer", soldePoints: 120, streakActuel: 3, streakMax: 5, derniereVisiteAt: dateActiviteRecente() },
+  profil: { id: "user-1", pseudo: "Viewer", soldePoints: 120, streakActuel: 3, streakMax: 5, dernierCheckinAt: dateActiviteRecente(), derniereVisiteAt: dateActiviteRecente() },
   visionnage: { secondesValidees: 0, sessions: 0 },
   activite: { ticketsTirage: 0, cartesAGratterDisponibles: 0 },
   transactionsRecentes: [{ id: "tx-1", type: "VISITE_QUOTIDIENNE" as const, montant: 5, createdAt: dateActiviteRecente(), session: null }],
@@ -1011,7 +1012,7 @@ describe("TableauDeBord", () => {
         { id: "premium-1", streakPalier: 14 },
       ],
     });
-    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, derniereVisiteAt: "2026-08-16T10:00:00.000Z" });
+    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, dernierCheckinAt: "2026-08-16T10:00:00.000Z" });
     render(<><DashboardToastHost langue="fr" /><TopbarDashboard profil={{ ...profilDeBase, role: "VIEWER" }} /><TableauDeBord /></>);
 
     await waitFor(() => expect(enregistrerVisiteQuotidienne).toHaveBeenCalledTimes(1));
@@ -1027,6 +1028,17 @@ describe("TableauDeBord", () => {
     expect(screen.getByText("14 jours")).toBeDefined();
   }, 8000);
 
+  test("ne confond pas l’activité du login avec le check-in récompensé", async () => {
+    vi.mocked(recupererProfil).mockResolvedValue({
+      ...profilDeBase,
+      derniereVisiteAt: new Date().toISOString(),
+      dernierCheckinAt: null,
+    });
+    render(<TableauDeBord />);
+
+    await waitFor(() => expect(enregistrerVisiteQuotidienne).toHaveBeenCalledOnce());
+  });
+
   test("utilise le fuseau sauvegardé du compte quand le navigateur a changé de zone", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-17T00:30:00.000Z"));
@@ -1039,7 +1051,7 @@ describe("TableauDeBord", () => {
     vi.mocked(recupererProfil).mockResolvedValue({
       ...profilDeBase,
       timeZone: "Pacific/Kiritimati",
-      derniereVisiteAt: "2026-08-16T09:00:00.000Z",
+      dernierCheckinAt: "2026-08-16T09:00:00.000Z",
     });
     render(<TableauDeBord />);
 
@@ -1068,7 +1080,7 @@ describe("TableauDeBord", () => {
       .mockResolvedValueOnce([
         { id: "daily-classic", userId: "user-1", streakPalier: 1, grattee: false, gainType: null, gainMontant: null, createdAt: dateActiviteRecente(), gratteeAt: null },
       ]);
-    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, derniereVisiteAt: "2026-08-16T10:00:00.000Z" });
+    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, dernierCheckinAt: "2026-08-16T10:00:00.000Z" });
     render(<><DashboardToastHost langue="fr" /><TableauDeBord /></>);
 
     expect(await screen.findByText("Aucune carte dans ton inventaire.")).toBeTruthy();
@@ -1096,7 +1108,7 @@ describe("TableauDeBord", () => {
       pointsCredites: 0,
       cartesDebloquees: [{ id: "classic-1", streakPalier: 1 }],
     });
-    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, derniereVisiteAt: "2026-08-16T10:00:00.000Z" });
+    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, dernierCheckinAt: "2026-08-16T10:00:00.000Z" });
     render(<><DashboardToastHost langue="en" /><TableauDeBord /></>);
 
     expect(await screen.findByText("Daily visit confirmed: 1 classic scratch card.")).toBeTruthy();
@@ -1110,7 +1122,7 @@ describe("TableauDeBord", () => {
       pointsCredites: 0,
       cartesDebloquees: [],
     });
-    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, derniereVisiteAt: "2026-08-16T10:00:00.000Z" });
+    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, dernierCheckinAt: "2026-08-16T10:00:00.000Z" });
     render(<><DashboardToastHost langue="fr" /><TableauDeBord /></>);
 
     expect(await screen.findByText(
@@ -1127,7 +1139,7 @@ describe("TableauDeBord", () => {
       pointsCredites: 0,
       cartesDebloquees: [],
     });
-    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, derniereVisiteAt: "2026-08-16T10:00:00.000Z" });
+    vi.mocked(recupererProfil).mockResolvedValue({ ...profilDeBase, dernierCheckinAt: "2026-08-16T10:00:00.000Z" });
     render(<><DashboardToastHost langue="en" /><TableauDeBord /></>);
 
     expect(await screen.findByText(

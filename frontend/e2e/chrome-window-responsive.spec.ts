@@ -181,6 +181,7 @@ test('Chrome keeps dashboard pages fixed at real short content viewports with th
   const viewer = {
     id: 'qa-chrome-height-viewer', email: 'qa-chrome-height@example.test', pseudo: 'qa-chrome-height',
     soldePoints: 120, streakActuel: 2, streakMax: 5, derniereVisiteAt: new Date().toISOString(),
+    dernierCheckinAt: new Date().toISOString(),
     createdAt: '2026-10-01T10:00:00.000Z', role: 'VIEWER',
   };
   const admin = { ...viewer, id: 'qa-chrome-height-admin', email: 'qa-chrome-admin@example.test', role: 'ADMIN' };
@@ -196,7 +197,7 @@ test('Chrome keeps dashboard pages fixed at real short content viewports with th
     recentActivity: [], raffles: [], lots: [], announcements: [], fraudFlags: [],
   };
   const viewerSummary = {
-    profil: { id: viewer.id, pseudo: viewer.pseudo, soldePoints: 120, streakActuel: 2, streakMax: 5, derniereVisiteAt: viewer.derniereVisiteAt },
+    profil: { id: viewer.id, pseudo: viewer.pseudo, soldePoints: 120, streakActuel: 2, streakMax: 5, derniereVisiteAt: viewer.derniereVisiteAt, dernierCheckinAt: viewer.dernierCheckinAt },
     visionnage: { secondesValidees: 0, sessions: 0 }, activite: { ticketsTirage: 0, cartesAGratterDisponibles: 0 }, transactionsRecentes: [],
   };
   let blockedWrites = 0;

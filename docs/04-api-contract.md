@@ -73,7 +73,9 @@ refusée en `403` (protection CSRF, voir
 ## Profil et points
 
 - `GET /me` : profil utilisateur, solde de points, série de visite
-- `POST /me/daily-checkin` : enregistre la visite quotidienne et crédite les points de série
+- `POST /me/daily-checkin` : enregistre le check-in quotidien, attribue la
+  carte Classic du jour et les cartes supplémentaires prévues aux paliers de
+  série; un second check-in pour la même date du fuseau du compte est refusé.
 - `GET /me/points/history` : historique paginé des transactions de points
 - `GET /me/rewards-summary` : agrégat authentifié pour le dashboard viewer, réunissant profil de récompenses, cartes à gratter non utilisées, transactions récentes et tickets récents. Le paramètre `limit` est borné côté serveur (1 à 20, défaut 6). Il ne remplace pas l'historique paginé.
 - `GET /me/dashboard/summary` : agrégat personnel borné, accessible à tout
@@ -89,8 +91,10 @@ refusée en `403` (protection CSRF, voir
 - `GET /me/raffle-tickets` : liste paginée des tickets de tirage obtenus par l'utilisateur
 
 `GET /me` retourne `id`, `email`, `pseudo`, `role` (`VIEWER` ou `ADMIN`),
-`soldePoints`, `streakActuel`, `streakMax`, `derniereVisiteAt` et
-`createdAt`. `timeZone` retourne le fuseau IANA mémorisé au premier check-in,
+`soldePoints`, `streakActuel`, `streakMax`, `dernierCheckinAt`,
+`derniereVisiteAt` et `createdAt`. `dernierCheckinAt` est la dernière date
+persistée de récompense quotidienne; elle est distincte de `derniereVisiteAt`,
+qui suit l’activité du compte et la rétention. `timeZone` retourne le fuseau IANA mémorisé au premier check-in,
 ou `null` avant ce premier check-in. Le hash du mot de passe n'est jamais exposé. `role` permet
 au frontend de savoir si le compte connecté a accès au back-office
 administrateur ; ce champ n'est jamais accepté en entrée, seule la base

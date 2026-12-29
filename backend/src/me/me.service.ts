@@ -94,6 +94,7 @@ export class MeService {
         soldePoints: true,
         streakActuel: true,
         streakMax: true,
+        dernierCheckinAt: true,
         derniereVisiteAt: true,
         timeZone: true,
         createdAt: true,
@@ -172,6 +173,7 @@ export class MeService {
             soldePoints: true,
             streakActuel: true,
             streakMax: true,
+            dernierCheckinAt: true,
             derniereVisiteAt: true,
           },
         }),
@@ -588,20 +590,20 @@ export class MeService {
       );
       const cleAujourdhui = cleDateCalendrier(jourAujourdhui);
       const cleHier = cleJourCalendrierPrecedent(jourAujourdhui);
-      const cleDerniereVisite = utilisateur.derniereVisiteAt
+      const cleDernierCheckin = utilisateur.dernierCheckinAt
         ? cleDateCalendrier(
             dateCalendrierDansFuseau(
-              utilisateur.derniereVisiteAt,
+              utilisateur.dernierCheckinAt,
               fuseauPourCompte,
             ),
           )
         : null;
 
-      if (cleDerniereVisite === cleAujourdhui) {
+      if (cleDernierCheckin === cleAujourdhui) {
         throw new ConflictException("Visite déjà enregistrée aujourd'hui.");
       }
 
-      const visiteConsecutive = cleDerniereVisite === cleHier;
+      const visiteConsecutive = cleDernierCheckin === cleHier;
 
       const nouveauStreak = visiteConsecutive
         ? utilisateur.streakActuel + 1
@@ -610,6 +612,7 @@ export class MeService {
       const utilisateurMisAJour = await tx.user.update({
         where: { id: userId },
         data: {
+          dernierCheckinAt: maintenant,
           derniereVisiteAt: maintenant,
           streakActuel: nouveauStreak,
           streakMax: Math.max(utilisateur.streakMax, nouveauStreak),

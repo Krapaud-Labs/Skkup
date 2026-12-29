@@ -759,7 +759,23 @@ Les changements de lots et de statut utilisateur sont enregistrés dans
 ## Profil Viewer et changement d’adresse e-mail
 
 `GET /me` expose le profil du compte connecté, son éventuelle `pendingEmail`
-et `timeZone` (fuseau IANA mémorisé au premier check-in, `null` avant).
+et `timeZone` (fuseau IANA mémorisé au premier check-in, `null` avant). Il
+expose aussi `dernierCheckinAt`, distinct de `derniereVisiteAt`: la première
+date désigne le dernier check-in récompensé, la seconde sert à suivre
+l’activité du compte et à la rétention. Le login et les sessions de visionnage
+peuvent actualiser l’activité sans consommer le check-in du jour. Le premier
+check-in quotidien attribue une carte Classic même si le compte vient de se
+connecter, puis le service refuse les répétitions du jour et calcule les bonus
+de série depuis la dernière date de check-in.
+
+La migration du champ `dernierCheckinAt` reprend uniquement la date la plus
+récente des anciennes transactions explicitement typées
+`VISITE_QUOTIDIENNE`. Les comptes sans cette preuve commencent avec une date de
+check-in nulle et reçoivent une carte au prochain check-in. Les dates
+`derniereVisiteAt` historiques ne sont pas copiées, car elles mélangent login,
+visionnage et récompense. En l’absence d’une transaction quotidienne probante,
+la série redémarre à un jour pour ne pas inventer un palier ou un bonus.
+
 Cette adresse reste en attente jusqu’à la confirmation du lien envoyé; le
 champ ne peut concerner que l’utilisateur authentifié. `GET /me/account-summary`
 retourne les statistiques cumulées de durée validée, sessions validées

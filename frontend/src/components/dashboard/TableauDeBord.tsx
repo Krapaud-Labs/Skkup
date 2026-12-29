@@ -356,8 +356,8 @@ export function TableauDeBord() {
         if (annule) return;
         setProfil(profilRecu);
         const timeZoneCompte = fuseauHorairePourProfil(profilRecu.timeZone ?? null);
-        const visiteDuJour = profilRecu.derniereVisiteAt
-          && dateDansFuseau(new Date(profilRecu.derniereVisiteAt), timeZoneCompte)
+        const visiteDuJour = profilRecu.dernierCheckinAt
+          && dateDansFuseau(new Date(profilRecu.dernierCheckinAt), timeZoneCompte)
             === dateDansFuseau(new Date(), timeZoneCompte);
         if (!visiteDuJour && !visiteAutomatiqueLancee.current) {
           visiteAutomatiqueLancee.current = true;

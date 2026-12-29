@@ -116,6 +116,8 @@ model User {
   actif                 Boolean   @default(true)
   streakActuel          Int       @default(0)
   streakMax             Int       @default(0)
+  // Date du dernier check-in récompensé, distincte de l'activité du compte.
+  dernierCheckinAt      DateTime?
   derniereVisiteAt      DateTime?
   timeZone              String?
   retentionNoticeSentAt DateTime?

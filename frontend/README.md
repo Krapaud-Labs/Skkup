@@ -1152,14 +1152,16 @@ vertical resserré entre l'en-tête et leur contenu, avec une marge réduite sou
 la barre haute. Le padding supérieur du contenu reste nul; les règles
 d'espacement Admin ne changent pas. La réduction de marge sous la barre haute
 s'applique aussi à la page d'accueil `/dashboard`.
-À la connexion quotidienne, le dashboard enregistre automatiquement la visite
-via `POST /me/daily-checkin` en transmettant `timeZone`, le fuseau IANA local
-détecté par le navigateur au premier check-in; aucun bouton de validation
-manuelle n'est exposé. Le backend fixe ce fuseau pour le compte afin que les
+À la connexion quotidienne, le dashboard compare `dernierCheckinAt` avec la
+date courante et enregistre automatiquement la visite via
+`POST /me/daily-checkin` en transmettant `timeZone`, le fuseau IANA local
+détecté par le navigateur au premier check-in; `derniereVisiteAt` reste la
+date d’activité utilisée pour la rétention et ne bloque pas une récompense.
+Aucun bouton de validation manuelle n'est exposé. Le backend fixe ce fuseau pour le compte afin que les
 connexions depuis d'autres appareils ne déplacent pas le jour de check-in.
 Si le navigateur ne fournit pas de fuseau IANA valide, le frontend transmet
 `Europe/Paris` comme repli déterministe, identique au repli backend des anciens
-clients. Le préflight du dashboard compare la dernière visite et la date
+clients. Le préflight du dashboard compare le dernier check-in et la date
 courante dans ce fuseau de compte; avant sa première initialisation, il utilise
 le fuseau navigateur. Après la réussite du POST, le dashboard recharge
 explicitement l'inventaire des cartes afin d'inclure celles qui viennent d'être
