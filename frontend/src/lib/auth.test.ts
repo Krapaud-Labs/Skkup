@@ -10,6 +10,7 @@ import {
   deconnexion,
   fetchAuthentifie,
   inscription,
+  RequeteAuthentifieeAnnulee,
   renvoyerVerificationEmail,
   renvoyerConfirmationChangementEmail,
   annulerChangementEmail,
@@ -133,6 +134,90 @@ describe("deconnexion", () => {
     expect(url).toContain("/auth/logout");
     expect(options.method).toBe("POST");
     expect(options.credentials).toBe("include");
+
+    fetchSimule.mockResolvedValue(reponseJson({ pseudo: "Lyra" }));
+    await connexion({ email: "lyra@example.com", motDePasse: "motdepasse123" });
+  });
+
+  test("annule les requêtes protégées en cours et signale les nouveaux appels après un logout réussi", async () => {
+    let terminerLogout!: (reponse: Response) => void;
+    let signalProfil: AbortSignal | undefined;
+    fetchSimule.mockImplementation((url: string, options: RequestInit = {}) => {
+      if (url.includes("/auth/logout")) {
+        return new Promise<Response>((resolve) => { terminerLogout = resolve; });
+      }
+      signalProfil = options.signal ?? undefined;
+      return new Promise<Response>((_resolve, rejeter) => {
+        signalProfil?.addEventListener("abort", () => rejeter(new DOMException("Aborted", "AbortError")), { once: true });
+      });
+    });
+
+    const profilEnCours = fetchAuthentifie("/me");
+    const fermeture = deconnexion();
+    expect(signalProfil?.aborted).toBe(true);
+
+    const cartesPendantFermeture = fetchAuthentifie("/me/scratch-cards");
+    expect(fetchSimule).toHaveBeenCalledTimes(2);
+
+    terminerLogout(new Response(null, { status: 204 }));
+    await expect(fermeture).resolves.toBeUndefined();
+    await expect(profilEnCours).rejects.toBeInstanceOf(RequeteAuthentifieeAnnulee);
+    await expect(cartesPendantFermeture).rejects.toBeInstanceOf(RequeteAuthentifieeAnnulee);
+
+    fetchSimule.mockResolvedValueOnce(reponseJson({ pseudo: "Lyra" }));
+    await connexion({ email: "lyra@example.com", motDePasse: "motdepasse123" });
+    expect(fetchSimule).toHaveBeenCalledTimes(3);
+  });
+
+  test("ne coupe pas une mutation déjà envoyée pendant le logout", async () => {
+    let terminerMutation!: (reponse: Response) => void;
+    let terminerLogout!: (reponse: Response) => void;
+    let optionsMutation: RequestInit | undefined;
+    fetchSimule.mockImplementation((url: string, options: RequestInit = {}) => {
+      if (url.includes("/auth/logout")) {
+        return new Promise<Response>((resolve) => { terminerLogout = resolve; });
+      }
+      optionsMutation = options;
+      return new Promise<Response>((resolve) => { terminerMutation = resolve; });
+    });
+
+    const mutationEnCours = fetchAuthentifie<void>("/me/daily-checkin", { method: "POST" });
+    const fermeture = deconnexion();
+
+    expect(optionsMutation?.signal).toBeUndefined();
+    terminerMutation(new Response(null, { status: 204 }));
+    await expect(mutationEnCours).resolves.toBeUndefined();
+
+    terminerLogout(new Response(null, { status: 204 }));
+    await expect(fermeture).resolves.toBeUndefined();
+
+    fetchSimule.mockResolvedValueOnce(reponseJson({ pseudo: "Lyra" }));
+    await connexion({ email: "lyra@example.com", motDePasse: "motdepasse123" });
+  });
+
+  test("reprend les lectures annulées si le logout échoue, sans les laisser pendantes", async () => {
+    let signalProfil: AbortSignal | undefined;
+    let appelsProfil = 0;
+    fetchSimule.mockImplementation((url: string, options: RequestInit = {}) => {
+      if (url.includes("/auth/logout")) {
+        return Promise.resolve(reponseJson({ message: "Logout failed." }, 500));
+      }
+      appelsProfil += 1;
+      if (appelsProfil === 1) {
+        signalProfil = options.signal ?? undefined;
+        return new Promise<Response>((_resolve, rejeter) => {
+          signalProfil?.addEventListener("abort", () => rejeter(new DOMException("Aborted", "AbortError")), { once: true });
+        });
+      }
+      return Promise.resolve(reponseJson({ id: "viewer-1", pseudo: "Lyra" }));
+    });
+
+    const profilEnCours = fetchAuthentifie<{ id: string; pseudo: string }>("/me");
+    await expect(deconnexion()).rejects.toMatchObject({ statut: 500 });
+
+    expect(signalProfil?.aborted).toBe(true);
+    await expect(profilEnCours).resolves.toEqual({ id: "viewer-1", pseudo: "Lyra" });
+    expect(appelsProfil).toBe(2);
   });
 });
 

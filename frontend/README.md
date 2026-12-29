@@ -767,6 +767,13 @@ renvoie aussi `emailVerificationSent` pour distinguer l’acceptation ou l’éc
 du transport. Les requêtes
 authentifiées utilisent `credentials: "include"` par l'intermédiaire de
 `fetchAuthentifie()`. La déconnexion passe par `POST /auth/logout`. Dans l’en-tête de la vitrine, une déconnexion réussie remplace immédiatement le menu de compte par le CTA visiteur, sans rechargement manuel. Si la fermeture de session échoue, l’en-tête reste connecté et le menu affiche une erreur. Si une page protégée reçoit une réponse `401`, elle redirige automatiquement vers la vitrine `/`; la page `/connexion` reste accessible explicitement pour ouvrir une session.
+Au début de la déconnexion, le client annule uniquement les lectures protégées
+`GET` et `HEAD` déjà en cours. Les mutations déjà envoyées (`POST`, `PATCH`,
+`PUT`, `DELETE`) continuent sans être interrompues ni rejouées, car leur effet
+côté serveur peut déjà avoir eu lieu. Les nouveaux appels protégés attendent le
+résultat de la fermeture: après un succès ils sont ignorés, et après un échec
+seules les lectures `GET` et `HEAD` sont relancées. Cela évite les `401` tardifs
+du dashboard sans risquer de répéter une mutation métier.
 L’inscription affiche d’abord les textes officiels français du 26 décembre
 2026 en HTML dans une modale accessible. Leur source structurée est
 `src/content/legal-documents-2026-12-26.json`, et une empreinte de texte
