@@ -61,11 +61,18 @@ describe("Admin announcement compact filters", () => {
     expect(sharedCss).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcement-record-select {\n    box-sizing: border-box;\n    grid-template-columns: minmax(0, 1.8fr) minmax(8rem, 1.1fr) minmax(6.5rem, .7fr) minmax(0, 0fr) minmax(0, 0fr);\n    padding: .35rem 10rem .35rem .7rem;");
     expect(css).toContain("inline-size: calc(100% - 14rem);");
     expect(css).toContain("grid-template-columns: minmax(0, 1.8fr) minmax(8rem, 1.1fr) minmax(6.5rem, .7fr);");
-    expect(css).toContain("padding: .35rem .7rem;");
+    expect(css).toContain("padding: 0 .7rem;");
+    expect(css).toContain("min-block-size: 50px;\n    min-height: 50px;\n    align-items: stretch;");
     expect(css).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-table-panel .skuup-announcement-record {\n    grid-template-columns: minmax(0, 1fr) 14rem;");
     expect(css).toContain("grid-column: 1;\n    inline-size: 100%;");
     expect(css).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-table-panel .skuup-announcements-table-head {");
     expect(css).toContain(".skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-table-panel .skuup-announcement-record-select {");
+  });
+
+  it("keeps wide desktop announcement rows taller than their shared action buttons", () => {
+    expect(css).toMatch(/@media \(min-width: 1600px\)[\s\S]*?\.skuup-premium-admin-shell \.skuup-announcements-page \.skuup-announcement-record\s*\{[^}]*block-size: 52px;[^}]*min-block-size: 52px;/);
+    expect(css).toMatch(/@media \(min-width: 1600px\)[\s\S]*?\.skuup-premium-admin-shell \.skuup-announcements-page \.skuup-announcements-table-panel \.skuup-announcement-record-select\s*\{[^}]*block-size: 50px;[^}]*min-block-size: 50px;/);
+    expect(css).toMatch(/\.skuup-premium-admin-shell \.skuup-announcements-page \.skuup-announcement-record-actions \.skuup-button\s*\{[^}]*min-height: 1\.9rem;[^}]*padding: \.15rem \.65rem;/);
   });
 
   it("keeps all six announcement KPI tabs visible above the toolbar on medium desktop", () => {

@@ -169,6 +169,10 @@ ciblent les classes de valeur dédiées afin d'éviter d'agrandir les textes de
 tableau par une correspondance partielle du nom de classe. Sur desktop, les
 lignes remplies gardent leur hauteur tokenisée même quand le panneau dispose
 d'une grande hauteur; l'espace restant demeure dans le bloc de liste.
+Sur `/admin/announcements` à partir de 1600 px, la rangée de 52 px et sa cellule
+sélectionnable de 50 px contiennent les boutons d'action partagés sans
+chevauchement ni débordement; le contrôle Chromium couvre aussi les formats
+intermédiaires et mobile.
 
 Le bloc logo Viewer suit la règle shell réellement calculée sur `/admin`. Ses bornes d’image suivent celles de l’Admin: 12 rem sur desktop, 6 rem entre 561 et 900 px, puis 10 rem à 560 px et moins. Les paramètres Next Image restent communs aux deux espaces.
 
