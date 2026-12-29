@@ -308,7 +308,12 @@
   .skuup-premium-admin-shell .skuup-announcement-record-select {
     grid-column: 1 / 4;
     grid-template-columns: minmax(0, 1.8fr) minmax(9rem, .8fr) minmax(8rem, .8fr);
-    padding-block: .55rem;
+    padding-block: 0;
+    align-items: stretch;
+  }
+
+  .skuup-premium-admin-shell .skuup-announcement-record-select :is(.skuup-announcement-record-main, .skuup-announcement-record-meta, .skuup-announcement-record-status) {
+    align-content: center;
   }
 
   .skuup-premium-admin-shell .skuup-announcement-record-main {
@@ -537,22 +542,22 @@
   }
 
   .skuup-premium-admin-shell .skuup-announcements-page .skuup-announcement-record {
-    block-size: 47px;
-    min-height: 47px;
-    min-block-size: 47px;
+    block-size: 52px;
+    min-height: 52px;
+    min-block-size: 52px;
     grid-template-columns: minmax(0, 1fr) 17rem;
     align-items: center;
     border-bottom: 1px solid var(--dashboard-line);
   }
 
   .skuup-premium-admin-shell .skuup-announcements-page .skuup-announcements-table-panel .skuup-announcement-record-select {
-    block-size: 47px;
-    min-height: 47px;
-    min-block-size: 47px;
+    block-size: 50px;
+    min-height: 50px;
+    min-block-size: 50px;
     box-sizing: border-box;
     grid-column: 1;
     grid-template-columns: minmax(0, 1.6fr) minmax(14rem, .9fr) minmax(11rem, .7fr);
-    align-items: center;
+    align-items: stretch;
     gap: 1rem;
     padding: 0 .8rem;
   }
@@ -795,7 +800,10 @@
     inline-size: 100%;
     grid-template-columns: minmax(0, 1.8fr) minmax(8rem, 1.1fr) minmax(6.5rem, .7fr);
     gap: .5rem;
-    padding: .35rem .7rem;
+    padding: 0 .7rem;
+    min-block-size: 50px;
+    min-height: 50px;
+    align-items: stretch;
   }
 
   .skuup-premium-admin-shell .skuup-announcements-page .skuup-announcement-record-actions {

@@ -191,6 +191,78 @@ test('captures announcement creation and editing dialogs for visual review', asy
   expect(mutations).toEqual([]);
 });
 
+test('keeps announcement cells and action buttons inside each row at desktop and mobile sizes', async ({ page }) => {
+  await setup(page);
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/admin/announcements', { waitUntil: 'domcontentloaded' });
+    const row = page.locator('.skuup-announcement-record').first();
+    await expect(row).toBeVisible();
+
+    const geometry = await row.evaluate((node) => {
+      const box = (element: Element) => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+      };
+      const layoutStyle = (element: Element) => {
+        const style = getComputedStyle(element);
+        return { alignSelf: style.alignSelf, display: style.display, blockSize: style.blockSize, minHeight: style.minHeight, paddingBlock: style.paddingBlock, gridRow: style.gridRow };
+      };
+      const select = node.querySelector('.skuup-announcement-record-select');
+      const actions = node.querySelector('.skuup-announcement-record-actions');
+      return {
+        row: box(node),
+        rowStyle: layoutStyle(node),
+        select: select ? box(select) : null,
+        selectStyle: select ? { ...layoutStyle(select), alignItems: getComputedStyle(select).alignItems, alignContent: getComputedStyle(select).alignContent, height: getComputedStyle(select).height, boxSizing: getComputedStyle(select).boxSizing } : null,
+        cells: select ? Array.from(select.children).map((cell) => ({ ...box(cell), style: layoutStyle(cell) })) : [],
+        actions: actions ? box(actions) : null,
+        buttons: actions ? Array.from(actions.querySelectorAll('.skuup-button')).map(box) : [],
+        actionLayout: actions ? { gap: getComputedStyle(actions).columnGap, inlineSize: getComputedStyle(actions).inlineSize } : null,
+        buttonMinWidths: actions ? Array.from(actions.querySelectorAll('.skuup-button')).map((button) => getComputedStyle(button).minWidth) : [],
+      };
+    });
+    console.log(`ANNOUNCEMENT ROW VERIFIED ${viewport.width}x${viewport.height}`, JSON.stringify(geometry));
+
+    expect(geometry.select, `selection cell is present at ${viewport.width}x${viewport.height}`).not.toBeNull();
+    expect(geometry.actions, `action area is present at ${viewport.width}x${viewport.height}`).not.toBeNull();
+    expect(geometry.buttons).toHaveLength(2);
+    expect(geometry.select!.top).toBeGreaterThanOrEqual(geometry.row.top);
+    expect(geometry.select!.bottom).toBeLessThanOrEqual(geometry.row.bottom + 0.5);
+    expect(geometry.actions!.left, `action area stays inside row at ${viewport.width}x${viewport.height}`).toBeGreaterThanOrEqual(geometry.row.left);
+    expect(geometry.actions!.right, `action area stays inside row at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(geometry.row.right + 0.5);
+    for (const cell of geometry.cells) {
+      expect(cell.top, `cell top stays inside selection cell at ${viewport.width}x${viewport.height}`).toBeGreaterThanOrEqual(geometry.select!.top);
+      expect(cell.bottom, `cell bottom stays inside selection cell at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(geometry.select!.bottom + 0.5);
+      expect(cell.top).toBeGreaterThanOrEqual(geometry.row.top);
+      expect(cell.bottom).toBeLessThanOrEqual(geometry.row.bottom + 0.5);
+      if (viewport.width > 900) {
+        expect(cell.height, `desktop data cell fills its row at ${viewport.width}x${viewport.height} (${JSON.stringify(geometry.selectStyle)})`).toBeGreaterThanOrEqual(geometry.buttons[1].height);
+      }
+    }
+    for (const button of geometry.buttons) {
+      expect(button.top, `button top stays within row at ${viewport.width}x${viewport.height}`).toBeGreaterThanOrEqual(geometry.row.top);
+      expect(button.bottom, `button bottom stays within row at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(geometry.row.bottom + 0.5);
+      expect(button.left, `button left stays within its action area at ${viewport.width}x${viewport.height}`).toBeGreaterThanOrEqual(geometry.actions!.left - 0.5);
+      expect(button.right, `button right stays within its action area at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(geometry.actions!.right + 0.5);
+    }
+
+    if (viewport.width > 900) {
+      const lastCell = geometry.cells.at(-1);
+      expect(lastCell).toBeDefined();
+      expect(lastCell!.right, `last data cell clears actions at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(geometry.actions!.left);
+    } else {
+      expect(geometry.actions!.top, 'mobile actions follow the data cells').toBeGreaterThanOrEqual(geometry.select!.bottom);
+    }
+  }
+});
+
 test('uses French datetime-local controls while preserving ISO instants in the API payload', async ({ page }) => {
   const submittedBodies = await setup(page);
   await page.setViewportSize({ width: 390, height: 600 });
