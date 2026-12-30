@@ -368,6 +368,11 @@ conception. Une offre numérique désactivée par stock insuffisant ou une limit
 atteinte utilise un état de bouton visiblement atténué. La livraison V1 apparaît
 dans Mes achats; aucun email n’est envoyé.
 
+Dans `/admin/shop`, les libellés de pagination du catalogue et des achats sont
+centrés entre les boutons Précédente et Suivante, avec un espacement utilisant
+le token partagé de séparation des colonnes. Les deux contrôles restent alignés
+sur desktop et sur écran étroit.
+
 La page `/dashboard/boutique` attend le profil avant de charger son catalogue et
 son historique. Les comptes `VIEWER` et `ADMIN` peuvent utiliser ce parcours
 personnel, y compris les achats et la consultation des achats; la navigation
