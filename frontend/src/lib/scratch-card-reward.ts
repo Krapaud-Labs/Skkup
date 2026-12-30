@@ -37,7 +37,7 @@ export function libelleGainCarte(carte: CarteAGratter, english: boolean): string
   const type = carte.gainType?.toLowerCase();
   if (type === "scratch_card") return english ? "Scratch card" : "Carte à gratter";
   if (type === "ticket") return english ? "Draw ticket" : "Ticket de tirage";
-  if (type === "rien") return english ? "No reward this time" : "Pas de gain cette fois";
+  if (type === "rien") return english ? "Lost" : "Perdu";
   if (carte.gainMontant !== null) return `${carte.gainMontant > 0 ? "+" : ""}${carte.gainMontant} ${english ? "points" : "points"}`;
   return english ? "Reward validated" : "Gain validé";
 }
