@@ -352,3 +352,16 @@
     font-size: clamp(12px, .86vw, 13px);
   }
 }
+
+.skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-shop-pagination {
+  display: flex;
+  min-inline-size: 0;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dashboard-table-column-gap);
+}
+
+.skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-shop-pagination > span {
+  text-align: center;
+}

@@ -35,6 +35,15 @@ describe("Admin Shop desktop row density", () => {
     expect(shopCss).toContain("font-size: .8rem;");
   });
 
+  test("separates the shop pagination label from its controls", () => {
+    expect(shopCss).toContain(".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-shop-pagination {");
+    expect(shopCss).toContain("display: flex;");
+    expect(shopCss).toContain("align-items: center;");
+    expect(shopCss).toContain("justify-content: center;");
+    expect(shopCss).toContain("gap: var(--dashboard-table-column-gap);");
+    expect(shopCss).toContain(".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-premium-admin-shell .skuup-admin-shop-page .skuup-shop-pagination > span {");
+  });
+
   test("separates catalogue and recent-purchase panels on compact screens", () => {
     expect(shopCss).toContain("@media (max-width: 900px)");
     expect(shopCss).toContain("flex-direction: column;");
