@@ -137,7 +137,7 @@ test("keeps Admin cockpit table text aligned with shared Viewer typography", asy
     };
   });
   expect(chromeHeight.rowHeight).toBe(68);
-  expect(chromeHeight.rowFlex).toBe("0 0 68px");
+  expect(chromeHeight.rowFlex).toBe("0 0 auto");
   expect(chromeHeight.listHeight).toBeGreaterThan(chromeHeight.rowHeight ?? 0);
   expect(chromeHeight.documentWidth).toBeLessThanOrEqual(chromeHeight.viewport.width);
   await page.screenshot({ path: resolve(proofDir, "continuation-admin-cockpit-1920x953.png"), fullPage: true });
