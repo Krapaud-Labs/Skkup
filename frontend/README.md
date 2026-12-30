@@ -50,16 +50,18 @@ l’administration. Tant qu’aucun partenaire n’est publié, la page affiche 
 état vide et un lien de contact vers `contact@skkup.fr`. La navigation de
 l’accueil relie Tableau de bord, FAQ, Partenaires et Boutique avec des
 séparateurs violets. Dans `/admin/partners`, un administrateur peut créer un
-partenaire en brouillon, modifier son nom ou son URL de logo, puis le publier
+partenaire en brouillon, modifier son nom, son URL de logo ou son site web, puis
+le publier
 ou le retirer de la vitrine. La publication (`publie`) reste distincte de
 l’état métier `actif` utilisé pour les lots et sponsors. La suppression appelle
 `DELETE /admin/sponsors/:id`; après succès, la liste est mise à jour sans
 rechargement.
 Les champs nom et URL du formulaire modal utilisent
 `.skuup-admin-input`, pour garder bordure, fond, dimensions et focus visibles.
-Dans `/admin/partners`, l’en-tête et les panneaux de liste suivent les composants
-et tokens partagés du dashboard admin. Le titre reste en haut sans icône et le
-bouton d’ajout est aligné à droite du titre de la liste. Sur desktop, le panneau
+Dans `/admin/partners`, le titre utilise la topbar partagée du dashboard, sans
+pictogramme ni titre doublé dans le contenu. Comme sur les autres routes, le
+CSS partagé le masque aux viewports de 900 px et moins. Le bouton d’ajout est
+aligné à droite du titre de la liste. Sur desktop, le panneau
 occupe la largeur disponible et contient un scroller pour la liste; la page ne
 s’allonge pas avec les partenaires. Quatre indicateurs résument le total, les
 partenaires publiés, les brouillons et les lots associés. Ils utilisent les icônes Skkup déjà
@@ -70,6 +72,15 @@ deux lignes avec une ellipse visuelle; leur libellé complet reste accessible et
 disponible au survol. Sous 360 px, le titre et le bouton d’ajout s’empilent dans
 l’en-tête du panneau pour garder le libellé lisible. Les actions d’édition et de
 suppression restent accessibles.
+
+La modale admin Partenaires accepte aussi un site web HTTPS facultatif. Sur
+`/partenaires`, le logo ou l’icône Skkup de remplacement ouvre ce site dans un
+nouvel onglet avec un nom accessible; les URL non HTTPS ne sont rendues en
+lien. Les icônes KPI de l’accueil Admin, des annonces, tirages, lots,
+utilisateurs, signalements, audit et partenaires reprennent les dimensions
+partagées avec le dashboard Viewer, sans médaillon ni fond derrière l’image.
+Leur ratio est préservé avec `object-fit: contain`, et les images Next
+demandent une source adaptée à leur taille affichée.
 
 Dans Mon compte Viewer, « Voir les conséquences » ouvre une modale avant la
 suppression. Le texte détaille la perte du profil, des points, des tickets,

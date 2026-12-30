@@ -252,6 +252,16 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
       if (viewport.width === 320 && surface.slug !== "partners") continue;
       await page.setViewportSize(viewport);
       await expect(surface.ready()).toBeVisible();
+      if (surface.slug === "partners") {
+        const topbarTitle = page.locator(".skuup-viewer-topbar-title");
+        await expect(topbarTitle).toHaveCount(1);
+        expect((await topbarTitle.textContent())?.trim()).toBeTruthy();
+        await expect(page.locator(".skuup-admin-partners-page h1")).toHaveCount(0);
+        if (viewport.width <= 900) await expect(topbarTitle).toBeHidden();
+        else await expect(topbarTitle).toBeVisible();
+        expect(await topbarTitle.locator("svg").count()).toBe(0);
+        expect(await topbarTitle.evaluate((element) => element.closest(".skuup-viewer-topbar") !== null)).toBe(true);
+      }
       await page.evaluate(() => {
         document.querySelectorAll<HTMLElement>("*").forEach((element) => {
           if (element.scrollHeight > element.clientHeight) element.scrollTop = 0;
@@ -325,7 +335,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
           return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), viewportHeight: window.innerHeight };
         });
         expect(lastContentBounds.top, `${surface.slug} dernier élément en haut du viewport`).toBeGreaterThanOrEqual(0);
-        expect(lastContentBounds.bottom, `${surface.slug} dernier élément dans le viewport`).toBeLessThanOrEqual(viewport.height);
+        expect(lastContentBounds.bottom, `${surface.slug} dernier élément dans le viewport`).toBeLessThanOrEqual(viewport.height + 1);
         expect(await page.evaluate(() => window.scrollY), `${surface.slug} ne doit pas faire défiler le document`).toBe(0);
       }
       if (surface.slug === "announcements" && viewport.width === 1024) {

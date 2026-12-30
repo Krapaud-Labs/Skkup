@@ -348,15 +348,28 @@ body:has(.skuup-premium-admin-shell) {
   height: var(--dashboard-kpi-icon-size);
   flex: 0 0 var(--dashboard-kpi-icon-size);
   place-items: center;
-  border-radius: var(--dashboard-radius-control);
-  background: var(--dashboard-surface-raised);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
-.skuup-premium-admin-shell .skuup-admin-kpi-icon img {
+.skuup-premium-admin-shell :is(.skuup-admin-kpi-icon, .skuup-announcement-kpi-icon, .skuup-raffle-kpi-icon) {
+  display: grid;
+  inline-size: var(--dashboard-kpi-icon-size);
+  block-size: var(--dashboard-kpi-icon-size);
+  min-width: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.skuup-premium-admin-shell :is(.skuup-admin-kpi-icon, .skuup-announcement-kpi-icon, .skuup-raffle-kpi-icon) > :is(img, svg) {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
+  object-position: center;
 }
 
 .skuup-premium-admin-shell .skuup-admin-kpi-copy {
@@ -1016,13 +1029,14 @@ body:has(.skuup-premium-admin-shell) {
 .skuup-premium-admin-shell .skuup-users-kpis article > .skuup-admin-kpi-icon,
 .skuup-premium-admin-shell .skuup-moderation-kpis article > .skuup-admin-kpi-icon {
   display: grid;
-  width: 2.1rem;
-  height: 2.1rem;
+  width: var(--dashboard-kpi-icon-size);
+  height: var(--dashboard-kpi-icon-size);
   grid-column: 1;
   grid-row: 1 / 3;
   place-items: center;
-  border-radius: var(--dashboard-radius-control);
-  background: var(--dashboard-surface-raised);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .skuup-premium-admin-shell .skuup-users-kpis article > span:not(.skuup-admin-kpi-icon),
@@ -1997,8 +2011,8 @@ body:has(.skuup-premium-admin-shell) {
 
 .skuup-premium-admin-shell .skuup-raffle-kpi-icon {
   display: grid;
-  inline-size: 2rem;
-  block-size: 2rem;
+  inline-size: var(--dashboard-kpi-icon-size);
+  block-size: var(--dashboard-kpi-icon-size);
   place-items: center;
 }
 
@@ -2229,14 +2243,11 @@ body:has(.skuup-premium-admin-shell) {
 
   .skuup-premium-admin-shell .skuup-announcement-kpi-icon {
     display: grid;
+    width: var(--dashboard-kpi-icon-size-compact);
+    height: var(--dashboard-kpi-icon-size-compact);
     grid-column: 1;
     grid-row: 1 / span 2;
     place-items: center;
-  }
-
-  .skuup-premium-admin-shell .skuup-announcement-kpi-icon > :is(img, svg) {
-    width: var(--dashboard-kpi-icon-size-compact);
-    height: var(--dashboard-kpi-icon-size-compact);
   }
 
   .skuup-premium-admin-shell .skuup-announcement-kpi-copy {
@@ -2293,8 +2304,8 @@ body:has(.skuup-premium-admin-shell) {
   }
 
   .skuup-premium-admin-shell .skuup-moderation-kpis article > .skuup-admin-kpi-icon {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: var(--dashboard-kpi-icon-size);
+    height: var(--dashboard-kpi-icon-size);
     grid-row: 1;
   }
 
@@ -2891,6 +2902,8 @@ body:has(.skuup-premium-admin-shell) {
 
 .skuup-premium-admin-shell .skuup-raffle-kpis article > :is(img, svg) {
   grid-row: 1 / span 2;
+  object-fit: contain;
+  object-position: center;
 }
 
 .skuup-premium-admin-shell .skuup-raffle-kpis article > span {
@@ -3268,7 +3281,7 @@ body:has(.skuup-premium-admin-shell) {
 
   .skuup-premium-admin-shell .skuup-raffle-kpis article {
     min-width: 0;
-    grid-template-columns: 2rem minmax(0, 1fr);
+    grid-template-columns: var(--dashboard-kpi-icon-size) minmax(0, 1fr);
     grid-template-rows: auto auto;
     align-items: center;
     gap: .25rem .5rem;
@@ -3279,8 +3292,10 @@ body:has(.skuup-premium-admin-shell) {
   .skuup-premium-admin-shell .skuup-raffle-kpis article > :is(img, svg) {
     grid-column: 1;
     grid-row: 1 / span 2;
-    width: 1.75rem;
-    height: 1.75rem;
+    max-width: var(--dashboard-kpi-icon-size);
+    max-height: var(--dashboard-kpi-icon-size);
+    object-fit: contain;
+    object-position: center;
   }
 
   .skuup-premium-admin-shell .skuup-raffle-kpis article > span {

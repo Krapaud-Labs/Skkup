@@ -167,22 +167,22 @@ export function UsersAdminV3() {
       <div className="skuup-users-admin-v3">
         <div className="skuup-users-kpis">
           <article>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="userGroup" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="userGroup" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /></span>
             <span>{en ? "Total users" : "Utilisateurs total"}</span>
             <strong>{summaryLoading ? "…" : summary?.total != null ? formatCount(summary.total) : "—"}</strong>
           </article>
           <article>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="statusCheck" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="statusCheck" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /></span>
             <span>{en ? "Active accounts" : "Comptes actifs"}</span>
             <strong>{summaryLoading ? "…" : summary?.actifs != null ? formatCount(summary.actifs) : "—"}</strong>
           </article>
           <article>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="shield" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="shield" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /></span>
             <span>{en ? "Disabled accounts" : "Comptes désactivés"}</span>
             <strong>{summaryLoading ? "…" : summary?.desactives != null ? formatCount(summary.desactives) : "—"}</strong>
           </article>
           <article>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="userNew" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="userNew" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /></span>
             <span>{text.newUsers}</span>
             <strong>{summaryLoading ? "…" : summary?.nouveaux7Jours != null ? formatCount(summary.nouveaux7Jours) : "—"}</strong>
           </article>

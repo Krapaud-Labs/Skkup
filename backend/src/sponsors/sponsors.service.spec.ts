@@ -27,15 +27,25 @@ describe('SponsorsService', () => {
 
   it('ne retourne publiquement que les partenaires publiés', async () => {
     prisma.sponsor.findMany.mockResolvedValue([
-      { id: 's1', nom: 'Partenaire', logoUrl: null },
+      {
+        id: 's1',
+        nom: 'Partenaire',
+        logoUrl: null,
+        siteUrl: 'https://partenaire.example',
+      },
     ]);
     await expect(service.listerPublics()).resolves.toEqual([
-      { id: 's1', nom: 'Partenaire', logoUrl: null },
+      {
+        id: 's1',
+        nom: 'Partenaire',
+        logoUrl: null,
+        siteUrl: 'https://partenaire.example',
+      },
     ]);
     expect(prisma.sponsor.findMany).toHaveBeenCalledWith({
       where: { publie: true },
       orderBy: { nom: 'asc' },
-      select: { id: true, nom: true, logoUrl: true },
+      select: { id: true, nom: true, logoUrl: true, siteUrl: true },
     });
   });
 
@@ -46,9 +56,16 @@ describe('SponsorsService', () => {
       publie: false,
     });
     prisma.contentAuditEvent.create.mockResolvedValue({ id: 'audit' });
-    await service.creer({ nom: 'Nouveau' }, 'admin');
+    await service.creer(
+      { nom: 'Nouveau', siteUrl: 'https://partenaire.example' },
+      'admin',
+    );
     expect(prisma.sponsor.create).toHaveBeenCalledWith({
-      data: { nom: 'Nouveau', publie: false },
+      data: {
+        nom: 'Nouveau',
+        siteUrl: 'https://partenaire.example',
+        publie: false,
+      },
       include: { _count: { select: { lots: true } } },
     });
   });

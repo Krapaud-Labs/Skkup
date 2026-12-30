@@ -233,15 +233,15 @@ export function LotsAdminV3() {
               aria-label={t.metrics}
             >
               <div>
-                <span aria-hidden="true">
-                  <SkkupIcon name="cube" size={18} />
+                <span className="skuup-admin-kpi-icon" aria-hidden="true">
+                  <SkkupIcon name="cube" size={41} sizes="2.55rem" />
                 </span>
                 <strong>{items.length}</strong>
                 <small>{t.referenced}</small>
               </div>
               <div>
-                <span aria-hidden="true">
-                  <SkkupIcon name="statusCheck" size={18} />
+                <span className="skuup-admin-kpi-icon" aria-hidden="true">
+                  <SkkupIcon name="statusCheck" size={41} sizes="2.55rem" />
                 </span>
                 <strong>
                   {items.filter((lot) => lot.quantite > 3).length}
@@ -249,8 +249,8 @@ export function LotsAdminV3() {
                 <small>{t.available}</small>
               </div>
               <div>
-                <span aria-hidden="true">
-                  <SkkupIcon name="draws" size={18} />
+                <span className="skuup-admin-kpi-icon" aria-hidden="true">
+                  <SkkupIcon name="draws" size={41} sizes="2.55rem" />
                 </span>
                 <strong>
                   {
@@ -261,8 +261,8 @@ export function LotsAdminV3() {
                 <small>{t.low}</small>
               </div>
               <div>
-                <span aria-hidden="true">
-                  <SkkupIcon name="shield" size={18} />
+                <span className="skuup-admin-kpi-icon" aria-hidden="true">
+                  <SkkupIcon name="shield" size={41} sizes="2.55rem" />
                 </span>
                 <strong>
                   {items.filter((lot) => lot.quantite === 0).length}

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import Image from "next/image";
 import { Shell } from "@/components/admin/AdminSectionPage";
-import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { useAdminDialog } from "@/components/admin/useAdminDialog";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { ErreurApi } from "@/lib/api";
@@ -11,8 +11,8 @@ import { creerSponsor, listerSponsors, modifierSponsor, supprimerSponsor, type S
 import { SkkupIcon } from "@/components/ui/SkkupIcon";
 
 const labels = {
-  fr: { kicker: "Vitrine publique", title: "Partenaires", intro: "Ajoutez les partenaires réels de Skkup. Un partenaire reste invisible sur la vitrine tant qu’il n’est pas publié.", add: "Ajouter un partenaire", name: "Nom du partenaire", logo: "URL du logo (facultative)", create: "Créer comme brouillon", save: "Enregistrer", cancel: "Annuler", edit: "Modifier", delete: "Supprimer", deleteTitle: "Supprimer ce partenaire ?", deleteDescription: (name: string) => `Le partenaire « ${name} » sera supprimé et disparaîtra de la vitrine.`, deleteLots: (count: number) => count === 1 ? "Le lot associé sera conservé et dissocié du partenaire. Le fournisseur enregistré sur le lot ne changera pas." : `Les ${count} lots associés seront conservés et dissociés du partenaire. Le fournisseur enregistré sur chaque lot ne changera pas.`, deleteNoLots: "Aucun lot n’est associé à ce partenaire.", confirmDelete: "Supprimer définitivement", deleting: "Suppression…", deleted: "Partenaire supprimé.", deleteError: "Impossible de supprimer ce partenaire.", publish: "Publier", unpublish: "Retirer de la vitrine", published: "Publié", draft: "Brouillon", active: "Actif", inactive: "Inactif", count: (n: number) => `${n} lot(s) associé(s)`, empty: "Aucun partenaire enregistré. Ajoutez un partenaire pour commencer.", loading: "Chargement des partenaires…", loadError: "Impossible de charger les partenaires.", saveError: "Impossible d’enregistrer ce partenaire.", saved: "Partenaire enregistré.", required: "Le nom est obligatoire.", noLogo: "Aucun logo fourni", status: "Publication", listTitle: "Liste des partenaires", scrollRegionLabel: "Défilement de la liste des partenaires", kpisLabel: "Indicateurs des partenaires", total: "Partenaires", storefront: "En vitrine", drafts: "Brouillons", linkedLots: "Lots associés" },
-  en: { kicker: "Public storefront", title: "Partners", intro: "Add Skkup’s real partners. A partner stays off the storefront until published.", add: "Add a partner", name: "Partner name", logo: "Logo URL (optional)", create: "Create as draft", save: "Save", cancel: "Cancel", edit: "Edit", delete: "Delete", deleteTitle: "Delete this partner?", deleteDescription: (name: string) => `Partner “${name}” will be deleted and removed from the storefront.`, deleteLots: (count: number) => count === 1 ? "The linked prize will be kept and detached from this partner. Its saved supplier name will not change." : `${count} linked prizes will be kept and detached from this partner. Their saved supplier names will not change.`, deleteNoLots: "No prizes are linked to this partner.", confirmDelete: "Delete permanently", deleting: "Deleting…", deleted: "Partner deleted.", deleteError: "Unable to delete this partner.", publish: "Publish", unpublish: "Remove from storefront", published: "Published", draft: "Draft", active: "Active", inactive: "Inactive", count: (n: number) => `${n} linked prize(s)`, empty: "No partners saved. Add a partner to get started.", loading: "Loading partners…", loadError: "Unable to load partners.", saveError: "Unable to save this partner.", saved: "Partner saved.", required: "A name is required.", noLogo: "No logo provided", status: "Publication", listTitle: "Partner list", scrollRegionLabel: "Scroll partner list", kpisLabel: "Partner metrics", total: "Partners", storefront: "On storefront", drafts: "Drafts", linkedLots: "Linked prizes" },
+  fr: { kicker: "Vitrine publique", title: "Partenaires", intro: "Ajoutez les partenaires réels de Skkup. Un partenaire reste invisible sur la vitrine tant qu’il n’est pas publié.", add: "Ajouter un partenaire", name: "Nom du partenaire", logo: "URL du logo (facultative)", site: "Site web HTTPS du partenaire (facultatif)", create: "Créer comme brouillon", save: "Enregistrer", cancel: "Annuler", edit: "Modifier", delete: "Supprimer", deleteTitle: "Supprimer ce partenaire ?", deleteDescription: (name: string) => `Le partenaire « ${name} » sera supprimé et disparaîtra de la vitrine.`, deleteLots: (count: number) => count === 1 ? "Le lot associé sera conservé et dissocié du partenaire. Le fournisseur enregistré sur le lot ne changera pas." : `Les ${count} lots associés seront conservés et dissociés du partenaire. Le fournisseur enregistré sur chaque lot ne changera pas.`, deleteNoLots: "Aucun lot n’est associé à ce partenaire.", confirmDelete: "Supprimer définitivement", deleting: "Suppression…", deleted: "Partenaire supprimé.", deleteError: "Impossible de supprimer ce partenaire.", publish: "Publier", unpublish: "Retirer de la vitrine", published: "Publié", draft: "Brouillon", active: "Actif", inactive: "Inactif", count: (n: number) => `${n} lot(s) associé(s)`, empty: "Aucun partenaire enregistré. Ajoutez un partenaire pour commencer.", loading: "Chargement des partenaires…", loadError: "Impossible de charger les partenaires.", saveError: "Impossible d’enregistrer ce partenaire.", saved: "Partenaire enregistré.", required: "Le nom est obligatoire.", noLogo: "Aucun logo fourni", status: "Publication", listTitle: "Liste des partenaires", scrollRegionLabel: "Défilement de la liste des partenaires", kpisLabel: "Indicateurs des partenaires", total: "Partenaires", storefront: "En vitrine", drafts: "Brouillons", linkedLots: "Lots associés" },
+  en: { kicker: "Public storefront", title: "Partners", intro: "Add Skkup’s real partners. A partner stays off the storefront until published.", add: "Add a partner", name: "Partner name", logo: "Logo URL (optional)", site: "Partner HTTPS website (optional)", create: "Create as draft", save: "Save", cancel: "Cancel", edit: "Edit", delete: "Delete", deleteTitle: "Delete this partner?", deleteDescription: (name: string) => `Partner “${name}” will be deleted and removed from the storefront.`, deleteLots: (count: number) => count === 1 ? "The linked prize will be kept and detached from this partner. Its saved supplier name will not change." : `${count} linked prizes will be kept and detached from this partner. Their saved supplier names will not change.`, deleteNoLots: "No prizes are linked to this partner.", confirmDelete: "Delete permanently", deleting: "Deleting…", deleted: "Partner deleted.", deleteError: "Unable to delete this partner.", publish: "Publish", unpublish: "Remove from storefront", published: "Published", draft: "Draft", active: "Active", inactive: "Inactive", count: (n: number) => `${n} linked prize(s)`, empty: "No partners saved. Add a partner to get started.", loading: "Loading partners…", loadError: "Unable to load partners.", saveError: "Unable to save this partner.", saved: "Partner saved.", required: "A name is required.", noLogo: "No logo provided", status: "Publication", listTitle: "Partner list", scrollRegionLabel: "Scroll partner list", kpisLabel: "Partner metrics", total: "Partners", storefront: "On storefront", drafts: "Drafts", linkedLots: "Linked prizes" },
 } as const;
 
 export function PartnersAdmin() {
@@ -29,6 +29,7 @@ export function PartnersAdmin() {
   const [deletionTarget, setDeletionTarget] = useState<SponsorAdmin | null>(null);
   const [name, setName] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
+  const [siteUrl, setSiteUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const addPartnerButtonRef = useRef<HTMLButtonElement>(null);
@@ -53,11 +54,11 @@ export function PartnersAdmin() {
   }, [t.loadError]);
 
   function openCreate() {
-    setEditing(null); setName(""); setLogoUrl(""); setDialogOpen(true); setNotice(null); setError(null);
+    setEditing(null); setName(""); setLogoUrl(""); setSiteUrl(""); setDialogOpen(true); setNotice(null); setError(null);
   }
 
   function openEdit(item: SponsorAdmin) {
-    setEditing(item); setName(item.nom); setLogoUrl(item.logoUrl ?? ""); setDialogOpen(true); setNotice(null); setError(null);
+    setEditing(item); setName(item.nom); setLogoUrl(item.logoUrl ?? ""); setSiteUrl(item.siteUrl ?? ""); setDialogOpen(true); setNotice(null); setError(null);
   }
 
   function closeForm() {
@@ -77,7 +78,6 @@ export function PartnersAdmin() {
       setItems((current) => current.filter((item) => item.id !== deletionTarget.id));
       focusAddPartnerAfterDelete.current = true;
       setDeletionTarget(null);
-      setNotice(t.deleted);
       publierNotificationDashboard(t.title, t.deleted, "success");
     } catch (caught) {
       setDeleteError(caught instanceof ErreurApi ? caught.message : t.deleteError);
@@ -92,10 +92,10 @@ export function PartnersAdmin() {
     setSaving(true); setError(null); setNotice(null);
     try {
       const saved = editing
-        ? await modifierSponsor(editing.id, { nom: name.trim(), logoUrl: logoUrl.trim() || null })
-        : await creerSponsor(name.trim(), logoUrl.trim() || undefined);
+        ? await modifierSponsor(editing.id, { nom: name.trim(), logoUrl: logoUrl.trim() || null, siteUrl: siteUrl.trim() || null })
+        : await creerSponsor(name.trim(), logoUrl.trim() || undefined, siteUrl.trim() || undefined);
       setItems((current) => editing ? current.map((item) => item.id === saved.id ? saved : item) : [...current, saved].sort((a, b) => a.nom.localeCompare(b.nom)));
-      setEditing(null); setName(""); setLogoUrl(""); setDialogOpen(false); setNotice(t.saved);
+      setEditing(null); setName(""); setLogoUrl(""); setSiteUrl(""); setDialogOpen(false); setNotice(t.saved);
       publierNotificationDashboard(t.title, t.saved, "success");
     } catch (caught) {
       setError(caught instanceof ErreurApi ? caught.message : t.saveError);
@@ -121,12 +121,12 @@ export function PartnersAdmin() {
     { label: t.linkedLots, value: items.reduce((total, item) => total + item._count.lots, 0), icon: "inventoryStack" as const },
   ];
 
-  return <Shell section="partners">
+  return <Shell section="partners" title={t.title}>
     <div className="skuup-admin-partners-page">
-      <AdminPageHeader kicker={t.kicker} title={t.title} description={t.intro} />
+      <p className="skuup-admin-partners-intro">{t.intro}</p>
       <section className="skuup-admin-partners-kpis" aria-label={t.kpisLabel}>
         {kpis.map((kpi) => <article key={kpi.label}>
-          <span className="skuup-admin-kpi-icon" aria-hidden="true"><SkkupIcon name={kpi.icon} size={32} /></span>
+          <span className="skuup-admin-kpi-icon" aria-hidden="true"><SkkupIcon name={kpi.icon} size={52} sizes="3.25rem" /></span>
           <span>{kpi.label}</span>
           <strong>{loading || !dataLoaded ? "—" : formatCount(kpi.value)}</strong>
         </article>)}
@@ -140,7 +140,7 @@ export function PartnersAdmin() {
         {notice && <p className="skuup-admin-alert skuup-admin-alert-success" role="status">{notice}</p>}
         {loading ? <p className="skuup-admin-partners-empty" role="status">{t.loading}</p> : !dataLoaded ? null : items.length === 0 ? <p className="skuup-admin-partners-empty">{t.empty}</p> : <div className="skuup-admin-partners-list-scroll" role="region" tabIndex={0} aria-label={t.scrollRegionLabel}><ul className="skuup-admin-partners-list">
           {items.map((item) => <li key={item.id} className="skuup-admin-partner-row">
-            <div className="skuup-admin-partner-logo" aria-hidden="true">{item.logoUrl ? <img src={item.logoUrl} alt="" /> : <span>{item.nom.slice(0, 1).toLocaleUpperCase()}</span>}</div>
+            <div className="skuup-admin-partner-logo" aria-hidden="true">{item.logoUrl ? <Image src={item.logoUrl} alt="" width={52} height={52} unoptimized /> : <span>{item.nom.slice(0, 1).toLocaleUpperCase()}</span>}</div>
             <div className="skuup-admin-partner-details"><h3 title={item.nom} aria-label={item.nom}>{item.nom}</h3><p>{item.publie ? t.published : t.draft} · {item.actif ? t.active : t.inactive} · {t.count(item._count.lots)}</p></div>
             <div className="skuup-admin-partner-actions">
               <button type="button" className="skuup-button skuup-button-outline" onClick={() => openEdit(item)}>{t.edit}</button>
@@ -158,6 +158,7 @@ export function PartnersAdmin() {
         <form className="skuup-admin-partners-form" onSubmit={(event) => void save(event)}>
           <label><span>{t.name}</span><input className="skuup-admin-input" required maxLength={160} value={name} onChange={(event) => setName(event.target.value)} /></label>
           <label><span>{t.logo}</span><input className="skuup-admin-input" type="url" inputMode="url" placeholder="https://…" value={logoUrl} onChange={(event) => setLogoUrl(event.target.value)} /></label>
+          <label><span>{t.site}</span><input className="skuup-admin-input" type="url" inputMode="url" pattern="https://.+" placeholder="https://…" value={siteUrl} onChange={(event) => setSiteUrl(event.target.value)} /></label>
           <div className="skuup-admin-partner-actions"><button className="skuup-button skuup-button-outline" type="button" onClick={closeForm} disabled={saving}>{t.cancel}</button><button className="skuup-button skuup-button-primary" type="submit" disabled={saving}>{editing ? t.save : t.create}</button></div>
         </form>
         </section>

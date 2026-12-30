@@ -546,9 +546,15 @@ gratter.
 - Voir les routes `GET|POST /admin/shop/items`, `PATCH|DELETE
 /admin/shop/items/:id`, `POST /admin/shop/items/:id/codes` et
   `GET /admin/shop/purchases` dans la section Boutique.
-- `POST /admin/sponsors` : gestion des sponsors associés aux lots
+- `POST /admin/sponsors` : crée un sponsor associé aux lots; accepte
+  `{ nom, logoUrl?, siteUrl?, publie? }`; `siteUrl` est une URL HTTPS
+  facultative avec protocole explicite.
 - `GET /admin/sponsors` : liste des sponsors et le nombre de lots associés
-- `PATCH /admin/sponsors/:id` : modification du nom, du logo ou de l'activation
+- `PATCH /admin/sponsors/:id` : modifie `nom`, `logoUrl`, `siteUrl`, `actif`
+  ou `publie`; `siteUrl` accepte une URL HTTPS facultative.
+- `GET /public/partners` : retourne uniquement les partenaires publiés avec
+  `{ id, nom, logoUrl, siteUrl }`; `siteUrl` vaut `null` lorsqu'aucun site
+  n'est renseigné.
 - `POST /admin/announcements` : code observé, création d'un message
   d'actualité (titre, texte, période d'affichage). Cible : création en
   `DRAFT`; publication séparée.

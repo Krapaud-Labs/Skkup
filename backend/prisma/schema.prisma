@@ -465,11 +465,12 @@ model RaffleLot {
 }
 
 model Sponsor {
-  id        String      @id @default(cuid())
-  nom       String
-  logoUrl   String?
-  actif     Boolean     @default(true)
-  publie    Boolean     @default(false)
+  id            String      @id @default(cuid())
+  nom           String
+  logoUrl       String?
+  siteUrl       String?     @db.VarChar(2048)
+  actif         Boolean     @default(true)
+  publie        Boolean     @default(false)
   deactivatedAt DateTime?
   createdAt DateTime    @default(now())
   lots      RaffleLot[]

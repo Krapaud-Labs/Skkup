@@ -491,10 +491,10 @@ export function RafflesAdminV3() {
     <Shell section="raffles" title={t.title}>
       <div className="skuup-raffle-admin-v3">
         <div className="skuup-raffle-kpis" aria-label={langue === "en" ? "Draw summary" : "Résumé des tirages"}>
-          <article><SkkupIcon name="gift" size={50} /><span>{langue === "en" ? "Total draws" : "Tirages totaux"}</span><strong>{loading || !dataLoaded ? "…" : items.length}</strong></article>
-          <article><SkkupIcon name="play" size={50} /><span>{langue === "en" ? "In progress" : "En cours"}</span><strong>{loading || !dataLoaded || clockNow === null ? "…" : items.filter((item) => item.statut === "OUVERT" && new Date(item.dateOuverture).getTime() <= clockNow).length}</strong></article>
-          <article><SkkupIcon name="check" size={50} /><span>{langue === "en" ? "Scheduled" : "Planifiés"}</span><strong>{loading || !dataLoaded || clockNow === null ? "…" : items.filter((item) => item.statut === "OUVERT" && new Date(item.dateOuverture).getTime() > clockNow).length}</strong></article>
-          <article><SkkupIcon name="checkeredFlag" size={50} /><span>{langue === "en" ? "Finished" : "Terminés"}</span><strong>{loading || !dataLoaded ? "…" : items.filter((item) => item.statut === "CLOTURE" || item.statut === "RONDE_MANQUEE" || item.statut === "TIRE").length}</strong></article>
+          <article><SkkupIcon name="gift" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /><span>{langue === "en" ? "Total draws" : "Tirages totaux"}</span><strong>{loading || !dataLoaded ? "…" : items.length}</strong></article>
+          <article><SkkupIcon name="play" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /><span>{langue === "en" ? "In progress" : "En cours"}</span><strong>{loading || !dataLoaded || clockNow === null ? "…" : items.filter((item) => item.statut === "OUVERT" && new Date(item.dateOuverture).getTime() <= clockNow).length}</strong></article>
+          <article><SkkupIcon name="check" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /><span>{langue === "en" ? "Scheduled" : "Planifiés"}</span><strong>{loading || !dataLoaded || clockNow === null ? "…" : items.filter((item) => item.statut === "OUVERT" && new Date(item.dateOuverture).getTime() > clockNow).length}</strong></article>
+          <article><SkkupIcon name="checkeredFlag" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /><span>{langue === "en" ? "Finished" : "Terminés"}</span><strong>{loading || !dataLoaded ? "…" : items.filter((item) => item.statut === "CLOTURE" || item.statut === "RONDE_MANQUEE" || item.statut === "TIRE").length}</strong></article>
         </div>
         <div className="skuup-raffle-page-toolbar" role="search" aria-label={t.filterLabel}>
           <button type="button" className="skuup-button skuup-button-primary" onClick={() => setCreateOpen(true)}>
@@ -723,7 +723,7 @@ export function RafflesAdminV3() {
                     >
                       <div>
                         <span className="skuup-raffle-kpi-icon">
-                          <SkkupIcon name="userGroup" size={18} />
+                          <SkkupIcon name="userGroup" size={41} sizes="2.55rem" />
                         </span>
                         <strong>
                           {selected._count.tickets.toLocaleString(t.locale)}
@@ -732,14 +732,14 @@ export function RafflesAdminV3() {
                       </div>
                       <div>
                         <span className="skuup-raffle-kpi-icon">
-                          <SkkupIcon name="gift" size={18} />
+                          <SkkupIcon name="gift" size={41} sizes="2.55rem" />
                         </span>
                         <strong>{selected.lots.length}</strong>
                         <small>{t.associatedLots}</small>
                       </div>
                       <div>
                         <span className="skuup-raffle-kpi-icon">
-                          <SkkupIcon name="trophy" size={18} />
+                          <SkkupIcon name="trophy" size={41} sizes="2.55rem" />
                         </span>
                         <strong>{selected._count.winners}</strong>
                         <small>{t.publishedWinners}</small>

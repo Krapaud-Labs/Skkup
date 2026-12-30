@@ -40,6 +40,7 @@ export interface PartenairePublic {
   id: string;
   nom: string;
   logoUrl: string | null;
+  siteUrl: string | null;
 }
 
 export function listerPartenairesPublics(): Promise<PartenairePublic[]> {

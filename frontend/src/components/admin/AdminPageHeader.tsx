@@ -11,14 +11,14 @@ export function AdminPageHeader({
 }: {
   kicker: string;
   title: string;
-  icon?: SkkupIconName;
+  icon: SkkupIconName;
   description?: string;
   aside?: ReactNode;
 }) {
   return (
     <header className="skuup-dashboard-page-header skuup-admin-page-heading">
       <p className="skuup-kicker">{kicker}</p>
-      <h1 className={`skuup-dashboard-page-title flex items-center${icon ? " gap-3" : ""}`}>{icon && <SkkupIcon name={icon} size={38} />}{title}</h1>
+      <h1 className="skuup-dashboard-page-title flex items-center gap-3"><SkkupIcon name={icon} size={38} />{title}</h1>
       {description && <p className="skuup-admin-page-heading-description">{description}</p>}
       {aside && <div className="skuup-admin-page-heading-aside">{aside}</div>}
     </header>

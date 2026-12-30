@@ -362,7 +362,7 @@ for (const viewport of viewports) {
     await expect(confirmedDelete).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Partenaire modifié QA' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Ajouter un partenaire' })).toBeFocused();
-    await expect(page.locator('.skuup-admin-partners-panel [role="status"]')).toContainText('Partenaire supprimé.');
+    await expect(page.locator('.skuup-viewer-notification-toast[role="status"]')).toContainText('Partenaire supprimé.');
 
     await page.goto('/admin/users', { waitUntil: 'domcontentloaded' });
     const statusTrigger = page.getByRole('button', { name: 'Désactiver le compte' });
