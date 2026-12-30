@@ -2651,3 +2651,10 @@ les viewports 1920×1080, 1920×953, 1920×963, 1024×768, 768×900, 390×844
 et 390×600, ainsi que l’accès au dernier élément des listes denses et au
 dernier panneau du cockpit dans sa zone de défilement, sans défilement du
 document.
+
+Sur `/admin`, les listes du cockpit centrent verticalement leurs lignes quand
+il y en a une à trois et qu’elles tiennent dans leur cellule. `safe center` les
+réaligne en haut lorsque leur contenu dépasse, sans retirer le défilement
+interne. La même matrice vérifie l’équilibre haut/bas à ±2 px aux hauteurs
+953, 963 et 1080 px, ainsi que le défilement d’une liste artificiellement
+prolongée sans scroll du document.
