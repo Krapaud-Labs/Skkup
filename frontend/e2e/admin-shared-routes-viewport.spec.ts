@@ -316,6 +316,8 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
         overviewRowCount = 3;
         await page.reload({ waitUntil: "domcontentloaded" });
         await expect(surface.ready()).toBeVisible();
+        await expect(page.locator(".skuup-admin-kpi-grid")).toBeVisible();
+        await expect(page.locator(".skuup-admin-dashboard-grid")).toBeVisible();
         const overviewGap = await page.evaluate(() => {
           const kpiGrid = document.querySelector(".skuup-admin-kpi-grid");
           const grid = document.querySelector(".skuup-admin-dashboard-grid");
