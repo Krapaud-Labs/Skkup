@@ -150,6 +150,12 @@ export function modifierSponsor(id: string, changes: Partial<Pick<SponsorAdmin, 
   });
 }
 
+export function supprimerSponsor(id: string): Promise<{ id: string; deleted: true; lotsDetached: number }> {
+  return fetchAuthentifie<{ id: string; deleted: true; lotsDetached: number }>(`/admin/sponsors/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
 
 export function listerSignalements(): Promise<SignalementAdmin[]> {
   return fetchAuthentifie<SignalementAdmin[]>("/admin/fraud/flags");

@@ -577,3 +577,10 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - Correction: `fetchAuthentifie()` annule les seules lectures GET/HEAD en cours avant le logout, empêche l'envoi de nouveaux appels protégés pendant la fermeture et utilise un signal d'annulation ignoré par les surfaces dashboard. Une mutation déjà envoyée n'est ni interrompue ni rejouée. En cas d'échec du logout, les lectures annulées reprennent; les mutations différées ne sont pas rejouées.
 - Régressions ciblées: GET `/me` actif annulé, GET `/me/scratch-cards` non envoyé pendant la fermeture, login ultérieur réouvre les appels, logout 500 relance la lecture sans promesse pendante, mutation déjà envoyée non annulée. QA indépendante, tests ciblés, lint et typecheck passent selon les rapports du work item `.codex/work-items/2026-12-29-logout-401-after-session/`.
 - Statut: `in-progress`; PR vers `dev` et CI complète restent à effectuer.
+
+### QJ-041 — Édition modale et suppression de partenaires admin / 2026-12-30
+
+- L’édition d’un partenaire rejoint le dialogue Admin partagé, prérempli comme auparavant. La confirmation de suppression précise que le partenaire disparaît de la vitrine, que les lots sont conservés et dissociés, et que leur nom de fournisseur enregistré ne change pas.
+- `DELETE /admin/sponsors/:id` est réservé aux administrateurs et écrit un événement `SPONSOR_DELETED`. La relation existante `RaffleLot.sponsor` utilise `onDelete: SetNull`; aucune migration n’est nécessaire et aucun lot ou tirage n’est supprimé.
+- Validation locale: tests ciblés frontend 12/12, service backend 8/8, Playwright 34/34 sur les viewports desktop et mobile du conteneur local 3000, API interceptée avec des fixtures sans écriture métier; builds frontend Docker et backend réussis; lint ciblé, typecheck et `git diff --check` réussis. Le lint frontend conserve un avertissement préexistant `@next/next/no-img-element` sur le rendu de logo.
+- QA et audit indépendants: PASS. La CI et la fusion vers `dev` restent à vérifier avant clôture.

@@ -8,6 +8,7 @@ describe('SponsorsService', () => {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      delete: jest.fn(),
     },
     contentAuditEvent: { create: jest.fn() },
   };
@@ -57,6 +58,41 @@ describe('SponsorsService', () => {
     await expect(
       service.modifier('absent', { actif: false }, 'admin'),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('refuse la suppression d un partenaire absent', async () => {
+    prisma.sponsor.findUnique.mockResolvedValue(null);
+    await expect(service.supprimer('absent', 'admin')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.sponsor.delete).not.toHaveBeenCalled();
+  });
+
+  it('supprime le partenaire, conserve ses lots dissociés et journalise l action', async () => {
+    prisma.sponsor.findUnique.mockResolvedValue({
+      id: 's1',
+      nom: 'Partenaire',
+      _count: { lots: 2 },
+    });
+    prisma.sponsor.delete.mockResolvedValue({ id: 's1' });
+    prisma.contentAuditEvent.create.mockResolvedValue({ id: 'audit' });
+
+    await expect(service.supprimer('s1', 'admin')).resolves.toEqual({
+      id: 's1',
+      deleted: true,
+      lotsDetached: 2,
+    });
+
+    expect(prisma.sponsor.delete).toHaveBeenCalledWith({ where: { id: 's1' } });
+    expect(prisma.contentAuditEvent.create).toHaveBeenCalledWith({
+      data: {
+        actorId: 'admin',
+        action: 'SPONSOR_DELETED',
+        entityType: 'Sponsor',
+        entityId: 's1',
+        metadata: { nom: 'Partenaire', lotsDissocies: 2 },
+      },
+    });
   });
 
   it('date la désactivation et efface cette date à la réactivation', async () => {

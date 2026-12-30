@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   listerSponsors: vi.fn(),
   creerSponsor: vi.fn(),
   modifierSponsor: vi.fn(),
+  supprimerSponsor: vi.fn(),
 }));
 
 vi.mock("@/components/admin/AdminSectionPage", () => ({ Shell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
@@ -20,6 +21,7 @@ beforeEach(() => {
   api.listerSponsors.mockResolvedValue([]);
   api.creerSponsor.mockResolvedValue({ id: "p1", nom: "Partenaire", logoUrl: null, publie: false, actif: true, _count: { lots: 0 } });
   api.modifierSponsor.mockResolvedValue({ id: "p1", nom: "Partenaire", logoUrl: null, publie: true, actif: true, _count: { lots: 0 } });
+  api.supprimerSponsor.mockResolvedValue({ id: "p1", deleted: true, lotsDetached: 0 });
 });
 
 test("l’ajout ouvre le dialogue partagé et Annuler ferme sans créer", async () => {
@@ -85,4 +87,108 @@ test("bloque le doublon pendant la création et garde le dialogue après un refu
   expect(await within(dialog).findByRole("alert")).toBeTruthy();
   expect(within(dialog).getByLabelText("Nom du partenaire")).toHaveProperty("value", "Partenaire en attente");
   expect((submit as HTMLButtonElement).disabled).toBe(false);
+});
+
+test("l’édition ouvre le même dialogue avec les valeurs actuelles et enregistre la modification", async () => {
+  const partenaire = { id: "p1", nom: "Partenaire initial", logoUrl: "https://example.com/logo.png", publie: true, actif: true, _count: { lots: 1 } };
+  api.listerSponsors.mockResolvedValueOnce([partenaire]);
+  api.modifierSponsor.mockResolvedValueOnce({ ...partenaire, nom: "Partenaire corrigé" });
+  const user = userEvent.setup();
+  render(<PartnersAdmin />);
+
+  await user.click(await screen.findByRole("button", { name: "Modifier" }));
+  const dialog = screen.getByRole("dialog", { name: "Modifier" });
+  expect(within(dialog).getByLabelText("Nom du partenaire")).toHaveProperty("value", "Partenaire initial");
+  expect(within(dialog).getByLabelText("URL du logo (facultative)")).toHaveProperty("value", "https://example.com/logo.png");
+  await user.clear(within(dialog).getByLabelText("Nom du partenaire"));
+  await user.type(within(dialog).getByLabelText("Nom du partenaire"), "Partenaire corrigé");
+  await user.click(within(dialog).getByRole("button", { name: "Enregistrer" }));
+
+  await waitFor(() => expect(api.modifierSponsor).toHaveBeenCalledWith("p1", { nom: "Partenaire corrigé", logoUrl: "https://example.com/logo.png" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByRole("heading", { name: "Partenaire corrigé" })).toBeTruthy();
+});
+
+test("la confirmation de suppression précise les lots conservés et Annuler ne supprime rien", async () => {
+  api.listerSponsors.mockResolvedValueOnce([{ id: "p1", nom: "Partenaire", logoUrl: null, publie: true, actif: true, _count: { lots: 2 } }]);
+  const user = userEvent.setup();
+  render(<PartnersAdmin />);
+
+  await user.click(await screen.findByRole("button", { name: "Supprimer" }));
+  const dialog = screen.getByRole("dialog", { name: "Supprimer ce partenaire ?" });
+  expect(within(dialog).getByText("Les 2 lots associés seront conservés et dissociés du partenaire. Le fournisseur enregistré sur chaque lot ne changera pas.")).toBeTruthy();
+  await user.click(within(dialog).getByRole("button", { name: "Annuler" }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(api.supprimerSponsor).not.toHaveBeenCalled();
+});
+
+test("Escape annule la confirmation de suppression sans appeler l’API", async () => {
+  api.listerSponsors.mockResolvedValueOnce([{ id: "p1", nom: "Partenaire", logoUrl: null, publie: true, actif: true, _count: { lots: 0 } }]);
+  const user = userEvent.setup();
+  render(<PartnersAdmin />);
+
+  const deleteTrigger = await screen.findByRole("button", { name: "Supprimer" });
+  await user.click(deleteTrigger);
+  expect(screen.getByRole("dialog", { name: "Supprimer ce partenaire ?" })).toBeTruthy();
+  await user.keyboard("{Escape}");
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(document.activeElement).toBe(deleteTrigger);
+  expect(api.supprimerSponsor).not.toHaveBeenCalled();
+});
+
+test("désactive la confirmation et refuse Escape tant que la suppression est en cours", async () => {
+  api.listerSponsors.mockResolvedValueOnce([{ id: "p1", nom: "Partenaire", logoUrl: null, publie: false, actif: true, _count: { lots: 0 } }]);
+  let resolveDelete!: (result: { id: string; deleted: true; lotsDetached: number }) => void;
+  api.supprimerSponsor.mockReturnValueOnce(new Promise((resolve) => { resolveDelete = resolve; }));
+  const user = userEvent.setup();
+  render(<PartnersAdmin />);
+
+  await user.click(await screen.findByRole("button", { name: "Supprimer" }));
+  const dialog = screen.getByRole("dialog", { name: "Supprimer ce partenaire ?" });
+  const confirm = within(dialog).getByRole("button", { name: "Supprimer définitivement" });
+  await user.click(confirm);
+  await waitFor(() => expect(api.supprimerSponsor).toHaveBeenCalledTimes(1));
+  expect(confirm).toHaveProperty("disabled", true);
+  expect(within(dialog).getByRole("button", { name: "Annuler" })).toHaveProperty("disabled", true);
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("dialog", { name: "Supprimer ce partenaire ?" })).toBe(dialog);
+  await user.click(confirm);
+  expect(api.supprimerSponsor).toHaveBeenCalledTimes(1);
+
+  resolveDelete({ id: "p1", deleted: true, lotsDetached: 0 });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("confirme la suppression et retire le partenaire de la liste sans recharger", async () => {
+  api.listerSponsors.mockResolvedValueOnce([{ id: "p1", nom: "Partenaire à retirer", logoUrl: null, publie: false, actif: true, _count: { lots: 0 } }]);
+  const user = userEvent.setup();
+  render(<PartnersAdmin />);
+
+  await user.click(await screen.findByRole("button", { name: "Supprimer" }));
+  const dialog = screen.getByRole("dialog", { name: "Supprimer ce partenaire ?" });
+  await user.click(within(dialog).getByRole("button", { name: "Supprimer définitivement" }));
+
+  await waitFor(() => expect(api.supprimerSponsor).toHaveBeenCalledWith("p1"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const addPartnerButton = screen.getByRole("button", { name: "Ajouter un partenaire" });
+  await waitFor(() => expect(document.activeElement).toBe(addPartnerButton));
+  expect(await screen.findByText(/Aucun partenaire enregistré/)).toBeTruthy();
+  expect(screen.getByText("Partenaire supprimé.")).toBeTruthy();
+});
+
+test("garde la confirmation ouverte lorsque l’API refuse la suppression", async () => {
+  api.listerSponsors.mockResolvedValueOnce([{ id: "p1", nom: "Partenaire", logoUrl: null, publie: false, actif: true, _count: { lots: 0 } }]);
+  api.supprimerSponsor.mockRejectedValueOnce(new Error("service indisponible"));
+  const user = userEvent.setup();
+  render(<PartnersAdmin />);
+
+  await user.click(await screen.findByRole("button", { name: "Supprimer" }));
+  const dialog = screen.getByRole("dialog", { name: "Supprimer ce partenaire ?" });
+  await user.click(within(dialog).getByRole("button", { name: "Supprimer définitivement" }));
+
+  expect(await within(dialog).findByRole("alert")).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Supprimer ce partenaire ?" })).toBe(dialog);
+  expect(screen.getByRole("heading", { name: "Partenaire" })).toBeTruthy();
 });

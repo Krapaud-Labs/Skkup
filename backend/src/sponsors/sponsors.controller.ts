@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -43,5 +44,10 @@ export class SponsorsController {
       dto,
       (req.user as { userId: string }).userId,
     );
+  }
+
+  @Delete(':id')
+  supprimer(@Param('id') id: string, @Req() req: Request) {
+    return this.sponsors.supprimer(id, (req.user as { userId: string }).userId);
   }
 }

@@ -364,23 +364,35 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
         expect(await page.evaluate(() => window.scrollY), "partenaires sans défilement du document").toBe(0);
         if (viewport.width === 1024 && viewport.height === 768) {
           await page.getByRole("button", { name: "Modifier" }).first().click();
-          const editPanel = page.locator(".skuup-admin-partners-form-panel");
-          await expect(editPanel).toBeVisible();
-          const cancelButton = editPanel.getByRole("button", { name: "Annuler" });
+          const editDialog = page.getByRole("dialog", { name: "Modifier" });
+          await expect(editDialog).toBeVisible();
+          const cancelButton = editDialog.locator(".skuup-admin-partners-form").getByRole("button", { name: "Annuler" });
           await expect(cancelButton).toBeVisible();
-          const [panelBounds, cancelBounds] = await Promise.all([
-            editPanel.evaluate((element) => {
+          const [dialogBounds, cancelBounds] = await Promise.all([
+            editDialog.evaluate((element) => {
               const rect = element.getBoundingClientRect();
-              return { top: rect.top, bottom: rect.bottom };
+              return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
             }),
             cancelButton.evaluate((element) => {
               const rect = element.getBoundingClientRect();
               return { top: rect.top, bottom: rect.bottom };
             }),
           ]);
-          expect(cancelBounds.top).toBeGreaterThanOrEqual(panelBounds.top);
-          expect(cancelBounds.bottom).toBeLessThanOrEqual(panelBounds.bottom);
+          expect(dialogBounds.top).toBeGreaterThanOrEqual(0);
+          expect(dialogBounds.left).toBeGreaterThanOrEqual(0);
+          expect(dialogBounds.bottom).toBeLessThanOrEqual(viewport.height);
+          expect(dialogBounds.right).toBeLessThanOrEqual(viewport.width);
+          expect(cancelBounds.top).toBeGreaterThanOrEqual(dialogBounds.top);
+          expect(cancelBounds.bottom).toBeLessThanOrEqual(dialogBounds.bottom);
           await cancelButton.click();
+          await expect(editDialog).toHaveCount(0);
+
+          await page.getByRole("button", { name: "Supprimer" }).first().click();
+          const deleteDialog = page.getByRole("dialog", { name: "Supprimer ce partenaire ?" });
+          await expect(deleteDialog).toBeVisible();
+          await expect(deleteDialog).toContainText("lots associés seront conservés et dissociés");
+          await deleteDialog.getByRole("button", { name: "Annuler" }).click();
+          await expect(deleteDialog).toHaveCount(0);
         }
       }
       if (surface.slug === "moderation" && viewport.width === 390 && viewport.height === 600) {

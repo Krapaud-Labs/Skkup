@@ -50,6 +50,21 @@ export class SponsorsService {
     return updated;
   }
 
+  async supprimer(id: string, actorId: string) {
+    const sponsor = await this.prisma.sponsor.findUnique({
+      where: { id },
+      select: { id: true, nom: true, _count: { select: { lots: true } } },
+    });
+    if (!sponsor) throw new NotFoundException('Sponsor introuvable.');
+
+    await this.prisma.sponsor.delete({ where: { id } });
+    await this.audit(actorId, 'SPONSOR_DELETED', id, {
+      nom: sponsor.nom,
+      lotsDissocies: sponsor._count.lots,
+    });
+    return { id, deleted: true, lotsDetached: sponsor._count.lots };
+  }
+
   private audit(
     actorId: string,
     action: string,
