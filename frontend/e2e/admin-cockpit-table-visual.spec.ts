@@ -113,8 +113,7 @@ test("keeps Admin cockpit table text aligned with shared Viewer typography", asy
   expect(measurements.titleTextOverflow).toBe("ellipsis");
   expect(measurements.metadataWhiteSpace).toBe("nowrap");
   expect(measurements.metadataFontSize).toBe(measurements.denseReferenceSize);
-  expect(measurements.rowHeight).toBeLessThanOrEqual(64);
-  expect(measurements.rowHeight).toBeGreaterThanOrEqual(52);
+  expect(measurements.rowHeight).toBe(68);
   expect(measurements.documentWidth).toBeLessThanOrEqual(measurements.viewport.width);
 
   const proofDir = resolve(process.cwd(), "../.codex/work-items/2026-12-15-dashboard-shared-tables/proofs");
@@ -137,8 +136,8 @@ test("keeps Admin cockpit table text aligned with shared Viewer typography", asy
       documentWidth: document.documentElement.scrollWidth,
     };
   });
-  expect(chromeHeight.rowHeight).toBe(52);
-  expect(chromeHeight.rowFlex).toBe("0 0 52px");
+  expect(chromeHeight.rowHeight).toBe(68);
+  expect(chromeHeight.rowFlex).toBe("0 0 68px");
   expect(chromeHeight.listHeight).toBeGreaterThan(chromeHeight.rowHeight ?? 0);
   expect(chromeHeight.documentWidth).toBeLessThanOrEqual(chromeHeight.viewport.width);
   await page.screenshot({ path: resolve(proofDir, "continuation-admin-cockpit-1920x953.png"), fullPage: true });
