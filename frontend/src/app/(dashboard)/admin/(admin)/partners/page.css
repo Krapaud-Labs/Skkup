@@ -75,13 +75,6 @@
   font-size: var(--dashboard-type-section-title);
 }
 
-.skuup-admin-partners-intro {
-  margin: 0;
-  color: var(--dashboard-muted);
-  font-size: var(--dashboard-type-body);
-  line-height: var(--dashboard-type-body-line-height);
-}
-
 .skuup-admin-partners-empty {
   display: grid;
   min-block-size: 9rem;
