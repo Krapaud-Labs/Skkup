@@ -78,8 +78,186 @@ export class RequeteAuthentifieeAnnulee extends Error {
 }
 
 let fermetureSessionEnCours = false;
+let fermetureSessionAmbigue = false;
 let resultatFermetureSession: Promise<boolean> | null = null;
 const requetesSessionEnCours = new Set<AbortController>();
+let idFermetureSession: string | null = null;
+const CLE_ETAT_SESSION_INTER_ONGLETS = "skkup:session:logout-state";
+const DELAI_MAX_FERMETURE_SESSION_MS = 60_000;
+let minuteurFermetureSession: ReturnType<typeof setTimeout> | null = null;
+const fermeturesExpirees = new Set<string>();
+
+type MessageSessionInterOnglets =
+  | { type: "logout-start"; id: string }
+  | { type: "logout-finish"; id: string; sessionClosed: boolean }
+  | { type: "session-opened" };
+
+function creerCanalSessionInterOnglets(): BroadcastChannel | null {
+  if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") return null;
+  try {
+    return new BroadcastChannel("skkup:session");
+  } catch {
+    return null;
+  }
+}
+
+const canalSessionInterOnglets = creerCanalSessionInterOnglets();
+
+interface EtatSessionInterOnglets {
+  etat: "pending" | "closed" | "open";
+  id: string;
+  startedAt?: number;
+}
+
+function lireEtatSessionInterOnglets(): EtatSessionInterOnglets | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const valeur: unknown = JSON.parse(window.localStorage.getItem(CLE_ETAT_SESSION_INTER_ONGLETS) ?? "null");
+    if (typeof valeur !== "object" || valeur === null) return null;
+    const etat = valeur as Partial<EtatSessionInterOnglets>;
+    return (etat.etat === "pending" || etat.etat === "closed" || etat.etat === "open") && typeof etat.id === "string"
+      ? {
+          etat: etat.etat,
+          id: etat.id,
+          ...(etat.etat === "pending" && typeof etat.startedAt === "number" && Number.isFinite(etat.startedAt)
+            ? { startedAt: etat.startedAt }
+            : {}),
+        }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function enregistrerEtatSessionInterOnglets(etat: EtatSessionInterOnglets): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CLE_ETAT_SESSION_INTER_ONGLETS, JSON.stringify(etat));
+  } catch {
+    // Le canal de diffusion continue de synchroniser les onglets ouverts.
+  }
+}
+
+function commencerFermetureSession(id: string, startedAt = Date.now()): void {
+  if (minuteurFermetureSession !== null) clearTimeout(minuteurFermetureSession);
+  fermetureSessionEnCours = true;
+  fermetureSessionAmbigue = false;
+  idFermetureSession = id;
+  resultatFermetureSession = new Promise<boolean>((resolve) => {
+    terminerFermetureSession = resolve;
+  });
+  for (const controleur of requetesSessionEnCours) controleur.abort();
+  requetesSessionEnCours.clear();
+  const horodatageDemarrage = Number.isFinite(startedAt) ? Math.min(startedAt, Date.now()) : Date.now();
+  const delaiRestant = Math.max(0, DELAI_MAX_FERMETURE_SESSION_MS - (Date.now() - horodatageDemarrage));
+  minuteurFermetureSession = setTimeout(() => {
+    if (idFermetureSession !== id) return;
+    fermeturesExpirees.add(id);
+    if (fermeturesExpirees.size > 16) {
+      const plusAncienId = fermeturesExpirees.values().next().value;
+      if (plusAncienId) fermeturesExpirees.delete(plusAncienId);
+    }
+    const etat = lireEtatSessionInterOnglets();
+    if (etat?.etat === "pending" && etat.id === id) {
+      enregistrerEtatSessionInterOnglets({ etat: "closed", id });
+    }
+    minuteurFermetureSession = null;
+    terminerFermetureSessionPour(id, true);
+    fermetureSessionAmbigue = true;
+  }, delaiRestant);
+}
+
+let terminerFermetureSession: ((success: boolean) => void) | null = null;
+
+function terminerFermetureSessionPour(id: string, success: boolean): void {
+  if (idFermetureSession !== id) {
+    if (!fermeturesExpirees.has(id)) return;
+    fermeturesExpirees.delete(id);
+    if (success) {
+      fermerSessionLocalement(id);
+    }
+    return;
+  }
+  if (minuteurFermetureSession !== null) clearTimeout(minuteurFermetureSession);
+  minuteurFermetureSession = null;
+  if (!success) fermetureSessionEnCours = false;
+  fermetureSessionAmbigue = false;
+  idFermetureSession = null;
+  terminerFermetureSession?.(success);
+  terminerFermetureSession = null;
+}
+
+function fermerSessionLocalement(id: string): void {
+  if (idFermetureSession !== null && idFermetureSession !== id) {
+    terminerFermetureSessionPour(idFermetureSession, true);
+  }
+  if (!fermetureSessionEnCours) commencerFermetureSession(id);
+  if (idFermetureSession === id) terminerFermetureSessionPour(id, true);
+  enregistrerEtatSessionInterOnglets({ etat: "closed", id });
+}
+
+function synchroniserFermetureDepuisStockage(): void {
+  const etat = lireEtatSessionInterOnglets();
+  if (!etat) return;
+  if (etat.etat === "pending" && !fermetureSessionEnCours) {
+    commencerFermetureSession(etat.id);
+  } else if (etat.etat === "closed" && !fermetureSessionEnCours) {
+    commencerFermetureSession(etat.id);
+    terminerFermetureSessionPour(etat.id, true);
+  } else if (etat.etat === "open" && fermetureSessionEnCours) {
+    if (idFermetureSession !== null) terminerFermetureSessionPour(idFermetureSession, false);
+    else {
+      fermetureSessionEnCours = false;
+      resultatFermetureSession = Promise.resolve(false);
+    }
+  }
+}
+
+canalSessionInterOnglets?.addEventListener("message", (event: MessageEvent<unknown>) => {
+  const message = event.data as Partial<MessageSessionInterOnglets> | null;
+  if (!message || typeof message !== "object") return;
+  if (message.type === "logout-start" && typeof message.id === "string" && !fermetureSessionEnCours) {
+    commencerFermetureSession(message.id);
+  } else if (message.type === "logout-finish" && typeof message.id === "string" && typeof message.sessionClosed === "boolean") {
+    terminerFermetureSessionPour(message.id, message.sessionClosed);
+  } else if (message.type === "session-opened") {
+    if (idFermetureSession !== null) terminerFermetureSessionPour(idFermetureSession, false);
+    else if (fermetureSessionEnCours) {
+      fermetureSessionEnCours = false;
+      fermetureSessionAmbigue = false;
+      resultatFermetureSession = Promise.resolve(false);
+    }
+  }
+});
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== CLE_ETAT_SESSION_INTER_ONGLETS) return;
+    const etat = lireEtatSessionInterOnglets();
+    if (!etat) return;
+    if (etat.etat === "pending" && !fermetureSessionEnCours) commencerFermetureSession(etat.id, etat.startedAt ?? Date.now());
+    else if (etat.etat === "closed") {
+      if (!fermetureSessionEnCours) commencerFermetureSession(etat.id);
+      terminerFermetureSessionPour(etat.id, true);
+    } else if (etat.etat === "open" && fermetureSessionEnCours) {
+      if (idFermetureSession !== null) terminerFermetureSessionPour(idFermetureSession, false);
+      else {
+        fermetureSessionEnCours = false;
+        fermetureSessionAmbigue = false;
+        resultatFermetureSession = Promise.resolve(false);
+      }
+    }
+  });
+}
+
+function diffuserSession(message: MessageSessionInterOnglets): void {
+  try {
+    canalSessionInterOnglets?.postMessage(message);
+  } catch {
+    // Le canal peut être indisponible dans un contexte navigateur isolé.
+    // Le verrou local reste actif pour l’onglet qui a lancé l’action.
+  }
+}
 
 function attendreFermetureSession<T>(chemin: string, options: RequestInit): Promise<T> {
   if (!resultatFermetureSession) return Promise.reject(new RequeteAuthentifieeAnnulee());
@@ -105,6 +283,7 @@ export function fetchAuthentifie<T>(
   chemin: string,
   options: RequestInit = {},
 ): Promise<T> {
+  synchroniserFermetureDepuisStockage();
   if (fermetureSessionEnCours) return attendreFermetureSession<T>(chemin, options);
 
   const methode = (options.method ?? "GET").toUpperCase();
@@ -134,19 +313,26 @@ export function fetchAuthentifie<T>(
 
 // ─── Endpoints d'authentification ────────────────────────────────────────────
 
-function authentifier(
+async function authentifier(
   chemin: "/auth/login" | "/auth/register",
   identifiants: IdentifiantsConnexion | IdentifiantsInscription,
 ): Promise<ReponseAuth> {
-  return requeteApi<ReponseAuth>(chemin, {
+  synchroniserFermetureDepuisStockage();
+  if (fermetureSessionEnCours && resultatFermetureSession) await resultatFermetureSession;
+  const reponse = await requeteApi<ReponseAuth>(chemin, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(identifiants),
-  }).then((reponse) => {
-    fermetureSessionEnCours = false;
-    return reponse;
   });
+  fermetureSessionEnCours = false;
+  fermetureSessionAmbigue = false;
+  enregistrerEtatSessionInterOnglets({ etat: "open", id: `${Date.now()}` });
+  idFermetureSession = null;
+  terminerFermetureSession?.(false);
+  terminerFermetureSession = null;
+  diffuserSession({ type: "session-opened" });
+  return reponse;
 }
 
 export function connexion(
@@ -224,21 +410,26 @@ export function supprimerCompte(): Promise<void> {
  * même si la session est déjà expirée.
  */
 export function deconnexion(): Promise<void> {
-  if (fermetureSessionEnCours) return Promise.resolve();
-  fermetureSessionEnCours = true;
-  let terminerFermeture!: (deconnexionReussie: boolean) => void;
-  resultatFermetureSession = new Promise<boolean>((resolve) => { terminerFermeture = resolve; });
-  for (const controleur of requetesSessionEnCours) controleur.abort();
-  requetesSessionEnCours.clear();
+  if (idFermetureSession !== null || (fermetureSessionEnCours && !fermetureSessionAmbigue)) return Promise.resolve();
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const startedAt = Date.now();
+  commencerFermetureSession(id, startedAt);
+  enregistrerEtatSessionInterOnglets({ etat: "pending", id, startedAt });
+  diffuserSession({ type: "logout-start", id });
 
   return requeteApi<void>("/auth/logout", {
     method: "POST",
     credentials: "include",
   }).then(() => {
-    terminerFermeture(true);
+    fermerSessionLocalement(id);
+    diffuserSession({ type: "logout-finish", id, sessionClosed: true });
   }).catch((erreur: unknown) => {
-    fermetureSessionEnCours = false;
-    terminerFermeture(false);
+    // Le contrôleur serveur efface aussi le cookie lorsqu’il renvoie une erreur.
+    // Une erreur réseau est ambiguë de la même façon: le serveur a pu terminer
+    // le logout sans que sa réponse atteigne ce navigateur.
+    fermerSessionLocalement(id);
+    fermetureSessionAmbigue = true;
+    diffuserSession({ type: "logout-finish", id, sessionClosed: true });
     throw erreur;
   });
 }

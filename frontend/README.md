@@ -770,14 +770,29 @@ un cookie `httpOnly`, inaccessible au JavaScript de la page. L’inscription
 renvoie aussi `emailVerificationSent` pour distinguer l’acceptation ou l’échec
 du transport. Les requêtes
 authentifiées utilisent `credentials: "include"` par l'intermédiaire de
-`fetchAuthentifie()`. La déconnexion passe par `POST /auth/logout`. Dans l’en-tête de la vitrine, une déconnexion réussie remplace immédiatement le menu de compte par le CTA visiteur, sans rechargement manuel. Si la fermeture de session échoue, l’en-tête reste connecté et le menu affiche une erreur. Si une page protégée reçoit une réponse `401`, elle redirige automatiquement vers la vitrine `/`; la page `/connexion` reste accessible explicitement pour ouvrir une session.
+`fetchAuthentifie()`. La déconnexion passe par `POST /auth/logout`. Dans l’en-tête de la vitrine, une déconnexion réussie remplace immédiatement le menu de compte par le CTA visiteur, sans rechargement manuel. Si la fermeture de session échoue, l’erreur est affichée à l’utilisateur, mais l’état local reste fermé car le serveur peut déjà avoir effacé le cookie; une nouvelle tentative de déconnexion ou une connexion reste possible. Si une page protégée reçoit une réponse `401`, elle redirige automatiquement vers la vitrine `/`; la page `/connexion` reste accessible explicitement pour ouvrir une session.
 Au début de la déconnexion, le client annule uniquement les lectures protégées
 `GET` et `HEAD` déjà en cours. Les mutations déjà envoyées (`POST`, `PATCH`,
 `PUT`, `DELETE`) continuent sans être interrompues ni rejouées, car leur effet
 côté serveur peut déjà avoir eu lieu. Les nouveaux appels protégés attendent le
-résultat de la fermeture: après un succès ils sont ignorés, et après un échec
-seules les lectures `GET` et `HEAD` sont relancées. Cela évite les `401` tardifs
-du dashboard sans risquer de répéter une mutation métier.
+résultat de la fermeture et ne sont pas rejoués après un succès, une erreur HTTP
+ou une erreur réseau ambiguë. Cela évite les `401` tardifs du dashboard sans
+risquer de répéter une mutation métier. Un `BroadcastChannel`
+de même origine transmet les transitions aux onglets actifs, et un marqueur
+sans donnée de compte dans `localStorage` les conserve pour les onglets endormis
+ou ouverts après coup. Une connexion réussie rouvre les appels protégés. Le
+canal et l’accès au stockage sont gardés côté navigateur; si les deux moyens
+sont indisponibles, la protection retombe au contexte courant. Le marqueur
+contient uniquement l’état `pending`, `closed` ou `open` et un identifiant de
+transition, jamais le cookie, le jeton ou les identifiants de connexion. Un
+marqueur `pending` porte son horodatage et expire au bout de 60 secondes en état
+fermé, ce qui empêche un onglet orphelin de relancer des GET avec un cookie
+potentiellement révoqué. L’utilisateur peut toujours ouvrir une nouvelle
+session ou retenter le logout après une erreur terminale. Une réponse logout
+tardive, qu’elle réussisse ou échoue, conserve l’état fermé, même si une
+connexion a réussi entre-temps, car le contrôleur efface le cookie dans les
+deux cas. Après une authentification valide, les nouveaux `401` restent
+propagés normalement.
 L’inscription affiche d’abord les textes officiels français du 26 décembre
 2026 en HTML dans une modale accessible. Leur source structurée est
 `src/content/legal-documents-2026-12-26.json`, et une empreinte de texte
