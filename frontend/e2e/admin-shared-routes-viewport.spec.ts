@@ -80,15 +80,15 @@ const fraudFlag = {
   watchSession: null,
 };
 
-const summary = {
-  counts: { openRaffles: 1, totalLots: 1, activeAnnouncements: 0, openFraudFlags: 0, activeContents: 0 },
-  raffles: [],
-  lots: [],
-  announcements: [],
-  fraudFlags: [],
+const makeOverviewSummary = (rowCount: number) => ({
+  counts: { users: 1, activeUsers: 1, openRaffles: rowCount, availableLots: rowCount, activeAnnouncements: rowCount, openFraudFlags: rowCount },
+  raffles: Array.from({ length: rowCount }, (_, index) => ({ ...raffle, id: `overview-raffle-${index + 1}`, titre: `Tirage QA ${index + 1}` })),
+  lots: Array.from({ length: rowCount }, (_, index) => ({ ...item, id: `overview-lot-${index + 1}`, nom: `Lot QA ${index + 1}`, quantite: 1 })),
+  announcements: Array.from({ length: rowCount }, (_, index) => ({ ...announcement, id: `overview-announcement-${index + 1}`, titre: `Annonce QA ${index + 1}`, actif: true })),
+  fraudFlags: Array.from({ length: rowCount }, (_, index) => ({ ...fraudFlag, id: `overview-flag-${index + 1}` })),
   contents: [],
   recentActivity: [],
-};
+});
 
 const denseUsers = Array.from({ length: 16 }, (_, index) => ({
   ...user,
@@ -130,6 +130,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
   const apiRequests: string[] = [];
   const blockedRequests: string[] = [];
   const frontendPort = process.env.QA_PORT ?? "3000";
+  let overviewRowCount = 3;
   await page.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -155,7 +156,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
     else if (url.pathname === "/viewer/announcements/unread-count") {
       body = { publishedCount: 0, readPublishedCount: 0, publishedSetFingerprint: "0".repeat(64) };
     } else if (url.pathname === "/viewer/announcements") body = { items: [], nextCursor: null };
-    else if (url.pathname === "/admin/dashboard/summary") body = summary;
+    else if (url.pathname === "/admin/dashboard/summary") body = makeOverviewSummary(overviewRowCount);
     else if (url.pathname === "/admin/announcements") body = denseAnnouncements;
     else if (url.pathname === "/admin/users") body = denseUsers;
     else if (url.pathname === "/admin/users/summary") body = { total: 1, actifs: 1, desactives: 0, nouveaux7Jours: 0 };
@@ -288,6 +289,35 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
         return { className: root.className, top: Math.round(rect.top), bottom: Math.round(rect.bottom), clientHeight: root.clientHeight, scrollHeight: root.scrollHeight, overflowY: style.overflowY };
       });
       if (surface.slug === "dashboard" && [953, 963, 1080].includes(viewport.height)) {
+        for (const rowCount of [1, 2, 3]) {
+          overviewRowCount = rowCount;
+          await page.reload({ waitUntil: "domcontentloaded" });
+          await expect(surface.ready()).toBeVisible();
+          await expect(
+            page.locator(".skuup-admin-home-list-row"),
+            `overview should render ${rowCount} rows in each of four lists`,
+          ).toHaveCount(rowCount * 4);
+          const rowSpacing = await page.locator(".skuup-admin-home-list").evaluateAll((lists) => lists.map((list) => {
+            const bounds = list.getBoundingClientRect();
+            const rows = Array.from(list.querySelectorAll<HTMLElement>(".skuup-admin-home-list-row"));
+            const first = rows[0]?.getBoundingClientRect();
+            const last = rows.at(-1)?.getBoundingClientRect();
+            if (!first || !last) return null;
+            const top = first.top - bounds.top;
+            const bottom = bounds.bottom - last.bottom;
+            return { rowCount: rows.length, top, bottom, difference: Math.abs(top - bottom) };
+          }));
+          expect(rowSpacing, `overview row spacing for ${rowCount} rows at 1920×${viewport.height}`).toHaveLength(4);
+          for (const spacing of rowSpacing) {
+            expect(spacing?.rowCount).toBe(rowCount);
+            expect(spacing?.difference).toBeLessThanOrEqual(2);
+          }
+        }
+        overviewRowCount = 3;
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await expect(surface.ready()).toBeVisible();
+        await expect(page.locator(".skuup-admin-kpi-grid")).toBeVisible();
+        await expect(page.locator(".skuup-admin-dashboard-grid")).toBeVisible();
         const overviewGap = await page.evaluate(() => {
           const kpiGrid = document.querySelector(".skuup-admin-kpi-grid");
           const grid = document.querySelector(".skuup-admin-dashboard-grid");
@@ -309,6 +339,31 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
           path: testInfo.outputPath(`${surface.slug}-${viewport.width}x${viewport.height}.png`),
           animations: "disabled",
         });
+      }
+      if (surface.slug === "dashboard" && viewport.height === 953) {
+        const overflowState = await page.locator(".skuup-admin-home-list").first().evaluate((list) => {
+          const firstRow = list.querySelector<HTMLElement>(".skuup-admin-home-list-row");
+          if (!firstRow) return null;
+          for (let index = 0; index < 3; index += 1) list.append(firstRow.cloneNode(true));
+          const style = getComputedStyle(list);
+          const beforeScroll = list.scrollTop;
+          const top = list.querySelector<HTMLElement>(".skuup-admin-home-list-row")!.getBoundingClientRect().top - list.getBoundingClientRect().top;
+          list.scrollTop = list.scrollHeight;
+          return {
+            top,
+            scrollHeight: list.scrollHeight,
+            clientHeight: list.clientHeight,
+            overflowY: style.overflowY,
+            beforeScroll,
+            afterScroll: list.scrollTop,
+          };
+        });
+        expect(overflowState).not.toBeNull();
+        expect(overflowState!.scrollHeight).toBeGreaterThan(overflowState!.clientHeight);
+        expect(overflowState!.overflowY).toBe("auto");
+        expect(overflowState!.top).toBeLessThanOrEqual(1);
+        expect(overflowState!.afterScroll).toBeGreaterThan(overflowState!.beforeScroll);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
       }
       if (surface.slug === "raffles" && viewport.width === 390) {
         const layoutBoxes = await page.evaluate(() => [

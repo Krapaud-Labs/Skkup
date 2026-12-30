@@ -637,6 +637,7 @@
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
+    justify-content: safe center;
   }
 
   .skuup-premium-admin-shell .skuup-admin-main-cockpit .skuup-admin-home-list-row {
