@@ -418,6 +418,21 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
         await editDialog.locator(".skuup-admin-partners-form").getByRole("button", { name: "Annuler" }).click();
         await expect(editDialog).toHaveCount(0);
       }
+      if (surface.slug === "partners" && viewport.width === 320) {
+        const title = page.getByRole("heading", { level: 2, name: "Liste des partenaires" });
+        const addButton = page.getByRole("button", { name: "Ajouter un partenaire" });
+        const [titleMetrics, buttonMetrics] = await Promise.all([
+          title.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return { height: element.getBoundingClientRect().height, lineHeight: Number.parseFloat(style.lineHeight), width: element.clientWidth };
+          }),
+          addButton.evaluate((element) => ({ width: element.getBoundingClientRect().width, clientWidth: element.clientWidth, scrollWidth: element.scrollWidth })),
+        ]);
+        expect(titleMetrics.height).toBeLessThanOrEqual(titleMetrics.lineHeight * 2 + 2);
+        expect(buttonMetrics.width).toBeGreaterThanOrEqual(titleMetrics.width * 0.9);
+        expect(buttonMetrics.scrollWidth).toBeLessThanOrEqual(buttonMetrics.clientWidth);
+        expect(await page.locator(".skuup-admin-partner-row").first().evaluate((element) => element.getBoundingClientRect().height)).toBe(136);
+      }
       if (surface.slug === "moderation" && viewport.width === 390 && viewport.height === 600) {
         const workspace = page.locator(".skuup-moderation-workspace-master-detail");
         await workspace.evaluate((element) => { element.scrollTop = element.scrollHeight; });

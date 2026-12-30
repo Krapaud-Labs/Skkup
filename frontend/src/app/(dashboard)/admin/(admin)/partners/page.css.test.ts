@@ -23,6 +23,10 @@ test("borne la page partenaires et garde la liste dans son propre scroller deskt
   expect(css).toContain("grid-auto-rows: 8.5rem;");
   expect(css).toContain("-webkit-line-clamp: 2;");
   expect(css).toContain("line-clamp: 2;");
+  expect(css).toContain("@media (max-width: 360px)");
+  expect(css).toContain(".skuup-admin-partners-panel .skuup-admin-panel-heading {");
+  expect(css).toContain("grid-template-columns: minmax(0, 1fr);");
+  expect(css).toContain("inline-size: 100%;");
 });
 
 test("conserve le thème partagé des panneaux partenaires et des champs", () => {

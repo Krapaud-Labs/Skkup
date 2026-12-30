@@ -54,6 +54,16 @@ describe("AdminPageHeader", () => {
     );
   });
 
+  it("permet un titre de page sans icône", () => {
+    const { container } = render(
+      <AdminPageHeader kicker="Vitrine publique" title="Partenaires" />,
+    );
+
+    const title = screen.getByRole("heading", { level: 1, name: "Partenaires" });
+    expect(title.parentElement).toBe(container.querySelector("header"));
+    expect(title.querySelector("svg")).toBeNull();
+  });
+
   it("garde l'en-tête secondaire Admin ouvert sur la toile du dashboard", () => {
     const headerSelector =
       ".skuup-premium-admin-shell .skuup-admin-page-heading.skuup-dashboard-page-header";
