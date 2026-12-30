@@ -2655,6 +2655,8 @@ document.
 Sur `/admin`, les listes du cockpit centrent verticalement leurs lignes quand
 il y en a une à trois et qu’elles tiennent dans leur cellule. `safe center` les
 réaligne en haut lorsque leur contenu dépasse, sans retirer le défilement
-interne. La même matrice vérifie l’équilibre haut/bas à ±2 px aux hauteurs
-953, 963 et 1080 px, ainsi que le défilement d’une liste artificiellement
-prolongée sans scroll du document.
+interne. Les rangées ont une hauteur minimale de 4,25 rem pour contenir le
+padding vertical partagé de 0,75 rem et les deux lignes de libellé sans
+débordement. La même matrice vérifie les insets de chaque rangée, l’équilibre
+haut/bas à ±2 px aux hauteurs 953, 963 et 1080 px, ainsi que le défilement
+d’une liste artificiellement prolongée sans scroll du document.

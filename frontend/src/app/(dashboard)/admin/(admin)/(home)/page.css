@@ -641,9 +641,9 @@
   }
 
   .skuup-premium-admin-shell .skuup-admin-main-cockpit .skuup-admin-home-list-row {
-    min-height: var(--dashboard-table-row-min-height);
-    min-block-size: var(--dashboard-table-row-min-height);
-    flex: 0 0 var(--dashboard-table-row-min-height);
+    min-height: 4.25rem;
+    min-block-size: 4.25rem;
+    flex: 0 0 auto;
   }
 
   .skuup-premium-admin-shell .skuup-admin-main-cockpit
@@ -692,7 +692,7 @@
 
 .skuup-premium-admin-shell .skuup-admin-home-list-row {
   display: grid;
-  min-height: var(--dashboard-table-row-min-height);
+  min-height: 4.25rem;
   grid-template-columns: 2.4rem minmax(0, 1fr);
   align-items: center;
   gap: var(--dashboard-table-column-gap);

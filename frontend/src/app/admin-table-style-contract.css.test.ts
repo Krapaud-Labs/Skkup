@@ -63,10 +63,10 @@ describe("shared Admin data table styling", () => {
     expect(sharedAdminCss).not.toContain(".skuup-premium-dashboard-shell .skuup-admin-scroll-area:has(> table)");
   });
 
-  test("shares the table density tokens with the Admin cockpit instead of local dimensions", () => {
+  test("keeps shared table density while sizing two-line cockpit list rows for their padding", () => {
     expect(dashboardTokens).toContain("--dashboard-table-row-min-height: 3.25rem;");
     expect(dashboardTokens).toContain("--dashboard-table-header-min-height: 2.5rem;");
-    expect(adminCockpitCss).toContain("var(--dashboard-table-row-min-height)");
+    expect(adminCockpitCss).toContain(".skuup-admin-main-cockpit .skuup-admin-table-row { min-height:var(--dashboard-table-row-min-height);");
     expect(adminCockpitCss).toContain("var(--dashboard-table-header-min-height)");
     expect(adminCockpitCss).not.toContain(".skuup-admin-main-cockpit .skuup-admin-table-row { min-height: 3.2rem; }");
     expect(adminCockpitCss).not.toContain(".skuup-admin-main-cockpit .skuup-admin-table-row { min-height: 3.5rem; }");
@@ -79,7 +79,7 @@ describe("shared Admin data table styling", () => {
       "utf8",
     );
     const rowRule = cockpitCss.match(/\.skuup-premium-admin-shell \.skuup-admin-home-list-row \{[^}]+\}/)?.[0] ?? "";
-    expect(rowRule).toContain("min-height: var(--dashboard-table-row-min-height);");
+    expect(rowRule).toContain("min-height: 4.25rem;");
     expect(rowRule).toContain("gap: var(--dashboard-table-column-gap);");
     expect(rowRule).toContain("border-bottom: 1px solid var(--dashboard-table-divider);");
     expect(rowRule).toContain("padding: var(--dashboard-table-cell-padding);");
@@ -101,7 +101,7 @@ describe("shared Admin data table styling", () => {
     expect(homeListMetadataRule).toContain("font-size: var(--dashboard-font-size-body);");
     expect(homeListMetadataRule).toContain("text-overflow: ellipsis;");
     expect(homeListMetadataRule).toContain("white-space: nowrap;");
-    expect(adminCockpitCss).toContain(".skuup-premium-admin-shell .skuup-admin-main-cockpit .skuup-admin-home-list-row {\n    min-height: var(--dashboard-table-row-min-height);\n    min-block-size: var(--dashboard-table-row-min-height);\n    flex: 0 0 var(--dashboard-table-row-min-height);");
+    expect(adminCockpitCss).toContain(".skuup-premium-admin-shell .skuup-admin-main-cockpit .skuup-admin-home-list-row {\n    min-height: 4.25rem;\n    min-block-size: 4.25rem;\n    flex: 0 0 auto;");
     expect(adminCockpitCss).not.toContain(".skuup-premium-admin-shell .skuup-admin-main-cockpit .skuup-admin-home-list-row {\n    min-height: 0;\n    flex: 1 1 0;");
     expect(adminCockpitCss).not.toContain("min-block-size: 2.9rem;");
     expect(dashboardShellCss).toContain(":is(.skuup-viewer-kpi-copy strong, .skuup-admin-kpi strong, .skuup-admin-kpi-value)");
