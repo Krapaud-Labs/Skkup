@@ -29,6 +29,10 @@ const scratchCard = {
   id: 'fixture-scratch-card', userId: profile.id, streakPalier: 7, grattee: false,
   gainType: 'POINTS', gainMontant: 25, createdAt: '2026-12-01T10:00:00.000Z', gratteeAt: null,
 };
+const partnerFixture = {
+  id: 'fixture-partner', nom: 'Partenaire fictif QA', logoUrl: null, actif: true, publie: true,
+  _count: { lots: 2 },
+};
 
 async function installFixtures(page: Page, role: 'VIEWER' | 'ADMIN') {
   await page.addInitScript(() => localStorage.setItem('skkup-language', 'fr'));
@@ -70,7 +74,13 @@ async function installFixtures(page: Page, role: 'VIEWER' | 'ADMIN') {
     else if (path === '/raffles') body = [];
     else if (path === '/shop/items') body = { items: [item], total: 1, page: 1, limit: 24 };
     else if (path === '/me/shop/purchases') body = { purchases: [], total: 0, page: 1, limit: 10 };
-    else if (path === '/admin/sponsors') body = [];
+    else if (path === '/admin/sponsors') body = [partnerFixture];
+    else if (path === `/admin/sponsors/${partnerFixture.id}` && route.request().method() === 'PATCH') {
+      body = { ...partnerFixture, ...route.request().postDataJSON(), _count: partnerFixture._count };
+    }
+    else if (path === `/admin/sponsors/${partnerFixture.id}` && route.request().method() === 'DELETE') {
+      body = { id: partnerFixture.id, deleted: true, lotsDetached: partnerFixture._count.lots };
+    }
     else if (path === '/admin/shop/items') body = { items: [item], total: 1, page: 1, limit: 50 };
     else if (path === '/admin/shop/purchases') body = { items: [], total: 0, page: 1, limit: 25 };
     else if (path === '/admin/users/summary') body = { total: 1, actifs: 1, desactives: 0, nouveaux7Jours: 0 };
@@ -322,6 +332,37 @@ for (const viewport of viewports) {
     await page.keyboard.press('Escape');
     await expect(partner).toHaveCount(0);
     await expect(partnerTrigger).toBeFocused();
+
+    const editTrigger = page.getByRole('button', { name: 'Modifier' });
+    await editTrigger.click();
+    const editPartner = page.getByRole('dialog', { name: 'Modifier' });
+    await expectDialogKeyboardContainment(page, editPartner, 'édition partenaire Admin');
+    const partnerName = editPartner.getByRole('textbox', { name: 'Nom du partenaire' });
+    await expect(partnerName).toHaveValue(partnerFixture.nom);
+    await screenshotDialog(page, editPartner, `${viewport.name}-admin-partner-edit`, testInfo);
+    await partnerName.fill('Partenaire modifié QA');
+    await editPartner.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(editPartner).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Partenaire modifié QA' })).toBeVisible();
+    await expect(editTrigger).toBeFocused();
+
+    const deleteTrigger = page.getByRole('button', { name: 'Supprimer' });
+    await deleteTrigger.click();
+    const deletePartner = page.getByRole('dialog', { name: 'Supprimer ce partenaire ?' });
+    await expectDialogKeyboardContainment(page, deletePartner, 'confirmation suppression partenaire Admin');
+    await expect(deletePartner).toContainText('Les 2 lots associés seront conservés et dissociés du partenaire');
+    await screenshotDialog(page, deletePartner, `${viewport.name}-admin-partner-delete`, testInfo);
+    await deletePartner.getByRole('button', { name: 'Annuler' }).click();
+    await expect(deletePartner).toHaveCount(0);
+    await expect(deleteTrigger).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Partenaire modifié QA' })).toBeVisible();
+    await deleteTrigger.click();
+    const confirmedDelete = page.getByRole('dialog', { name: 'Supprimer ce partenaire ?' });
+    await confirmedDelete.getByRole('button', { name: 'Supprimer définitivement' }).click();
+    await expect(confirmedDelete).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Partenaire modifié QA' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Ajouter un partenaire' })).toBeFocused();
+    await expect(page.locator('.skuup-admin-partners-panel [role="status"]')).toContainText('Partenaire supprimé.');
 
     await page.goto('/admin/users', { waitUntil: 'domcontentloaded' });
     const statusTrigger = page.getByRole('button', { name: 'Désactiver le compte' });

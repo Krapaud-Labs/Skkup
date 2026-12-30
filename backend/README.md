@@ -166,7 +166,11 @@ Les sponsors peuvent aussi servir de partenaires pour la vitrine. Le champ
 `Sponsor.publie`, distinct de `actif`, est faux par défaut; `POST
 /admin/sponsors` crée donc un brouillon par défaut. `PATCH
 /admin/sponsors/:id` permet à l’administration de modifier les champs et l’état
-de publication. `GET /admin/sponsors` reste réservé aux administrateurs et
+de publication. `DELETE /admin/sponsors/:id` supprime le partenaire après
+confirmation par l’interface et enregistre un événement `SPONSOR_DELETED`.
+Les lots associés sont conservés et leur `sponsorId` devient `null` par la
+relation PostgreSQL `onDelete: SetNull`; le endpoint retourne leur nombre dans
+`lotsDetached`. `GET /admin/sponsors` reste réservé aux administrateurs et
 inclut les brouillons. `GET /public/partners` ne retourne que les sponsors
 explicitement publiés, avec leurs champs publics `id`, `nom` et `logoUrl`.
 
@@ -1044,9 +1048,11 @@ historiques. Les anciennes archives sans événement vérifiable gardent
 `archivedAt` à `null` et ne sont pas purgées tant qu'une date fiable n'est pas
 établie.
 
-Les sponsors sont conservés tant qu'ils sont actifs ou liés à un lot. Une
-désactivation réelle enregistre `deactivatedAt`; après 365 jours, le worker
-peut supprimer par lots les sponsors encore inactifs sans lot associé. Les
+La purge automatique conserve les sponsors tant qu'ils sont actifs ou liés à
+un lot. Une désactivation réelle enregistre `deactivatedAt`; après 365 jours,
+le worker peut supprimer par lots les sponsors encore inactifs sans lot associé.
+L'administration peut supprimer un partenaire manuellement; les lots sont alors
+conservés et dissociés via `onDelete: SetNull`. Les
 dates historiques sont reprises depuis le dernier événement `SPONSOR_UPDATED`
 dont les changements attestent `actif: false`; les sponsors sans cette preuve
 restent conservés.

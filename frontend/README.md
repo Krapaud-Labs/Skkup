@@ -41,8 +41,9 @@ donc en français jusqu'à la mise en place d'une architecture URL localisée.
 La validation Search Console, les métriques de performance réelles et la
 soumission externe restent hors du contrôle du build.
 
-La page admin Partenaires ouvre la création dans une modale du thème partagé.
-L’édition d’un partenaire existant reste inline. Sur la vitrine `/partenaires`,
+La page admin Partenaires ouvre la création et la modification dans une modale
+du thème partagé. La suppression passe par une confirmation qui explique que
+les lots associés seront conservés et dissociés du partenaire. Sur la vitrine `/partenaires`,
 le message d’état vide est centré lorsque aucun partenaire n’est publié. La page
 publique expose uniquement les partenaires publiés par
 l’administration. Tant qu’aucun partenaire n’est publié, la page affiche un
@@ -51,14 +52,15 @@ l’accueil relie Tableau de bord, FAQ, Partenaires et Boutique avec des
 séparateurs violets. Dans `/admin/partners`, un administrateur peut créer un
 partenaire en brouillon, modifier son nom ou son URL de logo, puis le publier
 ou le retirer de la vitrine. La publication (`publie`) reste distincte de
-l’état métier `actif` utilisé pour les lots et sponsors.
-Les champs nom et URL du formulaire modal comme du formulaire d’édition utilisent
+l’état métier `actif` utilisé pour les lots et sponsors. La suppression appelle
+`DELETE /admin/sponsors/:id`; après succès, la liste est mise à jour sans
+rechargement.
+Les champs nom et URL du formulaire modal utilisent
 `.skuup-admin-input`, pour garder bordure, fond, dimensions et focus visibles.
 Dans `/admin/partners`, l’en-tête et les panneaux de liste suivent les composants
 et tokens partagés du dashboard admin. Sur desktop, le panneau occupe la largeur
 disponible et contient un scroller pour la liste; la page ne s’allonge pas avec
-les partenaires. Le formulaire d’édition reste dans la même colonne que la liste
-et ses actions restent accessibles. Le formulaire de création s’ouvre en modale.
+les partenaires. Les actions d’édition et de suppression restent accessibles.
 
 Dans Mon compte Viewer, « Voir les conséquences » ouvre une modale avant la
 suppression. Le texte détaille la perte du profil, des points, des tickets,
