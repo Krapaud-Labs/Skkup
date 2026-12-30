@@ -68,7 +68,11 @@ describe("connexion", () => {
 
     await connexion({ email: "lyra@example.com", motDePasse: "motdepasse123" });
 
-    expect(localStorageSimule.setItem).not.toHaveBeenCalled();
+    expect(localStorageSimule.setItem).toHaveBeenCalledWith(
+      "skkup:session:logout-state",
+      expect.stringContaining("\"etat\":\"open\""),
+    );
+    expect(localStorageSimule.setItem).toHaveBeenCalledTimes(1);
     expect(sessionStorageSimule.setItem).not.toHaveBeenCalled();
   });
 
@@ -195,7 +199,7 @@ describe("deconnexion", () => {
     await connexion({ email: "lyra@example.com", motDePasse: "motdepasse123" });
   });
 
-  test("reprend les lectures annulées si le logout échoue, sans les laisser pendantes", async () => {
+  test("ne rejoue pas les lectures après une erreur logout HTTP et laisse l’erreur visible", async () => {
     let signalProfil: AbortSignal | undefined;
     let appelsProfil = 0;
     fetchSimule.mockImplementation((url: string, options: RequestInit = {}) => {
@@ -216,8 +220,29 @@ describe("deconnexion", () => {
     await expect(deconnexion()).rejects.toMatchObject({ statut: 500 });
 
     expect(signalProfil?.aborted).toBe(true);
-    await expect(profilEnCours).resolves.toEqual({ id: "viewer-1", pseudo: "Lyra" });
-    expect(appelsProfil).toBe(2);
+    await expect(profilEnCours).rejects.toBeInstanceOf(RequeteAuthentifieeAnnulee);
+    await expect(fetchAuthentifie("/me/scratch-cards")).rejects.toBeInstanceOf(RequeteAuthentifieeAnnulee);
+    expect(appelsProfil).toBe(1);
+    fetchSimule.mockResolvedValueOnce(reponseJson({ pseudo: "Lyra" }));
+    await expect(connexion({ email: "lyra@example.com", motDePasse: "motdepasse123" })).resolves.toMatchObject({ pseudo: "Lyra" });
+  });
+
+  test("permet un nouvel essai logout après un résultat ambigu", async () => {
+    let tentativesLogout = 0;
+    fetchSimule.mockImplementation((url: string) => {
+      if (!url.includes("/auth/logout")) return Promise.resolve(reponseJson({ pseudo: "Lyra" }));
+      tentativesLogout += 1;
+      return tentativesLogout === 1
+        ? Promise.reject(new TypeError("NetworkError"))
+        : Promise.resolve(new Response(null, { status: 204 }));
+    });
+
+    await expect(deconnexion()).rejects.toMatchObject({
+      message: "Impossible de joindre le serveur. Vérifie ta connexion.",
+    });
+    await expect(deconnexion()).resolves.toBeUndefined();
+    expect(tentativesLogout).toBe(2);
+    await expect(connexion({ email: "lyra@example.com", motDePasse: "motdepasse123" })).resolves.toMatchObject({ pseudo: "Lyra" });
   });
 });
 
@@ -319,5 +344,15 @@ describe("fetchAuthentifie", () => {
     fetchSimule.mockRejectedValue(new TypeError("Failed to fetch"));
 
     await expect(fetchAuthentifie("/me")).rejects.toBeInstanceOf(ErreurApi);
+  });
+
+  test("conserve un vrai 401 lorsque la session expire hors logout", async () => {
+    fetchSimule.mockResolvedValue(reponseJson({ message: "Session expirée." }, 401));
+
+    await expect(fetchAuthentifie("/me")).rejects.toMatchObject({
+      name: "ErreurApi",
+      statut: 401,
+      message: "Session expirée.",
+    });
   });
 });
