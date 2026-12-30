@@ -305,12 +305,39 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
             if (!first || !last) return null;
             const top = first.top - bounds.top;
             const bottom = bounds.bottom - last.bottom;
-            return { rowCount: rows.length, top, bottom, difference: Math.abs(top - bottom) };
+            const rowInsets = rows.map((row) => {
+              const rowBounds = row.getBoundingClientRect();
+              const style = getComputedStyle(row);
+              const contentBounds = row.querySelector<HTMLElement>("span")?.getBoundingClientRect();
+              return {
+                height: rowBounds.height,
+                paddingTop: Number.parseFloat(style.paddingTop),
+                paddingBottom: Number.parseFloat(style.paddingBottom),
+                contentHeight: contentBounds?.height ?? 0,
+                contentTopInset: contentBounds ? contentBounds.top - rowBounds.top : 0,
+                contentBottomInset: contentBounds ? rowBounds.bottom - contentBounds.bottom : 0,
+                overflows: row.scrollHeight > row.clientHeight,
+                contentFitsInsidePadding: Boolean(contentBounds)
+                  && contentBounds!.top >= rowBounds.top + Number.parseFloat(style.paddingTop) - 0.5
+                  && contentBounds!.bottom <= rowBounds.bottom - Number.parseFloat(style.paddingBottom) + 0.5,
+              };
+            });
+            return { rowCount: rows.length, top, bottom, difference: Math.abs(top - bottom), rowInsets };
           }));
+          console.log(`admin overview row insets ${rowCount} rows at 1920×${viewport.height}`, JSON.stringify(rowSpacing.map((list) => list?.rowInsets[0])));
           expect(rowSpacing, `overview row spacing for ${rowCount} rows at 1920×${viewport.height}`).toHaveLength(4);
           for (const spacing of rowSpacing) {
             expect(spacing?.rowCount).toBe(rowCount);
             expect(spacing?.difference).toBeLessThanOrEqual(2);
+            for (const inset of spacing?.rowInsets ?? []) {
+              expect(inset.height).toBeGreaterThanOrEqual(67.5);
+              expect(inset.paddingTop).toBe(12);
+              expect(inset.paddingBottom).toBe(12);
+              expect(inset.contentTopInset).toBeGreaterThanOrEqual(11.5);
+              expect(inset.contentBottomInset).toBeGreaterThanOrEqual(11.5);
+              expect(inset.overflows).toBe(false);
+              expect(inset.contentFitsInsidePadding).toBe(true);
+            }
           }
         }
         overviewRowCount = 3;
