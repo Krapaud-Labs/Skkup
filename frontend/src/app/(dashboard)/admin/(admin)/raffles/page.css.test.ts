@@ -43,7 +43,8 @@ describe("Admin Raffles shared dashboard tokens", () => {
     expect(routeCss).toContain("overflow-y: auto;");
     expect(routeCss).toContain("block-size: clamp(12rem, 36dvh, 22rem);");
     expect(routeCss).toContain("min-inline-size: 48rem;");
-    expect(routeCss).toContain(".skuup-raffles-scroll-hint");
+    expect(routeCss).not.toContain(".skuup-raffles-scroll-hint");
+    expect(routeCss).toContain("overflow-x: auto;");
     expect(routeCss).toContain("scrollbar-width: auto;");
     expect(routeCss).toContain("height: .75rem;");
     expect(routeCss).toContain(".skuup-raffles-table-wrap {\n    min-inline-size: 0;\n    min-block-size: 0;\n    block-size: clamp(12rem, 36dvh, 22rem);");
