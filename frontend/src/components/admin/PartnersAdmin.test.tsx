@@ -11,7 +11,7 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("@/components/admin/AdminSectionPage", () => ({ Shell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
-vi.mock("@/components/admin/AdminPageHeader", () => ({ AdminPageHeader: ({ title, aside }: { title: string; aside?: React.ReactNode }) => <header><h1>{title}</h1>{aside}</header> }));
+vi.mock("@/components/admin/AdminPageHeader", () => ({ AdminPageHeader: ({ title, aside, icon }: { title: string; aside?: React.ReactNode; icon?: string }) => <header data-icon={icon ?? ""}><h1>{title}</h1>{aside}</header> }));
 vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: "fr" }) }));
 vi.mock("@/lib/admin", () => api);
 vi.mock("@/lib/dashboard-notifications", () => ({ publierNotificationDashboard: vi.fn() }));
@@ -22,6 +22,20 @@ beforeEach(() => {
   api.creerSponsor.mockResolvedValue({ id: "p1", nom: "Partenaire", logoUrl: null, publie: false, actif: true, _count: { lots: 0 } });
   api.modifierSponsor.mockResolvedValue({ id: "p1", nom: "Partenaire", logoUrl: null, publie: true, actif: true, _count: { lots: 0 } });
   api.supprimerSponsor.mockResolvedValue({ id: "p1", deleted: true, lotsDetached: 0 });
+});
+
+test("garde le titre sans icône en haut et place Ajouter dans l’en-tête de la liste", async () => {
+  render(<PartnersAdmin />);
+
+  const pageTitle = await screen.findByRole("heading", { level: 1, name: "Partenaires" });
+  const header = pageTitle.closest("header");
+  expect(header?.getAttribute("data-icon")).toBe("");
+  expect(within(header as HTMLElement).queryByRole("button")).toBeNull();
+
+  const listTitle = screen.getByRole("heading", { level: 2, name: "Liste des partenaires" });
+  const listHeading = listTitle.parentElement;
+  expect(listHeading).toBeTruthy();
+  expect(within(listHeading as HTMLElement).getByRole("button", { name: "Ajouter un partenaire" })).toBeTruthy();
 });
 
 test("l’ajout ouvre le dialogue partagé et Annuler ferme sans créer", async () => {

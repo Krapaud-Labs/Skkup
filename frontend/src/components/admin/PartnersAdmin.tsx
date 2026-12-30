@@ -123,7 +123,7 @@ export function PartnersAdmin() {
 
   return <Shell section="partners">
     <div className="skuup-admin-partners-page">
-      <AdminPageHeader kicker={t.kicker} title={t.title} icon="giftVoucher" description={t.intro} aside={<button ref={addPartnerButtonRef} type="button" className="skuup-button skuup-button-primary" onClick={openCreate}>{t.add}</button>} />
+      <AdminPageHeader kicker={t.kicker} title={t.title} description={t.intro} />
       <section className="skuup-admin-partners-kpis" aria-label={t.kpisLabel}>
         {kpis.map((kpi) => <article key={kpi.label}>
           <span className="skuup-admin-kpi-icon" aria-hidden="true"><SkkupIcon name={kpi.icon} size={32} /></span>
@@ -134,6 +134,7 @@ export function PartnersAdmin() {
       <section className="skuup-dashboard-panel skuup-admin-partners-panel" aria-labelledby="partners-admin-list-title">
         <div className="skuup-admin-panel-heading">
           <h2 id="partners-admin-list-title">{t.listTitle}</h2>
+          <button ref={addPartnerButtonRef} type="button" className="skuup-button skuup-button-primary" onClick={openCreate}>{t.add}</button>
         </div>
         {error && <p className="skuup-admin-alert skuup-admin-alert-error" role="alert">{error}</p>}
         {notice && <p className="skuup-admin-alert skuup-admin-alert-success" role="status">{notice}</p>}

@@ -213,6 +213,27 @@
   }
 }
 
+@media (max-width: 360px) {
+  .skuup-admin-partners-panel .skuup-admin-panel-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    justify-items: stretch;
+    gap: .75rem;
+  }
+
+  .skuup-admin-partners-panel .skuup-admin-panel-heading h2 {
+    min-inline-size: 0;
+    overflow-wrap: normal;
+  }
+
+  .skuup-admin-partners-panel .skuup-admin-panel-heading .skuup-button {
+    inline-size: 100%;
+    min-inline-size: 0;
+    white-space: normal;
+  }
+}
+
 @media (min-width: 901px) {
   .skuup-premium-admin-shell .skuup-premium-dashboard-content:has(.skuup-admin-partners-page) {
     display: flex;
