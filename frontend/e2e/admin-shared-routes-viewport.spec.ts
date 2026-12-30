@@ -241,6 +241,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
     { width: 1024, height: 768 },
     { width: 768, height: 900 },
     { width: 390, height: 844 },
+    { width: 320, height: 844 },
     { width: 390, height: 600 },
   ];
 
@@ -248,6 +249,7 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
     await page.goto(surface.path, { waitUntil: "domcontentloaded" });
     await expect(surface.ready()).toBeVisible();
     for (const viewport of viewports) {
+      if (viewport.width === 320 && surface.slug !== "partners") continue;
       await page.setViewportSize(viewport);
       await expect(surface.ready()).toBeVisible();
       await page.evaluate(() => {
@@ -338,7 +340,9 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
         console.log("announcements KPI block", JSON.stringify({ ...viewport, kpiBounds }));
       }
       if (surface.slug === "partners" && viewport.width >= 901) {
-        const partnersList = page.locator(".skuup-admin-partners-list");
+        const partnersList = page.locator(".skuup-admin-partners-list-scroll");
+        const firstPartnerRow = page.locator(".skuup-admin-partner-row").first();
+        expect(await firstPartnerRow.evaluate((element) => element.getBoundingClientRect().height)).toBe(96);
         const [panelWidth, rootWidth] = await Promise.all([
           page.locator(".skuup-admin-partners-panel").first().evaluate((element) => element.getBoundingClientRect().width),
           surface.layoutRoot().evaluate((element) => element.getBoundingClientRect().width),
@@ -347,13 +351,14 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
         await partnersList.evaluate((element) => { element.scrollTop = element.scrollHeight; });
         const scrollState = await partnersList.evaluate((element) => {
           const last = element.lastElementChild?.getBoundingClientRect();
+          const lastRow = element.querySelector(".skuup-admin-partner-row:last-child")?.getBoundingClientRect();
           const bounds = element.getBoundingClientRect();
           return {
             scrollTop: element.scrollTop,
             scrollHeight: element.scrollHeight,
             clientHeight: element.clientHeight,
-            lastTop: last?.top ?? null,
-            lastBottom: last?.bottom ?? null,
+            lastTop: lastRow?.top ?? last?.top ?? null,
+            lastBottom: lastRow?.bottom ?? last?.bottom ?? null,
             panelTop: bounds.top,
             panelBottom: bounds.bottom,
           };
@@ -394,6 +399,24 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
           await deleteDialog.getByRole("button", { name: "Annuler" }).click();
           await expect(deleteDialog).toHaveCount(0);
         }
+      }
+      if (surface.slug === "partners" && viewport.width <= 900 && viewport.height === 900) {
+        const scrollRegion = page.getByRole("region", { name: "Défilement de la liste des partenaires" });
+        const firstRow = page.locator(".skuup-admin-partner-row").first();
+        const [rowHeight, listMetrics] = await Promise.all([
+          firstRow.evaluate((element) => element.getBoundingClientRect().height),
+          scrollRegion.evaluate((element) => ({ clientHeight: element.clientHeight, scrollHeight: element.scrollHeight })),
+        ]);
+        expect(rowHeight).toBe(136);
+        expect(listMetrics.scrollHeight).toBeGreaterThan(listMetrics.clientHeight);
+        await scrollRegion.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+        expect(await scrollRegion.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+        expect(await page.evaluate(() => window.scrollY), "partenaires tablette sans défilement du document").toBe(0);
+        await page.getByRole("button", { name: "Modifier" }).first().click();
+        const editDialog = page.getByRole("dialog", { name: "Modifier" });
+        await expect(editDialog).toBeVisible();
+        await editDialog.locator(".skuup-admin-partners-form").getByRole("button", { name: "Annuler" }).click();
+        await expect(editDialog).toHaveCount(0);
       }
       if (surface.slug === "moderation" && viewport.width === 390 && viewport.height === 600) {
         const workspace = page.locator(".skuup-moderation-workspace-master-detail");

@@ -178,6 +178,57 @@ test("confirme la suppression et retire le partenaire de la liste sans recharger
   expect(screen.getByText("Partenaire supprimé.")).toBeTruthy();
 });
 
+test("affiche des KPI exacts pour le catalogue, la publication et les lots", async () => {
+  api.listerSponsors.mockResolvedValueOnce([
+    { id: "p1", nom: "Partenaire publié 1", logoUrl: null, publie: true, actif: true, _count: { lots: 3 } },
+    { id: "p2", nom: "Partenaire brouillon 1", logoUrl: null, publie: false, actif: true, _count: { lots: 2 } },
+    { id: "p3", nom: "Partenaire publié 2", logoUrl: null, publie: true, actif: false, _count: { lots: 0 } },
+    { id: "p4", nom: "Partenaire brouillon 2", logoUrl: null, publie: false, actif: false, _count: { lots: 0 } },
+  ]);
+  render(<PartnersAdmin />);
+
+  const metrics = await screen.findByRole("region", { name: "Indicateurs des partenaires" });
+  const expected = [
+    ["Partenaires", "4"],
+    ["En vitrine", "2"],
+    ["Brouillons", "2"],
+    ["Lots associés", "5"],
+  ];
+  for (const [label, value] of expected) {
+    const card = within(metrics).getByText(label).closest("article");
+    expect(card).toBeTruthy();
+    expect(within(card as HTMLElement).getByText(value)).toBeTruthy();
+  }
+});
+
+test("tronque visuellement un nom long sans perdre son libellé complet accessible", async () => {
+  const nomComplet = "Partenaire " + "TrèsLongNom".repeat(13) + "ABCDEF";
+  api.listerSponsors.mockResolvedValueOnce([
+    { id: "p-long", nom: nomComplet, logoUrl: null, publie: true, actif: true, _count: { lots: 1 } },
+  ]);
+  render(<PartnersAdmin />);
+
+  const heading = await screen.findByRole("heading", { name: nomComplet });
+  expect(heading.textContent).toBe(nomComplet);
+  expect(heading.getAttribute("title")).toBe(nomComplet);
+});
+
+test("rend la liste longue dans une région défilante et accessible au clavier", async () => {
+  api.listerSponsors.mockResolvedValueOnce(Array.from({ length: 18 }, (_, index) => ({
+    id: `p${index + 1}`,
+    nom: `Partenaire ${index + 1}`,
+    logoUrl: null,
+    publie: index % 2 === 0,
+    actif: true,
+    _count: { lots: index % 3 },
+  })));
+  render(<PartnersAdmin />);
+
+  const listRegion = await screen.findByRole("region", { name: "Défilement de la liste des partenaires" });
+  expect(listRegion).toHaveProperty("tabIndex", 0);
+  expect(within(listRegion).getByRole("list").querySelectorAll("li")).toHaveLength(18);
+});
+
 test("garde la confirmation ouverte lorsque l’API refuse la suppression", async () => {
   api.listerSponsors.mockResolvedValueOnce([{ id: "p1", nom: "Partenaire", logoUrl: null, publie: false, actif: true, _count: { lots: 0 } }]);
   api.supprimerSponsor.mockRejectedValueOnce(new Error("service indisponible"));

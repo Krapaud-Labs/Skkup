@@ -60,7 +60,13 @@ Les champs nom et URL du formulaire modal utilisent
 Dans `/admin/partners`, l’en-tête et les panneaux de liste suivent les composants
 et tokens partagés du dashboard admin. Sur desktop, le panneau occupe la largeur
 disponible et contient un scroller pour la liste; la page ne s’allonge pas avec
-les partenaires. Les actions d’édition et de suppression restent accessibles.
+les partenaires. Quatre indicateurs résument le total, les partenaires publiés,
+les brouillons et les lots associés. Ils utilisent les icônes Skkup déjà
+disponibles et affichent une valeur indéterminée tant que la liste n’est pas
+chargée. Les cellules partenaires gardent une hauteur stable et la liste longue
+défile dans son bloc sur desktop comme sur mobile. Les noms longs sont limités à
+deux lignes avec une ellipse visuelle; leur libellé complet reste accessible et
+disponible au survol. Les actions d’édition et de suppression restent accessibles.
 
 Dans Mon compte Viewer, « Voir les conséquences » ouvre une modale avant la
 suppression. Le texte détaille la perte du profil, des points, des tickets,

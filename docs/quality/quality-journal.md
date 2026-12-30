@@ -584,3 +584,11 @@ Chaque pointe citée coïncide avec de forts échanges de swap, environ 292–52
 - `DELETE /admin/sponsors/:id` est réservé aux administrateurs et écrit un événement `SPONSOR_DELETED`. La relation existante `RaffleLot.sponsor` utilise `onDelete: SetNull`; aucune migration n’est nécessaire et aucun lot ou tirage n’est supprimé.
 - Validation locale: tests ciblés frontend 12/12, service backend 8/8, Playwright 34/34 sur les viewports desktop et mobile du conteneur local 3000, API interceptée avec des fixtures sans écriture métier; builds frontend Docker et backend réussis; lint ciblé, typecheck et `git diff --check` réussis. Le lint frontend conserve un avertissement préexistant `@next/next/no-img-element` sur le rendu de logo.
 - QA et audit indépendants: PASS. La CI et la fusion vers `dev` restent à vérifier avant clôture.
+
+### QJ-042 — KPI et liste défilante des partenaires admin / 2026-12-30
+
+- La page admin Partenaires présente quatre KPI issus de la réponse chargée: total, publiés, brouillons et lots associés. Les valeurs restent indéterminées pendant le chargement ou en échec; les icônes réutilisent les assets Skkup existants.
+- Les cellules gardent une taille fixe (96 px desktop, 136 px jusqu’à 900 px) et la liste longue défile dans son bloc avec scrollbar du thème. Le dashboard conserve son défilement interne mobile prévu par le design; le document ne défile pas.
+- Validation QA avec fixtures isolées: tests frontend 15/15, typecheck PASS, ESLint ciblé 0 erreur et un avertissement préexistant sur `<img>`, matrice E2E desktop/mobile 2/2, mesure Playwright de 18 partenaires, liste vide et actions d’édition/suppression couvertes. Le viewport 320×844 est couvert pour Partenaires; les autres routes passent sur sept viewports. Un nom de 160 caractères a aussi été vérifié en Playwright à 1024×768 et 320×844: deux lignes affichées, nom complet exposé par `aria-label` et `title`.
+- Docker local 3000 était inaccessible et le socket refusait `docker ps`; un serveur isolé Playwright sur 3017 a servi de repli, avec données de fixtures, hôtes externes bloqués et écritures métier interdites. Aucun compte réel, production ni écriture métier n’a été utilisé.
+- Statut: `in-progress`; revue indépendante, PR vers `dev`, CI complète et synchronisation locale restent à vérifier.
