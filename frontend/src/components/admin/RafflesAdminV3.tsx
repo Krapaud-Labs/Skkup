@@ -59,7 +59,6 @@ const copy = {
     period: "Période",
     allPeriods: "Toutes les périodes",
     filterLabel: "Filtrer les tirages par statut",
-    scrollHint: "Faites défiler le tableau horizontalement pour voir toutes les colonnes.",
     noMatch: "Aucun tirage ne correspond aux filtres.",
     manageKicker: "Tirages · Gérer un tirage",
     closeDetail: "Fermer le détail du tirage",
@@ -155,7 +154,6 @@ const copy = {
     period: "Period",
     allPeriods: "All periods",
     filterLabel: "Filter draws by status",
-    scrollHint: "Scroll the table horizontally to view all columns.",
     noMatch: "No draw matches these filters.",
     manageKicker: "Draws · Manage a draw",
     closeDetail: "Close draw details",
@@ -563,7 +561,6 @@ export function RafflesAdminV3() {
         </div>}
         <div className="skuup-raffle-admin-grid skuup-raffle-admin-grid-wide">
             <section className={`skuup-premium-panel skuup-raffle-admin-list${!dataLoaded && !loading ? " is-load-error" : ""}`} aria-busy={loading}>
-              {dataLoaded && items.length > 0 && <p className="skuup-raffles-scroll-hint" aria-hidden="true">{langue === "en" ? "Swipe horizontally to see all columns" : "Faites défiler horizontalement pour voir toutes les colonnes"}<span>›</span></p>}
               <div className={`skuup-admin-scroll-area skuup-raffles-table-wrap${!dataLoaded && !loading ? " is-load-error" : ""}`} tabIndex={0} aria-label={langue === "en" ? "Draw list, scrollable" : "Liste des tirages, défilable"} aria-busy={loading}>
                 {loading ? (
                   <p role="status" aria-label={t.loading} className="skuup-admin-inline-empty">{t.loadingDescription}</p>
