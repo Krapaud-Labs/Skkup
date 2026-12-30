@@ -304,7 +304,6 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
           ".skuup-raffle-status-filters",
           ".skuup-raffle-admin-grid-wide",
           ".skuup-raffle-admin-list",
-          ".skuup-raffles-scroll-hint",
         ].map((selector) => {
           const element = document.querySelector<HTMLElement>(selector);
           if (!element) return { selector, missing: true };
@@ -312,19 +311,16 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
           const style = getComputedStyle(element);
           return { selector, top: rect.top, bottom: rect.bottom, height: rect.height, display: style.display, position: style.position, flex: style.flex, minHeight: style.minHeight };
         }));
-        const [hint, search] = await Promise.all([
-          page.locator(".skuup-raffles-scroll-hint").evaluate((element) => {
-            const rect = element.getBoundingClientRect();
-            return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
-          }),
-          page.locator(".skuup-raffle-filters input").evaluate((element) => {
-            const rect = element.getBoundingClientRect();
-            return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
-          }),
-        ]);
-        const overlaps = hint.left < search.right && hint.right > search.left && hint.top < search.bottom && hint.bottom > search.top;
-        console.log(`raffles mobile hint/search ${viewport.height}`, JSON.stringify({ hint, search, overlaps, layoutBoxes }));
-        expect(overlaps, `le texte d’aide ne doit pas recouvrir la recherche en 390×${viewport.height}`).toBe(false);
+        const tableViewport = page.locator(".skuup-raffles-table-wrap");
+        await expect(page.locator(".skuup-raffles-scroll-hint")).toHaveCount(0);
+        const tableOverflow = await tableViewport.evaluate((element) => ({
+          overflowX: getComputedStyle(element).overflowX,
+          clientWidth: element.clientWidth,
+          scrollWidth: element.scrollWidth,
+        }));
+        console.log(`raffles mobile table overflow ${viewport.height}`, JSON.stringify({ tableOverflow, layoutBoxes }));
+        expect(tableOverflow.overflowX).toBe("auto");
+        expect(tableOverflow.scrollWidth).toBeGreaterThan(tableOverflow.clientWidth);
       }
       if (surface.lastContent) {
         const lastContent = surface.lastContent();
