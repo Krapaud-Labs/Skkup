@@ -287,6 +287,19 @@ test("les routes Admin conservées restent rendues sans overflow aux viewports c
         const style = getComputedStyle(root);
         return { className: root.className, top: Math.round(rect.top), bottom: Math.round(rect.bottom), clientHeight: root.clientHeight, scrollHeight: root.scrollHeight, overflowY: style.overflowY };
       });
+      if (surface.slug === "dashboard" && [953, 963, 1080].includes(viewport.height)) {
+        const overviewGap = await page.evaluate(() => {
+          const kpiGrid = document.querySelector(".skuup-admin-kpi-grid");
+          const grid = document.querySelector(".skuup-admin-dashboard-grid");
+          if (!kpiGrid || !grid) return null;
+          const kpiBounds = kpiGrid.getBoundingClientRect();
+          const gridBounds = grid.getBoundingClientRect();
+          return Math.round(gridBounds.top - kpiBounds.bottom);
+        });
+        console.log(`admin overview KPI-to-panel gap ${viewport.height}`, JSON.stringify(overviewGap));
+        expect(overviewGap, `space below the overview KPIs at 1920×${viewport.height}`).not.toBeNull();
+        expect(overviewGap).toBeLessThanOrEqual(24);
+      }
       expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
       expect(layout.documentHeight).toBeLessThanOrEqual(viewport.height);
       expect(layout.scrollY).toBe(0);

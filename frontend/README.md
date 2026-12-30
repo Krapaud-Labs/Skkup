@@ -965,6 +965,12 @@ grille KPI à 1280, 1100, 850 et 320 px, la grille Opérations à 1280 et 900 px
 et la taille partagée de l'icône KPI. Le test utilise les classes du cockpit
 actuel et ne dépend pas d'une ancienne feuille supprimée.
 
+À 1920×953 et 1920×963, la rangée KPI garde sa hauteur de contenu et les deux
+rangées de panneaux se partagent la hauteur restante. Le contrôle Playwright
+`admin-shared-routes-viewport.spec.ts` mesure l’espace entre les cartes KPI et
+le premier panneau aux deux hauteurs Chrome, puis au baseline 1920×1080; cet
+écart reste inférieur ou égal à 24 px.
+
 À hauteur de fenêtre réduite par l'interface Chrome, les dashboards Viewer,
 Admin et Extension conservent leur shell fixe. Aux viewports intérieurs
 1920×963 et 1920×953, seul un bloc de contenu qui déborde peut défiler; le
