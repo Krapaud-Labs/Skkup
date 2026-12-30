@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 class CanalSimule {
   static instances: CanalSimule[] = [];
@@ -27,8 +27,24 @@ function reponseJson(corps: unknown, statut = 200): Response {
   return new Response(JSON.stringify(corps), { status: statut, headers: { "Content-Type": "application/json" } });
 }
 
+beforeEach(() => {
+  if (typeof window === "undefined" || window.localStorage) return;
+  const valeurs = new Map<string, string>();
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (cle: string) => valeurs.get(cle) ?? null,
+      setItem: (cle: string, valeur: string) => valeurs.set(cle, String(valeur)),
+      removeItem: (cle: string) => valeurs.delete(cle),
+      clear: () => valeurs.clear(),
+      key: (index: number) => [...valeurs.keys()][index] ?? null,
+      get length() { return valeurs.size; },
+    } satisfies Storage,
+  });
+});
+
 afterEach(() => {
-  if (typeof window !== "undefined") window.localStorage.clear();
+  if (typeof window !== "undefined") window.localStorage?.clear();
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
