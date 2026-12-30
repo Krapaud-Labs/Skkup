@@ -17,6 +17,10 @@ export class UpdateSponsorDto {
   logoUrl?: string;
 
   @IsOptional()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  siteUrl?: string;
+
+  @IsOptional()
   @IsBoolean()
   actif?: boolean;
 

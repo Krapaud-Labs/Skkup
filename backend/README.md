@@ -172,7 +172,9 @@ Les lots associés sont conservés et leur `sponsorId` devient `null` par la
 relation PostgreSQL `onDelete: SetNull`; le endpoint retourne leur nombre dans
 `lotsDetached`. `GET /admin/sponsors` reste réservé aux administrateurs et
 inclut les brouillons. `GET /public/partners` ne retourne que les sponsors
-explicitement publiés, avec leurs champs publics `id`, `nom` et `logoUrl`.
+explicitement publiés, avec leurs champs publics `id`, `nom`, `logoUrl` et
+`siteUrl`. `siteUrl` est facultatif, accepte uniquement les URL HTTPS et permet
+à la vitrine de rendre le logo ou l’icône du partenaire cliquable vers son site.
 
 `HostingerMailTransport` utilise le contrat officiel `POST
 /api/v1/mailboxes/{mailboxResourceId}/send`, avec jeton Bearer, délai maximal de

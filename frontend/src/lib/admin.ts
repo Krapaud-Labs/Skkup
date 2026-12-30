@@ -17,6 +17,7 @@ export interface SponsorAdmin {
   id: string;
   nom: string;
   logoUrl: string | null;
+  siteUrl: string | null;
   actif: boolean;
   publie: boolean;
   _count: { lots: number };
@@ -134,15 +135,15 @@ export function modifierStatutUtilisateurAdmin(id: string, actif: boolean): Prom
   });
 }
 
-export function creerSponsor(nom: string, logoUrl?: string): Promise<SponsorAdmin> {
+export function creerSponsor(nom: string, logoUrl?: string, siteUrl?: string): Promise<SponsorAdmin> {
   return fetchAuthentifie<SponsorAdmin>("/admin/sponsors", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nom, ...(logoUrl ? { logoUrl } : {}) }),
+    body: JSON.stringify({ nom, ...(logoUrl ? { logoUrl } : {}), ...(siteUrl ? { siteUrl } : {}) }),
   });
 }
 
-export function modifierSponsor(id: string, changes: Partial<Pick<SponsorAdmin, "nom" | "logoUrl" | "actif" | "publie">>): Promise<SponsorAdmin> {
+export function modifierSponsor(id: string, changes: Partial<Pick<SponsorAdmin, "nom" | "logoUrl" | "siteUrl" | "actif" | "publie">>): Promise<SponsorAdmin> {
   return fetchAuthentifie<SponsorAdmin>(`/admin/sponsors/${encodeURIComponent(id)}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },

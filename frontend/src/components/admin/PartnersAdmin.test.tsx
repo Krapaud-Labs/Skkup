@@ -1,7 +1,12 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
+import { publierNotificationDashboard } from "@/lib/dashboard-notifications";
 import { PartnersAdmin } from "./PartnersAdmin";
+
+const dashboardShellCss = readFileSync(resolve(process.cwd(), "src/app/dashboard-shell.css"), "utf8");
 
 const api = vi.hoisted(() => ({
   listerSponsors: vi.fn(),
@@ -10,8 +15,7 @@ const api = vi.hoisted(() => ({
   supprimerSponsor: vi.fn(),
 }));
 
-vi.mock("@/components/admin/AdminSectionPage", () => ({ Shell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
-vi.mock("@/components/admin/AdminPageHeader", () => ({ AdminPageHeader: ({ title, aside, icon }: { title: string; aside?: React.ReactNode; icon?: string }) => <header data-icon={icon ?? ""}><h1>{title}</h1>{aside}</header> }));
+vi.mock("@/components/admin/AdminSectionPage", () => ({ Shell: ({ children, title }: { children: React.ReactNode; title?: string }) => <><header className="skuup-viewer-topbar"><h1 className="skuup-viewer-topbar-title">{title}</h1></header><main>{children}</main></> }));
 vi.mock("@/components/i18n/LanguageProvider", () => ({ useLanguage: () => ({ langue: "fr" }) }));
 vi.mock("@/lib/admin", () => api);
 vi.mock("@/lib/dashboard-notifications", () => ({ publierNotificationDashboard: vi.fn() }));
@@ -24,13 +28,16 @@ beforeEach(() => {
   api.supprimerSponsor.mockResolvedValue({ id: "p1", deleted: true, lotsDetached: 0 });
 });
 
-test("garde le titre sans icône en haut et place Ajouter dans l’en-tête de la liste", async () => {
+test("place le titre unique dans la topbar partagée, sans icône, et garde Ajouter dans la liste", async () => {
   render(<PartnersAdmin />);
 
   const pageTitle = await screen.findByRole("heading", { level: 1, name: "Partenaires" });
-  const header = pageTitle.closest("header");
-  expect(header?.getAttribute("data-icon")).toBe("");
-  expect(within(header as HTMLElement).queryByRole("button")).toBeNull();
+  expect(pageTitle.closest(".skuup-viewer-topbar")).not.toBeNull();
+  expect(pageTitle.querySelector("svg")).toBeNull();
+  expect(screen.getAllByRole("heading", { level: 1, name: "Partenaires" })).toHaveLength(1);
+  expect(document.querySelector(".skuup-dashboard-page-title")).toBeNull();
+  expect(dashboardShellCss).toContain(".skuup-viewer-topbar-title");
+  expect(dashboardShellCss).toContain("var(--dashboard-topbar-title-size)");
 
   const listTitle = screen.getByRole("heading", { level: 2, name: "Liste des partenaires" });
   const listHeading = listTitle.parentElement;
@@ -44,7 +51,7 @@ test("l’ajout ouvre le dialogue partagé et Annuler ferme sans créer", async 
   fireEvent.click(screen.getByRole("button", { name: "Ajouter un partenaire" }));
   const dialog = screen.getByRole("dialog", { name: "Ajouter un partenaire" });
   expect(dialog.classList.contains("skuup-admin-modal")).toBe(true);
-  for (const label of ["Nom du partenaire", "URL du logo (facultative)"]) {
+  for (const label of ["Nom du partenaire", "URL du logo (facultative)", "Site web HTTPS du partenaire (facultatif)"]) {
     expect(within(dialog).getByLabelText(label).classList.contains("skuup-admin-input")).toBe(true);
   }
   fireEvent.click(within(dialog).getAllByRole("button", { name: "Annuler" })[1]);
@@ -65,7 +72,7 @@ test("Escape ferme l’ajout et la soumission crée le brouillon", async () => {
   const dialog = screen.getByRole("dialog");
   fireEvent.change(within(dialog).getByLabelText("Nom du partenaire"), { target: { value: "Partenaire" } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Créer comme brouillon" }));
-  await waitFor(() => expect(api.creerSponsor).toHaveBeenCalledWith("Partenaire", undefined));
+  await waitFor(() => expect(api.creerSponsor).toHaveBeenCalledWith("Partenaire", undefined, undefined));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
@@ -81,6 +88,18 @@ test("garde la création invalide bloquée par le champ obligatoire", async () =
   expect(name.checkValidity()).toBe(false);
   expect(api.creerSponsor).not.toHaveBeenCalled();
   expect(screen.getByRole("dialog", { name: "Ajouter un partenaire" })).toBe(dialog);
+});
+
+test("enregistre le site web HTTPS facultatif lors de la création", async () => {
+  const user = userEvent.setup();
+  render(<PartnersAdmin />);
+  await user.click(await screen.findByRole("button", { name: "Ajouter un partenaire" }));
+  const dialog = screen.getByRole("dialog", { name: "Ajouter un partenaire" });
+  await user.type(within(dialog).getByLabelText("Nom du partenaire"), "Partenaire web");
+  await user.type(within(dialog).getByLabelText("Site web HTTPS du partenaire (facultatif)"), "https://example.com");
+  await user.click(within(dialog).getByRole("button", { name: "Créer comme brouillon" }));
+
+  await waitFor(() => expect(api.creerSponsor).toHaveBeenCalledWith("Partenaire web", undefined, "https://example.com"));
 });
 
 test("bloque le doublon pendant la création et garde le dialogue après un refus API", async () => {
@@ -104,7 +123,7 @@ test("bloque le doublon pendant la création et garde le dialogue après un refu
 });
 
 test("l’édition ouvre le même dialogue avec les valeurs actuelles et enregistre la modification", async () => {
-  const partenaire = { id: "p1", nom: "Partenaire initial", logoUrl: "https://example.com/logo.png", publie: true, actif: true, _count: { lots: 1 } };
+  const partenaire = { id: "p1", nom: "Partenaire initial", logoUrl: "https://example.com/logo.png", siteUrl: "https://example.com", publie: true, actif: true, _count: { lots: 1 } };
   api.listerSponsors.mockResolvedValueOnce([partenaire]);
   api.modifierSponsor.mockResolvedValueOnce({ ...partenaire, nom: "Partenaire corrigé" });
   const user = userEvent.setup();
@@ -114,11 +133,12 @@ test("l’édition ouvre le même dialogue avec les valeurs actuelles et enregis
   const dialog = screen.getByRole("dialog", { name: "Modifier" });
   expect(within(dialog).getByLabelText("Nom du partenaire")).toHaveProperty("value", "Partenaire initial");
   expect(within(dialog).getByLabelText("URL du logo (facultative)")).toHaveProperty("value", "https://example.com/logo.png");
+  expect(within(dialog).getByLabelText("Site web HTTPS du partenaire (facultatif)")).toHaveProperty("value", "https://example.com");
   await user.clear(within(dialog).getByLabelText("Nom du partenaire"));
   await user.type(within(dialog).getByLabelText("Nom du partenaire"), "Partenaire corrigé");
   await user.click(within(dialog).getByRole("button", { name: "Enregistrer" }));
 
-  await waitFor(() => expect(api.modifierSponsor).toHaveBeenCalledWith("p1", { nom: "Partenaire corrigé", logoUrl: "https://example.com/logo.png" }));
+  await waitFor(() => expect(api.modifierSponsor).toHaveBeenCalledWith("p1", { nom: "Partenaire corrigé", logoUrl: "https://example.com/logo.png", siteUrl: "https://example.com" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.getByRole("heading", { name: "Partenaire corrigé" })).toBeTruthy();
 });
@@ -189,7 +209,8 @@ test("confirme la suppression et retire le partenaire de la liste sans recharger
   const addPartnerButton = screen.getByRole("button", { name: "Ajouter un partenaire" });
   await waitFor(() => expect(document.activeElement).toBe(addPartnerButton));
   expect(await screen.findByText(/Aucun partenaire enregistré/)).toBeTruthy();
-  expect(screen.getByText("Partenaire supprimé.")).toBeTruthy();
+  expect(screen.queryByText("Partenaire supprimé.")).toBeNull();
+  expect(publierNotificationDashboard).toHaveBeenCalledWith("Partenaires", "Partenaire supprimé.", "success");
 });
 
 test("affiche des KPI exacts pour le catalogue, la publication et les lots", async () => {

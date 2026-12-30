@@ -25,7 +25,13 @@
 .skuup-partners-public-empty a { color: var(--color-accent-cta); font-weight: 700; }
 .skuup-partners-public-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.25rem; margin: 3rem 0 0; padding: 0; list-style: none; }
 .skuup-partners-public-card { display: grid; min-height: 13rem; align-content: center; justify-items: center; gap: 1rem; padding: 1.5rem; border: 1px solid rgb(185 133 255 / 48%); border-radius: var(--radius-card); background: linear-gradient(145deg, rgb(31 23 52 / .96), rgb(18 14 34 / .98)); box-shadow: 0 .8rem 2rem rgb(7 3 18 / .3); text-align: center; }
-.skuup-partners-public-card img { inline-size: min(100%, 12rem); block-size: 7rem; object-fit: contain; }
+.skuup-partners-public-visual { display: grid; inline-size: min(100%, 12rem); block-size: 7rem; place-items: center; }
+.skuup-partners-public-visual > img { inline-size: 100%; block-size: 100%; max-inline-size: 100%; max-block-size: 100%; object-fit: contain; }
+.skuup-partners-public-visual > .skuup-partner-fallback-icon { inline-size: 4rem; block-size: 4rem; object-fit: contain; }
+.skuup-partners-public-site { display: inline-flex; border-radius: .75rem; }
+.skuup-partners-public-site .skuup-partners-public-visual { transition: filter .16s ease, transform .16s ease; }
+.skuup-partners-public-site:hover .skuup-partners-public-visual { filter: brightness(1.12); transform: translateY(-2px); }
+.skuup-partners-public-site:focus-visible { outline: 3px solid var(--color-accent-cta); outline-offset: .3rem; }
 .skuup-partners-public-card h2 { margin: 0; font-size: 1.25rem; }
 .skuup-global-public-nav .skuup-public-nav-separator { block-size: 1.2rem; }
 

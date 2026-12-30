@@ -642,11 +642,6 @@
     background: transparent;
   }
 
-  .skuup-premium-admin-shell .skuup-users-kpis article > .skuup-admin-kpi-icon :is(img, svg) {
-    width: var(--dashboard-kpi-icon-size-wide);
-    height: var(--dashboard-kpi-icon-size-wide);
-  }
-
   .skuup-premium-admin-shell .skuup-users-kpis article > span:not(.skuup-admin-kpi-icon) {
     color: var(--dashboard-ink);
     font-size: var(--dashboard-kpi-label-size-prominent);

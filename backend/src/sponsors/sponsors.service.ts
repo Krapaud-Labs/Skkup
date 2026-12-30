@@ -18,7 +18,7 @@ export class SponsorsService {
     return this.prisma.sponsor.findMany({
       where: { publie: true },
       orderBy: { nom: 'asc' },
-      select: { id: true, nom: true, logoUrl: true },
+      select: { id: true, nom: true, logoUrl: true, siteUrl: true },
     });
   }
 

@@ -1,0 +1,2 @@
+ALTER TABLE "sponsors"
+ADD COLUMN "siteUrl" VARCHAR(2048);

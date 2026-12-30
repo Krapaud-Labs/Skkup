@@ -52,6 +52,17 @@ test("filtre localement la recherche et le stock", async () => {
   expect(screen.getByText("Rupture · 0")).toBeTruthy();
 });
 
+test("utilise les icônes KPI partagées dans les indicateurs d’inventaire", async () => {
+  render(<LotsAdminV3 />);
+  const metrics = await screen.findByRole("region", { name: "Indicateurs de stock" });
+  const icons = metrics.querySelectorAll(":scope > div > .skuup-admin-kpi-icon");
+  expect(icons).toHaveLength(4);
+  for (const icon of icons) {
+    expect(icon.querySelector("img")?.getAttribute("width")).toBe("41");
+    expect(icon.querySelector("img")?.getAttribute("height")).toBe("41");
+  }
+});
+
 test("conserve le fallback média accessible et l’état de chargement", async () => {
   api.list.mockReturnValue(new Promise(() => undefined));
   render(<LotsAdminV3 />);

@@ -157,25 +157,25 @@ export function AuditAdminV3() {
         />
         <section className="skuup-audit-stats" aria-label={text.indicators}>
           <div>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="audit" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="audit" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /></span>
             <span>{text.events}</span>
             <strong>{items.length}</strong>
             <small>{text.returned}</small>
           </div>
           <div>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="analytics" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="analytics" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /></span>
             <span>{text.actions}</span>
             <strong>{actions.length}</strong>
             <small>{text.observed}</small>
           </div>
           <div>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="rules" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="rules" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /></span>
             <span>{text.entities}</span>
             <strong>{entities.length}</strong>
             <small>{text.observed}</small>
           </div>
           <div>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="users" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="users" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /></span>
             <span>{text.actors}</span>
             <strong>{actors.length}</strong>
             <small>{text.distinct}</small>

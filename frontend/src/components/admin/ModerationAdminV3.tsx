@@ -205,22 +205,22 @@ export function ModerationAdminV3() {
       <div className="skuup-moderation-admin-v3">
         <div className="skuup-moderation-kpis" aria-label={text.title}>
           <article>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="flag" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="flag" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /></span>
             <span>{text.kpiTotal}</span>
             <strong>{loadingReports || !reportsLoaded ? "…" : counts.all}</strong>
           </article>
           <article>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="clock" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="clock" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /></span>
             <span>{text.kpiOpen}</span>
             <strong>{loadingReports || !reportsLoaded ? "…" : counts.open}</strong>
           </article>
           <article>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="eye" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="eye" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /></span>
             <span>{text.kpiExamined}</span>
             <strong>{loadingReports || !reportsLoaded ? "…" : counts.examined}</strong>
           </article>
           <article>
-            <span className="skuup-admin-kpi-icon"><SkkupIcon name="statusCheck" size={32} /></span>
+            <span className="skuup-admin-kpi-icon"><SkkupIcon name="statusCheck" size={52} sizes="(max-width: 900px) 2.55rem, 3.25rem" /></span>
             <span>{text.kpiIgnored}</span>
             <strong>{loadingReports || !reportsLoaded ? "…" : counts.ignored}</strong>
           </article>

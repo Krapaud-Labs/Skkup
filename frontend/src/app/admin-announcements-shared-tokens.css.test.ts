@@ -20,17 +20,26 @@ describe("Admin announcements consumes shared dashboard tokens", () => {
   it("uses the shared KPI tokens at compact Admin breakpoints", () => {
     expect(adminShared).toContain("grid-template-columns: var(--dashboard-kpi-icon-size-compact) minmax(0, 1fr);");
     expect(adminShared).toContain("gap: var(--dashboard-kpi-copy-gap-compact);");
-    expect(adminShared).toContain(".skuup-announcement-kpi-icon > :is(img, svg)");
-    expect(adminShared).toContain("width: var(--dashboard-kpi-icon-size-compact);");
+    expect(adminShared).toContain(".skuup-announcement-kpi-icon {");
+    expect(adminShared).toContain("height: var(--dashboard-kpi-icon-size-compact);");
     expect(adminShared).toContain("font-size: var(--dashboard-kpi-label-size-compact);");
     expect(adminShared).toContain("font-size: var(--dashboard-kpi-value-size-compact);");
     expect(adminShared).toContain("font-size: var(--dashboard-kpi-value-size-condensed);");
   });
 
+  it("keeps icon backplates off all shared Admin KPI icons and contains each image", () => {
+    expect(adminShared).toContain(".skuup-premium-admin-shell :is(.skuup-admin-kpi-icon, .skuup-announcement-kpi-icon, .skuup-raffle-kpi-icon)");
+    expect(adminShared).toContain("border: 0;");
+    expect(adminShared).toContain("border-radius: 0;");
+    expect(adminShared).toContain("background: transparent;");
+    expect(adminShared).toContain("object-fit: contain;");
+    expect(adminShared).toContain("object-position: center;");
+  });
+
   it("uses shared KPI sizing and table alignment in the wide announcement layout", () => {
     expect(announcements).toContain("grid-template-columns: var(--dashboard-kpi-icon-size-wide) minmax(0, 1fr);");
-    expect(announcements).toContain(".skuup-announcement-kpi-icon > :is(img, svg)");
-    expect(announcements).toContain("width: var(--dashboard-kpi-icon-size-wide);");
+    expect(announcements).toContain(".skuup-announcement-kpi-icon {");
+    expect(announcements).toContain("height: var(--dashboard-kpi-icon-size-wide);");
     expect(announcements).toContain("font-size: var(--dashboard-kpi-label-size-prominent);");
     expect(announcements).toContain("font-size: var(--dashboard-kpi-value-size-prominent);");
     expect(announcements).toContain("justify-content: var(--dashboard-table-action-align);");

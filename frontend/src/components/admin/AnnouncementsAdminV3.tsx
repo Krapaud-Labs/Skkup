@@ -748,7 +748,7 @@ export function AnnouncementsAdminV3() {
               className={status === "TOUS" ? "is-active" : ""}
               onClick={() => setStatus("TOUS")}
             >
-              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="megaphone" size={38} /></span>
+              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="megaphone" size={52} sizes="(max-width: 900px) 3rem, 3.25rem" /></span>
               <span className="skuup-announcement-kpi-copy"><span>{t.all}</span><strong>{shownCount(items.length)}</strong></span>
             </button>
             <button
@@ -760,7 +760,7 @@ export function AnnouncementsAdminV3() {
               className={status === "BROUILLON" ? "is-active" : ""}
               onClick={() => setStatus("BROUILLON")}
             >
-              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="audit" size={38} /></span>
+              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="audit" size={52} sizes="(max-width: 900px) 3rem, 3.25rem" /></span>
               <span className="skuup-announcement-kpi-copy"><span>{t.drafts}</span><strong>{shownCount(statusCounts.BROUILLON)}</strong></span>
             </button>
             <button
@@ -772,7 +772,7 @@ export function AnnouncementsAdminV3() {
               className={status === "PUBLIÉE" ? "is-active" : ""}
               onClick={() => setStatus("PUBLIÉE")}
             >
-              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="check" size={38} /></span>
+              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="check" size={52} sizes="(max-width: 900px) 3rem, 3.25rem" /></span>
               <span className="skuup-announcement-kpi-copy"><span>{t.publishedTab}</span><strong>{shownCount(statusCounts.PUBLIÉE)}</strong></span>
             </button>
             <button
@@ -784,7 +784,7 @@ export function AnnouncementsAdminV3() {
               className={status === "PLANIFIÉE" ? "is-active" : ""}
               onClick={() => setStatus("PLANIFIÉE")}
             >
-              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="calendar" size={38} /></span>
+              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="calendar" size={52} sizes="(max-width: 900px) 3rem, 3.25rem" /></span>
               <span className="skuup-announcement-kpi-copy"><span>{t.scheduled}</span><strong>{shownCount(statusCounts.PLANIFIÉE)}</strong></span>
             </button>
             <button
@@ -796,7 +796,7 @@ export function AnnouncementsAdminV3() {
               className={status === "EXPIRÉE" ? "is-active" : ""}
               onClick={() => setStatus("EXPIRÉE")}
             >
-              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="clock" size={38} /></span>
+              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="clock" size={52} sizes="(max-width: 900px) 3rem, 3.25rem" /></span>
               <span className="skuup-announcement-kpi-copy"><span>{t.expired}</span><strong>{shownCount(statusCounts.EXPIRÉE)}</strong></span>
             </button>
             <button
@@ -808,7 +808,7 @@ export function AnnouncementsAdminV3() {
               className={status === "ARCHIVÉE" ? "is-active" : ""}
               onClick={() => setStatus("ARCHIVÉE")}
             >
-              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="archiveBox" size={38} /></span>
+              <span className="skuup-announcement-kpi-icon"><SkkupIcon name="archiveBox" size={52} sizes="(max-width: 900px) 3rem, 3.25rem" /></span>
               <span className="skuup-announcement-kpi-copy"><span>{t.archived}</span><strong>{shownCount(statusCounts.ARCHIVÉE)}</strong></span>
             </button>
           </div>
