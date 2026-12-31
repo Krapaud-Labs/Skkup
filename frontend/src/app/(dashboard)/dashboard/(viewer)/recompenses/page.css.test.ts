@@ -7,14 +7,11 @@ const rewardsCss = readFileSync(
   "utf8",
 );
 
-describe("Viewer Rewards mobile detail scroll", () => {
-  it("reserves scroll space below the reward details for the fixed scratch action", () => {
+describe("Viewer Rewards mobile detail layout", () => {
+  it("uses the larger card artwork size on mobile", () => {
     const mobileRules = rewardsCss.slice(rewardsCss.indexOf("@media (max-width: 640px)"));
     expect(mobileRules).toContain(
-      ".skuup-secondary-rewards .skuup-rewards-card-art.is-detail { inline-size: min(40%, 18rem); }",
-    );
-    expect(mobileRules).toContain(
-      ".skuup-secondary-rewards .skuup-rewards-selected-content { padding-block-end: 5.5rem; scroll-padding-block-end: 5.5rem; }",
+      ".skuup-secondary-rewards .skuup-rewards-card-art.is-detail { inline-size: min(96%, 24rem); }",
     );
   });
 });

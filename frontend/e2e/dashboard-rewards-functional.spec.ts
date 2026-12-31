@@ -131,7 +131,7 @@ test("valide le rendu fr, les filtres et le parcours de carte", async ({
     page.getByRole("heading", { name: "Détail d’une carte" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Sélectionner Carte de récompense" }),
+    page.getByRole("button", { name: "Sélectionner Carte à gratter Classic 1 sur 1" }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /historique/i })).toHaveCount(0);
   await page.getByRole("button", { name: "Gratter la carte" }).click();
@@ -141,6 +141,31 @@ test("valide le rendu fr, les filtres et le parcours de carte", async ({
   await page.getByRole("button", { name: "Gratter automatiquement" }).click();
   await expect(modal.locator(".skuup-scratch-modal-reveal")).toHaveAttribute("aria-hidden", "false");
   await expect(page.locator(".skuup-viewer-notification-toast")).toContainText("+25 points");
+});
+
+test("permet de sélectionner une carte et naviguer au clavier", async ({ page }) => {
+  const premiumCard = {
+    ...card,
+    id: "qa-premium-card",
+    streakPalier: 14,
+    createdAt: "2026-10-02T00:00:00.000Z",
+  };
+  await openPage(page, "fr", [card, premiumCard]);
+
+  const premiumSelector = page.getByRole("button", {
+    name: "Sélectionner Carte à gratter Premium 1 sur 2",
+  });
+  await expect(premiumSelector).toBeVisible();
+  await premiumSelector.press("Enter");
+  await expect(page.getByText("Carte 1 sur 2")).toBeVisible();
+
+  const next = page.getByRole("button", { name: "Carte suivante" });
+  await next.press("Enter");
+  await expect(page.getByText("Carte 2 sur 2")).toBeVisible();
+
+  const previous = page.getByRole("button", { name: "Carte précédente" });
+  await previous.press("Enter");
+  await expect(page.getByText("Carte 1 sur 2")).toBeVisible();
 });
 
 test("annonce un gain Classic de ticket à gratter", async ({ page }) => {
@@ -364,6 +389,7 @@ test("valide le rendu anglais et le responsive mobile", async ({ page }) => {
     page.getByRole("heading", { name: "Scratch card collection" }),
   ).toBeVisible();
   await expect(page.getByText("Total collection")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Select Classic scratch card 1 of 1" })).toBeVisible();
   const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(documentWidth).toBeLessThanOrEqual(390);
   const scratchButton = page.getByRole("button", { name: "Scratch the card" });
