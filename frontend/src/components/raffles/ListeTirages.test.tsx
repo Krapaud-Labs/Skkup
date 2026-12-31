@@ -33,6 +33,7 @@ describe("ListeTirages", () => {
     vi.mocked(listerTirages).mockResolvedValue([]);
     const rendu = render(<ListeTirages />);
     await screen.findByText("Aucun tirage n’est encore programmé.");
+    expect(screen.getByRole("group", { name: "Statut des tirages" }).querySelectorAll("button")).toHaveLength(6);
     expect(listerTirages).toHaveBeenCalledOnce();
 
     langueActive.value = "en";
@@ -235,11 +236,12 @@ describe("ListeTirages", () => {
     cheminActif.value = "/dashboard/tirages";
     vi.mocked(listerTirages).mockResolvedValue([]);
 
-    const { container } = render(<ListeTirages />);
+    const { container } = render(<ListeTirages viewer />);
 
     expect(await screen.findByRole("heading", { name: "Liste de tirages" })).toBeDefined();
     expect(screen.getByRole("textbox", { name: "Rechercher un tirage" })).toBeDefined();
-    expect(screen.getByRole("group", { name: "Statut des tirages" })).toBeDefined();
+    const filtres = screen.getByRole("group", { name: "Statut des tirages" });
+    expect(filtres.querySelectorAll("button")).toHaveLength(4);
     expect(screen.getAllByText("Aucun tirage n’est encore programmé.")).toHaveLength(2);
     expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffles-list-column")).not.toBeNull();
     const emptyDetail = container.querySelector(".skuup-raffles-master-detail .skuup-raffle-detail-empty");
@@ -250,7 +252,7 @@ describe("ListeTirages", () => {
     expect(container.querySelector(".skuup-raffles-empty-workspace")).toBeNull();
   });
 
-  test("conserve la structure et compte chaque statut avec plusieurs tirages Viewer", async () => {
+  test("affiche quatre filtres Viewer en français et anglais sans retirer les statuts beacon du détail", async () => {
     cheminActif.value = "/dashboard/tirages";
     vi.mocked(listerTirages).mockResolvedValue([
       {
@@ -275,26 +277,76 @@ describe("ListeTirages", () => {
         ticketsDistribues: 8,
         lots: [],
       },
+      {
+        id: "tirage-beacon",
+        titre: "Tirage en vérification",
+        description: "Le tirage attend la vérification publique.",
+        dateOuverture: "2026-08-15T18:00:00.000Z",
+        dateTirage: "2026-08-20T18:00:00.000Z",
+        statut: "EN_ATTENTE_BEACON",
+        resultatPublieAt: null,
+        randomnessProtocolVersion: "drand-quicknet-v1",
+        drandChainHash: "quicknet-chain",
+        drandRound: "7654321",
+        drandScheduledAt: "2026-08-20T18:00:03.000Z",
+        participantsFrozenAt: "2026-08-20T18:00:00.000Z",
+        empreinteParticipants: "participants-sha256",
+        nombreParticipants: 12,
+        ticketsDistribues: 12,
+        lots: [],
+      },
+      {
+        id: "tirage-ronde-manquee",
+        titre: "Tirage sans ronde",
+        description: "La ronde prévue est passée.",
+        dateOuverture: "2026-08-15T18:00:00.000Z",
+        dateTirage: "2026-08-20T18:00:00.000Z",
+        statut: "RONDE_MANQUEE",
+        resultatPublieAt: null,
+        randomnessProtocolVersion: "drand-quicknet-v1",
+        drandRound: "7654321",
+        ticketsDistribues: 0,
+        lots: [],
+      },
     ]);
 
-    const { container } = render(<ListeTirages />);
+    const rendu = render(<ListeTirages viewer />);
+    const { container } = rendu;
 
     expect(await screen.findByRole("heading", { name: "Liste de tirages" })).toBeDefined();
     expect(screen.getByRole("textbox", { name: "Rechercher un tirage" })).toBeDefined();
     const filtres = screen.getByRole("group", { name: "Statut des tirages" });
-    expect(filtres.querySelectorAll("button")).toHaveLength(6);
-    expect(filtres.querySelector("button[aria-pressed='true']")?.textContent).toBe("Tous2");
+    expect(filtres.querySelectorAll("button")).toHaveLength(4);
+    expect(filtres.querySelector("button[aria-pressed='true']")?.textContent).toBe("Tous4");
     expect(Array.from(filtres.querySelectorAll("button"), (button) => button.textContent)).toEqual([
-      "Tous2",
+      "Tous4",
       "Ouvert1",
       "Clôturé1",
-      "En attente du beacon0",
-      "Ronde prévue manquée0",
       "Résultat publié0",
     ]);
+    expect(filtres.querySelector("button[aria-pressed='false']")?.textContent).toBe("Ouvert1");
+    expect(Array.from(filtres.querySelectorAll("button"), (button) => button.textContent).join(" ")).not.toMatch(/En attente du beacon|Ronde prévue manquée/u);
+    expect(container.querySelector(".skuup-raffle-status-beacon-pending")?.textContent).toBe("En attente du beacon");
+    expect(container.querySelector(".skuup-raffle-status-beacon-missed")?.textContent).toBe("Ronde prévue manquée");
     expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffles-list-column")).not.toBeNull();
     expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffle-detail#raffle-detail-tirage-ouvert")).not.toBeNull();
     expect(container.querySelector(".skuup-raffles-empty-workspace")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Tirage en vérification/u }));
+    expect(await screen.findByText(/Le résultat est en attente de vérification/u)).toBeDefined();
+
+    langueActive.value = "en";
+    rendu.rerender(<ListeTirages viewer />);
+
+    const filtresAnglais = screen.getByRole("group", { name: "Draw status" });
+    expect(Array.from(filtresAnglais.querySelectorAll("button"), (button) => button.textContent)).toEqual([
+      "All4",
+      "Open1",
+      "Closed1",
+      "Result published0",
+    ]);
+    expect(Array.from(filtresAnglais.querySelectorAll("button"), (button) => button.textContent).join(" ")).not.toMatch(/Waiting for beacon|Scheduled round missed/u);
+    expect(container.querySelector(".skuup-raffle-status-beacon-pending")?.textContent).toBe("Waiting for beacon");
+    expect(container.querySelector(".skuup-raffle-status-beacon-missed")?.textContent).toBe("Scheduled round missed");
   });
 
   test("garde le panneau détail si recherche et filtres ne trouvent aucun tirage", async () => {

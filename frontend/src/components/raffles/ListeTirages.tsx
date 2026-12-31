@@ -244,6 +244,21 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
   const terme = recherche.trim().toLocaleLowerCase();
   const visibles = tirages.filter((tirage) => (filtre === "TOUS" || tirage.statut === filtre) && (!terme || `${tirage.titre} ${tirage.description ?? ""}`.toLocaleLowerCase().includes(terme)));
   const selectionne = visibles.find((tirage) => tirage.id === selection) ?? visibles[0] ?? null;
+  const optionsFiltre = viewer
+    ? ([
+        ["TOUS", t.all],
+        ["OUVERT", t.open],
+        ["CLOTURE", t.closed],
+        ["TIRE", t.published],
+      ] as const)
+    : ([
+        ["TOUS", t.all],
+        ["OUVERT", t.open],
+        ["CLOTURE", t.closed],
+        ["EN_ATTENTE_BEACON", langue === "en" ? "Waiting for beacon" : "En attente du beacon"],
+        ["RONDE_MANQUEE", langue === "en" ? "Scheduled round missed" : "Ronde prévue manquée"],
+        ["TIRE", t.published],
+      ] as const);
 
   const libelleStatut = (statut: Tirage["statut"]) => statut === "OUVERT" ? t.open : statut === "CLOTURE" ? t.closed : statut === "EN_ATTENTE_BEACON" ? (langue === "en" ? "Waiting for beacon" : "En attente du beacon") : statut === "RONDE_MANQUEE" ? (langue === "en" ? "Scheduled round missed" : "Ronde prévue manquée") : t.published;
   const classeStatut = (statut: Tirage["statut"]) => statut === "EN_ATTENTE_BEACON" ? "beacon-pending" : statut === "RONDE_MANQUEE" ? "beacon-missed" : statut.toLowerCase();
@@ -263,7 +278,7 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
                 </button>
               </div>
               <div id="raffle-status-tabs" role="group" aria-label={t.raffleStatus} className={`skuup-raffles-tabs${filtresVisibles ? "" : " is-collapsed"}`}>
-              {([["TOUS", t.all], ["OUVERT", t.open], ["CLOTURE", t.closed], ["EN_ATTENTE_BEACON", langue === "en" ? "Waiting for beacon" : "En attente du beacon"], ["RONDE_MANQUEE", langue === "en" ? "Scheduled round missed" : "Ronde prévue manquée"], ["TIRE", t.published]] as const).map(([value, label]) => (
+              {optionsFiltre.map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={filtre === value} className={filtre === value ? "is-active" : ""} onClick={() => setFiltre(value)}>{label}<span>{value === "TOUS" ? tirages.length : tirages.filter((item) => item.statut === value).length}</span></button>
               ))}
               </div>
