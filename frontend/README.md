@@ -162,6 +162,9 @@ latérales inclinées. Le CTA reste dans une ligne dédiée, sans défilement in
 pour l’atteindre. Dans Prochain tirage, le nom de chaque lot utilise un corps
 plus lisible et se replie naturellement sans masquer la fin du texte, y compris
 sur les viewports étroits.
+Quand Activité récente est vide, le bloc affiche son message, sa description et
+le lien d’association à l’extension sans icône décorative. Les icônes présentes
+sur les lignes d’activité renseignées restent affichées.
 
 Le hook de session de visionnage n’envoie qu’un heartbeat HTTP à la fois. Si
 une réponse prend plus longtemps que l’intervalle, les échéances intermédiaires

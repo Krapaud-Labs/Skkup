@@ -159,8 +159,16 @@ for (const viewport of viewports) {
       expect(response?.status(), 'Dashboard document response').toBeLessThan(400);
       const cardPanel = page.locator('.skuup-viewer-v3-card-inventory');
       const drawPanel = page.locator('.skuup-viewer-v3-draws-panel');
+      const activityPanel = page.locator('.skuup-viewer-v3-activity-panel');
       await expect(cardPanel).toBeVisible();
       await expect(drawPanel).toBeVisible();
+      await expect(activityPanel).toBeVisible();
+      const emptyActivity = activityPanel.locator('.skuup-viewer-v3-empty-panel');
+      await expect(emptyActivity).toBeVisible();
+      await expect(emptyActivity.locator('.skuup-viewer-v3-empty-icon')).toHaveCount(0);
+      await expect(emptyActivity.getByText('Aucune activité pour l’instant.')).toBeVisible();
+      await expect(emptyActivity.getByText('Les activités apparaîtront ici dès que ton compte aura des événements à afficher.')).toBeVisible();
+      await expect(emptyActivity.getByRole('link', { name: 'Associer l’extension' })).toHaveAttribute('href', '/dashboard/extension');
       const images = cardPanel.locator('.skuup-viewer-v3-scratch-card-image');
       await expect(images).toHaveCount(cardCount);
       await expect.poll(
@@ -299,22 +307,28 @@ for (const viewport of viewports) {
         expect(prize.bottom).toBeLessThanOrEqual(measured.drawPanel!.bottom + 1);
       }
 
-      const reportRoot = path.resolve(process.cwd(), '../.codex/work-items/2026-12-31-viewer-home-scratch-draw-responsive/reports');
-      const captureRoot = path.join(reportRoot, 'captures');
+      const reportRoot = path.resolve(process.env.QA_CAPTURE_DIR ?? path.resolve(process.cwd(), '../.codex/work-items/2026-12-31-viewer-home-scratch-draw-responsive/reports/captures'));
+      const captureRoot = reportRoot;
       await mkdir(captureRoot, { recursive: true });
       const safeName = `${viewport.name}-cards-${cardCount}`;
       const screenshots: string[] = [];
       const captureLayout = cardCount === 2 || (cardCount === 3 && viewport.width === 1920);
       if (captureLayout) {
-        screenshots.push(`viewer-home-${safeName}.png`);
-        await page.screenshot({ path: path.join(captureRoot, screenshots[0]), fullPage: viewport.width < 600 });
+        const layoutScreenshot = `viewer-home-${safeName}.png`;
+        screenshots.push(layoutScreenshot);
+        await page.screenshot({ path: path.join(captureRoot, layoutScreenshot), fullPage: viewport.width < 600 });
+        const recentActivityScreenshot = `viewer-home-${safeName}-recent-activity.png`;
+        screenshots.push(recentActivityScreenshot);
+        await activityPanel.screenshot({ path: path.join(captureRoot, recentActivityScreenshot) });
         if (viewport.width < 600 && cardCount === 2) {
-          screenshots.push(`viewer-home-${viewport.name}-cards-${cardCount}-panel-visible.png`);
+          const panelVisibleScreenshot = `viewer-home-${viewport.name}-cards-${cardCount}-panel-visible.png`;
+          screenshots.push(panelVisibleScreenshot);
           await cardPanel.scrollIntoViewIfNeeded();
-          await page.screenshot({ path: path.join(captureRoot, screenshots[1]) });
-          screenshots.push(`viewer-home-${viewport.name}-draw-${cardCount}-panel-visible.png`);
+          await page.screenshot({ path: path.join(captureRoot, panelVisibleScreenshot) });
+          const drawVisibleScreenshot = `viewer-home-${viewport.name}-draw-${cardCount}-panel-visible.png`;
+          screenshots.push(drawVisibleScreenshot);
           await drawPanel.scrollIntoViewIfNeeded();
-          await page.screenshot({ path: path.join(captureRoot, screenshots[2]) });
+          await page.screenshot({ path: path.join(captureRoot, drawVisibleScreenshot) });
         }
       }
       const evidence = {
