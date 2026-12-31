@@ -849,7 +849,6 @@ function SectionHistoriquePoints({
       )}
       {activites.length === 0 && !chargement && !erreur ? (
         <div className="skuup-viewer-v3-empty-panel" role="status">
-          <span className="skuup-viewer-v3-empty-icon" aria-hidden="true"><SkkupIcon name="draws" size={22} /></span>
           <div><strong>{t.noTransactions}</strong><p>{t.noTransactionsDescription}</p></div>
           <Link className="skuup-button skuup-button-outline" href="/dashboard/extension">{t.pairExtension}</Link>
         </div>

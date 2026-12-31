@@ -213,6 +213,22 @@ describe("TableauDeBord", () => {
     expect(recupererTiragesPublics).toHaveBeenCalledOnce();
   });
 
+  test("affiche l’état vide d’activité sans icône et conserve son texte et son action", async () => {
+    vi.mocked(recupererResumeDashboard).mockResolvedValueOnce({
+      ...resumeDashboardDeBase,
+      transactionsRecentes: [],
+    });
+
+    render(<TableauDeBord />);
+
+    const message = await screen.findByText("Aucune activité pour l’instant.");
+    const panel = message.closest(".skuup-viewer-v3-activity-panel");
+    expect(panel?.querySelector(".skuup-viewer-v3-empty-panel .skuup-viewer-v3-empty-icon")).toBeNull();
+    expect(within(panel as HTMLElement).getByText("Les activités apparaîtront ici dès que ton compte aura des événements à afficher.")).toBeTruthy();
+    expect(within(panel as HTMLElement).getByRole("link", { name: "Associer l’extension" }).getAttribute("href")).toBe("/dashboard/extension");
+    expect(within(panel as HTMLElement).queryByRole("list", { name: "Activité récente" })).toBeNull();
+  });
+
   test("recharge les données après une déconnexion puis une reconnexion", async () => {
     render(<TableauDeBord />);
     await screen.findByRole("heading", { name: "Ton espace de progression" });
