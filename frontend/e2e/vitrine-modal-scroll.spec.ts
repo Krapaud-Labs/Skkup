@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 
 const viewports = [
   { name: 'desktop-short', width: 1920, height: 953 },
+  { name: 'tablet', width: 768, height: 900 },
   { name: 'mobile-short', width: 390, height: 640 },
+  { name: 'mobile-compact', width: 320, height: 360 },
 ];
 
 for (const viewport of viewports) {
@@ -15,8 +17,17 @@ for (const viewport of viewports) {
     await page.locator('footer').getByRole('link', { name: 'FAQ' }).click();
     const faqDialog = page.getByRole('dialog', { name: 'FAQ' });
     await expect(faqDialog).toBeVisible();
+    await expect(faqDialog).toHaveClass(/skuup-public-document-modal/);
+    const faqHeader = faqDialog.locator('.skuup-faq-dialog-header');
+    await expect(faqHeader.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible();
+    const faqIntro = faqDialog.locator('.skuup-faq-dialog-intro');
+    const faqFooter = faqDialog.locator('.skuup-faq-dialog-footer');
+    const faqBackLink = faqFooter.getByRole('link', { name: 'Retour à l’accueil' });
+    await expect(faqBackLink).toBeVisible();
     const questionList = faqDialog.locator('.skuup-faq-questions');
-    await questionList.evaluate((list) => {
+    await expect(questionList).toHaveClass(/skuup-violet-scrollbar/);
+    const questionGrid = questionList.locator(':scope > div');
+    await questionGrid.evaluate((list) => {
       for (let index = 0; index < 16; index += 1) {
         const card = document.createElement('article');
         card.className = 'skuup-faq-card';
@@ -30,7 +41,13 @@ for (const viewport of viewports) {
     });
 
     const faqFrameBefore = await faqDialog.boundingBox();
+    const faqHeaderBefore = await faqHeader.boundingBox();
+    const faqIntroBefore = await faqIntro.boundingBox();
+    const faqFooterBefore = await faqFooter.boundingBox();
     const pageScrollBeforeFaq = await page.evaluate(() => window.scrollY);
+    const faqScrollGeometry = await questionList.evaluate((list) => ({ clientHeight: list.clientHeight, scrollHeight: list.scrollHeight }));
+    expect(faqScrollGeometry.scrollHeight).toBeGreaterThan(faqScrollGeometry.clientHeight);
+    if (viewport.name === 'mobile-compact') expect(faqScrollGeometry.clientHeight).toBeGreaterThanOrEqual(120);
     await questionList.evaluate((list) => list.scrollTo(0, 0));
     const questionListBox = await questionList.boundingBox();
     expect(questionListBox).not.toBeNull();
@@ -40,6 +57,23 @@ for (const viewport of viewports) {
     expect(await faqDialog.evaluate((dialog) => dialog.scrollTop)).toBe(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(pageScrollBeforeFaq);
     expect(await faqDialog.boundingBox()).toEqual(faqFrameBefore);
+    expect(await faqHeader.boundingBox()).toEqual(faqHeaderBefore);
+    expect(await faqIntro.boundingBox()).toEqual(faqIntroBefore);
+    expect(await faqFooter.boundingBox()).toEqual(faqFooterBefore);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    const faqMaxScroll = await questionList.evaluate((list) => list.scrollHeight - list.clientHeight);
+    await questionList.evaluate((list) => list.scrollTo(0, list.scrollHeight));
+    await expect.poll(() => questionList.evaluate((list) => list.scrollTop)).toBeGreaterThanOrEqual(faqMaxScroll - 2);
+    const pageScrollAtFaqBottom = await page.evaluate(() => window.scrollY);
+    const faqBottomBox = await questionList.boundingBox();
+    expect(faqBottomBox).not.toBeNull();
+    await page.mouse.move(faqBottomBox!.x + faqBottomBox!.width / 2, faqBottomBox!.y + faqBottomBox!.height / 2);
+    await page.mouse.wheel(0, 800);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageScrollAtFaqBottom);
+    expect(await faqDialog.evaluate((dialog) => dialog.scrollTop)).toBe(0);
+    expect(await faqHeader.boundingBox()).toEqual(faqHeaderBefore);
+    expect(await faqIntro.boundingBox()).toEqual(faqIntroBefore);
+    expect(await faqFooter.boundingBox()).toEqual(faqFooterBefore);
 
     await faqDialog.getByRole('button', { name: 'Fermer' }).click();
     await expect(faqDialog).toHaveCount(0);

@@ -10,5 +10,5 @@ export default async function FaqModal() {
   } catch {
     managed = null;
   }
-  return <PublicRouteModal title="FAQ" className="skuup-faq-dialog"><FaqContent initialContent={managed} /></PublicRouteModal>;
+  return <PublicRouteModal title="FAQ" className="skuup-public-document-modal skuup-faq-dialog"><FaqContent initialContent={managed} presentation="dialog" /></PublicRouteModal>;
 }
