@@ -181,6 +181,7 @@ for (const viewport of [
     const attestation = modal.getByRole('checkbox', { name: /18 ans révolus/i });
     const continueButton = modal.getByRole('button', { name: /accepte les deux textes et je continue/i });
     const refuseButton = modal.getByRole('button', { name: /refuser et retourner à la vitrine/i });
+    await expect(rulesCheckbox, 'The legal modal completes its initial focus before the controls are traversed').toBeFocused();
     for (const control of [rulesCheckbox, cguCheckbox, attestation, refuseButton]) {
       await expect(control).toBeVisible();
       await control.focus();
