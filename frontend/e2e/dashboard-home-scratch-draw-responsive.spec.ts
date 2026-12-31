@@ -278,7 +278,7 @@ for (const viewport of viewports) {
       for (const [index, image] of measured.images.entries()) {
         expect(image.loaded, `Scratch image ${index} loads`).toBe(true);
         expect(image.source, `Scratch image ${index} uses the streak-approved asset`).toBe(expectedSources[index]);
-        expect(Math.abs(image.naturalRatio - 1664 / 945), `Scratch image ${index} keeps native asset ratio`).toBeLessThan(0.01);
+        expect(Math.abs(image.naturalRatio - 1664 / 945), `Scratch image ${index} keeps native asset ratio through Next image optimization`).toBeLessThan(0.02);
         expect(image.objectFit, `Scratch image ${index} is contained without crop`).toBe('contain');
         expect(image.bounds.x).toBeGreaterThanOrEqual(cardBody.x - 1);
         expect(image.bounds.right).toBeLessThanOrEqual(cardBody.right + 1);
