@@ -104,4 +104,27 @@ describe("Viewer home desktop composition", () => {
     expect(standardDesktop).toContain("min-block-size: 2.65rem;");
     expect(standardDesktop).toContain("margin-block-start: .25rem;");
   });
+
+  it("fits larger undistorted scratch artwork and the CTA into the available inventory height", () => {
+    const responsiveInventory = css.slice(css.indexOf("/* Fit the scratch artwork and its action into the inventory's available height. */"));
+    expect(responsiveInventory).toContain("grid-template-rows: minmax(0, 1fr) auto;");
+    expect(responsiveInventory).toContain("inline-size: min(100%, 44rem);");
+    expect(responsiveInventory).toContain("padding-block: .75rem;");
+    expect(responsiveInventory).toContain("aspect-ratio: 1664 / 945;");
+    expect(responsiveInventory).toContain("object-fit: contain;");
+    expect(responsiveInventory).toContain("margin-block-start: 0;");
+    expect(responsiveInventory).toContain(":only-child) > .skuup-viewer-v3-card-art-item");
+    expect(responsiveInventory).toContain(":first-child:nth-last-child(2)) > .skuup-viewer-v3-card-art-item");
+  });
+
+  it("shows full upcoming-draw prize names at a larger readable size", () => {
+    const responsiveInventory = css.slice(css.indexOf("/* Fit the scratch artwork and its action into the inventory's available height. */"));
+    expect(responsiveInventory).toContain(".skuup-viewer-v3-draw-prize-name > strong {");
+    expect(responsiveInventory).toContain("font-size: clamp(.8rem, .95vw, .95rem);");
+    expect(responsiveInventory).toContain("white-space: normal;");
+    expect(responsiveInventory).toContain("overflow-wrap: anywhere;");
+    expect(responsiveInventory).toContain("overflow: visible;");
+    expect(responsiveInventory).not.toContain("-webkit-line-clamp");
+    expect(responsiveInventory).not.toContain("text-overflow: ellipsis;");
+  });
 });
