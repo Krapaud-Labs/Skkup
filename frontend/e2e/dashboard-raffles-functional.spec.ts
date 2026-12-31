@@ -96,7 +96,7 @@ test.describe('DASH-V3 viewer /dashboard/tirages functional', () => {
     }
   });
 
-  test('couvre recherche, filtres et résultat publié en français et anglais', async ({ page }) => {
+  test('couvre la recherche sans filtres de statut et le résultat publié en français et anglais', async ({ page }) => {
     await mockRaffles(page);
     await page.route('**:3001/raffles/qa-published-raffle/result', async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: publishedRaffle.id, gagnants: [{ lotId: 'qa-published-prize', lotNom: 'Console QA', ticketId: 'ticket-qa', pseudo: 'qa-user' }] }) });
@@ -108,12 +108,10 @@ test.describe('DASH-V3 viewer /dashboard/tirages functional', () => {
     await expect(page.getByRole('button', { name: /Tirage publié QA/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Tirage ouvert QA/ })).toBeHidden();
     await search.fill('');
-    const statusFilters = page.getByRole('group', { name: 'Statut des tirages' });
-    const publishedFilter = statusFilters.getByRole('button', { name: /Résultat publié/ });
-    await publishedFilter.click();
-    await expect(publishedFilter).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('group', { name: 'Statut des tirages' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Statut des tirages' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Tirage publié QA/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Tirage ouvert QA/ })).toBeHidden();
+    await expect(page.getByRole('button', { name: /Tirage ouvert QA/ })).toBeVisible();
     await page.getByRole('button', { name: /Tirage publié QA/ }).click();
     await expect(page.getByText('qa-user')).toBeVisible();
     await expect(page.locator('#raffle-detail-qa-published-raffle').getByText('Console QA', { exact: true })).toBeVisible();
@@ -123,7 +121,7 @@ test.describe('DASH-V3 viewer /dashboard/tirages functional', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { name: 'Draw list' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Search a draw' })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Draw status' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Draw status' })).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 

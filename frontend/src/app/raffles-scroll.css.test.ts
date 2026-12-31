@@ -30,10 +30,9 @@ describe("Tirages Viewer scroll confinement", () => {
     expect(viewportRules).toContain(".skuup-premium-dashboard-content:has(.skuup-dashboard-raffles-page) .skuup-raffle-detail {");
     expect(viewportRules).toContain("overflow: auto;\n    overscroll-behavior: contain;");
     expect(viewportRules).toContain(".skuup-dashboard-raffles-page .skuup-raffles-list-heading p { display: none; }");
-    expect(viewportRules).toContain(".skuup-dashboard-raffles-page .skuup-raffles-tabs {");
-    expect(viewportRules).toContain("inline-size: 100%;");
-    expect(viewportRules).toContain("flex-wrap: wrap;");
-    expect(viewportRules).toContain(".skuup-dashboard-raffles-page .skuup-raffles-tabs button {");
+    expect(viewportRules).not.toContain(".skuup-dashboard-raffles-page .skuup-raffles-tabs");
+    expect(viewportRules).not.toContain(".skuup-dashboard-raffles-page .skuup-raffles-filter-toggle");
+    expect(viewportRules).toContain(".skuup-dashboard-raffles-page .skuup-raffles-search { min-inline-size: 0; }");
     expect(viewportRules).not.toContain("min-block-size: 24rem;");
     expect(viewportRules).not.toContain("min-block-size: 46rem;");
   });
