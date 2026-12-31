@@ -134,8 +134,12 @@ Le lien de réinitialisation ouvre une modale plus étroite qui épouse le formu
 de nouveau mot de passe sans carte intérieure ni hauteur vide. Son cadre ne
 défile que si le formulaire dépasse la hauteur disponible. Le règlement vitrine
 est rendu au niveau du document pour rester au-dessus des ancêtres de la page.
-Dans la FAQ ouverte en modale, l’en-tête et le lien de retour restent fixes; seule
-la liste des questions défile dans sa zone.
+Dans la FAQ ouverte en modale, le cadre et l’en-tête suivent la structure des
+modales Règlement et CGU. L’en-tête, l’introduction et le lien de retour restent
+fixes; seule la liste des questions défile avec la scrollbar violette partagée.
+Aux viewports mobiles de faible hauteur, l’espacement du cadre, de l’en-tête, de
+l’introduction et du retour se compacte pour préserver au moins 120 px utiles à
+la liste à 320 × 360 px.
 Le règlement ouvert depuis la vitrine garde aussi son cadre, son en-tête et son
 pied fixes pendant que le document défile. Le contrôle de molette par sections
 de la page d’accueil laisse les événements hors de son contenu principal aux

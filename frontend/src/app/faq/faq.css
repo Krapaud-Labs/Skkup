@@ -2,8 +2,24 @@
 .skuup-faq-page .skuup-faq-card h2 { color: #fff; font-size: 1.05rem; font-weight: 700; }
 .skuup-faq-page .skuup-faq-card p { margin-top: .55rem; color: rgb(255 255 255 / .62); line-height: 1.6; }
 .skuup-faq-page .skuup-faq-card:hover { transform: translateY(-5px); border-color: rgb(217 70 239 / .72); box-shadow: 0 0 28px rgb(168 85 247 / .25), inset 0 0 30px rgb(124 58 237 / .12); transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
-.skuup-faq-dialog { block-size: min(80dvh, 54rem); min-block-size: min(32rem, 80dvh); overflow: hidden; }
-.skuup-faq-dialog .skuup-faq-page { display: flex; block-size: 100%; min-block-size: 0; flex-direction: column; padding: 3.5rem 2rem 1.5rem; }
-.skuup-faq-dialog .skuup-faq-questions { min-block-size: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--dashboard-accent) transparent; }
-.skuup-faq-dialog .skuup-faq-page > a { flex: 0 0 auto; align-self: flex-start; }
-@media (max-width: 700px) { .skuup-faq-dialog { block-size: min(86dvh, 54rem); min-block-size: min(26rem, 86dvh); } .skuup-faq-dialog .skuup-faq-page { padding: 3.25rem 1.25rem 1rem; } .skuup-faq-dialog .skuup-faq-page h1 { font-size: 2rem; } .skuup-faq-dialog .skuup-faq-page > p:not(.skuup-kicker) { margin-top: .75rem; font-size: 1rem; line-height: 1.5; } }
+.skuup-public-document-modal.skuup-faq-dialog { block-size: min(56rem, calc(100dvh - 2 * var(--dashboard-modal-viewport-inset))); min-block-size: 0; overflow: hidden; }
+.skuup-faq-dialog .skuup-faq-page--dialog { display: flex; block-size: 100%; min-block-size: 0; flex-direction: column; overflow: hidden; }
+.skuup-faq-dialog .skuup-faq-questions { overscroll-behavior-y: contain; }
+@media (max-width: 700px) {
+  .skuup-public-document-modal.skuup-faq-dialog { block-size: min(56rem, calc(100dvh - 2 * var(--dashboard-modal-viewport-inset-compact))); }
+  .skuup-faq-dialog .skuup-faq-dialog-header { padding-block: 1rem; }
+  .skuup-faq-dialog .skuup-faq-dialog-header svg { inline-size: 2rem; block-size: 2rem; }
+  .skuup-faq-dialog .skuup-faq-dialog-intro { padding-block-start: 1rem; font-size: .95rem; line-height: 1.5; }
+  .skuup-faq-dialog .skuup-faq-questions { padding-block: 1rem; }
+  .skuup-faq-dialog .skuup-faq-dialog-footer { padding-block: .75rem; }
+}
+@media (max-width: 700px) and (max-height: 420px) {
+  .skuup-faq-dialog .skuup-faq-dialog-header { gap: .5rem; padding: .5rem .75rem .5rem 1rem; padding-inline-end: 3.25rem; }
+  .skuup-faq-dialog .skuup-faq-dialog-header svg { inline-size: 1.5rem; block-size: 1.5rem; }
+  .skuup-faq-dialog .skuup-faq-dialog-header .skuup-kicker { font-size: .65rem; line-height: 1.2; }
+  .skuup-faq-dialog .skuup-faq-dialog-header h2 { font-size: 1rem; line-height: 1.2; }
+  .skuup-faq-dialog .skuup-faq-dialog-intro { padding: .5rem .75rem 0; font-size: .78rem; line-height: 1.35; }
+  .skuup-faq-dialog .skuup-faq-questions { padding: .35rem .75rem; }
+  .skuup-faq-dialog .skuup-faq-dialog-footer { padding: .35rem .75rem; }
+  .skuup-faq-dialog .skuup-faq-dialog-footer .skuup-button { padding: .35rem .65rem; font-size: .78rem; }
+}

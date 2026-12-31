@@ -34,7 +34,7 @@ export function DirectHomeModal() {
 
   if (!modal || !MODAL_QUERY_VALUES.has(modal)) return null;
   if (modal === "reglement") return <ReglementVitrineModal open onClose={closeModal} />;
-  if (modal === "faq") return <PublicRouteModal title="FAQ" className="skuup-faq-dialog" onClose={closeModal}><FaqContent /></PublicRouteModal>;
+  if (modal === "faq") return <PublicRouteModal title="FAQ" className="skuup-public-document-modal skuup-faq-dialog" onClose={closeModal}><FaqContent presentation="dialog" /></PublicRouteModal>;
   if (modal === "confidentialite") return <PublicRouteModal title={langue === "en" ? "Privacy policy" : "Politique de confidentialité"} className="skuup-privacy-dialog" onClose={closeModal}><ConfidentialiteContent presentation="dialog" /></PublicRouteModal>;
 
   const cguTitle = langue === "en" ? "Terms of Use" : "Conditions générales d’utilisation";

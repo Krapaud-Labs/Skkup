@@ -30,18 +30,29 @@ test("relie la section FAQ et chaque réponse à son titre", async () => {
 });
 
 test("sépare la liste défilante du titre, de l’introduction et du retour de la FAQ modale", async () => {
-  const { container } = render(<FaqContent />);
+  const { container } = render(<FaqContent presentation="dialog" />);
 
   const questions = container.querySelector(".skuup-faq-questions");
+  const header = container.querySelector(".skuup-faq-dialog-header");
+  const intro = container.querySelector(".skuup-faq-dialog-intro");
+  const footer = container.querySelector(".skuup-faq-dialog-footer");
   expect(questions).toBeTruthy();
+  expect(questions?.classList.contains("skuup-violet-scrollbar")).toBe(true);
+  expect(header).toBeTruthy();
+  expect(intro).toBeTruthy();
+  expect(footer).toBeTruthy();
   expect(questions?.querySelectorAll("article")).toHaveLength(7);
   expect(questions?.contains(screen.getByRole("heading", { name: "Questions fréquentes" }))).toBe(false);
   expect(questions?.contains(screen.getByRole("link", { name: "Retour à l’accueil" }))).toBe(false);
+  expect(header?.contains(screen.getByRole("heading", { name: "Questions fréquentes" }))).toBe(true);
+  expect(footer?.contains(screen.getByRole("link", { name: "Retour à l’accueil" }))).toBe(true);
 
   const modalCss = readFileSync(resolve(process.cwd(), "src/app/faq/faq.css"), "utf8");
-  expect(modalCss).toContain(".skuup-faq-dialog { block-size: min(80dvh, 54rem);");
-  expect(modalCss).toContain(".skuup-faq-dialog .skuup-faq-questions { min-block-size: 0; flex: 1 1 auto; overflow-y: auto;");
-  expect(modalCss).toContain(".skuup-faq-dialog { block-size: min(86dvh, 54rem);");
+  expect(modalCss).toContain(".skuup-public-document-modal.skuup-faq-dialog { block-size: min(56rem,");
+  expect(modalCss).toContain(".skuup-faq-dialog .skuup-faq-page--dialog { display: flex; block-size: 100%; min-block-size: 0; flex-direction: column; overflow: hidden;");
+  expect(modalCss).toContain(".skuup-faq-dialog .skuup-faq-questions { overscroll-behavior-y: contain;");
+  expect(modalCss).toContain("@media (max-width: 700px) and (max-height: 420px)");
+  expect(modalCss).toContain(".skuup-faq-dialog .skuup-faq-questions { padding: .35rem .75rem; }");
 });
 
 test("complète une FAQ gérée partielle avec les questions FR par défaut", async () => {
