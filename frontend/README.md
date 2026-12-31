@@ -2680,3 +2680,12 @@ padding vertical partagé de 0,75 rem et les deux lignes de libellé sans
 débordement. La même matrice vérifie les insets de chaque rangée, l’équilibre
 haut/bas à ±2 px aux hauteurs 953, 963 et 1080 px, ainsi que le défilement
 d’une liste artificiellement prolongée sans scroll du document.
+
+## Détail des cartes à gratter
+
+Le panneau de détail affiche une illustration agrandie avec un halo discret,
+la position de la carte dans la collection disponible et les gains possibles
+pour son type. La liste présente les possibilités générales des cartes
+classiques ou premium, sans révéler le résultat réservé par le serveur.
+Le bouton de grattage reste près des gains. Les commandes précédente et
+suivante permettent de parcourir les cartes disponibles.

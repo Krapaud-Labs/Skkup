@@ -100,8 +100,8 @@ describe("CentreRecompenses - preuve de rendu contractuel", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Détail d’une carte" })).toBeDefined();
     const selected = document.querySelector(".skuup-rewards-selected");
     expect(selected?.querySelector(".skuup-rewards-selected-art .skuup-rewards-ticket-artwork")).not.toBeNull();
-    expect(selected?.querySelector(".skuup-rewards-selected-heading p")?.textContent).toBe("Carte disponible");
-    expect(selected?.querySelector(".skuup-rewards-possible strong")?.textContent).toBe("Gain variable");
+    expect(selected?.querySelector(".skuup-rewards-available")?.textContent).toBe("Carte disponible");
+    expect(selected?.querySelector(".skuup-rewards-possible strong")?.textContent).toBe("Gains possibles pour ce type de carte");
     expect(screen.queryByText(/grattage est suspendu/i)).toBeNull();
     expect(selected?.querySelector(".skuup-rewards-selected-action")?.textContent).toBe("Gratter la carte");
     const illustration = document.querySelector(".skuup-rewards-selected-art");
@@ -130,7 +130,54 @@ describe("CentreRecompenses - preuve de rendu contractuel", () => {
     render(<><DashboardToastHost langue={mockLanguage.langue} /><CentreRecompenses /></>);
 
     await screen.findByRole("heading", { level: 2, name: "Card details" });
-    expect(document.querySelector(".skuup-rewards-selected-heading p")?.textContent).toBe("Card available");
+    expect(document.querySelector(".skuup-rewards-available")?.textContent).toBe("Card available");
+    expect(screen.getByRole("button", { name: "Select Classic scratch card 1 of 1" })).toBeDefined();
+  });
+
+  test.each([
+    {
+      name: "Classic",
+      streakPalier: 7,
+      outcomes: ["Aucun gain", "5 points", "10 points", "15 points", "1 carte Classic à gratter supplémentaire"],
+      absentOutcome: "Un ticket de tirage",
+    },
+    {
+      name: "Premium",
+      streakPalier: 14,
+      outcomes: ["30 points", "40 points", "50 points", "Accès au concours"],
+      absentOutcome: "1 carte Classic à gratter supplémentaire",
+    },
+  ])("affiche les gains possibles contractuels d’une carte $name", async ({ streakPalier, outcomes, absentOutcome }) => {
+    vi.mocked(recupererCartesAGratter).mockResolvedValue([carte(streakPalier)]);
+    render(<><DashboardToastHost langue={mockLanguage.langue} /><CentreRecompenses /></>);
+
+    const outcomeList = await screen.findByRole("list");
+    expect(Array.from(outcomeList.querySelectorAll("li"), (item) => item.textContent)).toEqual(outcomes);
+    expect(outcomeList.textContent).not.toContain(absentOutcome);
+  });
+
+  test("permet de parcourir les cartes disponibles avec les boutons précédent et suivant", async () => {
+    vi.mocked(recupererCartesAGratter).mockResolvedValue([
+      { ...carte(7), id: "card-older", createdAt: "2026-10-01T00:00:00.000Z" },
+      { ...carte(14), id: "card-newer", createdAt: "2026-10-02T00:00:00.000Z" },
+    ]);
+    render(<><DashboardToastHost langue={mockLanguage.langue} /><CentreRecompenses /></>);
+
+    const previous = await screen.findByRole("button", { name: "Carte précédente" });
+    const next = screen.getByRole("button", { name: "Carte suivante" });
+    expect(screen.getByRole("button", { name: "Sélectionner Carte à gratter Premium 1 sur 2" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Sélectionner Carte à gratter Classic 2 sur 2" })).toBeDefined();
+    expect(previous.hasAttribute("disabled")).toBe(false);
+    expect(next.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("Carte 2 sur 2")).toBeDefined();
+
+    await userEvent.click(previous);
+    expect(screen.getByText("Carte 1 sur 2")).toBeDefined();
+    expect(previous.hasAttribute("disabled")).toBe(true);
+    expect(next.hasAttribute("disabled")).toBe(false);
+
+    await userEvent.click(next);
+    expect(screen.getByText("Carte 2 sur 2")).toBeDefined();
   });
 
   test("ouvre le modal de grattage avec la préparation API existante", async () => {
