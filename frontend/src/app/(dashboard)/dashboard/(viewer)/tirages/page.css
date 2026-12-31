@@ -750,3 +750,26 @@
     max-block-size: 4.25rem;
   }
 }
+
+/* Keep the list title and search controls on the same row at desktop widths. */
+@media (min-width: 1200px) {
+  .skuup-dashboard-raffles-page .skuup-raffles-list-column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "heading toolbar"
+      "list list";
+    align-items: start;
+    column-gap: 1rem;
+  }
+
+  .skuup-dashboard-raffles-page .skuup-raffles-list-heading { grid-area: heading; }
+  .skuup-dashboard-raffles-page .skuup-raffles-toolbar { grid-area: toolbar; }
+  .skuup-dashboard-raffles-page .skuup-raffles-list { grid-area: list; }
+}
+
+@media (min-width: 901px) {
+  .skuup-dashboard-raffles-page .skuup-raffle-detail-hero { align-items: start; }
+  .skuup-dashboard-raffles-page .skuup-raffle-detail { padding-block-start: 1rem; }
+}

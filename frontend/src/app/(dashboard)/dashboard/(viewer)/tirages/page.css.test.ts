@@ -8,6 +8,15 @@ const tiragesCss = readFileSync(
 );
 
 describe("Viewer Tirages compact layout", () => {
+  it("aligns the desktop list heading with search and reduces the detail panel top inset", () => {
+    expect(tiragesCss).toContain("@media (min-width: 1200px) {");
+    expect(tiragesCss).toContain('grid-template-areas:\n      "heading toolbar"\n      "list list";');
+    expect(tiragesCss).toContain(".skuup-dashboard-raffles-page .skuup-raffles-list-heading { grid-area: heading; }");
+    expect(tiragesCss).toContain(".skuup-dashboard-raffles-page .skuup-raffles-toolbar { grid-area: toolbar; }");
+    expect(tiragesCss).toContain(".skuup-dashboard-raffles-page .skuup-raffle-detail-hero { align-items: start; }");
+    expect(tiragesCss).toContain(".skuup-dashboard-raffles-page .skuup-raffle-detail { padding-block-start: 1rem; }");
+  });
+
   it("reserves more of the mobile viewport for the selected draw and keeps both panes bounded", () => {
     expect(tiragesCss).toContain("grid-template-rows: minmax(14rem, .44fr) minmax(17rem, .56fr);");
     expect(tiragesCss).toContain("block-size: 100%;\n    min-block-size: 0;");
