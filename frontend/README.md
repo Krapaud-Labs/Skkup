@@ -2454,7 +2454,9 @@ mise à jour de la maquette, donc aucun statut ou horodatage n'est simulé.
 La Boutique Viewer contraint les illustrations officielles cadeau et coupon à
 leur rangée dédiée, sans recouvrir le titre ni le prix. Le visuel du détail est
 contenu dans sa boîte et le CTA d’échange reste entièrement visible sans scroll
-interne. « À jour » apparaît uniquement après le succès du GET profil, catalogue
+interne. Le solde affiché dans l’en-tête du catalogue garde un padding compact
+de `.4rem .65rem`, distinct des panneaux dashboard partagés. « À jour » apparaît
+uniquement après le succès du GET profil, catalogue
 et historique; un échec montre l’état d’interruption.
 
 Le changement de langue met à jour les textes et formats sans relancer les GET

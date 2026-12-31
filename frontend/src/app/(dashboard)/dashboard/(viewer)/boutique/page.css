@@ -79,6 +79,9 @@
   gap: .45rem;
   padding: 0;
 }
+.skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-secondary-shop .skuup-shop-catalog-balance {
+  padding: .4rem .65rem;
+}
 .skuup-secondary-shop .skuup-shop-catalog-balance .skuup-shop-balance-icon {
   inline-size: 2rem;
   block-size: 2rem;

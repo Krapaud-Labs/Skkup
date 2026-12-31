@@ -50,6 +50,12 @@ test("place la pagination dans le scroller catalogue et affiche les titres en en
   expect(css).not.toContain(".skuup-shop-card-title { display: -webkit-box;");
 });
 
+test("compacte uniquement le padding du solde dans l’en-tête du catalogue", () => {
+  expect(css).toContain(
+    ".skuup-dashboard-host.skuup-dashboard-host.skuup-dashboard-host .skuup-secondary-shop .skuup-shop-catalog-balance {\n  padding: .4rem .65rem;\n}",
+  );
+});
+
 test("permet de faire défiler le détail jusqu’au CTA dans le panneau", () => {
   expect(css).toContain(".skuup-secondary-shop .skuup-shop-detail-content {");
   expect(css).toContain("flex-direction: column; align-items: stretch; gap: .3rem; overflow: hidden;");
