@@ -410,3 +410,67 @@
   .skuup-viewer-dashboard-home > .skuup-viewer-v3-rewards-grid,
   .skuup-viewer-dashboard-home > .skuup-viewer-v3-home-bottom { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Fit the scratch artwork and its action into the inventory's available height. */
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-body:has(.skuup-viewer-v3-card-inventory-summary) {
+  align-content: stretch;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-inventory-summary {
+  align-self: stretch;
+  grid-template-rows: minmax(0, 1fr) auto;
+  block-size: 100%;
+  gap: .35rem;
+  overflow: hidden;
+}
+
+.skuup-premium-dashboard-content:has(.skuup-viewer-dashboard-home) .skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-list {
+  box-sizing: border-box;
+  inline-size: min(100%, 44rem);
+  block-size: 100%;
+  min-block-size: 0;
+  padding-block: .75rem;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-item {
+  block-size: 100%;
+  flex-basis: 36%;
+  max-inline-size: 16rem;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-list:has(> .skuup-viewer-v3-card-art-item:only-child) > .skuup-viewer-v3-card-art-item {
+  flex-basis: 52%;
+  max-inline-size: 18rem;
+  margin-inline: 0;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-card-art-list:has(> .skuup-viewer-v3-card-art-item:first-child:nth-last-child(2)) > .skuup-viewer-v3-card-art-item {
+  flex-basis: 42%;
+  max-inline-size: 18rem;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-scratch-card-image {
+  inline-size: auto;
+  block-size: 100%;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  aspect-ratio: 1664 / 945;
+  object-fit: contain;
+  object-position: center;
+}
+
+.skuup-viewer-dashboard-home .skuup-button.skuup-viewer-v3-scratch-action {
+  min-block-size: 2.5625rem;
+  margin-block-start: 0;
+}
+
+.skuup-viewer-dashboard-home .skuup-viewer-v3-draw-prize-name > strong {
+  display: block;
+  overflow: visible;
+  font-size: clamp(.8rem, .95vw, .95rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
