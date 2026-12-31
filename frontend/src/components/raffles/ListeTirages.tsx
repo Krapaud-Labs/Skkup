@@ -219,21 +219,20 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
     if (!estDashboard || !tirages) return;
     const termeActuel = recherche.trim().toLocaleLowerCase();
     const tiragesVisibles = tirages.filter((tirage) =>
-      (filtre === "TOUS" || tirage.statut === filtre) &&
       (!termeActuel || `${tirage.titre} ${tirage.description ?? ""}`.toLocaleLowerCase().includes(termeActuel)),
     );
     const tirageSelectionne = tiragesVisibles.find((tirage) => tirage.id === selection) ?? tiragesVisibles[0];
     if (!tirageSelectionne || tirageSelectionne.statut !== "TIRE") return;
     if (resultats[tirageSelectionne.id] || erreursResultats[tirageSelectionne.id] || chargementsResultats[tirageSelectionne.id]) return;
     void chargerResultat(tirageSelectionne);
-  }, [chargerResultat, chargementsResultats, erreursResultats, estDashboard, filtre, recherche, resultats, selection, tirages]);
+  }, [chargerResultat, chargementsResultats, erreursResultats, estDashboard, recherche, resultats, selection, tirages]);
 
   if (erreur) {
     return <section className="skuup-viewer-error" aria-labelledby="raffles-error-title">{estDashboard && <ViewerFreshnessStatus fresh={freshness} english={langue === "en"} />}<SkkupIcon name="gift" size={28} /><div><h2 id="raffles-error-title">{t.raffleUnavailable}</h2><p role="alert">{erreur}</p></div><button type="button" className="skuup-button skuup-button-outline" onClick={() => { setErreur(null); setTirages(null); if (estDashboard) void refreshNow(); else setTentative((value) => value + 1); }}>{t.retry}</button></section>;
   }
   if (tirages === null) {
     return <section className="skuup-raffles-workspace skuup-raffles-loading" aria-label={t.loading} aria-busy="true" role="status">
-      <div className="skuup-raffles-toolbar skuup-loading-block"><div className="skuup-raffles-toolbar-row"><span className="skuup-loading-line skuup-loading-line-wide" /><span className="skuup-loading-line skuup-loading-line-tabs" /></div></div>
+      <div className="skuup-raffles-toolbar skuup-loading-block"><div className="skuup-raffles-toolbar-row"><span className="skuup-loading-line skuup-loading-line-wide" />{!estDashboard && <span className="skuup-loading-line skuup-loading-line-tabs" />}</div></div>
       <div className="skuup-raffles-master-detail"><div className="skuup-raffles-list skuup-loading-list"><span /><span /><span /></div><CarteGlow className="skuup-raffle-detail skuup-loading-detail"><span className="skuup-loading-line skuup-loading-line-short" /><span className="skuup-loading-line skuup-loading-line-title" /><span className="skuup-loading-line skuup-loading-line-body" /><span className="skuup-loading-line skuup-loading-line-body" /></CarteGlow></div>
     </section>;
   }
@@ -242,23 +241,16 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
   }
 
   const terme = recherche.trim().toLocaleLowerCase();
-  const visibles = tirages.filter((tirage) => (filtre === "TOUS" || tirage.statut === filtre) && (!terme || `${tirage.titre} ${tirage.description ?? ""}`.toLocaleLowerCase().includes(terme)));
+  const visibles = tirages.filter((tirage) => (estDashboard || filtre === "TOUS" || tirage.statut === filtre) && (!terme || `${tirage.titre} ${tirage.description ?? ""}`.toLocaleLowerCase().includes(terme)));
   const selectionne = visibles.find((tirage) => tirage.id === selection) ?? visibles[0] ?? null;
-  const optionsFiltre = viewer
-    ? ([
-        ["TOUS", t.all],
-        ["OUVERT", t.open],
-        ["CLOTURE", t.closed],
-        ["TIRE", t.published],
-      ] as const)
-    : ([
+  const optionsFiltre = [
         ["TOUS", t.all],
         ["OUVERT", t.open],
         ["CLOTURE", t.closed],
         ["EN_ATTENTE_BEACON", langue === "en" ? "Waiting for beacon" : "En attente du beacon"],
         ["RONDE_MANQUEE", langue === "en" ? "Scheduled round missed" : "Ronde prévue manquée"],
         ["TIRE", t.published],
-      ] as const);
+      ] as const;
 
   const libelleStatut = (statut: Tirage["statut"]) => statut === "OUVERT" ? t.open : statut === "CLOTURE" ? t.closed : statut === "EN_ATTENTE_BEACON" ? (langue === "en" ? "Waiting for beacon" : "En attente du beacon") : statut === "RONDE_MANQUEE" ? (langue === "en" ? "Scheduled round missed" : "Ronde prévue manquée") : t.published;
   const classeStatut = (statut: Tirage["statut"]) => statut === "EN_ATTENTE_BEACON" ? "beacon-pending" : statut === "RONDE_MANQUEE" ? "beacon-missed" : statut.toLowerCase();
@@ -273,15 +265,15 @@ export function ListeTirages({ viewer = false }: { viewer?: boolean } = {}) {
             <div className="skuup-raffles-toolbar-row">
               <div className="skuup-raffles-search-row">
                 <label className="skuup-raffles-search"><span className="skuup-sr-only">{t.searchLabel}</span><SkkupIcon name="magnifier" size={20} aria-hidden="true" /><input aria-label={t.searchRaffle} value={recherche} onChange={(event) => setRecherche(event.target.value)} placeholder={`${t.searchRaffle}…`} /></label>
-                <button className="skuup-raffles-filter-toggle" type="button" aria-label={t.raffleStatus} aria-expanded={filtresVisibles} aria-controls="raffle-status-tabs" onClick={() => setFiltresVisibles((visible) => !visible)}>
+                {!estDashboard && <button className="skuup-raffles-filter-toggle" type="button" aria-label={t.raffleStatus} aria-expanded={filtresVisibles} aria-controls="raffle-status-tabs" onClick={() => setFiltresVisibles((visible) => !visible)}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.7" fill="currentColor"/><circle cx="15" cy="12" r="1.7" fill="currentColor"/><circle cx="8" cy="18" r="1.7" fill="currentColor"/></svg>
-                </button>
+                </button>}
               </div>
-              <div id="raffle-status-tabs" role="group" aria-label={t.raffleStatus} className={`skuup-raffles-tabs${filtresVisibles ? "" : " is-collapsed"}`}>
-              {optionsFiltre.map(([value, label]) => (
-                <button key={value} type="button" aria-pressed={filtre === value} className={filtre === value ? "is-active" : ""} onClick={() => setFiltre(value)}>{label}<span>{value === "TOUS" ? tirages.length : tirages.filter((item) => item.statut === value).length}</span></button>
-              ))}
-              </div>
+              {!estDashboard && <div id="raffle-status-tabs" role="group" aria-label={t.raffleStatus} className={`skuup-raffles-tabs${filtresVisibles ? "" : " is-collapsed"}`}>
+                {optionsFiltre.map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={filtre === value} className={filtre === value ? "is-active" : ""} onClick={() => setFiltre(value)}>{label}<span>{value === "TOUS" ? tirages.length : tirages.filter((item) => item.statut === value).length}</span></button>
+                ))}
+              </div>}
             </div>
           </div>
           <div className="skuup-raffles-list" aria-label={t.raffleList} aria-live="polite">

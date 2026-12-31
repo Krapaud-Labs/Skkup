@@ -70,10 +70,8 @@ describe("Viewer Tirages compact layout", () => {
     expect(narrowDesktop).toContain("max-inline-size: 100%;");
   });
 
-  it("wraps Viewer status filters on mobile so the published-result option is never clipped", () => {
-    const mobileTabs = tiragesCss.slice(tiragesCss.lastIndexOf(".skuup-dashboard-raffles-page .skuup-raffles-tabs {"));
-    const mobileButtons = tiragesCss.slice(tiragesCss.lastIndexOf(".skuup-dashboard-raffles-page .skuup-raffles-tabs button {"));
-    expect(mobileTabs).toContain("inline-size: 100%;\n    min-inline-size: 0;\n    box-sizing: border-box;\n    flex-wrap: wrap;\n    overflow: visible;");
-    expect(mobileButtons).toContain("flex: 1 1 auto;\n    white-space: nowrap;");
+  it("ne réserve plus de styles à des filtres retirés de la liste Viewer", () => {
+    expect(tiragesCss).not.toContain("skuup-raffles-tabs");
+    expect(tiragesCss).not.toContain("skuup-raffles-filter-toggle");
   });
 });

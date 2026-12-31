@@ -141,9 +141,6 @@
   .skuup-dashboard-raffles-page .skuup-raffles-search { min-inline-size: 0; gap: .5rem; }
   .skuup-dashboard-raffles-page .skuup-raffles-search > :not(input, .skuup-sr-only) { display: inline-flex; flex: 0 0 auto; }
   .skuup-dashboard-raffles-page .skuup-raffles-search input { min-block-size: 2.25rem; font-size: .94rem; }
-  .skuup-dashboard-raffles-page .skuup-raffles-tabs { gap: .35rem; }
-  .skuup-dashboard-raffles-page .skuup-raffles-tabs button { min-block-size: 2rem; flex: 1 1 auto; padding-inline: .65rem; font-size: .82rem; }
-  .skuup-dashboard-raffles-page .skuup-raffles-tabs button span { display: none; }
   .skuup-dashboard-raffles-page .skuup-raffles-list { min-block-size: 0; flex: 1 1 auto; gap: .3rem; border: 0; background: transparent; padding: 0; }
   .skuup-dashboard-raffles-page .skuup-raffle-list-item { box-sizing: border-box; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; gap: .8rem; min-block-size: 3.75rem; padding: .3rem .7rem; }
   .skuup-dashboard-raffles-page .skuup-raffle-viewer-ticket { inline-size: 3rem; block-size: 3rem; object-fit: contain; }
@@ -219,19 +216,6 @@
   padding: .45rem .7rem;
   color: #f8f4ff;
 }
-.skuup-dashboard-raffles-page .skuup-raffles-tabs { display: flex; flex-wrap: wrap; gap: .35rem; }
-.skuup-dashboard-raffles-page .skuup-raffles-tabs button {
-  min-block-size: 2.35rem;
-  border: 1px solid rgb(190 127 255 / 44%);
-  border-radius: 999px;
-  background: rgb(28 20 51 / 82%);
-  padding: .35rem .7rem;
-  color: #eee5fb;
-  font-size: .76rem;
-  font-weight: 700;
-}
-.skuup-dashboard-raffles-page .skuup-raffles-tabs button.is-active { border-color: #d18bff; background: rgb(122 49 197 / 46%); box-shadow: 0 0 .8rem rgb(177 83 255 / 35%); }
-.skuup-dashboard-raffles-page .skuup-raffles-tabs button span { margin-inline-start: .35rem; color: #cbb9df; font-variant-numeric: tabular-nums; }
 .skuup-dashboard-raffles-page .skuup-raffles-master-detail {
   display: grid;
   grid-template-columns: minmax(17rem, 42fr) minmax(0, 58fr);
@@ -340,17 +324,6 @@
   }
   .skuup-dashboard-raffles-page .skuup-raffles-list-heading p { display: none; }
   .skuup-dashboard-raffles-page .skuup-raffles-list-heading h2 { font-size: 1.15rem; }
-  .skuup-dashboard-raffles-page .skuup-raffles-tabs {
-    inline-size: 100%;
-    min-inline-size: 0;
-    box-sizing: border-box;
-    flex-wrap: wrap;
-    overflow: visible;
-  }
-  .skuup-dashboard-raffles-page .skuup-raffles-tabs button {
-    flex: 1 1 auto;
-    white-space: nowrap;
-  }
 }
 .skuup-dashboard-raffles-page .skuup-raffle-list-item {
   display: grid;
@@ -475,11 +448,6 @@
   .skuup-dashboard-raffles-page .skuup-raffles-search { position: relative; display: flex; min-inline-size: 0; min-block-size: 3rem; flex: 1 1 auto; align-items: center; }
   .skuup-dashboard-raffles-page .skuup-raffles-search > :is(svg, img) { position: absolute; inset-inline-start: .9rem; z-index: 1; inline-size: 1.25rem; block-size: 1.25rem; pointer-events: none; }
   .skuup-dashboard-raffles-page .skuup-raffles-search input { inline-size: 100%; min-block-size: 3rem; padding-inline: 3rem .8rem; }
-  .skuup-dashboard-raffles-page .skuup-raffles-filter-toggle { display: grid; inline-size: 3rem; min-inline-size: 3rem; min-block-size: 3rem; place-items: center; border: 1px solid rgb(190 127 255 / 55%); border-radius: .65rem; background: linear-gradient(145deg, rgb(28 20 51 / 94%), rgb(16 12 34 / 92%)); color: #f8f4ff; cursor: pointer; }
-  .skuup-dashboard-raffles-page .skuup-raffles-filter-toggle svg { inline-size: 1.35rem; block-size: 1.35rem; }
-  .skuup-dashboard-raffles-page .skuup-raffles-filter-toggle:hover,
-  .skuup-dashboard-raffles-page .skuup-raffles-filter-toggle:focus-visible { border-color: #d18bff; outline: 2px solid rgb(209 139 255 / 42%); outline-offset: 2px; }
-  .skuup-dashboard-raffles-page .skuup-raffles-tabs.is-collapsed { display: none; }
   .skuup-premium-dashboard-content:has(.skuup-dashboard-raffles-page) > .skuup-dashboard-page { grid-template-rows: minmax(0, 1fr); }
   .skuup-dashboard-raffles-page > .skuup-raffles-workspace { grid-template-rows: minmax(0, 1fr); }
   .skuup-dashboard-raffles-page .skuup-raffle-list-item {

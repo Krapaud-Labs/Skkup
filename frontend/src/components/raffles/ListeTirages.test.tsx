@@ -240,8 +240,8 @@ describe("ListeTirages", () => {
 
     expect(await screen.findByRole("heading", { name: "Liste de tirages" })).toBeDefined();
     expect(screen.getByRole("textbox", { name: "Rechercher un tirage" })).toBeDefined();
-    const filtres = screen.getByRole("group", { name: "Statut des tirages" });
-    expect(filtres.querySelectorAll("button")).toHaveLength(4);
+    expect(screen.queryByRole("group", { name: "Statut des tirages" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Statut des tirages" })).toBeNull();
     expect(screen.getAllByText("Aucun tirage n’est encore programmé.")).toHaveLength(2);
     expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffles-list-column")).not.toBeNull();
     const emptyDetail = container.querySelector(".skuup-raffles-master-detail .skuup-raffle-detail-empty");
@@ -252,7 +252,7 @@ describe("ListeTirages", () => {
     expect(container.querySelector(".skuup-raffles-empty-workspace")).toBeNull();
   });
 
-  test("affiche quatre filtres Viewer en français et anglais sans retirer les statuts beacon du détail", async () => {
+  test("retire les filtres Viewer en français et anglais sans masquer les tirages ni les statuts beacon", async () => {
     cheminActif.value = "/dashboard/tirages";
     vi.mocked(listerTirages).mockResolvedValue([
       {
@@ -315,17 +315,9 @@ describe("ListeTirages", () => {
 
     expect(await screen.findByRole("heading", { name: "Liste de tirages" })).toBeDefined();
     expect(screen.getByRole("textbox", { name: "Rechercher un tirage" })).toBeDefined();
-    const filtres = screen.getByRole("group", { name: "Statut des tirages" });
-    expect(filtres.querySelectorAll("button")).toHaveLength(4);
-    expect(filtres.querySelector("button[aria-pressed='true']")?.textContent).toBe("Tous4");
-    expect(Array.from(filtres.querySelectorAll("button"), (button) => button.textContent)).toEqual([
-      "Tous4",
-      "Ouvert1",
-      "Clôturé1",
-      "Résultat publié0",
-    ]);
-    expect(filtres.querySelector("button[aria-pressed='false']")?.textContent).toBe("Ouvert1");
-    expect(Array.from(filtres.querySelectorAll("button"), (button) => button.textContent).join(" ")).not.toMatch(/En attente du beacon|Ronde prévue manquée/u);
+    expect(screen.queryByRole("group", { name: "Statut des tirages" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Statut des tirages" })).toBeNull();
+    expect(container.querySelectorAll(".skuup-raffles-list .skuup-raffle-list-item")).toHaveLength(4);
     expect(container.querySelector(".skuup-raffle-status-beacon-pending")?.textContent).toBe("En attente du beacon");
     expect(container.querySelector(".skuup-raffle-status-beacon-missed")?.textContent).toBe("Ronde prévue manquée");
     expect(container.querySelector(".skuup-raffles-master-detail .skuup-raffles-list-column")).not.toBeNull();
@@ -337,19 +329,14 @@ describe("ListeTirages", () => {
     langueActive.value = "en";
     rendu.rerender(<ListeTirages viewer />);
 
-    const filtresAnglais = screen.getByRole("group", { name: "Draw status" });
-    expect(Array.from(filtresAnglais.querySelectorAll("button"), (button) => button.textContent)).toEqual([
-      "All4",
-      "Open1",
-      "Closed1",
-      "Result published0",
-    ]);
-    expect(Array.from(filtresAnglais.querySelectorAll("button"), (button) => button.textContent).join(" ")).not.toMatch(/Waiting for beacon|Scheduled round missed/u);
+    expect(screen.queryByRole("group", { name: "Draw status" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Draw status" })).toBeNull();
+    expect(container.querySelectorAll(".skuup-raffles-list .skuup-raffle-list-item")).toHaveLength(4);
     expect(container.querySelector(".skuup-raffle-status-beacon-pending")?.textContent).toBe("Waiting for beacon");
     expect(container.querySelector(".skuup-raffle-status-beacon-missed")?.textContent).toBe("Scheduled round missed");
   });
 
-  test("garde le panneau détail si recherche et filtres ne trouvent aucun tirage", async () => {
+  test("garde le panneau détail si la recherche ne trouve aucun tirage", async () => {
     cheminActif.value = "/dashboard/tirages";
     vi.mocked(listerTirages).mockResolvedValue([{
       id: "tirage-unique",
@@ -368,7 +355,7 @@ describe("ListeTirages", () => {
     const recherche = await screen.findByRole("textbox", { name: "Rechercher un tirage" });
     await userEvent.setup().type(recherche, "aucune correspondance");
 
-    expect(await screen.findAllByText("Aucun tirage ne correspond à ce filtre.")).toHaveLength(2);
+    expect(await screen.findAllByText("Aucun tirage ne correspond à cette sélection.")).toHaveLength(2);
     expect(document.querySelector(".skuup-raffles-master-detail .skuup-raffle-detail-empty")).not.toBeNull();
     expect(screen.queryByRole("link", { name: "Lire le règlement" })).toBeNull();
   });
